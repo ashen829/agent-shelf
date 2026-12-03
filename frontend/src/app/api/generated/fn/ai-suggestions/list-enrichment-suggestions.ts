@@ -11,6 +11,9 @@ import { SuggestionPage } from '../../models/suggestion-page';
 
 export interface ListEnrichmentSuggestions$Params {
   id: string;
+  status?: ('PENDING' | 'APPROVED' | 'REJECTED' | 'OUTDATED' | null);
+  field?: ('NAME' | 'CATEGORY' | 'UNIT' | 'DESCRIPTION' | null);
+  minConfidence?: (number | null);
   page?: number;
   size?: number;
 }
@@ -19,6 +22,9 @@ export function listEnrichmentSuggestions(http: HttpClient, rootUrl: string, par
   const rb = new RequestBuilder(rootUrl, listEnrichmentSuggestions.PATH, 'get');
   if (params) {
     rb.path('id', params.id, {});
+    rb.query('status', params.status, {});
+    rb.query('field', params.field, {});
+    rb.query('minConfidence', params.minConfidence, {});
     rb.query('page', params.page, {});
     rb.query('size', params.size, {});
   }

@@ -2,6 +2,7 @@ package com.agentshelf.catalog;
 
 import com.agentshelf.catalog.internal.application.ProductQuery;
 import com.agentshelf.catalog.internal.application.ProductSearch;
+import com.agentshelf.catalog.internal.application.ProductService;
 import com.agentshelf.catalog.internal.application.ProductSort;
 import com.agentshelf.catalog.internal.domain.Product;
 import com.agentshelf.catalog.internal.domain.ProductStatus;
@@ -10,6 +11,7 @@ import com.agentshelf.catalog.internal.persistence.ProductRepository;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Component;
@@ -25,10 +27,12 @@ public class CatalogApi {
 
   private final ProductSearch search;
   private final ProductRepository products;
+  private final ProductService productService;
 
-  CatalogApi(ProductSearch search, ProductRepository products) {
+  CatalogApi(ProductSearch search, ProductRepository products, ProductService productService) {
     this.search = search;
     this.products = products;
+    this.productService = productService;
   }
 
   /** Active products of one supplier whose SKU, name or category contain every word. */
@@ -72,6 +76,20 @@ public class CatalogApi {
     return products.findBySupplierIdAndIdIn(supplierId, ids).stream()
         .map(CatalogApi::snapshot)
         .toList();
+  }
+
+  /**
+   * Applies an approved suggestion: changes one text field, but only if the field still holds
+   * {@code expectedCurrent}. A product edited since then, archived, or a value that breaks a
+   * product rule is left alone ({@code OUTDATED}).
+   */
+  public SuggestedChangeResult applySuggestedChange(
+      UUID supplierId,
+      UUID productId,
+      ProductTextField field,
+      @Nullable String expectedCurrent,
+      String newValue) {
+    return productService.applyTextChange(supplierId, productId, field, expectedCurrent, newValue);
   }
 
   private static ProductSnapshot snapshot(Product p) {

@@ -1,0 +1,174 @@
+<header class="header">
+  <h1>AI suggestions</h1>
+  <a mat-button routerLink="/catalog">← Catalog</a>
+</header>
+
+@if (overview.isLoading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading AI suggestions" />
+}
+
+@if (overview.error()) {
+  <p class="alert" role="alert">Could not load AI suggestions. Try again in a moment.</p>
+} @else if (overview.hasValue()) {
+  @let current = job();
+  @if (!overview.value().enabled) {
+    <section class="empty">
+      <h2>AI suggestions are not switched on</h2>
+      <p>Ask whoever runs your AgentShelf to switch them on.</p>
+    </section>
+  } @else if (current === null) {
+    <section class="empty">
+      <h2>No suggestions yet</h2>
+      <p>On the Catalog page, choose "Suggest fixes" and AI will check your products.</p>
+      <a mat-flat-button routerLink="/catalog">Go to catalog</a>
+    </section>
+  } @else if (current.status === 'QUEUED' || current.status === 'SUBMITTED') {
+    <section class="empty">
+      <h2>AI is checking your products</h2>
+      <p>This can take a few minutes. Come back later, or reload this page.</p>
+      <button mat-stroked-button type="button" (click)="overview.reload()">Check again</button>
+    </section>
+  } @else if (current.status === 'FAILED') {
+    <section class="empty">
+      <h2>The last check did not finish</h2>
+      <p>{{ current.failureMessage }}</p>
+      <a mat-flat-button routerLink="/catalog">Go to catalog</a>
+    </section>
+  } @else {
+    <p class="summary">
+      The last check looked at {{ current.productsTotal }}
+      {{ current.productsTotal === 1 ? 'product' : 'products' }} and found
+      {{ current.suggestionsCreated }}
+      {{ current.suggestionsCreated === 1 ? 'suggestion' : 'suggestions' }}. Nothing changes until
+      you approve it.
+    </p>
+
+    <mat-button-toggle-group
+      class="tabs"
+      aria-label="Show suggestions"
+      [value]="status()"
+      (change)="showStatus($event.value)"
+    >
+      @for (tab of tabs; track tab.status) {
+        <mat-button-toggle [value]="tab.status">
+          {{ tab.label }}
+          @if (suggestions.hasValue()) {
+            ({{ suggestions.value().counts[tab.count] }})
+          }
+        </mat-button-toggle>
+      }
+    </mat-button-toggle-group>
+
+    <div class="filters" role="search" aria-label="Filter suggestions">
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>Field</mat-label>
+        <mat-select [value]="field()" (selectionChange)="filterField($event.value)">
+          <mat-option value="">All fields</mat-option>
+          @for (f of fields; track f) {
+            <mat-option [value]="f">{{ fieldLabels[f] }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>How sure the AI is</mat-label>
+        <mat-select [value]="minConfidence()" (selectionChange)="filterConfidence($event.value)">
+          @for (floor of floors; track floor.value) {
+            <mat-option [value]="floor.value">{{ floor.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      @if (status() === 'PENDING' && suggestions.hasValue() && suggestions.value().totalItems > 0) {
+        <button
+          mat-flat-button
+          type="button"
+          class="approve-all"
+          [disabled]="busy()"
+          (click)="approveAll(suggestions.value().totalItems)"
+        >
+          Approve all ({{ suggestions.value().totalItems }})
+        </button>
+      }
+    </div>
+
+    @if (suggestions.isLoading()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Loading suggestions" />
+    }
+
+    @if (suggestions.error()) {
+      <p class="alert" role="alert">Could not load the suggestions. Try again in a moment.</p>
+    } @else if (suggestions.hasValue()) {
+      @let page = suggestions.value();
+      @if (page.totalItems === 0) {
+        <section class="empty">
+          @if (filtered()) {
+            <h2>No suggestions match</h2>
+            <p>Try another field or a lower confidence.</p>
+          } @else if (status() === 'PENDING') {
+            <h2>Nothing left to review</h2>
+            <p>You have gone through every suggestion.</p>
+          } @else {
+            <h2>Nothing here yet</h2>
+          }
+        </section>
+      } @else {
+        <div class="groups">
+          @for (group of groups(); track group.productId) {
+            <section class="group" [attr.aria-label]="group.sku + ' ' + group.name">
+              <h2 class="product">
+                <span class="sku">{{ group.sku }}</span>
+                <span class="name">{{ group.name }}</span>
+              </h2>
+              <ul class="changes">
+                @for (s of group.suggestions; track s.id) {
+                  <li class="change">
+                    <div class="what">
+                      <span class="field">{{ fieldLabels[s.field] }}</span>
+                      <span class="values">
+                        <span class="old">{{ s.oldValue ?? 'empty' }}</span>
+                        <span aria-hidden="true">→</span>
+                        <span class="visually-hidden">changes to</span>
+                        <strong class="new">{{ s.newValue }}</strong>
+                      </span>
+                      <span class="reason">{{ s.reason }}</span>
+                    </div>
+                    <span class="confidence">{{ percent(s.confidence) }} sure</span>
+                    @if (s.status === 'PENDING') {
+                      <div class="actions">
+                        <button
+                          mat-flat-button
+                          type="button"
+                          [disabled]="busy()"
+                          [attr.aria-label]="'Approve ' + describe(s)"
+                          (click)="approve(s)"
+                        >
+                          Approve
+                        </button>
+                        <button
+                          mat-stroked-button
+                          type="button"
+                          [disabled]="busy()"
+                          [attr.aria-label]="'Reject ' + describe(s)"
+                          (click)="reject(s)"
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    }
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+        </div>
+        <mat-paginator
+          [length]="page.totalItems"
+          [pageIndex]="pageIndex()"
+          [pageSize]="pageSize()"
+          [pageSizeOptions]="pageSizes"
+          aria-label="Suggestions pages"
+          (page)="changePage($event)"
+        />
+      }
+    }
+  }
+}

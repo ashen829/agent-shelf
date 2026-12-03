@@ -84,10 +84,13 @@ catalog/
   rest of the module. Details in `docs/adr/0006-ai-cleanup.md`.
 - The AI's answer must match a JSON schema (structured outputs), and `SuggestionRules` checks
   every value again on the server. Anything invalid is dropped and counted.
-- AI never changes a product. It creates `PENDING` suggestions that the supplier approves.
+- AI never changes a product. It creates `PENDING` suggestions that the supplier approves. Approving
+  goes through `CatalogApi.applySuggestedChange`, which changes one field and only if it still
+  holds the value the suggestion was made against.
 - Token counts are stored on every job. Cost per job is shown from them (M2).
 - Off unless `AGENTSHELF_ENRICHMENT_ENABLED=true` and `AGENTSHELF_CLAUDE_KEY` are set. Tests use
-  a fake model and never call the API.
+  a fake model and never call the API. The `e2e` profile (browser tests) uses a built-in fake model
+  instead of Claude.
 
 ## Security
 - Dashboard login with Spring Security. Use httpOnly, secure session cookies with CSRF

@@ -1,6 +1,10 @@
 package com.agentshelf.enrichment.internal.web;
 
 import com.agentshelf.enrichment.internal.application.EnrichmentService;
+import com.agentshelf.enrichment.internal.application.SuggestionQuery;
+import com.agentshelf.enrichment.internal.application.SuggestionReviewService;
+import com.agentshelf.enrichment.internal.domain.SuggestionField;
+import com.agentshelf.enrichment.internal.domain.SuggestionStatus;
 import com.agentshelf.identity.CurrentUser;
 import com.agentshelf.identity.IdentityApi;
 import com.agentshelf.shared.ProblemResponses;
@@ -9,15 +13,21 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import java.math.BigDecimal;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -36,10 +46,13 @@ import org.springframework.web.bind.annotation.RestController;
 class EnrichmentController {
 
   private final EnrichmentService enrichment;
+  private final SuggestionReviewService review;
   private final IdentityApi identity;
 
-  EnrichmentController(EnrichmentService enrichment, IdentityApi identity) {
+  EnrichmentController(
+      EnrichmentService enrichment, SuggestionReviewService review, IdentityApi identity) {
     this.enrichment = enrichment;
+    this.review = review;
     this.identity = identity;
   }
 
@@ -115,9 +128,87 @@ class EnrichmentController {
   @GetMapping("/jobs/{id}/suggestions")
   SuggestionPage suggestions(
       @PathVariable UUID id,
+      @RequestParam(required = false) @Nullable SuggestionStatus status,
+      @RequestParam(required = false) @Nullable SuggestionField field,
+      @RequestParam(required = false) @DecimalMin("0") @DecimalMax("1")
+          @Nullable BigDecimal minConfidence,
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "50") @Min(1) @Max(200) int size) {
-    return SuggestionPage.from(enrichment.suggestions(user(), id, page, size));
+    CurrentUser user = user();
+    return SuggestionPage.from(
+        enrichment.suggestions(
+            user, id, new SuggestionQuery(status, field, minConfidence), page, size),
+        enrichment.statusCounts(user, id));
+  }
+
+  @Operation(
+      operationId = "approveEnrichmentSuggestion",
+      summary = "Approve a suggestion: the product changes, unless it changed since")
+  @ApiResponse(
+      responseCode = "200",
+      description = "APPROVED, or OUTDATED when the product no longer fits and was left alone")
+  @ApiResponse(
+      responseCode = "404",
+      description = "No such suggestion for this supplier",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @ApiResponse(
+      responseCode = "409",
+      description = "Already reviewed",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @PostMapping("/suggestions/{id}/approve")
+  SuggestionResponse approve(@PathVariable UUID id) {
+    return SuggestionResponse.from(review.approve(user(), id));
+  }
+
+  @Operation(
+      operationId = "rejectEnrichmentSuggestion",
+      summary = "Reject a suggestion: nothing changes")
+  @ApiResponse(responseCode = "200", description = "Rejected")
+  @ApiResponse(
+      responseCode = "404",
+      description = "No such suggestion for this supplier",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @ApiResponse(
+      responseCode = "409",
+      description = "Already reviewed",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @PostMapping("/suggestions/{id}/reject")
+  SuggestionResponse reject(@PathVariable UUID id) {
+    return SuggestionResponse.from(review.reject(user(), id));
+  }
+
+  @Operation(
+      operationId = "approveAllEnrichmentSuggestions",
+      summary = "Approve up to 500 pending suggestions of a job; ask again while some remain")
+  @ApiResponse(responseCode = "200", description = "What was done, and how many remain")
+  @ApiResponse(
+      responseCode = "404",
+      description = "No such job for this supplier",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @PostMapping("/jobs/{id}/suggestions/approve-all")
+  ApproveAllResponse approveAll(
+      @PathVariable UUID id,
+      @Valid @RequestBody(required = false) @Nullable ApproveAllRequest body) {
+    SuggestionQuery filter =
+        body == null
+            ? SuggestionQuery.ALL
+            : new SuggestionQuery(null, body.field(), body.minConfidence());
+    return ApproveAllResponse.from(review.approveAll(user(), id, filter));
   }
 
   private CurrentUser user() {

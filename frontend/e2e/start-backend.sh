@@ -24,4 +24,7 @@ if [ "${VERSION%%.*}" -lt 25 ] 2>/dev/null; then
   exit 1
 fi
 
-exec "$JAVA" -jar "$JAR" --spring.profiles.active=local
+# The `e2e` profile swaps Claude for a fake AI model that answers at once (no key, no network),
+# and AI suggestions are switched on so the review flow can be tested in the browser.
+export AGENTSHELF_ENRICHMENT_ENABLED=true
+exec "$JAVA" -jar "$JAR" --spring.profiles.active=local,e2e

@@ -30,3 +30,13 @@ export async function logOut(page: Page, company: string): Promise<void> {
   await page.getByRole('menuitem', { name: 'Log out' }).click();
   await expect(page).toHaveURL('/login');
 }
+
+/** Adds a product through the API as the signed-in supplier (faster than the form). */
+export async function createProduct(page: Page, product: Record<string, unknown>): Promise<void> {
+  const token = (await page.context().cookies()).find((c) => c.name === 'XSRF-TOKEN')?.value ?? '';
+  const response = await page.request.post('/api/v1/products', {
+    data: product,
+    headers: { 'X-XSRF-TOKEN': token },
+  });
+  expect(response.status()).toBe(201);
+}

@@ -82,6 +82,38 @@ class EnrichmentTenantIsolationIT {
   }
 
   @Test
+  void anotherSupplierCannotReviewSuggestions() {
+    String base = "/api/v1/enrichment";
+    String suggestionOfA =
+        json(supplierA.get(base + "/jobs/" + jobOfA + "/suggestions"))
+            .path("items")
+            .get(0)
+            .path("id")
+            .asString();
+
+    assertThat(
+            supplierB.post(base + "/suggestions/" + suggestionOfA + "/approve", "{}").statusCode())
+        .isEqualTo(404);
+    assertThat(
+            supplierB.post(base + "/suggestions/" + suggestionOfA + "/reject", "{}").statusCode())
+        .isEqualTo(404);
+    assertThat(
+            supplierB
+                .post(base + "/jobs/" + jobOfA + "/suggestions/approve-all", "{}")
+                .statusCode())
+        .isEqualTo(404);
+
+    assertThat(
+            json(supplierA.get(base + "/jobs/" + jobOfA + "/suggestions"))
+                .path("counts")
+                .path("pending")
+                .asLong())
+        .isOne();
+    assertThat(json(supplierA.get("/api/v1/products/" + productOfA)).path("name").asString())
+        .isEqualTo("PIPE");
+  }
+
+  @Test
   void anotherSuppliersJobDoesNotBlockStarting() {
     assertThat(supplierB.post("/api/v1/enrichment/jobs", "{}").statusCode()).isEqualTo(202);
   }

@@ -1,8 +1,8 @@
 @if (enabled()) {
+  @let current = job();
   <section class="card" aria-labelledby="ai-suggestions-title">
     <div class="text">
       <h2 id="ai-suggestions-title">AI suggestions</h2>
-      @let current = job();
       <p role="status">
         @if (current === null) {
           Let AI check your product names, categories, units and missing descriptions. Nothing
@@ -15,8 +15,8 @@
             No fixes needed in the last check.
           } @else {
             {{ current.suggestionsCreated }}
-            {{ current.suggestionsCreated === 1 ? 'suggestion is' : 'suggestions are' }} ready.
-            Reviewing them comes in the next update.
+            {{ current.suggestionsCreated === 1 ? 'suggestion is' : 'suggestions are' }} ready to
+            review.
           }
         } @else {
           {{ current.failureMessage }}
@@ -26,6 +26,9 @@
         <p class="alert" role="alert">{{ message }}</p>
       }
     </div>
+    @if (current && current.status === 'COMPLETED' && current.suggestionsCreated > 0) {
+      <a mat-flat-button routerLink="/suggestions">Review suggestions</a>
+    }
     <button
       mat-stroked-button
       type="button"

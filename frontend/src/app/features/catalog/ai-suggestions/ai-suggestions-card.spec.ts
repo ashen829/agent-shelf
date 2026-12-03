@@ -95,6 +95,9 @@ describe('AiSuggestionsCard', () => {
     expect(element.querySelector('[role=status]')?.textContent).toContain(
       '42 suggestions are ready',
     );
+    expect(element.querySelector('a[href="/suggestions"]')?.textContent).toContain(
+      'Review suggestions',
+    );
     await vi.advanceTimersByTimeAsync(AiSuggestionsCard.POLL_MS * 2);
     http.expectNone('/api/v1/enrichment');
   });

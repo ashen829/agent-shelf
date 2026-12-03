@@ -63,6 +63,17 @@
       >
         Catalog
       </a>
+      <a
+        mat-list-item
+        routerLink="/suggestions"
+        routerLinkActive
+        #suggestionsLink="routerLinkActive"
+        [activated]="suggestionsLink.isActive"
+        [attr.aria-current]="suggestionsLink.isActive ? 'page' : null"
+        (click)="compact() && nav.close()"
+      >
+        AI suggestions
+      </a>
     </mat-nav-list>
     <section aria-labelledby="coming-soon">
       <h2 class="soon-heading" id="coming-soon">Coming soon</h2>

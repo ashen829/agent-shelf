@@ -19,6 +19,12 @@ export type { GetEnrichmentJob$Params as GetEnrichmentJob$Params } from './fn/ai
 export { getEnrichmentJob as getEnrichmentJob } from './fn/ai-suggestions/get-enrichment-job';
 export type { ListEnrichmentSuggestions$Params as ListEnrichmentSuggestions$Params } from './fn/ai-suggestions/list-enrichment-suggestions';
 export { listEnrichmentSuggestions as listEnrichmentSuggestions } from './fn/ai-suggestions/list-enrichment-suggestions';
+export type { ApproveAllEnrichmentSuggestions$Params as ApproveAllEnrichmentSuggestions$Params } from './fn/ai-suggestions/approve-all-enrichment-suggestions';
+export { approveAllEnrichmentSuggestions as approveAllEnrichmentSuggestions } from './fn/ai-suggestions/approve-all-enrichment-suggestions';
+export type { ApproveEnrichmentSuggestion$Params as ApproveEnrichmentSuggestion$Params } from './fn/ai-suggestions/approve-enrichment-suggestion';
+export { approveEnrichmentSuggestion as approveEnrichmentSuggestion } from './fn/ai-suggestions/approve-enrichment-suggestion';
+export type { RejectEnrichmentSuggestion$Params as RejectEnrichmentSuggestion$Params } from './fn/ai-suggestions/reject-enrichment-suggestion';
+export { rejectEnrichmentSuggestion as rejectEnrichmentSuggestion } from './fn/ai-suggestions/reject-enrichment-suggestion';
 export type { ListImports$Params as ListImports$Params } from './fn/imports/list-imports';
 export { listImports as listImports } from './fn/imports/list-imports';
 export type { UploadImport$Params as UploadImport$Params } from './fn/imports/upload-import';

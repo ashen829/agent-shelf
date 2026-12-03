@@ -9,6 +9,11 @@ import { BaseService } from '../base-service';
 import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
+import { approveAllEnrichmentSuggestions } from '../fn/ai-suggestions/approve-all-enrichment-suggestions';
+import { ApproveAllEnrichmentSuggestions$Params } from '../fn/ai-suggestions/approve-all-enrichment-suggestions';
+import { ApproveAllResponse } from '../models/approve-all-response';
+import { approveEnrichmentSuggestion } from '../fn/ai-suggestions/approve-enrichment-suggestion';
+import { ApproveEnrichmentSuggestion$Params } from '../fn/ai-suggestions/approve-enrichment-suggestion';
 import { EnrichmentJobPage } from '../models/enrichment-job-page';
 import { EnrichmentJobResponse } from '../models/enrichment-job-response';
 import { EnrichmentOverview } from '../models/enrichment-overview';
@@ -20,9 +25,12 @@ import { listEnrichmentJobs } from '../fn/ai-suggestions/list-enrichment-jobs';
 import { ListEnrichmentJobs$Params } from '../fn/ai-suggestions/list-enrichment-jobs';
 import { listEnrichmentSuggestions } from '../fn/ai-suggestions/list-enrichment-suggestions';
 import { ListEnrichmentSuggestions$Params } from '../fn/ai-suggestions/list-enrichment-suggestions';
+import { rejectEnrichmentSuggestion } from '../fn/ai-suggestions/reject-enrichment-suggestion';
+import { RejectEnrichmentSuggestion$Params } from '../fn/ai-suggestions/reject-enrichment-suggestion';
 import { startEnrichment } from '../fn/ai-suggestions/start-enrichment';
 import { StartEnrichment$Params } from '../fn/ai-suggestions/start-enrichment';
 import { SuggestionPage } from '../models/suggestion-page';
+import { SuggestionResponse } from '../models/suggestion-response';
 
 
 /**
@@ -197,6 +205,105 @@ export class AiSuggestionsApi extends BaseService {
   listEnrichmentSuggestions(params: ListEnrichmentSuggestions$Params, context?: HttpContext): Promise<SuggestionPage> {
     const resp = this.listEnrichmentSuggestions$Response(params, context);
     return resp.then((r: StrictHttpResponse<SuggestionPage>): SuggestionPage => r.body);
+  }
+
+  /** Path part for operation `approveAllEnrichmentSuggestions()` */
+  static readonly ApproveAllEnrichmentSuggestionsPath = '/api/v1/enrichment/jobs/{id}/suggestions/approve-all';
+
+  /**
+   * Approve up to 500 pending suggestions of a job; ask again while some remain.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `approveAllEnrichmentSuggestions()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  approveAllEnrichmentSuggestions$Response(params: ApproveAllEnrichmentSuggestions$Params, context?: HttpContext): Promise<StrictHttpResponse<ApproveAllResponse>> {
+    const obs = approveAllEnrichmentSuggestions(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Approve up to 500 pending suggestions of a job; ask again while some remain.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `approveAllEnrichmentSuggestions$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  approveAllEnrichmentSuggestions(params: ApproveAllEnrichmentSuggestions$Params, context?: HttpContext): Promise<ApproveAllResponse> {
+    const resp = this.approveAllEnrichmentSuggestions$Response(params, context);
+    return resp.then((r: StrictHttpResponse<ApproveAllResponse>): ApproveAllResponse => r.body);
+  }
+
+  /** Path part for operation `approveEnrichmentSuggestion()` */
+  static readonly ApproveEnrichmentSuggestionPath = '/api/v1/enrichment/suggestions/{id}/approve';
+
+  /**
+   * Approve a suggestion: the product changes, unless it changed since.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `approveEnrichmentSuggestion()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  approveEnrichmentSuggestion$Response(params: ApproveEnrichmentSuggestion$Params, context?: HttpContext): Promise<StrictHttpResponse<SuggestionResponse>> {
+    const obs = approveEnrichmentSuggestion(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Approve a suggestion: the product changes, unless it changed since.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `approveEnrichmentSuggestion$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  approveEnrichmentSuggestion(params: ApproveEnrichmentSuggestion$Params, context?: HttpContext): Promise<SuggestionResponse> {
+    const resp = this.approveEnrichmentSuggestion$Response(params, context);
+    return resp.then((r: StrictHttpResponse<SuggestionResponse>): SuggestionResponse => r.body);
+  }
+
+  /** Path part for operation `rejectEnrichmentSuggestion()` */
+  static readonly RejectEnrichmentSuggestionPath = '/api/v1/enrichment/suggestions/{id}/reject';
+
+  /**
+   * Reject a suggestion: nothing changes.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `rejectEnrichmentSuggestion()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  rejectEnrichmentSuggestion$Response(params: RejectEnrichmentSuggestion$Params, context?: HttpContext): Promise<StrictHttpResponse<SuggestionResponse>> {
+    const obs = rejectEnrichmentSuggestion(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Reject a suggestion: nothing changes.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `rejectEnrichmentSuggestion$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  rejectEnrichmentSuggestion(params: RejectEnrichmentSuggestion$Params, context?: HttpContext): Promise<SuggestionResponse> {
+    const resp = this.rejectEnrichmentSuggestion$Response(params, context);
+    return resp.then((r: StrictHttpResponse<SuggestionResponse>): SuggestionResponse => r.body);
   }
 
 }

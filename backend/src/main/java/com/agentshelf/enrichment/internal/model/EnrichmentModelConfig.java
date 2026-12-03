@@ -6,6 +6,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Creates the Claude adapter only when AI cleanup is switched on. */
@@ -14,6 +15,7 @@ import tools.jackson.databind.json.JsonMapper;
 class EnrichmentModelConfig {
 
   @Bean
+  @Profile("!e2e")
   @ConditionalOnProperty(name = "agentshelf.enrichment.enabled", havingValue = "true")
   ProductEnrichmentModel claudeEnrichmentModel(EnrichmentProperties properties, JsonMapper json) {
     String key = properties.claudeKey();
