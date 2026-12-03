@@ -29,6 +29,11 @@ updates:
       interval: weekly
     commit-message:
       prefix: "build(deps)"
+    ignore:
+      # A new PostgreSQL major can't start on a data directory made by the old one, and CI and the
+      # integration tests pin the same major. Upgrade deliberately (dump and restore), not by bot.
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: /frontend
