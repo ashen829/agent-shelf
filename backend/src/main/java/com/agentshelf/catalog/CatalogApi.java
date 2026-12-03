@@ -10,6 +10,7 @@ import com.agentshelf.catalog.internal.persistence.CategoryCount;
 import com.agentshelf.catalog.internal.persistence.ProductRepository;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Limit;
@@ -101,6 +102,16 @@ public class CatalogApi {
     return products.similarNames(supplierId, minSimilarity, maxPairs).stream()
         .map(p -> new SimilarProducts(p.getFirstId(), p.getSecondId(), p.getSimilarity()))
         .toList();
+  }
+
+  /**
+   * One of the supplier's products with its price, whatever its status; empty if it isn't theirs.
+   */
+  @Transactional(readOnly = true)
+  public Optional<ProductPrice> productPrice(UUID supplierId, UUID productId) {
+    return products
+        .findByIdAndSupplierId(productId, supplierId)
+        .map(p -> new ProductPrice(p.id(), p.sku(), p.category(), p.unit(), p.price()));
   }
 
   /** Up to {@code limit} active products of one supplier with their prices, by SKU. */

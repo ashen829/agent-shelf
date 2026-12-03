@@ -14,7 +14,7 @@ One deployable backend, split into modules with boundaries enforced by Spring Mo
 | `identity` | Suppliers, users, login, roles, tenant context | Current supplier and user |
 | `catalog` | Products and import jobs | Product queries; `ProductsImported` event |
 | `enrichment` | AI cleanup jobs and suggestions | `SuggestionsReady` event |
-| `rules` | Price tiers, discounts, minimum order, delivery areas | `PriceCalculator` |
+| `rules` | Quantity price tiers (M3 slice 1); later minimum order, maximum discount, delivery areas, quote expiry | `PriceCalculator` |
 | `quotes` | Quote requests and the approval workflow | Quote commands; `QuoteRequested`, `QuoteApproved` events |
 | `agentgateway` | MCP server, buyer agent API keys, rate limits | None (edge module) |
 | `notifications` | Email | None (listens to events) |

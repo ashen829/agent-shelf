@@ -57,3 +57,11 @@ export type { ArchiveProduct$Params as ArchiveProduct$Params } from './fn/produc
 export { archiveProduct as archiveProduct } from './fn/products/archive-product';
 export type { RestoreProduct$Params as RestoreProduct$Params } from './fn/products/restore-product';
 export { restoreProduct as restoreProduct } from './fn/products/restore-product';
+export type { PreviewPrices$Params as PreviewPrices$Params } from './fn/rules/preview-prices';
+export { previewPrices as previewPrices } from './fn/rules/preview-prices';
+export type { GetProductTiers$Params as GetProductTiers$Params } from './fn/rules/get-product-tiers';
+export { getProductTiers as getProductTiers } from './fn/rules/get-product-tiers';
+export type { SaveProductTiers$Params as SaveProductTiers$Params } from './fn/rules/save-product-tiers';
+export { saveProductTiers as saveProductTiers } from './fn/rules/save-product-tiers';
+export type { ListProductsWithTiers$Params as ListProductsWithTiers$Params } from './fn/rules/list-products-with-tiers';
+export { listProductsWithTiers as listProductsWithTiers } from './fn/rules/list-products-with-tiers';

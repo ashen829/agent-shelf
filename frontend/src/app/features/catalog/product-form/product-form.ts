@@ -10,7 +10,7 @@ import { ProductRequest, ProductResponse } from '../../../api/generated/models';
 import { ProductsApi } from '../../../api/generated/services';
 import { AuthStore } from '../../../core/auth/auth-store';
 import { toProblem } from '../../../core/errors/problem';
-import { PRICE_PATTERN } from '../money';
+import { PRICE_PATTERN, trimZeros } from '../../../shared/money';
 
 /** Add a product (no id) or edit one (id from the route). */
 @Component({
@@ -172,10 +172,4 @@ export class ProductForm {
       this.error.set(problem.detail);
     }
   }
-}
-
-/** API amounts have 4 decimals: "12.5000" -> "12.50", "0.0125" stays. Easier to read and edit. */
-export function trimZeros(amount: string): string {
-  const [whole, fraction = ''] = amount.split('.');
-  return `${whole}.${fraction.replace(/0+$/, '').padEnd(2, '0')}`;
 }

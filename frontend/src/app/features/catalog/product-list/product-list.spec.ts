@@ -11,6 +11,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { of } from 'rxjs';
 import { provideApiConfiguration } from '../../../api/generated/api-configuration';
 import { ProductPage, ProductResponse } from '../../../api/generated/models';
+import { RulesApi } from '../../../api/generated/services';
 import { ProductList, SEARCH_DELAY_MS } from './product-list';
 
 const PIPE: ProductResponse = {
@@ -40,6 +41,11 @@ describe('ProductList', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideApiConfiguration(''),
+        // Which products have quantity prices is the rules feature's business: stubbed here.
+        {
+          provide: RulesApi,
+          useValue: { listProductsWithTiers: async () => ({ productIds: tiered }) },
+        },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -48,11 +54,15 @@ describe('ProductList', () => {
   afterEach(() => {
     vi.useRealTimers();
     http.verify();
+    tiered = [];
   });
 
   function expectList(): TestRequest {
     return http.expectOne((r) => r.url === '/api/v1/products' && r.method === 'GET');
   }
+
+  /** Product IDs the fake rules API says have quantity prices. */
+  let tiered: string[] = [];
 
   async function render(url = '/catalog') {
     const harness = await RouterTestingHarness.create(url);
@@ -166,6 +176,25 @@ describe('ProductList', () => {
     const request = expectList();
     expect(request.request.params.get('status')).toBe('ARCHIVED');
     request.flush(page([]));
+  });
+
+  it('marks the products that have quantity prices', async () => {
+    tiered = [PIPE.id];
+    const { element, settle } = await render();
+    expectList().flush(page([PIPE]));
+    await settle();
+
+    const marker = element.querySelector('a.bulk') as HTMLAnchorElement;
+    expect(marker.textContent).toContain('Bulk prices');
+    expect(marker.getAttribute('href')).toBe(`/catalog/${PIPE.id}/prices`);
+  });
+
+  it('shows no marker for products without quantity prices', async () => {
+    const { element, settle } = await render();
+    expectList().flush(page([PIPE]));
+    await settle();
+
+    expect(element.querySelector('a.bulk')).toBeNull();
   });
 
   it('archives after confirmation and reloads the list', async () => {
