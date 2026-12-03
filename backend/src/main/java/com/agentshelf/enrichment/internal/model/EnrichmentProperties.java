@@ -10,7 +10,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * AI cleanup settings ({@code agentshelf.enrichment.*}). Off by default; turning it on needs the
  * Claude key in {@code AGENTSHELF_CLAUDE_KEY}.
  *
- * @param enabled feature flag: off until the review screen ships
+ * @param enabled switch for AI cleanup: on wherever a Claude key is set and the cost is wanted
  * @param claudeKey the Claude API key; never logged
  * @param model the Claude model for cleanup (CLAUDE.md: Haiku, through the Batches API)
  * @param baseUrl only for tests against a fake API; empty means the real API
