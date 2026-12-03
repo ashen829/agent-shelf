@@ -25,6 +25,8 @@ Done when:
 - CI is green on the main branch.
 
 ## M1: Catalog
+Status: done, 2026-11-20, tagged `v0.2.0` (Excel import in `v0.2.1`).
+
 Scope:
 - Product create, read, update and delete
 - CSV import as a background job, with a column-mapping screen and an error report
@@ -36,6 +38,9 @@ Done when:
 - Tenant isolation tests pass.
 
 ## M2: AI cleanup
+Status: done, 2026-12-03, tagged `v0.3.0`. Measured with the real API: 487 messy products
+cost $0.03 (ADR 0006).
+
 Scope:
 - `ProductEnrichmentModel` port and Claude adapter (Message Batches API, cached prompt)
 - Suggestion review screen: approve, reject and bulk approve

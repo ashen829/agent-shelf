@@ -13,6 +13,6 @@ public class TestcontainersConfiguration {
   @Bean
   @ServiceConnection
   PostgreSQLContainer postgres() {
-    return new PostgreSQLContainer(DockerImageName.parse("postgres:18.6-alpine"));
+    return new PostgreSQLContainer(DockerImageName.parse("postgres:18.7-alpine"));
   }
 }

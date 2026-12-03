@@ -1,8 +1,12 @@
 package com.agentshelf.enrichment.internal.web;
 
 import com.agentshelf.enrichment.internal.application.EnrichmentService;
+import com.agentshelf.enrichment.internal.application.FlagQuery;
+import com.agentshelf.enrichment.internal.application.FlagService;
 import com.agentshelf.enrichment.internal.application.SuggestionQuery;
 import com.agentshelf.enrichment.internal.application.SuggestionReviewService;
+import com.agentshelf.enrichment.internal.domain.FlagKind;
+import com.agentshelf.enrichment.internal.domain.FlagStatus;
 import com.agentshelf.enrichment.internal.domain.SuggestionField;
 import com.agentshelf.enrichment.internal.domain.SuggestionStatus;
 import com.agentshelf.identity.CurrentUser;
@@ -47,12 +51,17 @@ class EnrichmentController {
 
   private final EnrichmentService enrichment;
   private final SuggestionReviewService review;
+  private final FlagService flagService;
   private final IdentityApi identity;
 
   EnrichmentController(
-      EnrichmentService enrichment, SuggestionReviewService review, IdentityApi identity) {
+      EnrichmentService enrichment,
+      SuggestionReviewService review,
+      FlagService flagService,
+      IdentityApi identity) {
     this.enrichment = enrichment;
     this.review = review;
+    this.flagService = flagService;
     this.identity = identity;
   }
 
@@ -209,6 +218,53 @@ class EnrichmentController {
             ? SuggestionQuery.ALL
             : new SuggestionQuery(null, body.field(), body.minConfidence());
     return ApproveAllResponse.from(review.approveAll(user(), id, filter));
+  }
+
+  @Operation(
+      operationId = "listEnrichmentFlags",
+      summary = "One job's flags: possible duplicates and odd prices")
+  @ApiResponse(responseCode = "200", description = "A page of flags")
+  @ApiResponse(
+      responseCode = "404",
+      description = "No such job for this supplier",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @GetMapping("/jobs/{id}/flags")
+  FlagPage flags(
+      @PathVariable UUID id,
+      @RequestParam(required = false) @Nullable FlagStatus status,
+      @RequestParam(required = false) @Nullable FlagKind kind,
+      @RequestParam(defaultValue = "0") @Min(0) int page,
+      @RequestParam(defaultValue = "50") @Min(1) @Max(200) int size) {
+    CurrentUser user = user();
+    return FlagPage.from(
+        flagService.list(user, id, new FlagQuery(status, kind), page, size),
+        flagService.statusCounts(user, id));
+  }
+
+  @Operation(
+      operationId = "dismissEnrichmentFlag",
+      summary = "Dismiss a flag: the supplier says it is fine")
+  @ApiResponse(responseCode = "200", description = "Dismissed")
+  @ApiResponse(
+      responseCode = "404",
+      description = "No such flag for this supplier",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @ApiResponse(
+      responseCode = "409",
+      description = "Already dismissed",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @PostMapping("/flags/{id}/dismiss")
+  FlagResponse dismiss(@PathVariable UUID id) {
+    return FlagResponse.from(flagService.dismiss(user(), id));
   }
 
   private CurrentUser user() {

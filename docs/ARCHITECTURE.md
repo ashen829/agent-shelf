@@ -87,7 +87,9 @@ catalog/
 - AI never changes a product. It creates `PENDING` suggestions that the supplier approves. Approving
   goes through `CatalogApi.applySuggestedChange`, which changes one field and only if it still
   holds the value the suggestion was made against.
-- Token counts are stored on every job. Cost per job is shown from them (M2).
+- Token counts and the cost (from configured prices) are stored on every job.
+- Flags (possible duplicates, odd prices) come from plain server-side checks when a job ends, not
+  from the AI. They are hints and never change a product.
 - Off unless `AGENTSHELF_ENRICHMENT_ENABLED=true` and `AGENTSHELF_CLAUDE_KEY` are set. Tests use
   a fake model and never call the API. The `e2e` profile (browser tests) uses a built-in fake model
   instead of Claude.

@@ -220,6 +220,64 @@
         "tags" : [ "AI suggestions" ]
       }
     },
+    "/api/v1/enrichment/flags/{id}/dismiss" : {
+      "post" : {
+        "operationId" : "dismissEnrichmentFlag",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FlagResponse"
+                }
+              }
+            },
+            "description" : "Dismissed"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such flag for this supplier"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Already dismissed"
+          }
+        },
+        "summary" : "Dismiss a flag: the supplier says it is fine",
+        "tags" : [ "AI suggestions" ]
+      }
+    },
     "/api/v1/enrichment/jobs" : {
       "get" : {
         "operationId" : "listEnrichmentJobs",
@@ -363,6 +421,91 @@
           }
         },
         "summary" : "Status and results of one job",
+        "tags" : [ "AI suggestions" ]
+      }
+    },
+    "/api/v1/enrichment/jobs/{id}/flags" : {
+      "get" : {
+        "operationId" : "listEnrichmentFlags",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "OPEN", "DISMISSED" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "kind",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "DUPLICATE", "ODD_PRICE" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50,
+            "maximum" : 200,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FlagPage"
+                }
+              }
+            },
+            "description" : "A page of flags"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such job for this supplier"
+          }
+        },
+        "summary" : "One job's flags: possible duplicates and odd prices",
         "tags" : [ "AI suggestions" ]
       }
     },
@@ -1647,6 +1790,15 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "costAmount" : {
+            "type" : "string",
+            "description" : "What the job cost, in dollars with up to six places",
+            "example" : "0.029412"
+          },
+          "costCurrency" : {
+            "type" : "string",
+            "example" : "USD"
+          },
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
@@ -1657,6 +1809,10 @@
           "finishedAt" : {
             "type" : [ "string", "null" ],
             "format" : "date-time"
+          },
+          "flagsCreated" : {
+            "type" : "integer",
+            "format" : "int32"
           },
           "id" : {
             "type" : "string",
@@ -1698,7 +1854,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "cacheReadTokens", "cacheWriteTokens", "createdAt", "id", "inputTokens", "model", "outputTokens", "productsFailed", "productsTotal", "status", "suggestionsCreated", "suggestionsDropped" ]
+        "required" : [ "cacheReadTokens", "cacheWriteTokens", "costAmount", "costCurrency", "createdAt", "flagsCreated", "id", "inputTokens", "model", "outputTokens", "productsFailed", "productsTotal", "status", "suggestionsCreated", "suggestionsDropped" ]
       },
       "EnrichmentOverview" : {
         "type" : "object",
@@ -1712,6 +1868,95 @@
           }
         },
         "required" : [ "enabled" ]
+      },
+      "FlagCounts" : {
+        "type" : "object",
+        "properties" : {
+          "dismissed" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "open" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "dismissed", "open" ]
+      },
+      "FlagPage" : {
+        "type" : "object",
+        "properties" : {
+          "counts" : {
+            "$ref" : "#/components/schemas/FlagCounts"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FlagResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "counts", "items", "page", "size", "totalItems", "totalPages" ]
+      },
+      "FlagResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "DUPLICATE", "ODD_PRICE" ]
+          },
+          "otherProductId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid",
+            "description" : "For a duplicate: the product it looks like"
+          },
+          "otherProductName" : {
+            "type" : [ "string", "null" ]
+          },
+          "otherProductSku" : {
+            "type" : [ "string", "null" ]
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productName" : {
+            "type" : [ "string", "null" ],
+            "description" : "The product's name now; empty if it is gone"
+          },
+          "productSku" : {
+            "type" : [ "string", "null" ],
+            "description" : "The product's SKU now; empty if it is gone"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "OPEN", "DISMISSED" ]
+          }
+        },
+        "required" : [ "id", "kind", "productId", "reason", "status" ]
       },
       "ImportErrorItem" : {
         "type" : "object",

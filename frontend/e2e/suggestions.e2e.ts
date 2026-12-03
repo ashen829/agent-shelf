@@ -9,8 +9,8 @@ async function expectAccessible(page: Page): Promise<void> {
   expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
 }
 
-function product(sku: string, name: string, category: string | null) {
-  return { sku, name, category, unit: 'pcs', price: '100', stockQty: 10 };
+function product(sku: string, name: string, category: string | null, price = '100') {
+  return { sku, name, category, unit: 'pcs', price, stockQty: 10 };
 }
 
 test('review AI suggestions: approve one, reject one, approve the rest', async ({ page }) => {
@@ -65,4 +65,48 @@ test('review AI suggestions: approve one, reject one, approve the rest', async (
   await expect(page.getByRole('row', { name: /TAPE-1/ })).not.toContainText('General');
   await expect(page.getByRole('row', { name: /VLV-1/ })).toContainText('Brass valve');
   await expect(page.getByRole('row', { name: /GATE-1/ })).toContainText('Gate valve');
+});
+
+test('flags: a possible duplicate and a price of zero, and dismissing one', async ({ page }) => {
+  test.skip(!!process.env['E2E_BASE_URL'], 'Needs the fake AI model of the e2e profile');
+  test.setTimeout(60_000);
+  await signUp(page, 'Flag Traders', uniqueEmail());
+  await createProduct(page, product('GV-1', 'Gate valve 1 inch', 'Valves'));
+  await createProduct(page, product('GV-2', 'gate valve 1 inch', 'Valves'));
+  await createProduct(page, product('GV-3', 'Gate valve 2 inch', 'Valves'));
+  await createProduct(page, product('FREE-1', 'Free sample', 'Samples', '0'));
+
+  // Nothing to fix in the names, so the check finds no suggestions, only flags.
+  await page.goto('/catalog');
+  await page.getByRole('button', { name: 'Suggest fixes' }).click();
+  await expect(page.getByRole('status').first()).toContainText('No fixes needed', {
+    timeout: 30_000,
+  });
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'AI suggestions' })
+    .click();
+  await expect(page.locator('.summary')).toContainText('It cost less than $0.0001');
+
+  await page.getByRole('radio', { name: /Flags\s+\(2\)/ }).click();
+  await expect(page.getByRole('radio', { name: /To look at\s+\(2\)/ })).toBeChecked();
+  const duplicate = page.locator('.flag', { hasText: 'Possible duplicate' });
+  await expect(duplicate).toContainText('is 100% like');
+  await expect(page.locator('.flag', { hasText: 'Odd price' })).toContainText('The price is 0.');
+  // 1 inch and 2 inch gate valves are different products.
+  await expect(page.locator('.flag')).toHaveCount(2);
+  await expectAccessible(page);
+
+  await page.getByRole('button', { name: /Dismiss possible duplicate/ }).click();
+  await expect(page.getByRole('radio', { name: /To look at\s+\(1\)/ })).toBeVisible();
+  await expect(page.getByRole('radio', { name: /Dismissed\s+\(1\)/ })).toBeVisible();
+  await expect(page.locator('.flag')).toHaveCount(1);
+
+  // Flags change nothing: both gate valves are still in the catalog.
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Catalog' })
+    .click();
+  await expect(page.getByRole('row', { name: /GV-1/ })).toBeVisible();
+  await expect(page.getByRole('row', { name: /GV-2/ })).toBeVisible();
 });

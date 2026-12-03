@@ -8,6 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -33,6 +34,9 @@ public class EnrichmentJob {
   private long outputTokens;
   private long cacheReadTokens;
   private long cacheWriteTokens;
+  private BigDecimal costAmount = BigDecimal.ZERO;
+  private String costCurrency = "USD";
+  private int flagsCreated;
   private @Nullable String failureMessage;
   private @Nullable Instant submittedAt;
   private @Nullable Instant finishedAt;
@@ -72,7 +76,9 @@ public class EnrichmentJob {
       int productsFailed,
       int suggestionsCreated,
       int suggestionsDropped,
+      int flagsCreated,
       TokenUsage usage,
+      BigDecimal cost,
       Instant now) {
     requireStatus(EnrichmentStatus.SUBMITTED);
     this.productsFailed = productsFailed;
@@ -82,6 +88,8 @@ public class EnrichmentJob {
     this.outputTokens = usage.outputTokens();
     this.cacheReadTokens = usage.cacheReadTokens();
     this.cacheWriteTokens = usage.cacheWriteTokens();
+    this.costAmount = cost;
+    this.flagsCreated = flagsCreated;
     this.status = EnrichmentStatus.COMPLETED;
     this.finishedAt = now;
   }
@@ -145,6 +153,18 @@ public class EnrichmentJob {
 
   public TokenUsage tokenUsage() {
     return new TokenUsage(inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens);
+  }
+
+  public BigDecimal costAmount() {
+    return costAmount;
+  }
+
+  public String costCurrency() {
+    return costCurrency;
+  }
+
+  public int flagsCreated() {
+    return flagsCreated;
   }
 
   public @Nullable String failureMessage() {

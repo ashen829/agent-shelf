@@ -92,6 +92,27 @@ public class CatalogApi {
     return productService.applyTextChange(supplierId, productId, field, expectedCurrent, newValue);
   }
 
+  /**
+   * Pairs of active products of one supplier with nearly the same name, most alike first, at most
+   * {@code maxPairs}. Only a hint: the caller decides what counts as a duplicate.
+   */
+  @Transactional(readOnly = true)
+  public List<SimilarProducts> similarNames(UUID supplierId, double minSimilarity, int maxPairs) {
+    return products.similarNames(supplierId, minSimilarity, maxPairs).stream()
+        .map(p -> new SimilarProducts(p.getFirstId(), p.getSecondId(), p.getSimilarity()))
+        .toList();
+  }
+
+  /** Up to {@code limit} active products of one supplier with their prices, by SKU. */
+  @Transactional(readOnly = true)
+  public List<ProductPrice> prices(UUID supplierId, int limit) {
+    return products
+        .findBySupplierIdAndStatusOrderBySkuAsc(supplierId, ProductStatus.ACTIVE, Limit.of(limit))
+        .stream()
+        .map(p -> new ProductPrice(p.id(), p.sku(), p.category(), p.unit(), p.price()))
+        .toList();
+  }
+
   private static ProductSnapshot snapshot(Product p) {
     return new ProductSnapshot(
         p.id(), p.version(), p.sku(), p.name(), p.description(), p.category(), p.unit());

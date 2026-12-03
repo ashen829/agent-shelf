@@ -117,6 +117,20 @@ public final class SuggestionRules {
     return Optional.of(new Change(field, oldValue, value, reason, rounded));
   }
 
+  /** The standard spelling of a unit ("Nos." becomes "pcs"), or the unit lower-cased if unknown. */
+  static String canonicalUnit(String unit) {
+    String now = unit.strip().toLowerCase(Locale.ROOT).replaceAll("\\.$", "");
+    if (UNITS.contains(now)) {
+      return now;
+    }
+    for (Map.Entry<String, List<String>> spelling : UNIT_SPELLINGS.entrySet()) {
+      if (spelling.getValue().contains(now)) {
+        return spelling.getKey();
+      }
+    }
+    return now;
+  }
+
   /** An allowed unit that fills a missing unit or respells the current one. */
   private static boolean sameUnit(@Nullable String current, String suggested) {
     if (!UNITS.contains(suggested)) {

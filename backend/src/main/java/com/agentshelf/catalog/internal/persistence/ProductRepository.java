@@ -64,4 +64,26 @@ public interface ProductRepository
               + " and p.category is not null"
               + " and p.status = com.agentshelf.catalog.internal.domain.ProductStatus.ACTIVE")
   Page<CategoryCount> categories(UUID supplierId, Pageable page);
+
+  /**
+   * Pairs of active products of one supplier whose lower-cased names have pg_trgm similarity of at
+   * least {@code minSimilarity}, most alike first. The {@code %} prefilter (default threshold 0.3)
+   * uses index product_name_trgm_ix; the similarity check then keeps only close matches.
+   */
+  @Query(
+      value =
+          """
+          select a.id as firstId, b.id as secondId,
+                 similarity(lower(a.name), lower(b.name)) as similarity
+          from catalog.product a
+          join catalog.product b
+            on b.supplier_id = a.supplier_id and a.id < b.id
+           and lower(a.name) % lower(b.name)
+          where a.supplier_id = :supplierId and a.status = 'ACTIVE' and b.status = 'ACTIVE'
+            and similarity(lower(a.name), lower(b.name)) >= :minSimilarity
+          order by similarity desc, a.id, b.id
+          limit :maxPairs
+          """,
+      nativeQuery = true)
+  List<SimilarNamePair> similarNames(UUID supplierId, double minSimilarity, int maxPairs);
 }
