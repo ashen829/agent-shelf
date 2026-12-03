@@ -81,12 +81,36 @@ class FlagRulesTest {
 
   @Test
   void comparesNumbersWhateverTheirOrderOrDecimalMark() {
-    assertThat(FlagRules.sameNumbers("Tape 10 m 12 mm", "tape 12mm 10m")).isTrue();
-    assertThat(FlagRules.sameNumbers("Paint 2,5 L", "Paint 2.5 L")).isTrue();
-    assertThat(FlagRules.sameNumbers("Gloves M", "Gloves L")).isTrue();
-    assertThat(FlagRules.sameNumbers("Pipe 20 mm", "Pipe 20 mm 20 mm")).isFalse();
-    assertThat(FlagRules.sameNumbers("Pipe 20 mm", "Pipe")).isFalse();
-    assertThat(FlagRules.sameNumbers("Pipe 2.5 m", "Pipe 25 m")).isFalse();
+    assertThat(FlagRules.sameVariant("Tape 10 m 12 mm", "tape 12mm 10m")).isTrue();
+    assertThat(FlagRules.sameVariant("Paint 2,5 L", "Paint 2.5 L")).isTrue();
+    assertThat(FlagRules.sameVariant("Pipe 20 mm", "Pipe 20 mm 20 mm")).isFalse();
+    assertThat(FlagRules.sameVariant("Pipe 20 mm", "Pipe")).isFalse();
+    assertThat(FlagRules.sameVariant("Pipe 2.5 m", "Pipe 25 m")).isFalse();
+  }
+
+  @Test
+  void sizeCodesMakeProductsDifferentButUnitsAfterANumberDoNot() {
+    assertThat(FlagRules.sameVariant("Work gloves size S leather", "WORK GLOVES SIZE M LEATHER"))
+        .isFalse();
+    assertThat(FlagRules.sameVariant("Gloves size L", "Gloves size XL")).isFalse();
+    assertThat(FlagRules.sameVariant("Gloves - cotton - M", "Gloves - cotton - L")).isFalse();
+    assertThat(FlagRules.sameVariant("Work gloves size M leather", "WORK GLOVES SIZE M LEATHER"))
+        .isTrue();
+    // "m" after a number is metres, not a size.
+    assertThat(FlagRules.sameVariant("Steel bar 12 mm 6 m", "STEEL BAR 12 MM 6M")).isTrue();
+    assertThat(FlagRules.sameVariant("Cable 100 m coil", "cable 100m coil")).isTrue();
+  }
+
+  @Test
+  void glovesInDifferentSizesAreNotFlaggedAsDuplicates() {
+    UUID a = UUID.randomUUID();
+    UUID b = UUID.randomUUID();
+    Map<UUID, ProductSnapshot> products =
+        Map.of(
+            a, snapshot(a, "G-S", "Work gloves size S leather"),
+            b, snapshot(b, "G-M", "WORK GLOVES SIZE M LEATHER"));
+
+    assertThat(FlagRules.duplicates(List.of(new SimilarProducts(a, b, 0.89)), products)).isEmpty();
   }
 
   @Test
@@ -136,19 +160,42 @@ class FlagRulesTest {
   }
 
   @Test
-  void groupsProductsWithoutCategoryOrUnitTogetherAndIgnoresLetterCase() {
+  void ignoresLetterCaseAndSpellingsOfTheUnitWhenGrouping() {
     List<ProductPrice> prices = new ArrayList<>();
-    prices.add(price("A", "Pipes", "M", "100"));
-    prices.add(price("B", "pipes", "m", "100"));
-    prices.add(price("C", " PIPES ", "m ", "100"));
-    prices.add(price("D", "Pipes", "m", "100"));
-    prices.add(price("E", "Pipes", "m", "5000"));
-    prices.addAll(group(null, null, "7", "8", "9", "10", "11"));
+    prices.add(price("A", "Pipes", "pcs", "100"));
+    prices.add(price("B", "pipes", "Nos", "100"));
+    prices.add(price("C", " PIPES ", "PIECE", "100"));
+    prices.add(price("D", "Pipes", "each", "100"));
+    prices.add(price("E", "Pipes", "pc.", "5000"));
 
     List<FlagDraft> flags = FlagRules.oddPrices(prices);
 
     assertThat(flags).hasSize(1);
     assertThat(flags.getFirst().reason()).contains("5000").contains("50 times higher");
+  }
+
+  @Test
+  void neverComparesProductsWithoutACategoryButStillFlagsAZeroPrice() {
+    List<ProductPrice> prices = new ArrayList<>(group(null, "pcs", "7", "8", "9", "10", "9000"));
+    prices.addAll(group("  ", "pcs", "7", "8", "9", "10", "9000"));
+    prices.add(price("FREE", null, null, "0"));
+
+    List<FlagDraft> flags = FlagRules.oddPrices(prices);
+
+    assertThat(flags).hasSize(1);
+    assertThat(flags.getFirst().reason()).isEqualTo("The price is 0.");
+  }
+
+  @Test
+  void productsWithoutAUnitAreComparedTogetherInTheirCategory() {
+    List<ProductPrice> prices =
+        new ArrayList<>(group("Tools", null, "10", "10", "10", "10", "900"));
+    prices.add(price("BOX", "Tools", "box", "5000"));
+
+    List<FlagDraft> flags = FlagRules.oddPrices(prices);
+
+    assertThat(flags).hasSize(1);
+    assertThat(flags.getFirst().reason()).contains("900").doesNotContain("sold per");
   }
 
   @Test

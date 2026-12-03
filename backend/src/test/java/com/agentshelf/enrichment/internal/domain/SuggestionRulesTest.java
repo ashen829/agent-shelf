@@ -123,6 +123,15 @@ class SuggestionRulesTest {
   }
 
   @Test
+  void canonicalUnitMapsSpellingsToTheStandardUnit() {
+    assertThat(SuggestionRules.canonicalUnit("Nos.")).isEqualTo("pcs");
+    assertThat(SuggestionRules.canonicalUnit(" PIECE ")).isEqualTo("pcs");
+    assertThat(SuggestionRules.canonicalUnit("PR")).isEqualTo("pair");
+    assertThat(SuggestionRules.canonicalUnit("KG")).isEqualTo("kg");
+    assertThat(SuggestionRules.canonicalUnit("Drum")).isEqualTo("drum");
+  }
+
+  @Test
   void neverReplacesTheSuppliersOwnDescription() {
     ProductSnapshot described =
         new ProductSnapshot(UUID.randomUUID(), 1, "A", "A", "Supplier text.", null, null);

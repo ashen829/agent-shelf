@@ -12,6 +12,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -32,6 +34,9 @@ public final class FlagRules {
   static final BigDecimal ODD_FACTOR = BigDecimal.TEN;
 
   private static final Pattern NUMBER = Pattern.compile("\\d+(?:[.,]\\d+)?");
+  private static final Pattern WORD_OR_NUMBER = Pattern.compile("\\d+(?:[.,]\\d+)?|[a-z]+");
+  private static final Set<String> SIZE_CODES =
+      Set.of("xxs", "xs", "s", "m", "l", "xl", "xxl", "xxxl");
   private static final int MAX_REASON = 300;
 
   private FlagRules() {}
@@ -47,7 +52,7 @@ public final class FlagRules {
     for (SimilarProducts pair : pairs) {
       ProductSnapshot first = products.get(pair.first());
       ProductSnapshot second = products.get(pair.second());
-      if (first == null || second == null || !sameNumbers(first.name(), second.name())) {
+      if (first == null || second == null || !sameVariant(first.name(), second.name())) {
         continue;
       }
       int percent = (int) Math.round(pair.similarity() * 100);
@@ -63,9 +68,12 @@ public final class FlagRules {
     return List.copyOf(flags);
   }
 
-  /** True when both names contain the same numbers, in any order ("20 mm 10 m" = "10 m 20 mm"). */
-  public static boolean sameNumbers(String a, String b) {
-    return numbers(a).equals(numbers(b));
+  /**
+   * True when both names contain the same numbers and the same size codes, in any order: "20 mm 10
+   * m" is "10 m 20 mm", "6m" is "6 m", but "size S" is not "size M".
+   */
+  public static boolean sameVariant(String a, String b) {
+    return numbers(a).equals(numbers(b)) && sizeCodes(a).equals(sizeCodes(b));
   }
 
   private static List<String> numbers(String name) {
@@ -79,10 +87,31 @@ public final class FlagRules {
   }
 
   /**
+   * Clothing-style size codes (S, M, L, XL...) standing on their own. A code right after a number
+   * is a unit ("6 m" is six metres), not a size.
+   */
+  private static List<String> sizeCodes(String name) {
+    List<String> found = new ArrayList<>();
+    Matcher matcher = WORD_OR_NUMBER.matcher(name.toLowerCase(Locale.ROOT));
+    boolean afterNumber = false;
+    while (matcher.find()) {
+      String token = matcher.group();
+      boolean number = Character.isDigit(token.charAt(0));
+      if (!number && !afterNumber && SIZE_CODES.contains(token)) {
+        found.add(token);
+      }
+      afterNumber = number;
+    }
+    Collections.sort(found);
+    return found;
+  }
+
+  /**
    * Products priced at zero, and products whose price is at least ten times above or below the
    * median of their category and unit. Products are only compared with products sold in the same
-   * unit, so a box price is never compared with a single-piece price. Groups with fewer than five
-   * products are skipped.
+   * unit (spelled differently, "Nos" and "pcs" are the same unit), so a box price is never compared
+   * with a single-piece price. Products without a category are not compared: nothing says which
+   * products they belong with. Groups with fewer than five products are skipped.
    */
   public static List<FlagDraft> oddPrices(List<ProductPrice> prices) {
     List<FlagDraft> flags = new ArrayList<>();
@@ -90,7 +119,7 @@ public final class FlagRules {
     for (ProductPrice p : prices) {
       if (p.price().amount().signum() == 0) {
         flags.add(new FlagDraft(FlagKind.ODD_PRICE, p.id(), null, "The price is 0."));
-      } else {
+      } else if (p.category() != null && !p.category().isBlank()) {
         groups.computeIfAbsent(groupKey(p), k -> new ArrayList<>()).add(p);
       }
     }
@@ -117,7 +146,7 @@ public final class FlagRules {
 
   private static FlagDraft oddPrice(
       ProductPrice p, BigDecimal median, BigDecimal times, String direction) {
-    String where = p.category() == null ? "products" : quote(p.category()) + " products";
+    String where = quote(Objects.requireNonNull(p.category())) + " products";
     String unit = p.unit() == null ? "" : " sold per " + p.unit();
     return new FlagDraft(
         FlagKind.ODD_PRICE,
@@ -135,9 +164,9 @@ public final class FlagRules {
   }
 
   private static String groupKey(ProductPrice p) {
-    return (p.category() == null ? "" : p.category().strip().toLowerCase(Locale.ROOT))
+    return Objects.requireNonNull(p.category()).strip().toLowerCase(Locale.ROOT)
         + "\u0000"
-        + (p.unit() == null ? "" : p.unit().strip().toLowerCase(Locale.ROOT));
+        + (p.unit() == null || p.unit().isBlank() ? "" : SuggestionRules.canonicalUnit(p.unit()));
   }
 
   private static BigDecimal median(List<ProductPrice> group) {
