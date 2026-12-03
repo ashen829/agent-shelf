@@ -4,9 +4,16 @@
 export interface EnrichmentJobResponse {
   cacheReadTokens: number;
   cacheWriteTokens: number;
+
+  /**
+   * What the job cost, in dollars with up to six places
+   */
+  costAmount: string;
+  costCurrency: string;
   createdAt: string;
   failureMessage?: (string | null);
   finishedAt?: (string | null);
+  flagsCreated: number;
   id: string;
   inputTokens: number;
   model: string;

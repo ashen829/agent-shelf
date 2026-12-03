@@ -21,6 +21,12 @@ record EnrichmentJobResponse(
     long outputTokens,
     long cacheReadTokens,
     long cacheWriteTokens,
+    @Schema(
+            description = "What the job cost, in dollars with up to six places",
+            example = "0.029412")
+        String costAmount,
+    @Schema(example = "USD") String costCurrency,
+    int flagsCreated,
     @Schema(nullable = true) @Nullable String failureMessage,
     Instant createdAt,
     @Schema(nullable = true) @Nullable Instant submittedAt,
@@ -40,6 +46,9 @@ record EnrichmentJobResponse(
         usage.outputTokens(),
         usage.cacheReadTokens(),
         usage.cacheWriteTokens(),
+        job.costAmount().toPlainString(),
+        job.costCurrency(),
+        job.flagsCreated(),
         job.failureMessage(),
         job.createdAt(),
         job.submittedAt(),

@@ -1,0 +1,107 @@
+<p class="intro">
+  These are hints, not errors. Nothing changes unless you open a product and change it yourself.
+</p>
+
+<mat-button-toggle-group
+  class="tabs"
+  aria-label="Show flags"
+  [value]="status()"
+  (change)="showStatus($event.value)"
+>
+  <mat-button-toggle value="OPEN">
+    To look at
+    @if (flags.hasValue()) {
+      ({{ flags.value().counts.open }})
+    }
+  </mat-button-toggle>
+  <mat-button-toggle value="DISMISSED">
+    Dismissed
+    @if (flags.hasValue()) {
+      ({{ flags.value().counts.dismissed }})
+    }
+  </mat-button-toggle>
+</mat-button-toggle-group>
+
+<div class="filters" role="search" aria-label="Filter flags">
+  <mat-form-field subscriptSizing="dynamic">
+    <mat-label>Kind</mat-label>
+    <mat-select [value]="kind()" (selectionChange)="filterKind($event.value)">
+      <mat-option value="">All kinds</mat-option>
+      @for (k of kinds; track k) {
+        <mat-option [value]="k">{{ kindLabels[k] }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+</div>
+
+@if (flags.isLoading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading flags" />
+}
+
+@if (flags.error()) {
+  <p class="alert" role="alert">Could not load the flags. Try again in a moment.</p>
+} @else if (flags.hasValue()) {
+  @let page = flags.value();
+  @if (page.totalItems === 0) {
+    <section class="empty">
+      @if (filtered()) {
+        <h2>No flags match</h2>
+        <p>Try another kind.</p>
+      } @else if (status() === 'OPEN') {
+        <h2>Nothing to look at</h2>
+        <p>The last check found no duplicates and no odd prices.</p>
+      } @else {
+        <h2>Nothing dismissed yet</h2>
+      }
+    </section>
+  } @else {
+    <ul class="flags">
+      @for (flag of page.items; track flag.id) {
+        <li class="flag">
+          <div class="what">
+            <span class="kind">{{ kindLabels[flag.kind] }}</span>
+            <span class="product">
+              @if (flag.productSku) {
+                <a [routerLink]="['/catalog', flag.productId]">
+                  <span class="sku">{{ flag.productSku }}</span>
+                  {{ flag.productName }}
+                </a>
+              } @else {
+                <span class="gone">Deleted product</span>
+              }
+            </span>
+            <span class="reason">{{ flag.reason }}</span>
+            @if (flag.otherProductId && flag.otherProductSku) {
+              <span class="other">
+                Compare with
+                <a [routerLink]="['/catalog', flag.otherProductId]">
+                  <span class="sku">{{ flag.otherProductSku }}</span>
+                  {{ flag.otherProductName }}
+                </a>
+              </span>
+            }
+          </div>
+          @if (flag.status === 'OPEN') {
+            <button
+              mat-stroked-button
+              type="button"
+              [disabled]="busy()"
+              [attr.aria-label]="'Dismiss ' + describe(flag)"
+              (click)="dismiss(flag)"
+            >
+              Dismiss
+            </button>
+          }
+        </li>
+      }
+    </ul>
+    <mat-paginator
+      [length]="page.totalItems"
+      [pageIndex]="pageIndex()"
+      [pageSize]="pageSize()"
+      [pageSizeOptions]="pageSizes"
+      aria-label="Flags pages"
+      (page)="changePage($event)"
+    />
+  }
+}

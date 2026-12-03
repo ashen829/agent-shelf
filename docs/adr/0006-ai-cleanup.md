@@ -71,6 +71,27 @@ Approving is the only way AI output reaches a product.
 - Browser tests use an `e2e` Spring profile with a fake model that answers at once. It is only
   active in that profile, which no deployment uses.
 
+## Flags and cost (slice 3)
+- **Flags come from server-side checks, not from Claude.** Claude sees one product per request, so
+  it can't compare products with each other, and plain checks are free, repeatable and easy to
+  explain. At the end of every job, in the step that saves suggestions, the server looks at the
+  supplier's active products and saves `product_flag` rows (`DUPLICATE`, `ODD_PRICE`, status
+  `OPEN` or `DISMISSED`). Flags are hints: they never change a product, and the supplier can
+  dismiss them.
+- **Possible duplicate:** two active products whose lower-cased names have pg_trgm similarity of
+  0.8 or more (index `product_name_trgm_ix`) AND contain the same numbers. Sizes and quantities are
+  numbers, so "PVC pipe 20 mm" and "PVC pipe 25 mm" are different products. pg_trgm ignores
+  punctuation, so names that differ only in punctuation are 100% alike. At most 1,000 pairs per
+  job, closest first.
+- **Odd price:** a price of 0, or a price at least ten times above or below the median of its
+  category and unit (letter case ignored), when that group has at least five products. Products
+  are never compared across units.
+- **Cost per job:** worked out when the job ends from its token counts and the configured prices
+  (`agentshelf.enrichment.pricing.*`, default Claude Haiku 5.5 through the Batches API: $0.10 per
+  million input tokens, $0.50 output, cache reads 0.1x, cache writes 1.25x, 50% batch discount) and
+  stored on the job as dollars with six places. Not `Money`: that has four places, for prices, and
+  a job costs fractions of a cent. If the model or its prices change, update the config.
+
 ## Options considered
 - **Anthropic Java SDK** (chosen): official, supports Message Batches, structured outputs, prompt
   caching and typed errors, with retries built in. Brings OkHttp, Kotlin's standard library and

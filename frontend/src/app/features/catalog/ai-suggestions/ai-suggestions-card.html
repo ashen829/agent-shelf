@@ -12,11 +12,11 @@
           can leave this page.
         } @else if (current.status === 'COMPLETED') {
           @if (current.suggestionsCreated === 0) {
-            No fixes needed in the last check.
+            No fixes needed in the last check. It cost {{ cost(current) }}.
           } @else {
             {{ current.suggestionsCreated }}
             {{ current.suggestionsCreated === 1 ? 'suggestion is' : 'suggestions are' }} ready to
-            review.
+            review. The check cost {{ cost(current) }}.
           }
         } @else {
           {{ current.failureMessage }}

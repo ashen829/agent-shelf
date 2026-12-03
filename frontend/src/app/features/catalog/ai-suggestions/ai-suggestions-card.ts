@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { EnrichmentJobResponse } from '../../../api/generated/models';
 import { AiSuggestionsApi } from '../../../api/generated/services';
 import { toProblem } from '../../../core/errors/problem';
+import { formatCost } from '../../review/format-cost';
 
 /**
  * "Suggest fixes" on the catalog page: starts AI cleanup and shows how the latest job is doing.
@@ -31,6 +32,10 @@ export class AiSuggestionsCard {
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.pollTimer));
     void this.load();
+  }
+
+  protected cost(job: EnrichmentJobResponse): string {
+    return formatCost(job.costAmount, job.costCurrency);
   }
 
   protected isRunning(job: EnrichmentJobResponse | null): boolean {

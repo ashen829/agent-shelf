@@ -9,10 +9,12 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
-import { SuggestionResponse } from '../../../api/generated/models';
+import { EnrichmentJobResponse, SuggestionResponse } from '../../../api/generated/models';
 import { AiSuggestionsApi } from '../../../api/generated/services';
 import { toProblem } from '../../../core/errors/problem';
 import { ConfirmDialog, ConfirmDialogData } from '../../../shared/confirm-dialog/confirm-dialog';
+import { formatCost } from '../format-cost';
+import { ProductFlags } from '../product-flags/product-flags';
 
 type Status = SuggestionResponse['status'];
 type Field = SuggestionResponse['field'];
@@ -62,6 +64,7 @@ interface ProductGroup {
     MatPaginatorModule,
     MatProgressBarModule,
     MatSelectModule,
+    ProductFlags,
     RouterLink,
   ],
   templateUrl: './suggestions-review.html',
@@ -78,6 +81,8 @@ export class SuggestionsReview {
   protected readonly fieldLabels = FIELD_LABELS;
   protected readonly fields = Object.keys(FIELD_LABELS) as Field[];
 
+  /** Suggestions (to approve) or flags (hints about duplicates and prices). */
+  protected readonly view = signal<'SUGGESTIONS' | 'FLAGS'>('SUGGESTIONS');
   protected readonly status = signal<Status>('PENDING');
   protected readonly field = signal<Field | ''>('');
   protected readonly minConfidence = signal(0);
@@ -150,6 +155,10 @@ export class SuggestionsReview {
   protected changePage(event: PageEvent): void {
     this.pageIndex.set(event.pageIndex);
     this.pageSize.set(event.pageSize);
+  }
+
+  protected cost(job: EnrichmentJobResponse): string {
+    return formatCost(job.costAmount, job.costCurrency);
   }
 
   protected percent(confidence: number): string {

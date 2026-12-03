@@ -25,6 +25,9 @@ const JOB: EnrichmentJobResponse = {
   outputTokens: 0,
   cacheReadTokens: 0,
   cacheWriteTokens: 0,
+  costAmount: '0.001103',
+  costCurrency: 'USD',
+  flagsCreated: 2,
   failureMessage: null,
   createdAt: '2026-11-20T10:00:00Z',
   submittedAt: '2026-11-20T10:00:05Z',
@@ -131,6 +134,7 @@ describe('SuggestionsReview', () => {
     expect(groups[0].textContent).toContain('empty');
     expect(groups[0].textContent).toContain('90% sure');
     expect(groups[1].textContent).toContain('TAPE-1');
+    expect(element.querySelector('.summary')?.textContent).toContain('It cost $0.0011');
     expect(element.textContent).toMatch(/To review\s+\(3\)/);
     expect(element.textContent).toMatch(/Approved\s+\(4\)/);
     expect(element.textContent).toMatch(/Not applied\s+\(2\)/);
@@ -248,6 +252,31 @@ describe('SuggestionsReview', () => {
     await settle();
 
     http.expectNone((r) => r.method === 'POST');
+  });
+
+  it('switches to the flags of the last check', async () => {
+    const { fixture, element, settle } = await renderList([NAME]);
+    expect(element.querySelector('app-product-flags')).toBeNull();
+    expect(element.textContent).toMatch(/Flags\s+\(2\)/);
+
+    const buttons = element.querySelectorAll<HTMLButtonElement>('.views button');
+    buttons[1].click();
+    fixture.detectChanges();
+
+    expect(element.querySelector('app-product-flags')).not.toBeNull();
+    const request = await vi.waitFor(() =>
+      http.expectOne((r) => r.url === `/api/v1/enrichment/jobs/${JOB_ID}/flags`),
+    );
+    request.flush({
+      items: [],
+      page: 0,
+      size: 25,
+      totalItems: 0,
+      totalPages: 0,
+      counts: { open: 0, dismissed: 0 },
+    });
+    await settle();
+    expect(element.textContent).toContain('Nothing to look at');
   });
 
   it('explains each state before there is anything to review', async () => {

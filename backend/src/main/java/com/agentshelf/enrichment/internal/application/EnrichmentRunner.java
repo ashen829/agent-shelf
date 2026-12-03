@@ -2,8 +2,12 @@ package com.agentshelf.enrichment.internal.application;
 
 import com.agentshelf.catalog.CatalogApi;
 import com.agentshelf.catalog.ProductSnapshot;
+import com.agentshelf.catalog.SimilarProducts;
 import com.agentshelf.enrichment.internal.domain.EnrichmentJob;
 import com.agentshelf.enrichment.internal.domain.EnrichmentStatus;
+import com.agentshelf.enrichment.internal.domain.FlagDraft;
+import com.agentshelf.enrichment.internal.domain.FlagRules;
+import com.agentshelf.enrichment.internal.domain.ProductFlag;
 import com.agentshelf.enrichment.internal.domain.ProductSuggestion;
 import com.agentshelf.enrichment.internal.domain.ProposedChange;
 import com.agentshelf.enrichment.internal.domain.SuggestionRules;
@@ -11,12 +15,17 @@ import com.agentshelf.enrichment.internal.model.EnrichmentProperties;
 import com.agentshelf.enrichment.internal.model.ProductEnrichmentModel;
 import com.agentshelf.enrichment.internal.model.ProductEnrichmentModel.BatchOutcome;
 import com.agentshelf.enrichment.internal.persistence.EnrichmentJobRepository;
+import com.agentshelf.enrichment.internal.persistence.ProductFlagRepository;
 import com.agentshelf.enrichment.internal.persistence.ProductSuggestionRepository;
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -33,7 +42,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * products as one batch, then check the batch until it has ended, then check and save the
  * suggestions. There is no signed-in user here: the supplier ID always comes from the job itself.
  *
- * <p>Safe to run again after a crash: saving deletes the job's earlier suggestions first.
+ * <p>Safe to run again after a crash: saving deletes the job's earlier suggestions and flags first.
  */
 @Component
 public class EnrichmentRunner {
@@ -44,6 +53,10 @@ public class EnrichmentRunner {
   static final Duration GIVE_UP_AFTER = Duration.ofHours(25);
 
   static final int MAX_CATEGORIES = 100;
+
+  /** Most duplicate candidates looked at per job; the closest names come first. */
+  static final int MAX_DUPLICATE_PAIRS = 1_000;
+
   static final String FAILED_MESSAGE =
       "AI suggestions stopped because of an unexpected error. Try again later, and contact"
           + " support if it keeps happening.";
@@ -52,6 +65,7 @@ public class EnrichmentRunner {
 
   private final EnrichmentJobRepository jobs;
   private final ProductSuggestionRepository suggestions;
+  private final ProductFlagRepository flags;
   private final CatalogApi catalog;
   private final ObjectProvider<ProductEnrichmentModel> model;
   private final EnrichmentProperties properties;
@@ -60,12 +74,14 @@ public class EnrichmentRunner {
   EnrichmentRunner(
       EnrichmentJobRepository jobs,
       ProductSuggestionRepository suggestions,
+      ProductFlagRepository flags,
       CatalogApi catalog,
       ObjectProvider<ProductEnrichmentModel> model,
       EnrichmentProperties properties,
       TransactionTemplate tx) {
     this.jobs = jobs;
     this.suggestions = suggestions;
+    this.flags = flags;
     this.catalog = catalog;
     this.model = model;
     this.properties = properties;
@@ -167,15 +183,38 @@ public class EnrichmentRunner {
       created += checked.accepted().size();
       dropped += checked.dropped();
     }
+    int flagged = saveFlags(job, now);
     int failed = Math.max(0, job.productsTotal() - outcome.proposals().size());
-    job.complete(failed, created, dropped, outcome.usage(), now);
+    BigDecimal cost = AiCost.of(outcome.usage(), properties.pricing());
+    job.complete(failed, created, dropped, flagged, outcome.usage(), cost, now);
     log.info(
-        "Enrichment job {}: {} suggestions, {} dropped, {} products failed, {}",
+        "Enrichment job {}: {} suggestions, {} dropped, {} flags, {} products failed, {}, ${}",
         jobId,
         created,
         dropped,
+        flagged,
         failed,
-        outcome.usage());
+        outcome.usage(),
+        cost.toPlainString());
+  }
+
+  /** Flags for the supplier's catalog as it is now: possible duplicates and odd prices. */
+  private int saveFlags(EnrichmentJob job, Instant now) {
+    flags.deleteByEnrichmentJobId(job.id());
+    UUID supplierId = job.supplierId();
+    List<SimilarProducts> pairs =
+        catalog.similarNames(supplierId, FlagRules.MIN_NAME_SIMILARITY, MAX_DUPLICATE_PAIRS);
+    Set<UUID> ids = new HashSet<>();
+    pairs.forEach(pair -> ids.addAll(List.of(pair.first(), pair.second())));
+    Map<UUID, ProductSnapshot> names =
+        catalog.products(supplierId, ids).stream()
+            .collect(Collectors.toMap(ProductSnapshot::id, Function.identity()));
+    List<FlagDraft> drafts = new ArrayList<>(FlagRules.duplicates(pairs, names));
+    drafts.addAll(FlagRules.oddPrices(catalog.prices(supplierId, properties.maxProducts())));
+    for (FlagDraft draft : drafts) {
+      flags.save(new ProductFlag(supplierId, job.id(), draft, now));
+    }
+    return drafts.size();
   }
 
   private void fail(UUID jobId, String message) {

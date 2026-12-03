@@ -14,13 +14,19 @@ import { ApproveAllEnrichmentSuggestions$Params } from '../fn/ai-suggestions/app
 import { ApproveAllResponse } from '../models/approve-all-response';
 import { approveEnrichmentSuggestion } from '../fn/ai-suggestions/approve-enrichment-suggestion';
 import { ApproveEnrichmentSuggestion$Params } from '../fn/ai-suggestions/approve-enrichment-suggestion';
+import { dismissEnrichmentFlag } from '../fn/ai-suggestions/dismiss-enrichment-flag';
+import { DismissEnrichmentFlag$Params } from '../fn/ai-suggestions/dismiss-enrichment-flag';
 import { EnrichmentJobPage } from '../models/enrichment-job-page';
 import { EnrichmentJobResponse } from '../models/enrichment-job-response';
 import { EnrichmentOverview } from '../models/enrichment-overview';
+import { FlagPage } from '../models/flag-page';
+import { FlagResponse } from '../models/flag-response';
 import { getEnrichmentJob } from '../fn/ai-suggestions/get-enrichment-job';
 import { GetEnrichmentJob$Params } from '../fn/ai-suggestions/get-enrichment-job';
 import { getEnrichmentOverview } from '../fn/ai-suggestions/get-enrichment-overview';
 import { GetEnrichmentOverview$Params } from '../fn/ai-suggestions/get-enrichment-overview';
+import { listEnrichmentFlags } from '../fn/ai-suggestions/list-enrichment-flags';
+import { ListEnrichmentFlags$Params } from '../fn/ai-suggestions/list-enrichment-flags';
 import { listEnrichmentJobs } from '../fn/ai-suggestions/list-enrichment-jobs';
 import { ListEnrichmentJobs$Params } from '../fn/ai-suggestions/list-enrichment-jobs';
 import { listEnrichmentSuggestions } from '../fn/ai-suggestions/list-enrichment-suggestions';
@@ -73,6 +79,39 @@ export class AiSuggestionsApi extends BaseService {
   getEnrichmentOverview(params?: GetEnrichmentOverview$Params, context?: HttpContext): Promise<EnrichmentOverview> {
     const resp = this.getEnrichmentOverview$Response(params, context);
     return resp.then((r: StrictHttpResponse<EnrichmentOverview>): EnrichmentOverview => r.body);
+  }
+
+  /** Path part for operation `dismissEnrichmentFlag()` */
+  static readonly DismissEnrichmentFlagPath = '/api/v1/enrichment/flags/{id}/dismiss';
+
+  /**
+   * Dismiss a flag: the supplier says it is fine.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `dismissEnrichmentFlag()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  dismissEnrichmentFlag$Response(params: DismissEnrichmentFlag$Params, context?: HttpContext): Promise<StrictHttpResponse<FlagResponse>> {
+    const obs = dismissEnrichmentFlag(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Dismiss a flag: the supplier says it is fine.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `dismissEnrichmentFlag$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  dismissEnrichmentFlag(params: DismissEnrichmentFlag$Params, context?: HttpContext): Promise<FlagResponse> {
+    const resp = this.dismissEnrichmentFlag$Response(params, context);
+    return resp.then((r: StrictHttpResponse<FlagResponse>): FlagResponse => r.body);
   }
 
   /** Path part for operation `listEnrichmentJobs()` */
@@ -172,6 +211,39 @@ export class AiSuggestionsApi extends BaseService {
   getEnrichmentJob(params: GetEnrichmentJob$Params, context?: HttpContext): Promise<EnrichmentJobResponse> {
     const resp = this.getEnrichmentJob$Response(params, context);
     return resp.then((r: StrictHttpResponse<EnrichmentJobResponse>): EnrichmentJobResponse => r.body);
+  }
+
+  /** Path part for operation `listEnrichmentFlags()` */
+  static readonly ListEnrichmentFlagsPath = '/api/v1/enrichment/jobs/{id}/flags';
+
+  /**
+   * One job's flags: possible duplicates and odd prices.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `listEnrichmentFlags()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  listEnrichmentFlags$Response(params: ListEnrichmentFlags$Params, context?: HttpContext): Promise<StrictHttpResponse<FlagPage>> {
+    const obs = listEnrichmentFlags(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * One job's flags: possible duplicates and odd prices.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `listEnrichmentFlags$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  listEnrichmentFlags(params: ListEnrichmentFlags$Params, context?: HttpContext): Promise<FlagPage> {
+    const resp = this.listEnrichmentFlags$Response(params, context);
+    return resp.then((r: StrictHttpResponse<FlagPage>): FlagPage => r.body);
   }
 
   /** Path part for operation `listEnrichmentSuggestions()` */

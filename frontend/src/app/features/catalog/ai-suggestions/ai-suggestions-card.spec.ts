@@ -16,6 +16,9 @@ const JOB: EnrichmentJobResponse = {
   outputTokens: 0,
   cacheReadTokens: 0,
   cacheWriteTokens: 0,
+  costAmount: '0.001103',
+  costCurrency: 'USD',
+  flagsCreated: 2,
   failureMessage: null,
   createdAt: '2026-11-20T10:00:00Z',
   submittedAt: '2026-11-20T10:00:05Z',
@@ -95,6 +98,7 @@ describe('AiSuggestionsCard', () => {
     expect(element.querySelector('[role=status]')?.textContent).toContain(
       '42 suggestions are ready',
     );
+    expect(element.querySelector('[role=status]')?.textContent).toContain('cost $0.0011');
     expect(element.querySelector('a[href="/suggestions"]')?.textContent).toContain(
       'Review suggestions',
     );
