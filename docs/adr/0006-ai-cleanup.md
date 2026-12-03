@@ -53,6 +53,24 @@ Checks on the server (`SuggestionRules`), whatever the model says:
 The feature is off unless `AGENTSHELF_ENRICHMENT_ENABLED=true`, and then it needs
 `AGENTSHELF_CLAUDE_KEY` (startup fails without it). It stays off until the review screen ships.
 
+## Reviewing suggestions (slice 2)
+Approving is the only way AI output reaches a product.
+- `POST /api/v1/enrichment/suggestions/{id}/approve` and `/reject`, and
+  `POST /api/v1/enrichment/jobs/{id}/suggestions/approve-all` (optionally only one field, or only
+  suggestions at least as sure as a floor such as 0.9). Approve all handles at most 500 per
+  request, each suggestion in its own transaction, and the screen asks again while some remain.
+- Approving calls `CatalogApi.applySuggestedChange`, which changes **one field** of one active
+  product, and only if that field **still holds the value the suggestion was made against**. The
+  product's own rules run again (lengths and so on). If the product was edited, archived or the
+  value breaks a rule, nothing changes and the suggestion becomes `OUTDATED`.
+- The check is per field, not per product version: approving a product's name must not block its
+  category suggestion, and a version check would. Concurrent decisions on the same suggestion are
+  stopped by its own `@Version` (the second one gets a 409), and a reviewed suggestion can't be
+  reviewed again.
+- Rejecting changes nothing. `OUTDATED` suggestions are shown under "Not applied".
+- Browser tests use an `e2e` Spring profile with a fake model that answers at once. It is only
+  active in that profile, which no deployment uses.
+
 ## Options considered
 - **Anthropic Java SDK** (chosen): official, supports Message Batches, structured outputs, prompt
   caching and typed errors, with retries built in. Brings OkHttp, Kotlin's standard library and

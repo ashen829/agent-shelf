@@ -379,6 +379,31 @@
           }
         }, {
           "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "PENDING", "APPROVED", "REJECTED", "OUTDATED" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "field",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "NAME", "CATEGORY", "UNIT", "DESCRIPTION" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "minConfidence",
+          "required" : false,
+          "schema" : {
+            "type" : [ "number", "null" ],
+            "maximum" : 1.0,
+            "minimum" : 0.0
+          }
+        }, {
+          "in" : "query",
           "name" : "page",
           "required" : false,
           "schema" : {
@@ -432,6 +457,179 @@
           }
         },
         "summary" : "One job's suggestions, grouped by product",
+        "tags" : [ "AI suggestions" ]
+      }
+    },
+    "/api/v1/enrichment/jobs/{id}/suggestions/approve-all" : {
+      "post" : {
+        "operationId" : "approveAllEnrichmentSuggestions",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ApproveAllRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApproveAllResponse"
+                }
+              }
+            },
+            "description" : "What was done, and how many remain"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such job for this supplier"
+          }
+        },
+        "summary" : "Approve up to 500 pending suggestions of a job; ask again while some remain",
+        "tags" : [ "AI suggestions" ]
+      }
+    },
+    "/api/v1/enrichment/suggestions/{id}/approve" : {
+      "post" : {
+        "operationId" : "approveEnrichmentSuggestion",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SuggestionResponse"
+                }
+              }
+            },
+            "description" : "APPROVED, or OUTDATED when the product no longer fits and was left alone"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such suggestion for this supplier"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Already reviewed"
+          }
+        },
+        "summary" : "Approve a suggestion: the product changes, unless it changed since",
+        "tags" : [ "AI suggestions" ]
+      }
+    },
+    "/api/v1/enrichment/suggestions/{id}/reject" : {
+      "post" : {
+        "operationId" : "rejectEnrichmentSuggestion",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SuggestionResponse"
+                }
+              }
+            },
+            "description" : "Rejected"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such suggestion for this supplier"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Already reviewed"
+          }
+        },
+        "summary" : "Reject a suggestion: nothing changes",
         "tags" : [ "AI suggestions" ]
       }
     },
@@ -1300,6 +1498,42 @@
         },
         "required" : [ "email", "role", "supplier", "userId" ]
       },
+      "ApproveAllRequest" : {
+        "type" : "object",
+        "properties" : {
+          "field" : {
+            "type" : [ "string", "null" ],
+            "description" : "Only this field",
+            "enum" : [ "NAME", "CATEGORY", "UNIT", "DESCRIPTION" ]
+          },
+          "minConfidence" : {
+            "type" : [ "number", "null" ],
+            "description" : "Only suggestions at least this sure, 0 to 1",
+            "maximum" : 1,
+            "minimum" : 0
+          }
+        }
+      },
+      "ApproveAllResponse" : {
+        "type" : "object",
+        "properties" : {
+          "approved" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "outdated" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Left alone because the product changed since"
+          },
+          "remaining" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Matching suggestions still pending"
+          }
+        },
+        "required" : [ "approved", "outdated", "remaining" ]
+      },
       "CategoryItem" : {
         "type" : "object",
         "properties" : {
@@ -1878,9 +2112,34 @@
         },
         "required" : [ "completeCatalog", "decimalSeparator", "mapping" ]
       },
+      "StatusCounts" : {
+        "type" : "object",
+        "properties" : {
+          "approved" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "outdated" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "pending" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "rejected" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "approved", "outdated", "pending", "rejected" ]
+      },
       "SuggestionPage" : {
         "type" : "object",
         "properties" : {
+          "counts" : {
+            "$ref" : "#/components/schemas/StatusCounts"
+          },
           "items" : {
             "type" : "array",
             "items" : {
@@ -1904,7 +2163,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "items", "page", "size", "totalItems", "totalPages" ]
+        "required" : [ "counts", "items", "page", "size", "totalItems", "totalPages" ]
       },
       "SuggestionResponse" : {
         "type" : "object",
@@ -1932,19 +2191,23 @@
             "type" : "string",
             "format" : "uuid"
           },
-          "productVersion" : {
-            "type" : "integer",
-            "format" : "int64"
+          "productName" : {
+            "type" : [ "string", "null" ],
+            "description" : "The product's name now; empty if the product is gone"
+          },
+          "productSku" : {
+            "type" : [ "string", "null" ],
+            "description" : "The product's SKU now; empty if the product is gone"
           },
           "reason" : {
             "type" : "string"
           },
           "status" : {
             "type" : "string",
-            "enum" : [ "PENDING", "APPROVED", "REJECTED" ]
+            "enum" : [ "PENDING", "APPROVED", "REJECTED", "OUTDATED" ]
           }
         },
-        "required" : [ "confidence", "field", "id", "newValue", "productId", "productVersion", "reason", "status" ]
+        "required" : [ "confidence", "field", "id", "newValue", "productId", "reason", "status" ]
       },
       "SupplierResponse" : {
         "type" : "object",

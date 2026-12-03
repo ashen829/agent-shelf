@@ -1,0 +1,6 @@
+# Browser end-to-end tests (frontend/e2e): the fake AI model answers at once, so jobs are checked
+# every second instead of every minute. Used together with the `local` profile.
+agentshelf:
+  enrichment:
+    first-check: 1s
+    check-every: 1s

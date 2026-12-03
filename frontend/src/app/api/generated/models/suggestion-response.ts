@@ -12,7 +12,16 @@ export interface SuggestionResponse {
   newValue: string;
   oldValue?: (string | null);
   productId: string;
-  productVersion: number;
+
+  /**
+   * The product's name now; empty if the product is gone
+   */
+  productName?: (string | null);
+
+  /**
+   * The product's SKU now; empty if the product is gone
+   */
+  productSku?: (string | null);
   reason: string;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'OUTDATED';
 }

@@ -1,12 +1,16 @@
 package com.agentshelf.catalog.internal.application;
 
+import com.agentshelf.catalog.ProductTextField;
+import com.agentshelf.catalog.SuggestedChangeResult;
 import com.agentshelf.catalog.internal.domain.Product;
 import com.agentshelf.catalog.internal.domain.ProductDetails;
+import com.agentshelf.catalog.internal.domain.ProductRuleViolation;
 import com.agentshelf.catalog.internal.persistence.ProductRepository;
 import com.agentshelf.identity.CurrentUser;
 import com.agentshelf.shared.ConflictException;
 import com.agentshelf.shared.NotFoundException;
 import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -50,6 +54,55 @@ public class ProductService {
     requireFreeSku(user, details.sku(), id);
     product.update(details);
     return save(product);
+  }
+
+  /**
+   * Changes one text field of one active product, only if it still holds the value the change was
+   * made against. The change goes through the same checks as any edit (lengths and so on). If
+   * someone saved the product in between, or the new value breaks a product rule, nothing changes
+   * and the result is {@code OUTDATED}. Rule violations are caught here on purpose: an exception
+   * leaving a transactional method would mark the caller's transaction as rollback-only.
+   */
+  @Transactional
+  public SuggestedChangeResult applyTextChange(
+      UUID supplierId,
+      UUID productId,
+      ProductTextField field,
+      @Nullable String expectedCurrent,
+      String newValue) {
+    Product product = products.findByIdAndSupplierId(productId, supplierId).orElse(null);
+    if (product == null || !product.isActive()) {
+      return SuggestedChangeResult.OUTDATED;
+    }
+    if (!Objects.equals(current(product, field), expectedCurrent)) {
+      return SuggestedChangeResult.OUTDATED;
+    }
+    ProductDetails details;
+    try {
+      details =
+          new ProductDetails(
+              product.sku(),
+              field == ProductTextField.NAME ? newValue : product.name(),
+              field == ProductTextField.DESCRIPTION ? newValue : product.description(),
+              field == ProductTextField.CATEGORY ? newValue : product.category(),
+              field == ProductTextField.UNIT ? newValue : product.unit(),
+              product.price(),
+              product.stockQty());
+    } catch (ProductRuleViolation e) {
+      return SuggestedChangeResult.OUTDATED;
+    }
+    product.update(details);
+    save(product);
+    return SuggestedChangeResult.APPLIED;
+  }
+
+  private static @Nullable String current(Product product, ProductTextField field) {
+    return switch (field) {
+      case NAME -> product.name();
+      case CATEGORY -> product.category();
+      case UNIT -> product.unit();
+      case DESCRIPTION -> product.description();
+    };
   }
 
   @Transactional

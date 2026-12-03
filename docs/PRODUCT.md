@@ -53,7 +53,7 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
 - `enrichment_job`: supplier_id, status, model, batch_id, products_total, products_failed,
   suggestions_created, suggestions_dropped, input/output/cache token counts
 - `product_suggestion`: supplier_id, enrichment_job_id, product_id, product_version, field,
-  old_value, new_value, reason, confidence, status
+  old_value, new_value, reason, confidence, status (`PENDING`, `APPROVED`, `REJECTED`, `OUTDATED`)
 
 **rules**
 - `price_tier`: supplier_id, product_id, min_qty, unit_price
@@ -79,6 +79,10 @@ Quote status flow: `PENDING` → `APPROVED`, `REJECTED` or `EXPIRED`.
 - Create a suggestion only when something actually changes.
 - Fields: name, category, unit (from a fixed list) and a short description where there is none.
   SKU, price and stock are never suggested.
+- The supplier reviews suggestions on the AI suggestions page: approve, reject, or approve all
+  (optionally only one field or a minimum confidence). Approving changes one field of the
+  product, and only if that field hasn't changed since. Otherwise the suggestion is marked
+  "not applied" and the product is left alone.
 - The server checks every suggestion again (allowed field, length, unit list, confidence of at
   least 0.5) and drops anything that breaks a rule. A unit is only filled in or respelled
   ("Nos" to "pcs"), never changed to a different unit.

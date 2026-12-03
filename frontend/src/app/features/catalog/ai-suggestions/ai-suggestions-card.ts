@@ -1,6 +1,7 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { RouterLink } from '@angular/router';
 import { EnrichmentJobResponse } from '../../../api/generated/models';
 import { AiSuggestionsApi } from '../../../api/generated/services';
 import { toProblem } from '../../../core/errors/problem';
@@ -11,7 +12,7 @@ import { toProblem } from '../../../core/errors/problem';
  */
 @Component({
   selector: 'app-ai-suggestions-card',
-  imports: [MatButtonModule, MatProgressBarModule],
+  imports: [MatButtonModule, MatProgressBarModule, RouterLink],
   templateUrl: './ai-suggestions-card.html',
   styleUrl: './ai-suggestions-card.scss',
 })

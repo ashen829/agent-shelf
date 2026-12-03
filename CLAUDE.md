@@ -110,7 +110,8 @@ Fill these in during M0 and keep them current.
 
 - End-to-end tests (Playwright, real backend and database): start PostgreSQL, build the backend
   jar once (`cd backend && ./mvnw -DskipTests package`), then `cd frontend && npm run e2e`.
-  Playwright starts the backend and the dev server, or reuses running ones. First time only:
+  Playwright starts the backend (profile `e2e`: a fake AI model, no Claude key needed) and the dev
+  server, or reuses running ones, so stop a backend you started yourself first. First time only:
   `cd frontend && npx playwright install chromium`, or run with `E2E_CHANNEL=chrome` to use the
   installed Google Chrome instead. Against the Docker stack:
   `cd frontend && E2E_BASE_URL=http://localhost:8088 npm run e2e`.

@@ -1,5 +1,6 @@
 package com.agentshelf.enrichment.internal.domain;
 
+import com.agentshelf.shared.ConflictException;
 import com.agentshelf.shared.Ids;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -74,6 +75,35 @@ public class ProductSuggestion {
       String newValue,
       String reason,
       BigDecimal confidence) {}
+
+  /** The supplier approved it and the product was changed. */
+  public void approved() {
+    requirePending();
+    this.status = SuggestionStatus.APPROVED;
+  }
+
+  /** The supplier rejected it. The product is not touched. */
+  public void rejected() {
+    requirePending();
+    this.status = SuggestionStatus.REJECTED;
+  }
+
+  /** Approving it no longer fits the product (edited, archived, or the value breaks a rule). */
+  public void outdated() {
+    requirePending();
+    this.status = SuggestionStatus.OUTDATED;
+  }
+
+  /** Checked before the product is touched, so a reviewed suggestion never changes a product. */
+  public void requirePendingForApproval() {
+    requirePending();
+  }
+
+  private void requirePending() {
+    if (status != SuggestionStatus.PENDING) {
+      throw new ConflictException("This suggestion has already been reviewed.");
+    }
+  }
 
   @PreUpdate
   void touch() {

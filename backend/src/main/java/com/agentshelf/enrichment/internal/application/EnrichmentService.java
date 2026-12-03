@@ -1,7 +1,10 @@
 package com.agentshelf.enrichment.internal.application;
 
+import com.agentshelf.catalog.CatalogApi;
+import com.agentshelf.catalog.ProductSnapshot;
 import com.agentshelf.enrichment.internal.domain.EnrichmentJob;
 import com.agentshelf.enrichment.internal.domain.ProductSuggestion;
+import com.agentshelf.enrichment.internal.domain.SuggestionStatus;
 import com.agentshelf.enrichment.internal.model.EnrichmentProperties;
 import com.agentshelf.enrichment.internal.model.ProductEnrichmentModel;
 import com.agentshelf.enrichment.internal.persistence.EnrichmentJobRepository;
@@ -13,12 +16,20 @@ import com.agentshelf.shared.NotFoundException;
 import com.github.kagkarlsson.scheduler.Scheduler;
 import com.github.kagkarlsson.scheduler.task.helper.CustomTask;
 import java.time.Instant;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -39,6 +50,7 @@ public class EnrichmentService {
   private final EnrichmentProperties properties;
   private final Scheduler scheduler;
   private final CustomTask<String> enrichmentJobTask;
+  private final CatalogApi catalog;
 
   EnrichmentService(
       EnrichmentJobRepository jobs,
@@ -46,13 +58,15 @@ public class EnrichmentService {
       ObjectProvider<ProductEnrichmentModel> model,
       EnrichmentProperties properties,
       Scheduler scheduler,
-      CustomTask<String> enrichmentJobTask) {
+      CustomTask<String> enrichmentJobTask,
+      CatalogApi catalog) {
     this.jobs = jobs;
     this.suggestions = suggestions;
     this.model = model;
     this.properties = properties;
     this.scheduler = scheduler;
     this.enrichmentJobTask = enrichmentJobTask;
+    this.catalog = catalog;
   }
 
   /** Feature flag: true only when switched on and the model is configured. */
@@ -106,11 +120,39 @@ public class EnrichmentService {
     return jobs.findBySupplierIdOrderByCreatedAtDesc(user.supplierId(), PageRequest.of(page, size));
   }
 
+  /** One job's suggestions grouped by product, with the products' current SKU and name. */
   @Transactional(readOnly = true)
-  public Page<ProductSuggestion> suggestions(CurrentUser user, UUID jobId, int page, int size) {
+  public Page<SuggestionView> suggestions(
+      CurrentUser user, UUID jobId, SuggestionQuery query, int page, int size) {
     find(user, jobId);
-    return suggestions.findBySupplierIdAndEnrichmentJobIdOrderByProductIdAscFieldAsc(
-        user.supplierId(), jobId, PageRequest.of(page, size));
+    Page<ProductSuggestion> found =
+        suggestions.findAll(
+            query.specification(user.supplierId(), jobId),
+            PageRequest.of(page, size, Sort.by("productId", "field")));
+    Set<UUID> productIds =
+        found.getContent().stream().map(ProductSuggestion::productId).collect(Collectors.toSet());
+    Map<UUID, ProductSnapshot> products =
+        catalog.products(user.supplierId(), productIds).stream()
+            .collect(Collectors.toMap(ProductSnapshot::id, Function.identity()));
+    List<SuggestionView> views =
+        found.getContent().stream()
+            .map(s -> new SuggestionView(s, products.get(s.productId())))
+            .toList();
+    return new PageImpl<>(views, found.getPageable(), found.getTotalElements());
+  }
+
+  /** How many of a job's suggestions are in each status (all statuses present, maybe zero). */
+  @Transactional(readOnly = true)
+  public Map<SuggestionStatus, Long> statusCounts(CurrentUser user, UUID jobId) {
+    find(user, jobId);
+    Map<SuggestionStatus, Long> counts = new EnumMap<>(SuggestionStatus.class);
+    for (SuggestionStatus status : SuggestionStatus.values()) {
+      counts.put(status, 0L);
+    }
+    for (Object[] row : suggestions.countByStatus(user.supplierId(), jobId)) {
+      counts.put((SuggestionStatus) row[0], (Long) row[1]);
+    }
+    return counts;
   }
 
   private EnrichmentJob find(CurrentUser user, UUID id) {

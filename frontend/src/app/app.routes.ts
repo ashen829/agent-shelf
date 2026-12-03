@@ -63,6 +63,14 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'suggestions',
+        title: 'AI suggestions · AgentShelf',
+        loadComponent: () =>
+          import('./features/review/suggestions-review/suggestions-review').then(
+            (m) => m.SuggestionsReview,
+          ),
+      },
+      {
         path: 'catalog/:id',
         title: 'Edit product · AgentShelf',
         loadComponent: () =>

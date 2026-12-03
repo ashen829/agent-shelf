@@ -39,8 +39,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class EnrichmentRunner {
 
   public static final int MAX_ATTEMPTS = 5;
-  static final Duration FIRST_CHECK = Duration.ofSeconds(30);
-  static final Duration CHECK_EVERY = Duration.ofMinutes(1);
 
   /** Batches end within 24 hours; after that something is wrong. */
   static final Duration GIVE_UP_AFTER = Duration.ofHours(25);
@@ -121,7 +119,7 @@ public class EnrichmentRunner {
     // next attempt submits again (and that batch is billed twice). Rare, and cheap at Haiku prices.
     String batchId = ai.submit(products, categories);
     update(job.id(), j -> j.submitted(batchId, products.size(), Instant.now()));
-    return Instant.now().plus(FIRST_CHECK);
+    return Instant.now().plus(properties.firstCheck());
   }
 
   private @Nullable Instant check(EnrichmentJob job, ProductEnrichmentModel ai) {
@@ -135,7 +133,7 @@ public class EnrichmentRunner {
     }
     Optional<BatchOutcome> outcome = ai.poll(batchId);
     if (outcome.isEmpty()) {
-      return Instant.now().plus(CHECK_EVERY);
+      return Instant.now().plus(properties.checkEvery());
     }
     tx.executeWithoutResult(status -> save(job.id(), outcome.get()));
     return null;
