@@ -56,8 +56,8 @@ db-scheduler:
 # AI cleanup (ADR 0006). Off unless switched on and given a Claude key.
 agentshelf:
   agentgateway:
-    # The MCP server at /mcp stays off until rate limits and call logging ship (ADR 0009).
-    enabled: ${AGENTSHELF_MCP_ENABLED:false}
+    # The MCP server at /mcp (ADR 0009). Set AGENTSHELF_MCP_ENABLED=false to switch it off.
+    enabled: ${AGENTSHELF_MCP_ENABLED:true}
     # Browser origins allowed to call /mcp. Empty: none. Agents are not browsers and send no Origin.
     allowed-origins: ${AGENTSHELF_MCP_ALLOWED_ORIGINS:}
     # Calls one agent key may make (ADR 0010). Over either limit: 429 with Retry-After.

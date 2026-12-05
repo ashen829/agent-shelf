@@ -63,6 +63,10 @@ Done when:
 - A supplier can edit rules and see example prices update.
 
 ## M4: Agent gateway (read-only)
+Status: done, 2026-12-05. Checked with Claude Code against the Docker stack: it found a product and
+priced 50 and 100 units correctly (quantity prices applied), and checked stock. Revoked keys and
+over-limit calls are covered by integration and browser tests (ADRs 0009, 0010 and 0011).
+
 Scope:
 - MCP server with tools `search_products`, `get_product`, `get_price`, `check_stock`
 - Buyer agent API keys (create, list, revoke) with rate limits
@@ -94,7 +98,7 @@ Done when:
 - The demo video is recorded.
 
 ## Follow-ups from M0 (planned, not forgotten)
-- Throttle failed dashboard logins: issue #8 (before launch, uses the M4 rate limiter).
+- Throttle failed dashboard logins: issue #8 (before launch, can reuse the M4 rate limiter, ADR 0010).
 - Email verification, so sign-up stops revealing registered emails (with email sending, M5).
 - Self-host the Roboto and Material Symbols fonts, then drop Google Fonts from the CSP
   (ADR 0004, before launch).

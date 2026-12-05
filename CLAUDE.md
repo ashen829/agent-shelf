@@ -14,7 +14,7 @@ Goal: a production-grade, scalable and maintainable product, built one milestone
 - `docs/adr/`: architecture decision records.
 
 ## Current milestone
-M4: Agent gateway (read-only). Update this line when a milestone is finished.
+M5: Quotes. Update this line when a milestone is finished.
 
 ## Golden rules
 - Enforce every business rule on the server. Never trust values from an AI agent or the browser.
@@ -89,8 +89,9 @@ Fill these in during M0 and keep them current.
 - Start infrastructure: `docker compose -f infra/docker-compose.yml up -d --wait`
 - Run backend: `cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=local`
   (health: http://localhost:8080/actuator/health)
-- Try the MCP server (M4, off by default): set `AGENTSHELF_MCP_ENABLED=true` in `infra/.env`, start
-  the backend (limits per key: `AGENTSHELF_MCP_LIMIT_PER_MINUTE`, `..._PER_DAY`), create a key on the dashboard's Agent access page, then
+- Try the MCP server (M4, on by default; `AGENTSHELF_MCP_ENABLED=false` switches it off): start the
+  backend (limits per key: `AGENTSHELF_MCP_LIMIT_PER_MINUTE`, `..._PER_DAY`), create a key on the
+  dashboard's Agent access page, then
   `claude mcp add --transport http agentshelf http://localhost:8080/mcp --header "Authorization: Bearer <key>"`.
   Through the dev server or the Docker stack use `http://localhost:4200/mcp` or
   `http://localhost:8088/mcp`.

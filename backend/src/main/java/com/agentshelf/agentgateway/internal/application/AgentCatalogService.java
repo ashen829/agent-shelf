@@ -32,7 +32,6 @@ public class AgentCatalogService {
   public static final int DEFAULT_SIZE = 20;
   public static final int MAX_SIZE = 50;
   public static final int MAX_PAGE = 1_000;
-  private static final String NOT_FOUND = "Product not found.";
   private static final Pattern PRICE_TEXT = Pattern.compile("\\d{1,12}(\\.\\d{1,4})?");
 
   private final CatalogApi catalog;
@@ -163,14 +162,14 @@ public class AgentCatalogService {
     try {
       return calculator.quoteActive(supplierId, id, quantity);
     } catch (NotFoundException e) {
-      throw new DomainException(NOT_FOUND);
+      throw new ProductNotFoundException();
     }
   }
 
   private ProductDetails activeProduct(UUID supplierId, String productId) {
     return catalog
         .activeProductDetails(supplierId, productId(productId))
-        .orElseThrow(() -> new DomainException(NOT_FOUND));
+        .orElseThrow(ProductNotFoundException::new);
   }
 
   /** A malformed ID looks the same as an unknown one: an agent learns nothing from the answer. */
@@ -178,7 +177,7 @@ public class AgentCatalogService {
     try {
       return UUID.fromString(value.strip());
     } catch (IllegalArgumentException e) {
-      throw new DomainException(NOT_FOUND);
+      throw new ProductNotFoundException();
     }
   }
 

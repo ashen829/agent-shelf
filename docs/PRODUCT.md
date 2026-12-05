@@ -78,7 +78,8 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
 - `quote_item`: quote_id, product_id, quantity, unit_price
 
 **insights**
-- `agent_event`: supplier_id, buyer_agent_id, tool, query, result_count
+- `agent_event`: supplier_id, buyer_agent_id, tool, query, category, result_count, outcome (`OK`,
+  `REFUSED`, `NOT_FOUND`), duration_ms, created_at (one row per tool call; deleted after 90 days)
 
 Quote status flow: `PENDING` → `APPROVED`, `REJECTED` or `EXPIRED`.
 
