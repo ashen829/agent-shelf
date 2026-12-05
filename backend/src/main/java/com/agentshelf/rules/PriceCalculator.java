@@ -13,6 +13,7 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -87,6 +88,47 @@ public class PriceCalculator {
         tiers(supplierId, productId),
         rules(supplierId).maxDiscountPercent(),
         quantity);
+  }
+
+  /**
+   * Like {@link #quote} but only for an active product.
+   *
+   * @throws NotFoundException if the product is archived or not the supplier's
+   * @throws DomainException if the quantity is out of range
+   */
+  @Transactional(readOnly = true)
+  public PriceQuote quoteActive(UUID supplierId, UUID productId, int quantity) {
+    ProductPrice product =
+        catalog
+            .activeProductPrice(supplierId, productId)
+            .orElseThrow(() -> new NotFoundException("Product not found."));
+    return calculate(
+        product.price(),
+        tiers(supplierId, productId),
+        rules(supplierId).maxDiscountPercent(),
+        quantity);
+  }
+
+  /**
+   * The quantity prices of one of the supplier's products as a buyer gets them, lowest quantity
+   * first, after the supplier's maximum discount. A saved price that is not below the base price
+   * never applies, so it is left out.
+   */
+  @Transactional(readOnly = true)
+  public List<TierPrice> tierPrices(UUID supplierId, UUID productId, Money basePrice) {
+    BigDecimal maxDiscount = rules(supplierId).maxDiscountPercent();
+    List<PriceTier> saved = tiers(supplierId, productId);
+    List<TierPrice> prices = new ArrayList<>();
+    for (PriceTier tier :
+        saved.stream().sorted(Comparator.comparingInt(PriceTier::minQuantity)).toList()) {
+      int quantity = Math.min(tier.minQuantity(), MAX_QUANTITY);
+      PriceQuote quote = calculate(basePrice, saved, maxDiscount, quantity);
+      if (quote.tierMinQuantity() != null) {
+        prices.add(
+            new TierPrice(tier.minQuantity(), quote.unitPrice(), quote.limitedByMaxDiscount()));
+      }
+    }
+    return List.copyOf(prices);
   }
 
   /**

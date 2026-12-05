@@ -76,8 +76,12 @@ catalog/
   (no session, no cookies, no CSRF) and refuses calls that carry a browser `Origin`.
 - Each call has an `AgentPrincipal` (agent and the suppliers it may read). Tools never assume one
   supplier, so a shared marketplace connector can be added later.
-- Rate limit per key with Bucket4j backed by PostgreSQL, so limits hold across instances.
-- Tools are thin adapters over the `catalog`, `rules` and `quotes` public APIs.
+- Rate limit per key (60 a minute, 5,000 a day by default) counted in PostgreSQL with one atomic
+  upsert per window, so limits hold across instances (ADR 0010). Over the limit: 429 with
+  `Retry-After`.
+- Tools (`search_products`, `get_product`, `get_price`, `check_stock`) are thin adapters over the
+  `catalog`, `rules` and `quotes` public APIs. Prices come only from `PriceCalculator`, and an
+  unknown, archived or other supplier's product all answer "Product not found.".
 - New agent protocols (ACP, UCP) are added later as new adapters in this module only.
   Core modules don't change.
 - Every tool call publishes an event that `insights` stores.

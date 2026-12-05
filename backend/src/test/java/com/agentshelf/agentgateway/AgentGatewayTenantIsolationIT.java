@@ -1,5 +1,6 @@
 package com.agentshelf.agentgateway;
 
+import static com.agentshelf.agentgateway.McpTestSupport.call;
 import static com.agentshelf.agentgateway.McpTestSupport.client;
 import static com.agentshelf.agentgateway.McpTestSupport.search;
 import static com.agentshelf.catalog.internal.web.ProductApiTestSupport.json;
@@ -86,6 +87,35 @@ class AgentGatewayTenantIsolationIT {
       assertThat(seenByB.get(0).path("basePrice").path("currency").asString()).isEqualTo("EUR");
       assertThat(McpTestSupport.json(search(agentB, "secret")).path("products")).isEmpty();
       assertThat(McpTestSupport.json(search(agentA, "secret")).path("products")).hasSize(1);
+    }
+  }
+
+  @Test
+  void anAgentCantReadAnotherSuppliersProductByItsId() {
+    String idOfAProduct =
+        json(supplierA.post("/api/v1/products", product("ONLY-A", "11", "Secret of A")))
+            .path("id")
+            .asString();
+    String keyOfB = json(supplierB.post(KEYS, "{\"name\": \"B's agent\"}")).path("key").asString();
+
+    try (var agentA = client(port, keyOfA);
+        var agentB = client(port, keyOfB)) {
+      assertThat(call(agentA, "get_product", "productId", idOfAProduct).isError())
+          .isNotEqualTo(Boolean.TRUE);
+      assertThat(call(agentA, "get_price", "productId", idOfAProduct, "quantity", 1).isError())
+          .isNotEqualTo(Boolean.TRUE);
+      assertThat(call(agentA, "check_stock", "productId", idOfAProduct, "quantity", 1).isError())
+          .isNotEqualTo(Boolean.TRUE);
+
+      for (var result :
+          new io.modelcontextprotocol.spec.McpSchema.CallToolResult[] {
+            call(agentB, "get_product", "productId", idOfAProduct),
+            call(agentB, "get_price", "productId", idOfAProduct, "quantity", 1),
+            call(agentB, "check_stock", "productId", idOfAProduct, "quantity", 1)
+          }) {
+        assertThat(result.isError()).isEqualTo(Boolean.TRUE);
+        assertThat(McpTestSupport.text(result)).isEqualTo("Product not found.");
+      }
     }
   }
 

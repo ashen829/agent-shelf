@@ -1,6 +1,7 @@
 package com.agentshelf.agentgateway.internal.domain;
 
 import com.agentshelf.shared.Ids;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -30,6 +31,11 @@ public class BuyerAgent {
   private AgentStatus status;
 
   private @Nullable Instant revokedAt;
+
+  /** Set by a bulk update that leaves {@code version} alone; see the repository. */
+  @Column(insertable = false, updatable = false)
+  private @Nullable Instant lastUsedAt;
+
   private Instant createdAt;
   private Instant updatedAt;
   @Version private @Nullable Long version;
@@ -88,6 +94,10 @@ public class BuyerAgent {
 
   public @Nullable Instant revokedAt() {
     return revokedAt;
+  }
+
+  public @Nullable Instant lastUsedAt() {
+    return lastUsedAt;
   }
 
   public Instant createdAt() {

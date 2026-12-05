@@ -42,7 +42,7 @@ test('agent access: create a key, see it once, use it on the MCP server, then re
   await expectAccessible(page);
 
   // 3. An agent uses the key on the MCP server, with no browser session.
-  const search = async (authorization: string) =>
+  const callTool = async (authorization: string, name: string, args: Record<string, unknown>) =>
     request.post('/mcp', {
       headers: {
         Authorization: authorization,
@@ -53,15 +53,23 @@ test('agent access: create a key, see it once, use it on the MCP server, then re
         jsonrpc: '2.0',
         id: 1,
         method: 'tools/call',
-        params: { name: 'search_products', arguments: { query: 'pvc pipe' } },
+        params: { name, arguments: args },
       },
     });
+  const search = (authorization: string) =>
+    callTool(authorization, 'search_products', { query: 'pvc pipe' });
   const found = await search(`Bearer ${key}`);
   expect(found.status()).toBe(200);
   const body = await found.text();
   expect(body).toContain('PVC-20');
   expect(body).toContain('185.5000');
   expect((await search('Bearer ash_' + 'A'.repeat(43))).status()).toBe(401);
+  // The agent asks for the price of two units of the product it found.
+  const productId = /"id\\?":\\?"([0-9a-f-]{36})/.exec(body)?.[1] ?? '';
+  expect(productId).not.toBe('');
+  const priced = await callTool(`Bearer ${key}`, 'get_price', { productId, quantity: 2 });
+  expect(priced.status()).toBe(200);
+  expect(await priced.text()).toContain('371.0000');
 
   // 4. Dismiss it: the list shows only the first characters, never the key.
   await created.getByRole('button', { name: 'I have saved it' }).click();
@@ -72,6 +80,10 @@ test('agent access: create a key, see it once, use it on the MCP server, then re
   expect(await page.locator('body').innerText()).not.toContain(key);
   await page.reload();
   await expect(page.locator('tbody tr').filter({ hasText: 'Acme buyer' })).toContainText('Active');
+  // The agent's calls above show as its last use.
+  await expect(page.locator('tbody tr').filter({ hasText: 'Acme buyer' })).not.toContainText(
+    'Never',
+  );
   expect(await page.locator('body').innerText()).not.toContain(key);
 
   // 5. Revoke it: the agent is turned away at once.

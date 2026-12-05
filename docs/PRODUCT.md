@@ -27,10 +27,10 @@
 ## MCP tools
 | Tool | Input | Returns |
 |---|---|---|
-| `search_products` | query, category?, maxPrice?, page, size | Products: id, name, unit, from-price, in stock |
-| `get_product` | productId | Full details and price tiers |
+| `search_products` | query, category?, maxPrice? (per unit), page, size | Products: id, name, unit, from-price, in stock |
+| `get_product` | productId | Full details and quantity prices (after the maximum discount) |
 | `get_price` | productId, quantity | Unit price and total after rules |
-| `check_stock` | productId, quantity | Available or not, and available quantity |
+| `check_stock` | productId, quantity | `available` and the quantity in stock |
 | `request_quote` | buyerRef, items (productId, quantity), deliveryArea, notes | quoteId and status `PENDING` |
 | `get_quote_status` | quoteId | Status, plus final prices once approved |
 
@@ -68,8 +68,10 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
 - `delivery_area`: supplier_id, supplier_rules_id, name, name_key (no areas: delivers anywhere)
 
 **agentgateway**
-- `buyer_agent`: supplier_id, name, key_prefix, key_hash, status (`ACTIVE`, `REVOKED`), revoked_at
-  (rate limit per key comes in a later M4 slice)
+- `buyer_agent`: supplier_id, name, key_prefix, key_hash, status (`ACTIVE`, `REVOKED`), revoked_at,
+  last_used_at
+- `agent_rate_window`: agent_id, supplier_id, window_kind (`MINUTE`, `DAY`), window_start,
+  call_count (rate limit counters, deleted after two days)
 
 **quotes**
 - `quote`: supplier_id, buyer_agent_id, buyer_ref, status, total, currency, notes, expires_at

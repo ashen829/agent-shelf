@@ -9,6 +9,11 @@ export interface AgentKeyResponse {
    * The first characters of the key, to tell keys apart
    */
   keyPrefix: string;
+
+  /**
+   * When the key was last used (to the minute); null if it never was
+   */
+  lastUsedAt?: (string | null);
   name: string;
 
   /**

@@ -68,6 +68,16 @@ public final class McpTestSupport {
     return search(client, query, null, null, null);
   }
 
+  /** Calls any tool with arguments given as name, value, name, value... */
+  public static McpSchema.CallToolResult call(
+      McpSyncClient client, String tool, Object... namesAndValues) {
+    Map<String, Object> arguments = new HashMap<>();
+    for (int i = 0; i < namesAndValues.length; i += 2) {
+      arguments.put((String) namesAndValues[i], namesAndValues[i + 1]);
+    }
+    return client.callTool(new McpSchema.CallToolRequest(tool, arguments));
+  }
+
   /** The JSON a successful tool call returned. */
   public static JsonNode json(McpSchema.CallToolResult result) {
     return JSON.readTree(text(result));

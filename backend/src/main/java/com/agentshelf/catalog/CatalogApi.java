@@ -8,6 +8,7 @@ import com.agentshelf.catalog.internal.domain.Product;
 import com.agentshelf.catalog.internal.domain.ProductStatus;
 import com.agentshelf.catalog.internal.persistence.CategoryCount;
 import com.agentshelf.catalog.internal.persistence.ProductRepository;
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -47,10 +48,24 @@ public class CatalogApi {
    */
   public Page<ProductSummary> searchProducts(
       UUID supplierId, String text, @Nullable String category, int page, int size) {
+    return searchProducts(supplierId, text, category, null, page, size);
+  }
+
+  /**
+   * As above, and, if given, only products whose price for one unit is at most {@code maxPrice}.
+   */
+  public Page<ProductSummary> searchProducts(
+      UUID supplierId,
+      String text,
+      @Nullable String category,
+      @Nullable BigDecimal maxPrice,
+      int page,
+      int size) {
     return search
         .search(
             supplierId,
-            new ProductQuery(ProductStatus.ACTIVE, text, category, null, ProductSort.NAME),
+            new ProductQuery(
+                ProductStatus.ACTIVE, text, category, null, maxPrice, ProductSort.NAME),
             page,
             size)
         .map(CatalogApi::summary);
@@ -130,6 +145,24 @@ public class CatalogApi {
         .findByIdAndSupplierId(productId, supplierId)
         .filter(Product::isActive)
         .map(p -> new ProductPrice(p.id(), p.sku(), p.category(), p.unit(), p.price()));
+  }
+
+  /** One of the supplier's active products in full; empty if archived or not theirs. */
+  @Transactional(readOnly = true)
+  public Optional<ProductDetails> activeProductDetails(UUID supplierId, UUID productId) {
+    return products
+        .findByIdAndSupplierId(productId, supplierId)
+        .filter(Product::isActive)
+        .map(p ->
+            new ProductDetails(
+                p.id(),
+                p.sku(),
+                p.name(),
+                p.description(),
+                p.category(),
+                p.unit(),
+                p.price(),
+                p.stockQty()));
   }
 
   /** Up to {@code limit} active products of one supplier with their prices, by SKU. */

@@ -38,6 +38,8 @@ services:
       AGENTSHELF_CLAUDE_KEY: ${AGENTSHELF_CLAUDE_KEY:-}
       # MCP server for AI buying agents: off unless switched on in .env.
       AGENTSHELF_MCP_ENABLED: ${AGENTSHELF_MCP_ENABLED:-false}
+      AGENTSHELF_MCP_LIMIT_PER_MINUTE: ${AGENTSHELF_MCP_LIMIT_PER_MINUTE:-60}
+      AGENTSHELF_MCP_LIMIT_PER_DAY: ${AGENTSHELF_MCP_LIMIT_PER_DAY:-5000}
     depends_on:
       postgres:
         condition: service_healthy

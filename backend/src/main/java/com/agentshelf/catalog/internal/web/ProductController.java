@@ -96,7 +96,10 @@ class ProductController {
       @RequestParam(defaultValue = "NAME") ProductSort sort) {
     return ProductPage.from(
         search.search(
-            user().supplierId(), new ProductQuery(status, q, category, stock, sort), page, size));
+            user().supplierId(),
+            new ProductQuery(status, q, category, stock, null, sort),
+            page,
+            size));
   }
 
   @Operation(

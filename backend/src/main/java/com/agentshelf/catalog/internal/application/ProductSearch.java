@@ -5,6 +5,7 @@ import com.agentshelf.catalog.internal.persistence.CategoryCount;
 import com.agentshelf.catalog.internal.persistence.ProductRepository;
 import com.agentshelf.shared.DomainException;
 import jakarta.persistence.criteria.Predicate;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -76,6 +77,10 @@ public class ProductSearch {
       String category = query.category();
       if (category != null && !category.isBlank()) {
         where.add(cb.equal(root.get("category"), category.strip()));
+      }
+      BigDecimal maxPrice = query.maxPrice();
+      if (maxPrice != null) {
+        where.add(cb.lessThanOrEqualTo(root.<BigDecimal>get("priceAmount"), maxPrice));
       }
       StockFilter stock = query.stock();
       if (stock == StockFilter.IN_STOCK) {
