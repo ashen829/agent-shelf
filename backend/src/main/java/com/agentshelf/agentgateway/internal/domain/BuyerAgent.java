@@ -9,6 +9,7 @@ import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -42,8 +43,8 @@ public class BuyerAgent {
     this.keyPrefix = key.prefix();
     this.keyHash = key.hash();
     this.status = AgentStatus.ACTIVE;
-    this.createdAt = now;
-    this.updatedAt = now;
+    this.createdAt = stored(now);
+    this.updatedAt = createdAt;
   }
 
   /** Stops the key from working. Revoking a revoked key changes nothing. */
@@ -52,12 +53,17 @@ public class BuyerAgent {
       return;
     }
     this.status = AgentStatus.REVOKED;
-    this.revokedAt = now;
+    this.revokedAt = stored(now);
   }
 
   @PreUpdate
   void touch() {
-    updatedAt = Instant.now();
+    updatedAt = stored(Instant.now());
+  }
+
+  /** PostgreSQL keeps microseconds; keep the same precision in memory so reads match writes. */
+  private static Instant stored(Instant time) {
+    return time.truncatedTo(ChronoUnit.MICROS);
   }
 
   public UUID id() {
