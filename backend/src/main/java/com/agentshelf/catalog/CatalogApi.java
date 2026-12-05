@@ -153,16 +153,22 @@ public class CatalogApi {
     return products
         .findByIdAndSupplierId(productId, supplierId)
         .filter(Product::isActive)
-        .map(p ->
-            new ProductDetails(
-                p.id(),
-                p.sku(),
-                p.name(),
-                p.description(),
-                p.category(),
-                p.unit(),
-                p.price(),
-                p.stockQty()));
+        .map(CatalogApi::details);
+  }
+
+  /**
+   * These active products of the supplier in full. Archived, unknown or other suppliers' are
+   * missing.
+   */
+  @Transactional(readOnly = true)
+  public List<ProductDetails> activeProductDetails(UUID supplierId, Collection<UUID> ids) {
+    if (ids.isEmpty()) {
+      return List.of();
+    }
+    return products.findBySupplierIdAndIdIn(supplierId, ids).stream()
+        .filter(Product::isActive)
+        .map(CatalogApi::details)
+        .toList();
   }
 
   /** Up to {@code limit} active products of one supplier with their prices, by SKU. */
@@ -173,6 +179,18 @@ public class CatalogApi {
         .stream()
         .map(p -> new ProductPrice(p.id(), p.sku(), p.category(), p.unit(), p.price()))
         .toList();
+  }
+
+  private static ProductDetails details(Product p) {
+    return new ProductDetails(
+        p.id(),
+        p.sku(),
+        p.name(),
+        p.description(),
+        p.category(),
+        p.unit(),
+        p.price(),
+        p.stockQty());
   }
 
   private static ProductSnapshot snapshot(Product p) {

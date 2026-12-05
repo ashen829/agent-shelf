@@ -87,6 +87,17 @@
       </a>
       <a
         mat-list-item
+        routerLink="/quotes"
+        routerLinkActive
+        #quotesLink="routerLinkActive"
+        [activated]="quotesLink.isActive"
+        [attr.aria-current]="quotesLink.isActive ? 'page' : null"
+        (click)="compact() && nav.close()"
+      >
+        Quotes
+      </a>
+      <a
+        mat-list-item
         routerLink="/agent-access"
         routerLinkActive
         #agentLink="routerLinkActive"

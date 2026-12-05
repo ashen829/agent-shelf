@@ -1,9 +1,7 @@
 package com.agentshelf.agentgateway.internal.application;
 
-import com.agentshelf.shared.DomainException;
-
 /** The product is unknown, archived, malformed or another supplier's: all look the same. */
-public class ProductNotFoundException extends DomainException {
+public class ProductNotFoundException extends AgentNotFoundException {
 
   private static final long serialVersionUID = 1L;
 

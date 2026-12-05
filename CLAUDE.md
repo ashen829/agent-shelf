@@ -95,6 +95,9 @@ Fill these in during M0 and keep them current.
   `claude mcp add --transport http agentshelf http://localhost:8080/mcp --header "Authorization: Bearer <key>"`.
   Through the dev server or the Docker stack use `http://localhost:4200/mcp` or
   `http://localhost:8088/mcp`.
+- Try the quote tools (M5, off by default: set `AGENTSHELF_QUOTES_ENABLED=true` before starting the
+  backend): an agent calls `request_quote` and `get_quote_status`; the supplier reads quotes on the
+  dashboard's Quotes page.
 - Format backend code: `cd backend && ./mvnw spotless:apply`
 - Full backend check: `cd backend && ./mvnw clean verify` (format, NullAway, module verification,
   unit tests and Testcontainers integration tests)

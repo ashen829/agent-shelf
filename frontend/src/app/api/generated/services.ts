@@ -6,4 +6,5 @@ export { AuthApi } from './services/auth-api';
 export { AiSuggestionsApi } from './services/ai-suggestions-api';
 export { ImportsApi } from './services/imports-api';
 export { ProductsApi } from './services/products-api';
+export { QuotesApi } from './services/quotes-api';
 export { RulesApi } from './services/rules-api';

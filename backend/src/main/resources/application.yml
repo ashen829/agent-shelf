@@ -63,6 +63,10 @@ agentshelf:
     # Calls one agent key may make (ADR 0010). Over either limit: 429 with Retry-After.
     limit-per-minute: ${AGENTSHELF_MCP_LIMIT_PER_MINUTE:60}
     limit-per-day: ${AGENTSHELF_MCP_LIMIT_PER_DAY:5000}
+  quotes:
+    # The quote tools (request_quote, get_quote_status), ADR 0012. Off until the supplier can answer
+    # quotes (M5 slice 2), so agents can't create quotes nobody can approve.
+    enabled: ${AGENTSHELF_QUOTES_ENABLED:false}
   enrichment:
     enabled: ${AGENTSHELF_ENRICHMENT_ENABLED:false}
     claude-key: ${AGENTSHELF_CLAUDE_KEY:}

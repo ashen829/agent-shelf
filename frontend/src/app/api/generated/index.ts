@@ -42,6 +42,9 @@ export type { ProblemDetail } from './models/problem-detail';
 export type { ProductPage } from './models/product-page';
 export type { ProductRequest } from './models/product-request';
 export type { ProductResponse } from './models/product-response';
+export type { QuoteItemResponse } from './models/quote-item-response';
+export type { QuotePage } from './models/quote-page';
+export type { QuoteResponse } from './models/quote-response';
 export type { SaveTiersRequest } from './models/save-tiers-request';
 export type { SettingsRequest } from './models/settings-request';
 export type { SettingsResponse } from './models/settings-response';
@@ -62,6 +65,7 @@ export { AuthApi } from './services/auth-api';
 export { AiSuggestionsApi } from './services/ai-suggestions-api';
 export { ImportsApi } from './services/imports-api';
 export { ProductsApi } from './services/products-api';
+export { QuotesApi } from './services/quotes-api';
 export { RulesApi } from './services/rules-api';
 
 export type { ListAgentKeys$Params as ListAgentKeys$Params } from './fn/agent-access/list-agent-keys';
@@ -126,6 +130,10 @@ export type { ArchiveProduct$Params as ArchiveProduct$Params } from './fn/produc
 export { archiveProduct as archiveProduct } from './fn/products/archive-product';
 export type { RestoreProduct$Params as RestoreProduct$Params } from './fn/products/restore-product';
 export { restoreProduct as restoreProduct } from './fn/products/restore-product';
+export type { ListQuotes$Params as ListQuotes$Params } from './fn/quotes/list-quotes';
+export { listQuotes as listQuotes } from './fn/quotes/list-quotes';
+export type { GetQuote$Params as GetQuote$Params } from './fn/quotes/get-quote';
+export { getQuote as getQuote } from './fn/quotes/get-quote';
 export type { PreviewOrder$Params as PreviewOrder$Params } from './fn/rules/preview-order';
 export { previewOrder as previewOrder } from './fn/rules/preview-order';
 export type { PreviewPrices$Params as PreviewPrices$Params } from './fn/rules/preview-prices';

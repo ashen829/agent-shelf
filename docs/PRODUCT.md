@@ -74,8 +74,10 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
   call_count (rate limit counters, deleted after two days)
 
 **quotes**
-- `quote`: supplier_id, buyer_agent_id, buyer_ref, status, total, currency, notes, expires_at
-- `quote_item`: quote_id, product_id, quantity, unit_price
+- `quote`: supplier_id, buyer_agent_id, agent_name, buyer_ref (unique per agent), status,
+  delivery_area, notes, subtotal and currency, item_count, request_fingerprint, expires_at
+- `quote_item`: quote_id, supplier_id, position, product_id, sku, name, quantity, unit price, line
+  total, tier_min_quantity, limited_by_max_discount, stock_at_request (a snapshot at request time)
 
 **insights**
 - `agent_event`: supplier_id, buyer_agent_id, tool, query, category, result_count, outcome (`OK`,
