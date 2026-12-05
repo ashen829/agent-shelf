@@ -28,6 +28,11 @@
     <commons-csv.version>1.14.1</commons-csv.version>
     <fastexcel-reader.version>0.20.3</fastexcel-reader.version>
     <anthropic-java.version>3.14.0</anthropic-java.version>
+    <spring-ai.version>2.1.0</spring-ai.version>
+    <!-- Spring AI 2.1 needs victools 5.x (JacksonSchemaModule). The Anthropic SDK asks for 4.38, and
+         Maven would pick it, which breaks the MCP server at startup. We never use the SDK's
+         schema generation: the cleanup schema is written by hand (ADR 0006). -->
+    <victools.version>5.0.0</victools.version>
     <!-- Overrides Spring Boot's 1.62.0 (GHSA-ccrj-gw8r-854m, fixed in 1.67.0). The Anthropic SDK
          brings opentelemetry-api. Remove once Spring Boot manages a fixed version. -->
     <opentelemetry.version>1.68.0</opentelemetry.version>
@@ -39,6 +44,20 @@
         <groupId>org.springframework.modulith</groupId>
         <artifactId>spring-modulith-bom</artifactId>
         <version>${spring-modulith.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>com.github.victools</groupId>
+        <artifactId>jsonschema-generator-bom</artifactId>
+        <version>${victools.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework.ai</groupId>
+        <artifactId>spring-ai-bom</artifactId>
+        <version>${spring-ai.version}</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>
@@ -97,6 +116,11 @@
       <groupId>com.anthropic</groupId>
       <artifactId>anthropic-java</artifactId>
       <version>${anthropic-java.version}</version>
+    </dependency>
+    <!-- MCP server for AI buying agents (ADR 0009). -->
+    <dependency>
+      <groupId>org.springframework.ai</groupId>
+      <artifactId>spring-ai-starter-mcp-server-webmvc</artifactId>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>

@@ -38,10 +38,19 @@ public class CatalogApi {
 
   /** Active products of one supplier whose SKU, name or category contain every word. */
   public Page<ProductSummary> searchProducts(UUID supplierId, String text, int page, int size) {
+    return searchProducts(supplierId, text, null, page, size);
+  }
+
+  /**
+   * Active products of one supplier whose SKU, name or category contain every word, and, if given,
+   * whose category is exactly {@code category}.
+   */
+  public Page<ProductSummary> searchProducts(
+      UUID supplierId, String text, @Nullable String category, int page, int size) {
     return search
         .search(
             supplierId,
-            new ProductQuery(ProductStatus.ACTIVE, text, null, null, ProductSort.NAME),
+            new ProductQuery(ProductStatus.ACTIVE, text, category, null, ProductSort.NAME),
             page,
             size)
         .map(CatalogApi::summary);
@@ -139,6 +148,7 @@ public class CatalogApi {
   }
 
   private static ProductSummary summary(Product p) {
-    return new ProductSummary(p.id(), p.sku(), p.name(), p.unit(), p.price(), p.stockQty() > 0);
+    return new ProductSummary(
+        p.id(), p.sku(), p.name(), p.category(), p.unit(), p.price(), p.stockQty() > 0);
   }
 }

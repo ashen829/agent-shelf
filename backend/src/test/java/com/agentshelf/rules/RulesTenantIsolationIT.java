@@ -8,7 +8,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agentshelf.BrowserClient;
 import com.agentshelf.TestcontainersConfiguration;
+import com.agentshelf.shared.CurrencyCode;
+import com.agentshelf.shared.Money;
 import com.agentshelf.shared.NotFoundException;
+import java.math.BigDecimal;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -146,5 +150,33 @@ class RulesTenantIsolationIT {
         .isEqualTo("9.0000");
     assertThatThrownBy(() -> calculator.quote(UUID.randomUUID(), UUID.fromString(productOfA), 60))
         .isInstanceOf(NotFoundException.class);
+  }
+
+  @Test
+  void fromPricesNeverUseAnotherSuppliersQuantityPrices() {
+    String productOfB =
+        json(supplierB.post("/api/v1/products", product("MINE", "10"))).path("id").asString();
+    UUID supplierOfA = supplierOf(productOfA);
+    UUID supplierOfB = supplierOf(productOfB);
+    UUID idOfA = UUID.fromString(productOfA);
+    Money base = new Money(new BigDecimal("10"), new CurrencyCode("USD"));
+
+    // A's own call sees A's quantity price (9 from 50 units); B asking about A's product doesn't.
+    assertThat(fromPrice(supplierOfA, idOfA, base)).isEqualByComparingTo("9");
+    assertThat(fromPrice(supplierOfB, idOfA, base)).isEqualByComparingTo("10");
+  }
+
+  private BigDecimal fromPrice(UUID supplierId, UUID productId, Money base) {
+    return Objects.requireNonNull(
+            calculator.fromPrices(supplierId, Map.of(productId, base)).get(productId))
+        .amount();
+  }
+
+  private UUID supplierOf(String productId) {
+    return Objects.requireNonNull(
+        jdbc.queryForObject(
+            "select supplier_id from catalog.product where id = ?",
+            UUID.class,
+            UUID.fromString(productId)));
   }
 }

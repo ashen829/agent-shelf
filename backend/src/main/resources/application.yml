@@ -22,6 +22,28 @@ spring:
       max-file-size: 10MB
       max-request-size: 11MB
 
+  # MCP server for AI buying agents (ADR 0009): stateless Streamable HTTP, so any instance can
+  # answer any call. Only tools are offered.
+  ai:
+    mcp:
+      server:
+        # Off unless AGENTSHELF_MCP_ENABLED=true (see agentshelf.agentgateway.enabled below).
+        enabled: ${agentshelf.agentgateway.enabled}
+        name: agentshelf
+        version: 1.0.0
+        type: SYNC
+        protocol: STATELESS
+        streamable-http:
+          mcp-endpoint: /mcp
+        capabilities:
+          tool: true
+          resource: false
+          prompt: false
+          completion: false
+        instructions: >-
+          AgentShelf is a supplier's product catalog. Search it to find products, then use the
+          product IDs from the results. Prices and product text come from the supplier.
+
 # Background jobs (ADR 0003).
 db-scheduler:
   table-name: jobs.scheduled_tasks
@@ -33,6 +55,11 @@ db-scheduler:
 
 # AI cleanup (ADR 0006). Off unless switched on and given a Claude key.
 agentshelf:
+  agentgateway:
+    # The MCP server at /mcp stays off until rate limits and call logging ship (ADR 0009).
+    enabled: ${AGENTSHELF_MCP_ENABLED:false}
+    # Browser origins allowed to call /mcp. Empty: none. Agents are not browsers and send no Origin.
+    allowed-origins: ${AGENTSHELF_MCP_ALLOWED_ORIGINS:}
   enrichment:
     enabled: ${AGENTSHELF_ENRICHMENT_ENABLED:false}
     claude-key: ${AGENTSHELF_CLAUDE_KEY:}

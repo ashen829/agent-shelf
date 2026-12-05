@@ -4,13 +4,20 @@ import static com.agentshelf.catalog.internal.web.ProductApiTestSupport.json;
 import static com.agentshelf.catalog.internal.web.ProductApiTestSupport.product;
 import static com.agentshelf.catalog.internal.web.ProductApiTestSupport.signedInSupplier;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agentshelf.BrowserClient;
 import com.agentshelf.TestcontainersConfiguration;
 import com.agentshelf.rules.PriceCalculator;
+import com.agentshelf.shared.CurrencyCode;
+import com.agentshelf.shared.DomainException;
+import com.agentshelf.shared.Money;
+import java.math.BigDecimal;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -268,5 +275,18 @@ class RuleSettingsIT {
             "select supplier_id from catalog.product where id = ?",
             UUID.class,
             UUID.fromString(pipe)));
+  }
+
+  @Test
+  void fromPricesCoverEmptyInputAndRefuseTooManyProducts() {
+    assertThat(calculator.fromPrices(supplierId(), Map.of())).isEmpty();
+
+    Map<UUID, Money> tooMany = new HashMap<>();
+    for (int i = 0; i <= PriceCalculator.MAX_FROM_PRICES; i++) {
+      tooMany.put(UUID.randomUUID(), new Money(BigDecimal.TEN, new CurrencyCode("LKR")));
+    }
+    assertThatThrownBy(() -> calculator.fromPrices(supplierId(), tooMany))
+        .isInstanceOf(DomainException.class)
+        .hasMessageContaining("At most 100");
   }
 }

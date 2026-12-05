@@ -13,8 +13,10 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -36,6 +38,9 @@ public class PriceCalculator {
 
   /** Largest quantity accepted. Keeps totals sane, and agents can't ask for absurd numbers. */
   public static final int MAX_QUANTITY = 10_000_000;
+
+  /** Most products priced at once by {@link #fromPrices}. */
+  public static final int MAX_FROM_PRICES = 100;
 
   /** Most lines in one order. */
   public static final int MAX_ORDER_LINES = 50;
@@ -111,6 +116,36 @@ public class PriceCalculator {
               line.quantity()));
     }
     return order(lines, rules(supplierId), deliveryArea, now);
+  }
+
+  /**
+   * The lowest unit price each of these products can reach, for a "from" price: the price at the
+   * largest quantity, with the product's saved tiers and the supplier's maximum discount. A product
+   * without quantity prices is simply its base price.
+   *
+   * @param basePrices the products' base prices by product ID, at most 100 of them
+   */
+  @Transactional(readOnly = true)
+  public Map<UUID, Money> fromPrices(UUID supplierId, Map<UUID, Money> basePrices) {
+    if (basePrices.isEmpty()) {
+      return Map.of();
+    }
+    if (basePrices.size() > MAX_FROM_PRICES) {
+      throw new DomainException("At most " + MAX_FROM_PRICES + " products at a time.");
+    }
+    BigDecimal maxDiscount = rules(supplierId).maxDiscountPercent();
+    Map<UUID, List<PriceTier>> tiersByProduct = new HashMap<>();
+    for (TierSchedule schedule :
+        schedules.findBySupplierIdAndProductIdIn(supplierId, basePrices.keySet())) {
+      tiersByProduct.put(schedule.productId(), schedule.tiers());
+    }
+    Map<UUID, Money> from = new HashMap<>();
+    basePrices.forEach((id, base) ->
+        from.put(
+            id,
+            calculate(base, tiersByProduct.getOrDefault(id, List.of()), maxDiscount, MAX_QUANTITY)
+                .unitPrice()));
+    return Map.copyOf(from);
   }
 
   private List<PriceTier> tiers(UUID supplierId, UUID productId) {

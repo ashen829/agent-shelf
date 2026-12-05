@@ -85,6 +85,17 @@
       >
         Rules
       </a>
+      <a
+        mat-list-item
+        routerLink="/agent-access"
+        routerLinkActive
+        #agentLink="routerLinkActive"
+        [activated]="agentLink.isActive"
+        [attr.aria-current]="agentLink.isActive ? 'page' : null"
+        (click)="compact() && nav.close()"
+      >
+        Agent access
+      </a>
     </mat-nav-list>
     <section aria-labelledby="coming-soon">
       <h2 class="soon-heading" id="coming-soon">Coming soon</h2>
