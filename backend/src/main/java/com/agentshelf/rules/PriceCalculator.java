@@ -2,24 +2,34 @@ package com.agentshelf.rules;
 
 import com.agentshelf.catalog.CatalogApi;
 import com.agentshelf.catalog.ProductPrice;
+import com.agentshelf.rules.internal.domain.SupplierRules;
 import com.agentshelf.rules.internal.domain.TierSchedule;
+import com.agentshelf.rules.internal.persistence.SupplierRulesRepository;
 import com.agentshelf.rules.internal.persistence.TierScheduleRepository;
 import com.agentshelf.shared.DomainException;
 import com.agentshelf.shared.Money;
 import com.agentshelf.shared.NotFoundException;
 import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * The one place that works out what a quantity of a product costs. Dashboard previews, the agent
- * gateway (M4) and quotes (M5) all use it, so a price never differs between screens.
+ * The one place that works out what products cost and whether an order is acceptable. Dashboard
+ * previews, the agent gateway (M4) and quotes (M5) all use it, so a price never differs between
+ * screens.
  *
- * <p>Rules (ADR 0007): quantity prices are fixed unit prices; the highest tier reached applies to
- * <em>all</em> units; and the price is never above the base price, even if the supplier lowered the
- * base price after setting the tiers.
+ * <p>Rules (ADR 0007, 0008): quantity prices are fixed unit prices; the highest tier reached
+ * applies to <em>all</em> units; a price is never above the base price, and never below the
+ * supplier's maximum discount; an order must reach the minimum order value and go to an area the
+ * supplier delivers to; a quote is valid for the supplier's number of days.
  */
 @Component
 public class PriceCalculator {
@@ -27,16 +37,36 @@ public class PriceCalculator {
   /** Largest quantity accepted. Keeps totals sane, and agents can't ask for absurd numbers. */
   public static final int MAX_QUANTITY = 10_000_000;
 
+  /** Most lines in one order. */
+  public static final int MAX_ORDER_LINES = 50;
+
   private final CatalogApi catalog;
   private final TierScheduleRepository schedules;
+  private final SupplierRulesRepository rules;
 
-  PriceCalculator(CatalogApi catalog, TierScheduleRepository schedules) {
+  PriceCalculator(
+      CatalogApi catalog, TierScheduleRepository schedules, SupplierRulesRepository rules) {
     this.catalog = catalog;
     this.schedules = schedules;
+    this.rules = rules;
+  }
+
+  /** One product in an order, with what the calculation needs to know about it. */
+  public record Line(
+      UUID productId, String sku, Money basePrice, List<PriceTier> tiers, int quantity) {}
+
+  /** The supplier's saved order rules, or the defaults if they never saved any. */
+  @Transactional(readOnly = true)
+  public RuleSet rules(UUID supplierId) {
+    return rules
+        .findBySupplierId(supplierId)
+        .map(SupplierRules::toRuleSet)
+        .orElseGet(RuleSet::defaults);
   }
 
   /**
-   * The price of {@code quantity} units of one of the supplier's products, with its saved tiers.
+   * The price of {@code quantity} units of one of the supplier's products, with its saved tiers and
+   * the supplier's maximum discount.
    *
    * @throws NotFoundException if the supplier has no such product
    * @throws DomainException if the quantity is out of range
@@ -47,21 +77,66 @@ public class PriceCalculator {
         catalog
             .productPrice(supplierId, productId)
             .orElseThrow(() -> new NotFoundException("Product not found."));
-    List<PriceTier> tiers =
-        schedules
-            .findBySupplierIdAndProductId(supplierId, productId)
-            .map(TierSchedule::tiers)
-            .orElse(List.of());
-    return calculate(product.price(), tiers, quantity);
+    return calculate(
+        product.price(),
+        tiers(supplierId, productId),
+        rules(supplierId).maxDiscountPercent(),
+        quantity);
   }
 
   /**
-   * The pure calculation, without any data access.
+   * What an order of the supplier's active products would cost and whether the supplier accepts it,
+   * if it were quoted at {@code now}.
+   *
+   * @throws NotFoundException if a product is not one of the supplier's active products
+   * @throws DomainException if the order breaks a basic rule (no lines, too many, a product twice,
+   *     a quantity out of range)
+   */
+  @Transactional(readOnly = true)
+  public OrderQuote quoteOrder(
+      UUID supplierId, List<OrderLine> order, @Nullable String deliveryArea, Instant now) {
+    checkShape(order.stream().map(OrderLine::productId).toList());
+    List<Line> lines = new ArrayList<>();
+    for (OrderLine line : order) {
+      ProductPrice product =
+          catalog
+              .activeProductPrice(supplierId, line.productId())
+              .orElseThrow(() -> new NotFoundException("Product not found."));
+      lines.add(
+          new Line(
+              product.id(),
+              product.sku(),
+              product.price(),
+              tiers(supplierId, product.id()),
+              line.quantity()));
+    }
+    return order(lines, rules(supplierId), deliveryArea, now);
+  }
+
+  private List<PriceTier> tiers(UUID supplierId, UUID productId) {
+    return schedules
+        .findBySupplierIdAndProductId(supplierId, productId)
+        .map(TierSchedule::tiers)
+        .orElse(List.of());
+  }
+
+  /** {@link #calculate(Money, List, BigDecimal, int)} with no discount limit. */
+  public static PriceQuote calculate(Money basePrice, List<PriceTier> tiers, int quantity) {
+    return calculate(basePrice, tiers, null, quantity);
+  }
+
+  /**
+   * The pure price calculation, without any data access.
    *
    * @param tiers in any order; tiers in another currency than the base price are rejected
+   * @param maxDiscountPercent the supplier's limit, or null for none
    * @throws DomainException if the quantity is below 1 or above {@link #MAX_QUANTITY}
    */
-  public static PriceQuote calculate(Money basePrice, List<PriceTier> tiers, int quantity) {
+  public static PriceQuote calculate(
+      Money basePrice,
+      List<PriceTier> tiers,
+      @Nullable BigDecimal maxDiscountPercent,
+      int quantity) {
     if (quantity < 1 || quantity > MAX_QUANTITY) {
       throw new DomainException("Quantity must be between 1 and " + MAX_QUANTITY + ".");
     }
@@ -81,7 +156,64 @@ public class PriceCalculator {
       unit = best.unitPrice();
       applied = best.minQuantity();
     }
+    boolean limited = false;
+    Money lowest = RuleSet.lowestPrice(basePrice, maxDiscountPercent);
+    if (lowest != null && unit.amount().compareTo(lowest.amount()) < 0) {
+      unit = lowest;
+      limited = true;
+    }
     Money total = new Money(unit.amount().multiply(BigDecimal.valueOf(quantity)), unit.currency());
-    return new PriceQuote(quantity, unit, total, applied, basePrice);
+    return new PriceQuote(quantity, unit, total, applied, basePrice, limited);
+  }
+
+  /**
+   * The pure order check, without any data access.
+   *
+   * @param deliveryArea where the order would go, or null if not known
+   * @param now when the quote would be made, for its expiry
+   * @throws DomainException if the order breaks a basic rule
+   */
+  public static OrderQuote order(
+      List<Line> lines, RuleSet rules, @Nullable String deliveryArea, Instant now) {
+    checkShape(lines.stream().map(Line::productId).toList());
+    List<OrderLineQuote> quotes = new ArrayList<>();
+    BigDecimal subtotal = BigDecimal.ZERO;
+    Money first = lines.getFirst().basePrice();
+    for (Line line : lines) {
+      if (!line.basePrice().currency().equals(first.currency())) {
+        throw new IllegalArgumentException("An order's products are in different currencies.");
+      }
+      PriceQuote price =
+          calculate(line.basePrice(), line.tiers(), rules.maxDiscountPercent(), line.quantity());
+      quotes.add(new OrderLineQuote(line.productId(), line.sku(), price));
+      subtotal = subtotal.add(price.total().amount());
+    }
+    Money total = new Money(subtotal, first.currency());
+    Money minimum = rules.minimumOrder();
+    boolean meetsMinimum = minimum == null || subtotal.compareTo(minimum.amount()) >= 0;
+    String area =
+        rules
+            .deliveryAreaFor(deliveryArea)
+            .orElse(deliveryArea == null || deliveryArea.isBlank() ? null : deliveryArea.strip());
+    return new OrderQuote(
+        quotes,
+        total,
+        minimum,
+        meetsMinimum,
+        area,
+        rules.deliversTo(deliveryArea),
+        now.plus(Duration.ofDays(rules.quoteExpiryDays())));
+  }
+
+  private static void checkShape(List<UUID> productIds) {
+    if (productIds.isEmpty() || productIds.size() > MAX_ORDER_LINES) {
+      throw new DomainException("An order has 1 to " + MAX_ORDER_LINES + " products.");
+    }
+    Set<UUID> seen = new HashSet<>();
+    for (UUID id : productIds) {
+      if (!seen.add(id)) {
+        throw new DomainException("Each product can be in an order only once.");
+      }
+    }
   }
 }

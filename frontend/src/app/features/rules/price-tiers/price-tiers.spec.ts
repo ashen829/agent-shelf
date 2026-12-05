@@ -38,12 +38,19 @@ function preview(): PreviewResponse {
   return {
     basePrice: BASE,
     quotes: [
-      { quantity: 1, unitPrice: BASE, total: BASE, tierMinQuantity: null },
+      {
+        quantity: 1,
+        unitPrice: BASE,
+        total: BASE,
+        tierMinQuantity: null,
+        limitedByMaxDiscount: false,
+      },
       {
         quantity: 60,
         unitPrice: money('170.0000'),
         total: money('10200.0000'),
         tierMinQuantity: 50,
+        limitedByMaxDiscount: false,
       },
     ],
   };
@@ -295,6 +302,42 @@ describe('PriceTiers', () => {
 
     expect(element.textContent).toContain('The price for 200 or more must be lower.');
     expect(element.textContent).not.toContain('Someone else changed');
+  });
+
+  it('shows the maximum discount and marks prices held back by it', async () => {
+    const limited: TiersResponse = {
+      ...TWO,
+      maxDiscountPercent: '20',
+      lowestAllowedPrice: money('148.4000'),
+    };
+    const fixture = TestBed.createComponent(PriceTiers);
+    page = fixture;
+    fixture.componentRef.setInput('id', PRODUCT.id);
+    fixture.detectChanges();
+    http.expectOne(`/api/v1/products/${PRODUCT.id}`).flush(PRODUCT);
+    http.expectOne(TIERS_URL).flush(limited);
+    (await nextPreview()).flush({
+      basePrice: BASE,
+      quotes: [
+        {
+          quantity: 200,
+          unitPrice: money('148.4000'),
+          total: money('29680.0000'),
+          tierMinQuantity: 200,
+          limitedByMaxDiscount: true,
+        },
+      ],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('.limit')?.textContent).toContain('maximum discount is 20%');
+    expect(element.querySelector('.limit')?.textContent).toContain('148.40');
+    expect(element.querySelector('.limit a')?.getAttribute('href')).toBe('/rules');
+    expect(element.querySelector('.examples tbody tr')?.textContent).toContain(
+      'held at your maximum discount',
+    );
   });
 
   it('allows at most ten quantity prices', async () => {

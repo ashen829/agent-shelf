@@ -13,19 +13,31 @@ record TiersResponse(
     MoneyResponse basePrice,
     @Schema(nullable = true, description = "Null when no quantity prices were ever saved")
         @Nullable Long version,
-    List<Tier> tiers) {
+    List<TierResponse> tiers,
+    @Schema(
+            nullable = true,
+            description = "The supplier's maximum discount in percent; null when there is none",
+            example = "20")
+        @Nullable String maxDiscountPercent,
+    @Schema(
+            nullable = true,
+            description = "The lowest unit price the maximum discount allows for this product")
+        @Nullable MoneyResponse lowestAllowedPrice) {
 
-  record Tier(int minQuantity, MoneyResponse unitPrice) {}
+  /** One quantity price. */
+  record TierResponse(int minQuantity, MoneyResponse unitPrice) {}
 
   static TiersResponse from(UUID productId, TierView view) {
     return new TiersResponse(
         productId,
         MoneyResponse.from(view.basePrice()),
         view.version(),
-        view.tiers().stream().map(TiersResponse::tier).toList());
+        view.tiers().stream().map(TiersResponse::tier).toList(),
+        view.maxDiscountPercent() == null ? null : view.maxDiscountPercent().toPlainString(),
+        view.lowestAllowedPrice() == null ? null : MoneyResponse.from(view.lowestAllowedPrice()));
   }
 
-  private static Tier tier(PriceTier tier) {
-    return new Tier(tier.minQuantity(), MoneyResponse.from(tier.unitPrice()));
+  private static TierResponse tier(PriceTier tier) {
+    return new TierResponse(tier.minQuantity(), MoneyResponse.from(tier.unitPrice()));
   }
 }

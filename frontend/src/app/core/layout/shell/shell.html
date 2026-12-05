@@ -74,6 +74,17 @@
       >
         AI suggestions
       </a>
+      <a
+        mat-list-item
+        routerLink="/rules"
+        routerLinkActive
+        #rulesLink="routerLinkActive"
+        [activated]="rulesLink.isActive"
+        [attr.aria-current]="rulesLink.isActive ? 'page' : null"
+        (click)="compact() && nav.close()"
+      >
+        Rules
+      </a>
     </mat-nav-list>
     <section aria-labelledby="coming-soon">
       <h2 class="soon-heading" id="coming-soon">Coming soon</h2>

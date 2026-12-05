@@ -15,11 +15,11 @@
     "description" : "CSV and Excel price list imports, run in the background",
     "name" : "Imports"
   }, {
-    "description" : "The supplier's business rules: quantity prices",
-    "name" : "Rules"
-  }, {
     "description" : "Supplier sign-up, login and the current account",
     "name" : "Auth"
+  }, {
+    "description" : "The supplier's business rules: quantity prices and order rules",
+    "name" : "Rules"
   }, {
     "description" : "The signed-in supplier's catalog",
     "name" : "Products"
@@ -1621,6 +1621,65 @@
         "tags" : [ "Products" ]
       }
     },
+    "/api/v1/rules/order-preview" : {
+      "post" : {
+        "operationId" : "previewOrder",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OrderPreviewRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderPreviewResponse"
+                }
+              }
+            },
+            "description" : "The priced order and the rule checks"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "A product is not one of this supplier's active products"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The same product twice, or too many products"
+          }
+        },
+        "summary" : "What an order would cost now, and whether the supplier's rules accept it",
+        "tags" : [ "Rules" ]
+      }
+    },
     "/api/v1/rules/price-preview" : {
       "post" : {
         "operationId" : "previewPrices",
@@ -1801,6 +1860,92 @@
           }
         },
         "summary" : "Save a product's quantity prices (the whole list; an empty list removes them)",
+        "tags" : [ "Rules" ]
+      }
+    },
+    "/api/v1/rules/settings" : {
+      "get" : {
+        "operationId" : "getRuleSettings",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SettingsResponse"
+                }
+              }
+            },
+            "description" : "The rules (defaults if never saved)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          }
+        },
+        "summary" : "The supplier's order rules",
+        "tags" : [ "Rules" ]
+      },
+      "put" : {
+        "operationId" : "saveRuleSettings",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SettingsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SettingsResponse"
+                }
+              }
+            },
+            "description" : "Saved"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Someone saved these rules first"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "A rule is invalid, for example two delivery areas with the same name"
+          }
+        },
+        "summary" : "Save the supplier's order rules",
         "tags" : [ "Rules" ]
       }
     },
@@ -2378,6 +2523,111 @@
         },
         "required" : [ "amount", "currency" ]
       },
+      "OrderLineRequest" : {
+        "type" : "object",
+        "properties" : {
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 10000000,
+            "minimum" : 1
+          }
+        },
+        "required" : [ "productId", "quantity" ]
+      },
+      "OrderLineResponse" : {
+        "type" : "object",
+        "properties" : {
+          "limitedByMaxDiscount" : {
+            "type" : "boolean"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sku" : {
+            "type" : "string"
+          },
+          "tierMinQuantity" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "total" : {
+            "$ref" : "#/components/schemas/MoneyResponse"
+          },
+          "unitPrice" : {
+            "$ref" : "#/components/schemas/MoneyResponse"
+          }
+        },
+        "required" : [ "limitedByMaxDiscount", "productId", "quantity", "sku", "total", "unitPrice" ]
+      },
+      "OrderPreviewRequest" : {
+        "type" : "object",
+        "properties" : {
+          "deliveryArea" : {
+            "type" : [ "string", "null" ],
+            "description" : "Where the order would go",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OrderLineRequest"
+            },
+            "maxItems" : 50,
+            "minItems" : 1
+          }
+        },
+        "required" : [ "lines" ]
+      },
+      "OrderPreviewResponse" : {
+        "type" : "object",
+        "properties" : {
+          "acceptable" : {
+            "type" : "boolean",
+            "description" : "True when the order meets every rule"
+          },
+          "deliversThere" : {
+            "type" : "boolean"
+          },
+          "deliveryArea" : {
+            "type" : [ "string", "null" ],
+            "description" : "As the supplier spells it when they deliver there; null when none given"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When a quote made now would expire"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OrderLineResponse"
+            }
+          },
+          "meetsMinimum" : {
+            "type" : "boolean"
+          },
+          "minimumOrder" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/MoneyResponse",
+            "description" : "Null: no minimum"
+          },
+          "subtotal" : {
+            "$ref" : "#/components/schemas/MoneyResponse"
+          }
+        },
+        "required" : [ "acceptable", "deliversThere", "expiresAt", "lines", "meetsMinimum", "subtotal" ]
+      },
       "PreviewRequest" : {
         "type" : "object",
         "properties" : {
@@ -2417,7 +2667,7 @@
           "quotes" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/Quote"
+              "$ref" : "#/components/schemas/PriceQuoteResponse"
             }
           }
         },
@@ -2438,6 +2688,31 @@
           }
         },
         "required" : [ "rowNumber", "values" ]
+      },
+      "PriceQuoteResponse" : {
+        "type" : "object",
+        "properties" : {
+          "limitedByMaxDiscount" : {
+            "type" : "boolean",
+            "description" : "True when the price was held at the supplier's maximum discount"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tierMinQuantity" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "description" : "The quantity price that applied; null: base price"
+          },
+          "total" : {
+            "$ref" : "#/components/schemas/MoneyResponse"
+          },
+          "unitPrice" : {
+            "$ref" : "#/components/schemas/MoneyResponse"
+          }
+        },
+        "required" : [ "limitedByMaxDiscount", "quantity", "total", "unitPrice" ]
       },
       "ProblemDetail" : {
         "type" : "object",
@@ -2586,27 +2861,6 @@
         },
         "required" : [ "id", "name", "price", "sku", "status", "stockQty", "updatedAt", "version" ]
       },
-      "Quote" : {
-        "type" : "object",
-        "properties" : {
-          "quantity" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "tierMinQuantity" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32",
-            "description" : "The quantity price that applied; null: base price"
-          },
-          "total" : {
-            "$ref" : "#/components/schemas/MoneyResponse"
-          },
-          "unitPrice" : {
-            "$ref" : "#/components/schemas/MoneyResponse"
-          }
-        },
-        "required" : [ "quantity", "total", "unitPrice" ]
-      },
       "SaveTiersRequest" : {
         "type" : "object",
         "properties" : {
@@ -2625,6 +2879,87 @@
           }
         },
         "required" : [ "tiers" ]
+      },
+      "SettingsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "deliveryAreas" : {
+            "type" : "array",
+            "description" : "Areas the supplier delivers to; an empty list means anywhere",
+            "items" : {
+              "type" : "string",
+              "maxLength" : 60,
+              "minLength" : 1
+            },
+            "maxItems" : 200,
+            "minItems" : 0
+          },
+          "maxDiscountPercent" : {
+            "type" : [ "string", "null" ],
+            "description" : "Null: no limit",
+            "example" : "20",
+            "pattern" : "\\d{1,2}(\\.\\d{1,2})?"
+          },
+          "minimumOrder" : {
+            "type" : [ "string", "null" ],
+            "description" : "Null: no minimum",
+            "example" : "5000",
+            "pattern" : "\\d{1,13}(\\.\\d{1,4})?"
+          },
+          "quoteExpiryDays" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 90,
+            "minimum" : 1
+          },
+          "version" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "The version you loaded, to detect lost updates; null if never saved"
+          }
+        },
+        "required" : [ "deliveryAreas", "quoteExpiryDays" ]
+      },
+      "SettingsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "currency" : {
+            "type" : "string",
+            "example" : "LKR"
+          },
+          "deliveryAreas" : {
+            "type" : "array",
+            "description" : "Empty: delivers anywhere",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "maxDiscountPercent" : {
+            "type" : [ "string", "null" ],
+            "description" : "In percent; null: no limit",
+            "example" : "20"
+          },
+          "minimumOrder" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/MoneyResponse",
+            "description" : "Null: no minimum"
+          },
+          "productsLimitedByMaxDiscount" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Products with a quantity price deeper than the maximum discount; they sell at the limit instead"
+          },
+          "quoteExpiryDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "version" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "Null when the rules were never saved"
+          }
+        },
+        "required" : [ "currency", "deliveryAreas", "productsLimitedByMaxDiscount", "quoteExpiryDays" ]
       },
       "SignupRequest" : {
         "type" : "object",
@@ -2787,19 +3122,6 @@
         },
         "required" : [ "currency", "id", "name", "slug" ]
       },
-      "Tier" : {
-        "type" : "object",
-        "properties" : {
-          "minQuantity" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "unitPrice" : {
-            "$ref" : "#/components/schemas/MoneyResponse"
-          }
-        },
-        "required" : [ "minQuantity", "unitPrice" ]
-      },
       "TierRequest" : {
         "type" : "object",
         "properties" : {
@@ -2814,6 +3136,19 @@
             "example" : "12.50",
             "minLength" : 1,
             "pattern" : "\\d{1,13}(\\.\\d{1,4})?"
+          }
+        },
+        "required" : [ "minQuantity", "unitPrice" ]
+      },
+      "TierResponse" : {
+        "type" : "object",
+        "properties" : {
+          "minQuantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "unitPrice" : {
+            "$ref" : "#/components/schemas/MoneyResponse"
           }
         },
         "required" : [ "minQuantity", "unitPrice" ]
@@ -2837,6 +3172,16 @@
           "basePrice" : {
             "$ref" : "#/components/schemas/MoneyResponse"
           },
+          "lowestAllowedPrice" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/MoneyResponse",
+            "description" : "The lowest unit price the maximum discount allows for this product"
+          },
+          "maxDiscountPercent" : {
+            "type" : [ "string", "null" ],
+            "description" : "The supplier's maximum discount in percent; null when there is none",
+            "example" : "20"
+          },
           "productId" : {
             "type" : "string",
             "format" : "uuid"
@@ -2844,7 +3189,7 @@
           "tiers" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/Tier"
+              "$ref" : "#/components/schemas/TierResponse"
             }
           },
           "version" : {

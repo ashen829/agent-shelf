@@ -63,8 +63,9 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
 - `tier_schedule`: supplier_id, product_id, currency (one per product that has quantity prices;
   its version guards against two people saving at once)
 - `price_tier`: supplier_id, tier_schedule_id, min_quantity, unit_price
-- `supplier_rules`: supplier_id, min_order_value, max_discount_pct, delivery_areas,
-  quote_expiry_days
+- `supplier_rules`: supplier_id, currency, min_order_amount, max_discount_percent,
+  quote_expiry_days (one per supplier; empty limits mean "no limit")
+- `delivery_area`: supplier_id, supplier_rules_id, name, name_key (no areas: delivers anywhere)
 
 **agentgateway**
 - `buyer_agent`: supplier_id, name, api_key_hash, rate_limit_per_min, status
