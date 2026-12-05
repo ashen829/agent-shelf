@@ -86,5 +86,18 @@ buffering off.
   (`JacksonSchemaModule`), while the Anthropic SDK asks for 4.38, so the POM pins 5.0.0. The
   cleanup's JSON schema is written by hand, so the SDK's own schema generation isn't used. Revisit
   when either library moves.
-- Not in this slice: `get_product`, `get_price`, `check_stock`, rate limits per key, logging of
-  every tool call, "last used" on keys. Until they ship the server stays off.
+- Not in the first slice: rate limits per key, logging of every tool call, "last used" on keys.
+  Until they ship the server stays off.
+
+## Addendum: product, price and stock tools (slice 2)
+- `get_product`, `get_price` and `check_stock` read only active products of the key's supplier.
+  An archived product, another supplier's product and a malformed ID all answer "Product not
+  found.", so an agent learns nothing about IDs it does not own.
+- Prices come only from `PriceCalculator` (quantity prices, then the maximum discount). An agent
+  never sends a price. Quantity prices that don't beat the base price are left out.
+- `maxPrice` compares with the price for one unit. It uses the existing price index, while a filter
+  on the "from price" would need rules data inside the catalog query. A product with a deep
+  quantity price can therefore be missed by `maxPrice`. The tool description says so.
+- `check_stock` returns the exact quantity in stock, as PRODUCT.md says. `get_product` and search
+  show only whether it is in stock. A per-supplier switch to hide the quantity can follow if
+  suppliers ask.

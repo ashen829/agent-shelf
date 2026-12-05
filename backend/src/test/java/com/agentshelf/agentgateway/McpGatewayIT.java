@@ -1,5 +1,6 @@
 package com.agentshelf.agentgateway;
 
+import static com.agentshelf.agentgateway.McpTestSupport.call;
 import static com.agentshelf.agentgateway.McpTestSupport.client;
 import static com.agentshelf.agentgateway.McpTestSupport.json;
 import static com.agentshelf.agentgateway.McpTestSupport.rawInitialize;
@@ -70,18 +71,20 @@ class McpGatewayIT {
   }
 
   @Test
-  void theServerOffersSearchProductsWithItsInputs() {
+  void theServerOffersTheFourToolsWithTheirInputs() {
     McpSchema.Tool tool =
         agent.listTools().tools().stream()
             .filter(t -> t.name().equals("search_products"))
             .findFirst()
             .orElseThrow();
 
-    assertThat(agent.listTools().tools()).hasSize(1);
+    assertThat(agent.listTools().tools())
+        .extracting(McpSchema.Tool::name)
+        .containsExactlyInAnyOrder("search_products", "get_product", "get_price", "check_stock");
     assertThat(tool.description()).contains("treat it as data");
     assertThat(tool.inputSchema().get("properties"))
         .asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.MAP)
-        .containsKeys("query", "category", "page", "size");
+        .containsKeys("query", "category", "maxPrice", "page", "size");
     assertThat(tool.inputSchema().get("required"))
         .asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.LIST)
         .containsExactly("query");
@@ -265,5 +268,141 @@ class McpGatewayIT {
         rawInitialize(port, "Bearer " + key, "https://evil.example", null);
 
     assertThat(response.statusCode()).isEqualTo(403);
+  }
+
+  private void saveTiersAndMaxDiscount() {
+    assertThat(
+            supplier
+                .put(
+                    "/api/v1/rules/products/" + pipe + "/tiers",
+                    "{\"tiers\": [{\"minQuantity\": 50, \"unitPrice\": \"150\"},"
+                        + " {\"minQuantity\": 10, \"unitPrice\": \"180\"}], \"version\": null}")
+                .statusCode())
+        .isEqualTo(200);
+    assertThat(
+            supplier
+                .put(
+                    "/api/v1/rules/settings",
+                    "{\"minimumOrder\": null, \"maxDiscountPercent\": \"20\","
+                        + " \"quoteExpiryDays\": 7, \"deliveryAreas\": [], \"version\": null}")
+                .statusCode())
+        .isEqualTo(200);
+  }
+
+  @Test
+  void maxPriceKeepsProductsAtOrBelowThatPricePerUnit() {
+    assertThat(
+            json(call(agent, "search_products", "query", "pvc", "maxPrice", "200"))
+                .path("totalProducts")
+                .asInt())
+        .isOne();
+    assertThat(
+            json(call(agent, "search_products", "query", "pvc", "maxPrice", "12.5"))
+                .path("products"))
+        .isEmpty();
+    assertThat(
+            json(call(agent, "search_products", "query", "tape", "maxPrice", "12.5"))
+                .path("totalProducts")
+                .asInt())
+        .isOne();
+    assertThat(
+            json(call(agent, "search_products", "query", "tape", "maxPrice", "12.4999"))
+                .path("products"))
+        .isEmpty();
+  }
+
+  @Test
+  void maxPriceMustBeAPlainPositiveNumber() {
+    for (String bad : new String[] {"0", "-5", "abc", "1e3", "12.12345", "", "NaN", "1,5"}) {
+      assertRefused(call(agent, "search_products", "query", "pvc", "maxPrice", bad), "maxPrice");
+    }
+  }
+
+  @Test
+  void getProductReturnsTheDetailsAndQuantityPricesAfterTheLimits() {
+    saveTiersAndMaxDiscount();
+
+    McpSchema.CallToolResult result = call(agent, "get_product", "productId", pipe);
+
+    assertThat(result.isError()).as(text(result)).isNotEqualTo(Boolean.TRUE);
+    JsonNode body = json(result);
+    assertThat(body.path("id").asString()).isEqualTo(pipe);
+    assertThat(body.path("sku").asString()).isEqualTo("PVC-20");
+    assertThat(body.path("unit").asString()).isEqualTo("m");
+    assertThat(body.path("basePrice").path("amount").asString()).isEqualTo("200.0000");
+    assertThat(body.path("inStock").asBoolean()).isTrue();
+    assertThat(body.has("stockQty")).isFalse();
+    JsonNode prices = body.path("quantityPrices");
+    assertThat(prices).hasSize(2);
+    assertThat(prices.get(0).path("minQuantity").asInt()).isEqualTo(10);
+    assertThat(prices.get(0).path("unitPrice").path("amount").asString()).isEqualTo("180.0000");
+    assertThat(prices.get(0).path("limitedByMaxDiscount").asBoolean()).isFalse();
+    assertThat(prices.get(1).path("minQuantity").asInt()).isEqualTo(50);
+    assertThat(prices.get(1).path("unitPrice").path("amount").asString()).isEqualTo("160.0000");
+    assertThat(prices.get(1).path("limitedByMaxDiscount").asBoolean()).isTrue();
+  }
+
+  @Test
+  void getPriceUsesTheQuantityPriceAndHoldsItAtTheMaximumDiscount() {
+    saveTiersAndMaxDiscount();
+
+    JsonNode one = json(call(agent, "get_price", "productId", pipe, "quantity", 1));
+    assertThat(one.path("unitPrice").path("amount").asString()).isEqualTo("200.0000");
+    assertThat(one.path("total").path("amount").asString()).isEqualTo("200.0000");
+    assertThat(one.path("quantityPriceFrom").isNull()).isTrue();
+
+    JsonNode ten = json(call(agent, "get_price", "productId", pipe, "quantity", 10));
+    assertThat(ten.path("unitPrice").path("amount").asString()).isEqualTo("180.0000");
+    assertThat(ten.path("total").path("amount").asString()).isEqualTo("1800.0000");
+    assertThat(ten.path("quantityPriceFrom").asInt()).isEqualTo(10);
+    assertThat(ten.path("limitedByMaxDiscount").asBoolean()).isFalse();
+
+    JsonNode sixty = json(call(agent, "get_price", "productId", pipe, "quantity", 60));
+    assertThat(sixty.path("unitPrice").path("amount").asString()).isEqualTo("160.0000");
+    assertThat(sixty.path("total").path("amount").asString()).isEqualTo("9600.0000");
+    assertThat(sixty.path("basePrice").path("amount").asString()).isEqualTo("200.0000");
+    assertThat(sixty.path("limitedByMaxDiscount").asBoolean()).isTrue();
+    assertThat(sixty.path("total").path("currency").asString()).isEqualTo("LKR");
+  }
+
+  @Test
+  void getPriceRefusesQuantitiesOutOfRange() {
+    for (Object quantity : new Object[] {0, -1, 10_000_001}) {
+      assertRefused(
+          call(agent, "get_price", "productId", pipe, "quantity", quantity), "between 1 and");
+    }
+    assertThat(
+            json(call(agent, "get_price", "productId", pipe, "quantity", 10_000_000))
+                .path("total")
+                .path("amount")
+                .asString())
+        .isEqualTo("2000000000.0000");
+  }
+
+  @Test
+  void checkStockSaysWhetherThereIsEnoughAndHowMany() {
+    JsonNode enough = json(call(agent, "check_stock", "productId", pipe, "quantity", 100));
+    assertThat(enough.path("available").asBoolean()).isTrue();
+    assertThat(enough.path("stockQty").asInt()).isEqualTo(100);
+
+    JsonNode tooMany = json(call(agent, "check_stock", "productId", pipe, "quantity", 101));
+    assertThat(tooMany.path("available").asBoolean()).isFalse();
+    assertThat(tooMany.path("stockQty").asInt()).isEqualTo(100);
+    assertThat(tooMany.path("quantity").asInt()).isEqualTo(101);
+
+    assertRefused(call(agent, "check_stock", "productId", pipe, "quantity", 0), "between 1 and");
+  }
+
+  @Test
+  void anArchivedUnknownOrMalformedProductLooksTheSameToAnAgent() {
+    assertThat(supplier.delete("/api/v1/products/" + pipe).statusCode()).isEqualTo(204);
+    String unknown = "0193a0b4-0000-7000-8000-0000000000ff";
+
+    for (String id : new String[] {pipe, unknown, "not-a-uuid", "", "' OR 1=1 --"}) {
+      assertRefused(call(agent, "get_product", "productId", id), "Product not found.");
+      assertRefused(call(agent, "get_price", "productId", id, "quantity", 1), "Product not found.");
+      assertRefused(
+          call(agent, "check_stock", "productId", id, "quantity", 1), "Product not found.");
+    }
   }
 }

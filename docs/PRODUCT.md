@@ -27,10 +27,10 @@
 ## MCP tools
 | Tool | Input | Returns |
 |---|---|---|
-| `search_products` | query, category?, maxPrice?, page, size | Products: id, name, unit, from-price, in stock |
-| `get_product` | productId | Full details and price tiers |
+| `search_products` | query, category?, maxPrice? (per unit), page, size | Products: id, name, unit, from-price, in stock |
+| `get_product` | productId | Full details and quantity prices (after the maximum discount) |
 | `get_price` | productId, quantity | Unit price and total after rules |
-| `check_stock` | productId, quantity | Available or not, and available quantity |
+| `check_stock` | productId, quantity | `available` and the quantity in stock |
 | `request_quote` | buyerRef, items (productId, quantity), deliveryArea, notes | quoteId and status `PENDING` |
 | `get_quote_status` | quoteId | Status, plus final prices once approved |
 
