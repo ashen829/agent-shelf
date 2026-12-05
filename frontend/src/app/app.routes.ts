@@ -69,6 +69,12 @@ export const routes: Routes = [
           import('./features/rules/rules-settings/rules-settings').then((m) => m.RulesSettings),
       },
       {
+        path: 'quotes',
+        title: 'Quotes · AgentShelf',
+        loadComponent: () =>
+          import('./features/quotes/quotes-inbox/quotes-inbox').then((m) => m.QuotesInbox),
+      },
+      {
         path: 'agent-access',
         title: 'Agent access · AgentShelf',
         loadComponent: () =>

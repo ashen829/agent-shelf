@@ -1,0 +1,131 @@
+<h1>Quotes</h1>
+<p class="intro">
+  Requests from AI buying agents, priced with your rules. Nothing is accepted until you approve it.
+  For now you can read them here.
+</p>
+
+<mat-button-toggle-group
+  class="filters"
+  aria-label="Show quotes"
+  [value]="status()"
+  (change)="filter($event)"
+>
+  @for (f of filters; track f.value) {
+    <mat-button-toggle [value]="f.value">{{ f.label }}</mat-button-toggle>
+  }
+</mat-button-toggle-group>
+
+@if (quotes.isLoading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading quotes" />
+}
+@if (quotes.error()) {
+  <p class="alert" role="alert">{{ errorMessage() }}</p>
+} @else if (quotes.hasValue()) {
+  @let page = quotes.value();
+  @if (page.totalItems === 0) {
+    <p class="empty">
+      @if (status()) {
+        No quotes with this status.
+      } @else {
+        No quotes yet. They show here when an agent asks for one.
+      }
+    </p>
+  } @else {
+    <ul class="quotes">
+      @for (q of page.items; track q.id) {
+        <li class="quote">
+          <button
+            type="button"
+            class="summary"
+            [attr.aria-expanded]="opened() === q.id"
+            [attr.aria-controls]="'quote-' + q.id"
+            (click)="toggle(q.id)"
+          >
+            <span class="agent">{{ q.agentName }}</span>
+            <span class="status status-{{ q.status }}">{{ labels[q.status] }}</span>
+            <span class="total">{{ formatPrice(q.subtotal.amount, q.subtotal.currency) }}</span>
+            <span class="meta">
+              {{ q.itemCount }} {{ q.itemCount === 1 ? 'line' : 'lines' }} ·
+              {{ formatDate(q.createdAt) }}
+            </span>
+          </button>
+          @if (opened() === q.id) {
+            <div class="detail" [id]="'quote-' + q.id">
+              @if (detail.isLoading()) {
+                <mat-progress-bar mode="indeterminate" aria-label="Loading the quote" />
+              }
+              @if (detail.error()) {
+                <p class="alert" role="alert">{{ detailError() }}</p>
+              } @else if (detail.hasValue() && detail.value().id === q.id) {
+                @let d = detail.value();
+                @if (anyShort(d)) {
+                  <p class="short-note">Some lines ask for more than you had in stock.</p>
+                }
+                <dl>
+                  <dt>From the agent: reference</dt>
+                  <dd>{{ q.buyerRef }}</dd>
+                  <dt>Delivery area</dt>
+                  <dd>{{ q.deliveryArea || 'Not given' }}</dd>
+                  @if (q.notes) {
+                    <dt>From the agent: notes</dt>
+                    <dd class="notes">{{ q.notes }}</dd>
+                  }
+                  <dt>Valid until</dt>
+                  <dd>{{ formatDate(q.expiresAt) }}</dd>
+                </dl>
+                <div class="table-wrap">
+                  <table>
+                    <caption class="visually-hidden">
+                      Lines of the quote from
+                      {{
+                        q.agentName
+                      }}
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Product</th>
+                        <th scope="col" class="num">Quantity</th>
+                        <th scope="col" class="num">Unit price</th>
+                        <th scope="col" class="num">Total</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (i of q.items; track i.productId) {
+                        <tr>
+                          <td>
+                            {{ i.sku }} · {{ i.name }}
+                            @if (i.shortOnStock) {
+                              <span class="short">Only {{ i.stockAtRequest }} in stock</span>
+                            }
+                            @if (i.limitedByMaxDiscount) {
+                              <span class="note">Held at your maximum discount</span>
+                            }
+                          </td>
+                          <td class="num">{{ i.quantity }}</td>
+                          <td class="num">
+                            {{ formatPrice(i.unitPrice.amount, i.unitPrice.currency) }}
+                          </td>
+                          <td class="num">
+                            {{ formatPrice(i.lineTotal.amount, i.lineTotal.currency) }}
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            </div>
+          }
+        </li>
+      }
+    </ul>
+    <mat-paginator
+      [length]="page.totalItems"
+      [pageIndex]="pageIndex()"
+      [pageSize]="pageSize()"
+      [pageSizeOptions]="[20, 50, 100]"
+      (page)="changePage($event)"
+      aria-label="Quote pages"
+    />
+  }
+}

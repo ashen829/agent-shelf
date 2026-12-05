@@ -15,7 +15,7 @@ One deployable backend, split into modules with boundaries enforced by Spring Mo
 | `catalog` | Products and import jobs | Product queries; `ProductsImported` event |
 | `enrichment` | AI cleanup jobs and suggestions | `SuggestionsReady` event |
 | `rules` | Quantity price tiers, minimum order value, maximum discount, delivery areas, quote validity | `PriceCalculator` |
-| `quotes` | Quote requests and the approval workflow | Quote commands; `QuoteRequested`, `QuoteApproved` events |
+| `quotes` | Quote requests and the approval workflow | `QuotesApi`; `QuoteRequested`, `QuoteApproved` events (events arrive with the email alerts) |
 | `agentgateway` | MCP server, buyer agent API keys, rate limits | None (edge module) |
 | `notifications` | Email | None (listens to events) |
 | `insights` | Agent activity and demand gaps | Insight queries (listens to events) |

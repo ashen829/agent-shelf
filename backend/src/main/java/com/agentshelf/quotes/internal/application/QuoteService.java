@@ -1,0 +1,251 @@
+package com.agentshelf.quotes.internal.application;
+
+import com.agentshelf.catalog.CatalogApi;
+import com.agentshelf.catalog.ProductDetails;
+import com.agentshelf.quotes.QuoteItemView;
+import com.agentshelf.quotes.QuoteStatus;
+import com.agentshelf.quotes.QuoteView;
+import com.agentshelf.quotes.RequestedItem;
+import com.agentshelf.quotes.internal.domain.Quote;
+import com.agentshelf.quotes.internal.domain.QuoteItem;
+import com.agentshelf.quotes.internal.domain.QuoteRules;
+import com.agentshelf.quotes.internal.persistence.QuoteRepository;
+import com.agentshelf.rules.OrderLine;
+import com.agentshelf.rules.OrderLineQuote;
+import com.agentshelf.rules.OrderQuote;
+import com.agentshelf.rules.PriceCalculator;
+import com.agentshelf.shared.DomainException;
+import com.agentshelf.shared.Money;
+import com.agentshelf.shared.NotFoundException;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Quote requests and reads. Prices only ever come from {@link PriceCalculator}; an order the
+ * supplier would not accept (below the minimum, outside their areas) is refused with the reason, so
+ * the inbox holds only quotes the supplier could approve. Every quote starts PENDING.
+ */
+@Service
+public class QuoteService {
+
+  static final String NOT_FOUND = "Quote not found.";
+
+  private final QuoteRepository quotes;
+  private final CatalogApi catalog;
+  private final PriceCalculator calculator;
+
+  QuoteService(QuoteRepository quotes, CatalogApi catalog, PriceCalculator calculator) {
+    this.quotes = quotes;
+    this.catalog = catalog;
+    this.calculator = calculator;
+  }
+
+  /**
+   * Makes a PENDING quote for an agent, or returns the one it already made with the same buyerRef
+   * and the same request.
+   *
+   * @throws DomainException if the request breaks a rule or the supplier wouldn't accept the order
+   *     (the message is safe to show to the agent)
+   * @throws NotFoundException if a product is not one of the supplier's active products
+   */
+  @Transactional
+  public QuoteView request(
+      UUID supplierId,
+      UUID agentId,
+      String agentName,
+      String buyerRef,
+      List<RequestedItem> items,
+      @Nullable String deliveryArea,
+      @Nullable String notes) {
+    String ref = QuoteRules.validBuyerRef(buyerRef);
+    String area = QuoteRules.validArea(deliveryArea);
+    String text = QuoteRules.validNotes(notes);
+    if (items.isEmpty() || items.size() > PriceCalculator.MAX_ORDER_LINES) {
+      throw new DomainException(
+          "items must have 1 to " + PriceCalculator.MAX_ORDER_LINES + " products.");
+    }
+    String fingerprint = QuoteRules.fingerprint(items, area, text);
+
+    Optional<Quote> earlier = quotes.findByBuyerAgentIdAndBuyerRef(agentId, ref);
+    if (earlier.isPresent()) {
+      return sameRequest(earlier.get(), fingerprint);
+    }
+    Instant now = Instant.now();
+    if (quotes.countOpen(agentId, now) >= QuoteRules.MAX_PENDING_PER_AGENT) {
+      throw new DomainException(
+          "This key already has "
+              + QuoteRules.MAX_PENDING_PER_AGENT
+              + " quotes waiting for the supplier. Wait for some to be answered.");
+    }
+
+    OrderQuote priced =
+        calculator.quoteOrder(
+            supplierId,
+            items.stream().map(i -> new OrderLine(i.productId(), i.quantity())).toList(),
+            area,
+            now);
+    refuseIfNotAcceptable(supplierId, priced, area);
+
+    Map<UUID, ProductDetails> products = new HashMap<>();
+    catalog
+        .activeProductDetails(supplierId, items.stream().map(RequestedItem::productId).toList())
+        .forEach(p -> products.put(p.id(), p));
+    Quote quote =
+        new Quote(
+            supplierId,
+            agentId,
+            agentName,
+            ref,
+            priced.deliveryArea(),
+            text,
+            priced.subtotal(),
+            fingerprint,
+            priced.expiresAt(),
+            now);
+    int position = 0;
+    for (OrderLineQuote line : priced.lines()) {
+      ProductDetails product = products.get(line.productId());
+      if (product == null) {
+        throw new NotFoundException("Product not found.");
+      }
+      quote.addItem(
+          new QuoteItem(
+              quote,
+              position++,
+              line.productId(),
+              product.sku(),
+              product.name(),
+              line.price().quantity(),
+              line.price().unitPrice(),
+              line.price().total(),
+              line.price().tierMinQuantity(),
+              line.price().limitedByMaxDiscount(),
+              product.stockQty()));
+    }
+    try {
+      quotes.saveAndFlush(quote);
+    } catch (DataIntegrityViolationException e) {
+      throw new DomainException(
+          "Another request with this buyerRef is being handled right now. Try again.");
+    }
+    return view(quote, now, true);
+  }
+
+  /** One quote of this supplier, with its lines. */
+  @Transactional(readOnly = true)
+  public QuoteView get(UUID supplierId, UUID quoteId) {
+    Quote quote =
+        quotes
+            .findByIdAndSupplierId(quoteId, supplierId)
+            .orElseThrow(() -> new NotFoundException(NOT_FOUND));
+    return view(quote, Instant.now(), true);
+  }
+
+  /** One quote, only if this agent asked for it. Anyone else's looks like it doesn't exist. */
+  @Transactional(readOnly = true)
+  public QuoteView getForAgent(UUID supplierId, UUID agentId, UUID quoteId) {
+    Quote quote =
+        quotes
+            .findByIdAndSupplierIdAndBuyerAgentId(quoteId, supplierId, agentId)
+            .orElseThrow(() -> new NotFoundException(NOT_FOUND));
+    return view(quote, Instant.now(), true);
+  }
+
+  /**
+   * A page of the supplier's quotes, newest first, optionally only those that read as {@code
+   * status}.
+   */
+  @Transactional(readOnly = true)
+  public Page<QuoteView> list(UUID supplierId, @Nullable QuoteStatus status, int page, int size) {
+    Instant now = Instant.now();
+    PageRequest paging = PageRequest.of(page, size);
+    Page<Quote> found;
+    if (status == null) {
+      found = quotes.findBySupplierIdOrderByCreatedAtDescIdDesc(supplierId, paging);
+    } else if (status == QuoteStatus.PENDING) {
+      found = quotes.findOpen(supplierId, now, paging);
+    } else if (status == QuoteStatus.EXPIRED) {
+      found = quotes.findExpired(supplierId, now, paging);
+    } else {
+      found =
+          quotes.findBySupplierIdAndStatusOrderByCreatedAtDescIdDesc(supplierId, status, paging);
+    }
+    return found.map(q -> view(q, now, false));
+  }
+
+  private QuoteView sameRequest(Quote earlier, String fingerprint) {
+    if (!earlier.requestFingerprint().equals(fingerprint)) {
+      throw new DomainException(
+          "This buyerRef was already used for a different request. Use a new buyerRef.");
+    }
+    return view(earlier, Instant.now(), true);
+  }
+
+  private void refuseIfNotAcceptable(UUID supplierId, OrderQuote priced, @Nullable String area) {
+    List<String> reasons = new java.util.ArrayList<>();
+    Money minimum = priced.minimumOrder();
+    if (!priced.meetsMinimum() && minimum != null) {
+      reasons.add(
+          "The order is below the supplier's minimum order of "
+              + text(minimum)
+              + " (this order is "
+              + text(priced.subtotal())
+              + ").");
+    }
+    if (!priced.deliversThere()) {
+      String areas = String.join(", ", calculator.rules(supplierId).deliveryAreas());
+      reasons.add(
+          area == null
+              ? "deliveryArea is required. The supplier delivers to: " + areas + "."
+              : "The supplier doesn't deliver to that area. They deliver to: " + areas + ".");
+    }
+    if (!reasons.isEmpty()) {
+      throw new DomainException(String.join(" ", reasons));
+    }
+  }
+
+  private static String text(Money money) {
+    return money.toPlainString() + " " + money.currency().value();
+  }
+
+  private static QuoteView view(Quote q, Instant now, boolean withItems) {
+    List<QuoteItemView> items =
+        withItems
+            ? q.items().stream()
+                .map(i ->
+                    new QuoteItemView(
+                        i.productId(),
+                        i.sku(),
+                        i.name(),
+                        i.quantity(),
+                        i.unitPrice(q.subtotal().currency()),
+                        i.lineTotal(q.subtotal().currency()),
+                        i.tierMinQuantity(),
+                        i.limitedByMaxDiscount(),
+                        i.stockAtRequest()))
+                .toList()
+            : List.of();
+    return new QuoteView(
+        q.id(),
+        q.buyerRef(),
+        q.agentName(),
+        q.effectiveStatus(now),
+        q.deliveryArea(),
+        q.notes(),
+        q.subtotal(),
+        q.itemCount(),
+        q.expiresAt(),
+        q.createdAt(),
+        items);
+  }
+}

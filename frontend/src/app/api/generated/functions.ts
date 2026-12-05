@@ -63,6 +63,10 @@ export type { ArchiveProduct$Params as ArchiveProduct$Params } from './fn/produc
 export { archiveProduct as archiveProduct } from './fn/products/archive-product';
 export type { RestoreProduct$Params as RestoreProduct$Params } from './fn/products/restore-product';
 export { restoreProduct as restoreProduct } from './fn/products/restore-product';
+export type { ListQuotes$Params as ListQuotes$Params } from './fn/quotes/list-quotes';
+export { listQuotes as listQuotes } from './fn/quotes/list-quotes';
+export type { GetQuote$Params as GetQuote$Params } from './fn/quotes/get-quote';
+export { getQuote as getQuote } from './fn/quotes/get-quote';
 export type { PreviewOrder$Params as PreviewOrder$Params } from './fn/rules/preview-order';
 export { previewOrder as previewOrder } from './fn/rules/preview-order';
 export type { PreviewPrices$Params as PreviewPrices$Params } from './fn/rules/preview-prices';

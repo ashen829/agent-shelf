@@ -28,4 +28,5 @@ fi
 # and AI suggestions are switched on so the review flow can be tested in the browser.
 export AGENTSHELF_ENRICHMENT_ENABLED=true
 export AGENTSHELF_MCP_ENABLED=true
+export AGENTSHELF_QUOTES_ENABLED=true
 exec "$JAVA" -jar "$JAR" --spring.profiles.active=local,e2e

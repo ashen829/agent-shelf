@@ -21,6 +21,9 @@
     "description" : "The supplier's business rules: quantity prices and order rules",
     "name" : "Rules"
   }, {
+    "description" : "Quotes that AI buying agents asked the supplier for",
+    "name" : "Quotes"
+  }, {
     "description" : "The signed-in supplier's catalog",
     "name" : "Products"
   }, {
@@ -1770,6 +1773,113 @@
         "tags" : [ "Products" ]
       }
     },
+    "/api/v1/quotes" : {
+      "get" : {
+        "operationId" : "listQuotes",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "PENDING", "APPROVED", "REJECTED", "EXPIRED" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuotePage"
+                }
+              }
+            },
+            "description" : "A page of quotes, without their lines"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          }
+        },
+        "summary" : "The supplier's quotes, newest first",
+        "tags" : [ "Quotes" ]
+      }
+    },
+    "/api/v1/quotes/{id}" : {
+      "get" : {
+        "operationId" : "getQuote",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuoteResponse"
+                }
+              }
+            },
+            "description" : "The quote"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such quote for this supplier"
+          }
+        },
+        "summary" : "One quote with its lines",
+        "tags" : [ "Quotes" ]
+      }
+    },
     "/api/v1/rules/order-preview" : {
       "post" : {
         "operationId" : "previewOrder",
@@ -3097,6 +3207,131 @@
           }
         },
         "required" : [ "id", "name", "price", "sku", "status", "stockQty", "updatedAt", "version" ]
+      },
+      "QuoteItemResponse" : {
+        "type" : "object",
+        "properties" : {
+          "limitedByMaxDiscount" : {
+            "type" : "boolean",
+            "description" : "True when the price was held at the supplier's maximum discount"
+          },
+          "lineTotal" : {
+            "$ref" : "#/components/schemas/MoneyResponse"
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "From the supplier's price list at request time"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "shortOnStock" : {
+            "type" : "boolean",
+            "description" : "True when the stock then was below the quantity asked for"
+          },
+          "sku" : {
+            "type" : "string",
+            "description" : "From the supplier's price list at request time"
+          },
+          "stockAtRequest" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Units in stock when the quote was requested"
+          },
+          "tierMinQuantity" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "description" : "The quantity price that applied; null: base price"
+          },
+          "unitPrice" : {
+            "$ref" : "#/components/schemas/MoneyResponse"
+          }
+        },
+        "required" : [ "limitedByMaxDiscount", "lineTotal", "name", "productId", "quantity", "shortOnStock", "sku", "stockAtRequest", "unitPrice" ]
+      },
+      "QuotePage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QuoteResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ]
+      },
+      "QuoteResponse" : {
+        "type" : "object",
+        "properties" : {
+          "agentName" : {
+            "type" : "string",
+            "description" : "The name of the agent key that asked"
+          },
+          "buyerRef" : {
+            "type" : "string",
+            "description" : "The agent's own reference. Untrusted text."
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "deliveryArea" : {
+            "type" : [ "string", "null" ]
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "itemCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QuoteItemResponse"
+            }
+          },
+          "notes" : {
+            "type" : [ "string", "null" ],
+            "description" : "A note from the agent. Untrusted text."
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "A pending quote past its time reads as EXPIRED",
+            "enum" : [ "PENDING", "APPROVED", "REJECTED", "EXPIRED" ]
+          },
+          "subtotal" : {
+            "$ref" : "#/components/schemas/MoneyResponse"
+          }
+        },
+        "required" : [ "agentName", "buyerRef", "createdAt", "expiresAt", "id", "itemCount", "items", "status", "subtotal" ]
       },
       "SaveTiersRequest" : {
         "type" : "object",
