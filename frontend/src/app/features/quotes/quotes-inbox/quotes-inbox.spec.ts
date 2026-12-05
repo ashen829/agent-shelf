@@ -316,6 +316,50 @@ describe('QuotesInbox', () => {
     expect(element.querySelector('.status')?.textContent).toContain('Approved');
   });
 
+  it('follows a decided quote to its new status when viewing waiting quotes', async () => {
+    const element = await render([LISTED]);
+    [...element.querySelectorAll('mat-button-toggle button')]
+      .find((b) => b.textContent?.includes('Waiting for you'))
+      ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    (
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        return expectList();
+      })
+    ).flush(quotePage([LISTED]));
+    await settle();
+    (element.querySelector('.summary') as HTMLButtonElement).click();
+    (
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        return http.expectOne(`/api/v1/quotes/${PENDING.id}`);
+      })
+    ).flush(PENDING);
+    await settle();
+    button(element, 'Reject…').click();
+    await settle();
+    type(element.querySelector('textarea') as HTMLTextAreaElement, 'No');
+    await settle();
+    button(element, 'Reject quote').click();
+
+    (await vi.waitFor(() => http.expectOne((r) => r.method === 'POST'))).flush({
+      ...PENDING,
+      version: 1,
+      status: 'REJECTED',
+      supplierMessage: 'No',
+      decidedAt: '2026-12-05T11:00:00Z',
+    });
+    const reloaded = await vi.waitFor(() => {
+      fixture.detectChanges();
+      return expectList();
+    });
+    expect(reloaded.request.params.get('status')).toBe('REJECTED');
+    reloaded.flush(quotePage([{ ...LISTED, status: 'REJECTED' }]));
+    await settle();
+
+    expect(element.querySelector('.detail')?.textContent).toContain('Your reason');
+  });
+
   it('rejects with a reason, and needs one', async () => {
     const element = await openPending();
     button(element, 'Reject…').click();
@@ -339,6 +383,7 @@ describe('QuotesInbox', () => {
     });
     await vi.waitFor(() => expectList().flush(quotePage([{ ...LISTED, status: 'REJECTED' }])));
     await settle();
+    expect(element.querySelector('.detail')).not.toBeNull();
 
     expect(element.querySelector('.detail')?.textContent).toContain('Your reason');
     expect(button(element, 'Reject…')).toBeUndefined();

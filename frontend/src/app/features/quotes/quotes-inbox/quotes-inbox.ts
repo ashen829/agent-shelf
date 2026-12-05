@@ -280,9 +280,16 @@ export class QuotesInbox {
     this.saving.set(true);
     this.decideError.set(null);
     try {
-      this.detail.set(await send());
+      const decided = await send();
+      this.detail.set(decided);
       this.mode.set(null);
-      this.quotes.reload();
+      if (this.status() === 'PENDING') {
+        // The quote leaves "Waiting for you": follow it, so the supplier still sees the result.
+        this.status.set(decided.status);
+        this.pageIndex.set(0);
+      } else {
+        this.quotes.reload();
+      }
       this.snackBar.open(done, undefined, { duration: 4000 });
     } catch (e) {
       if (e instanceof HttpErrorResponse && e.status === 409) {
