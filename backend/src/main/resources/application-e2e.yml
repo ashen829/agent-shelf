@@ -4,3 +4,7 @@ agentshelf:
   enrichment:
     first-check: 1s
     check-every: 1s
+  login:
+    # Every browser test comes from one address, so the per-IP limit is lifted here. The per-email
+    # limit stays at its default and is what the throttling test checks.
+    max-failures-per-ip: 100000
