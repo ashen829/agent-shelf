@@ -1,0 +1,153 @@
+<h1>Insights</h1>
+<p class="intro">
+  What AI buying agents searched for and did in your catalog, and how your quotes went.
+</p>
+
+<mat-button-toggle-group
+  class="filters"
+  aria-label="Period"
+  [value]="days()"
+  (change)="choose($event)"
+>
+  @for (p of periods; track p) {
+    <mat-button-toggle [value]="p">Last {{ p }} days</mat-button-toggle>
+  }
+</mat-button-toggle-group>
+
+@if (report.isLoading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading insights" />
+}
+@if (report.error()) {
+  <p class="alert" role="alert">{{ errorMessage() }}</p>
+} @else if (report.hasValue()) {
+  @let r = report.value();
+  <section aria-labelledby="summary">
+    <h2 id="summary">Summary</h2>
+    <dl class="numbers">
+      <div>
+        <dt>Searches</dt>
+        <dd>{{ r.totals.searches }}</dd>
+      </div>
+      <div>
+        <dt>Searches with no results</dt>
+        <dd>{{ r.totals.searchesWithoutResults }}</dd>
+      </div>
+      <div>
+        <dt>Quotes asked for</dt>
+        <dd>{{ r.totals.quotes }}</dd>
+      </div>
+      <div>
+        <dt>Approval rate</dt>
+        <dd>{{ percent(r.totals.approvalPercent) }}</dd>
+      </div>
+    </dl>
+    <p class="note">
+      Approval rate is approved quotes out of those approved, rejected or expired. Quotes still
+      waiting for you are not counted.
+    </p>
+  </section>
+
+  <section aria-labelledby="top">
+    <h2 id="top">Top searches</h2>
+    @if (r.topSearches.length === 0) {
+      <p class="empty">No searches with results in this period.</p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <caption class="visually-hidden">
+            Top searches
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">What agents searched for</th>
+              <th scope="col" class="num">Times</th>
+              <th scope="col" class="num">Average results</th>
+              <th scope="col">Last searched</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (s of r.topSearches; track s.query) {
+              <tr>
+                <td class="query">{{ s.query }}</td>
+                <td class="num">{{ s.times }}</td>
+                <td class="num">{{ s.averageResults }}</td>
+                <td>{{ formatDate(s.lastAt) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <section aria-labelledby="missed">
+    <h2 id="missed">Searches with no results</h2>
+    <p class="note">Products buyers wanted that you do not list yet.</p>
+    @if (r.missedSearches.length === 0) {
+      <p class="empty">Every search found something.</p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <caption class="visually-hidden">
+            Searches with no results
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">What agents searched for</th>
+              <th scope="col" class="num">Times</th>
+              <th scope="col">Last searched</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (s of r.missedSearches; track s.query) {
+              <tr>
+                <td class="query">{{ s.query }}</td>
+                <td class="num">{{ s.times }}</td>
+                <td>{{ formatDate(s.lastAt) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <section aria-labelledby="agents">
+    <h2 id="agents">Activity per agent</h2>
+    @if (r.agents.length === 0) {
+      <p class="empty">No agent has used your catalog in this period.</p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <caption class="visually-hidden">
+            Activity per agent
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Agent</th>
+              <th scope="col" class="num">Calls</th>
+              <th scope="col" class="num">Searches</th>
+              <th scope="col" class="num">Refused calls</th>
+              <th scope="col" class="num">Quotes</th>
+              <th scope="col" class="num">Approved</th>
+              <th scope="col" class="num">Approval rate</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (a of r.agents; track a.agentId) {
+              <tr>
+                <th scope="row">{{ a.agentName }}</th>
+                <td class="num">{{ a.calls }}</td>
+                <td class="num">{{ a.searches }}</td>
+                <td class="num">{{ a.refusedCalls }}</td>
+                <td class="num">{{ a.quotes }}</td>
+                <td class="num">{{ a.approved }}</td>
+                <td class="num">{{ percent(a.approvalPercent) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+}

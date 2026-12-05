@@ -93,6 +93,7 @@ Done when:
 ## M6: Insights, hardening and launch
 Scope:
 - Insights dashboard: top searches, searches with no results, quotes per agent, approval rate
+  (done: slice 1, ADR 0015)
 - Security review and a load test of the MCP tools
 - Deployment to staging and production
 - Demo data (a fake wholesaler with about 500 messy products) and a 60-second demo video

@@ -1,6 +1,8 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, resource } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { RouterLink } from '@angular/router';
+import { InsightsApi } from '../../api/generated/services';
+import { percentText } from '../insights/insights-page/insights-page';
 import { AuthStore } from '../../core/auth/auth-store';
 
 interface Step {
@@ -20,7 +22,10 @@ interface Step {
   styleUrl: './dashboard.scss',
 })
 export class Dashboard {
+  private readonly insights = inject(InsightsApi);
   protected readonly account = inject(AuthStore).account;
+  protected readonly percent = percentText;
+  protected readonly activity = resource({ loader: () => this.insights.getInsights({ days: 7 }) });
   protected readonly currencyName = computed(() => {
     const code = this.account()?.supplier.currency;
     return code ? (new Intl.DisplayNames(['en'], { type: 'currency' }).of(code) ?? code) : '';

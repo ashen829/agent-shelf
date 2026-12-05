@@ -3,6 +3,7 @@ package com.agentshelf.quotes;
 import com.agentshelf.quotes.internal.application.QuoteService;
 import com.agentshelf.shared.DomainException;
 import com.agentshelf.shared.NotFoundException;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -101,5 +102,10 @@ public class QuotesApi {
   /** Records that the supplier was told about these quotes, so they are not announced again. */
   public void markNotified(Collection<UUID> quoteIds) {
     service.markNotified(quoteIds);
+  }
+
+  /** The supplier's quotes created since a time, counted per agent and state. */
+  public List<AgentQuoteStats> statsPerAgent(UUID supplierId, Instant since) {
+    return service.statsPerAgent(supplierId, since);
   }
 }

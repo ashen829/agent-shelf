@@ -1,7 +1,8 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { AuthStore } from '../../core/auth/auth-store';
-import { ACCOUNT, appTestProviders } from '../../testing/test-setup';
+import { InsightsResponse } from '../../api/generated/models';
+import { ACCOUNT, appTestProviders, problem } from '../../testing/test-setup';
 import { Dashboard } from './dashboard';
 
 describe('Dashboard', () => {
@@ -12,9 +13,36 @@ describe('Dashboard', () => {
     await done;
   });
 
-  async function render(): Promise<HTMLElement> {
+  const EMPTY: InsightsResponse = {
+    days: 7,
+    since: '2026-11-28T10:00:00Z',
+    totals: {
+      calls: 0,
+      searches: 0,
+      searchesWithoutResults: 0,
+      quotes: 0,
+      approved: 0,
+      rejected: 0,
+      expired: 0,
+      pending: 0,
+      approvalPercent: null,
+    },
+    topSearches: [],
+    missedSearches: [],
+    agents: [],
+  };
+
+  async function render(report: InsightsResponse = EMPTY): Promise<HTMLElement> {
     const fixture = TestBed.createComponent(Dashboard);
+    const request = await vi.waitFor(() => {
+      fixture.detectChanges();
+      return TestBed.inject(HttpTestingController).expectOne(
+        (r) => r.url === '/api/v1/insights' && r.params.get('days') === '7',
+      );
+    });
+    request.flush(report);
     await fixture.whenStable();
+    fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
 
@@ -35,7 +63,42 @@ describe('Dashboard', () => {
     expect(steps[2].textContent).toContain('Coming in M2');
   });
 
-  it('explains the empty activity area', async () => {
-    expect((await render()).textContent).toContain('No activity yet.');
+  it('explains the empty activity area and links to Insights', async () => {
+    const page = await render();
+
+    expect(page.textContent).toContain('No activity yet.');
+    expect(page.querySelector('a[href="/insights"]')).not.toBeNull();
+  });
+
+  it('shows the last 7 days as four numbers', async () => {
+    const page = await render({
+      ...EMPTY,
+      totals: {
+        ...EMPTY.totals,
+        calls: 10,
+        searches: 8,
+        searchesWithoutResults: 3,
+        quotes: 2,
+        approvalPercent: 50,
+      },
+    });
+
+    const numbers = [...page.querySelectorAll('.numbers dd')].map((d) => d.textContent?.trim());
+    expect(numbers).toEqual(['8', '3', '2', '50%']);
+  });
+
+  it('says so when activity cannot be loaded', async () => {
+    const fixture = TestBed.createComponent(Dashboard);
+    const failed = problem(500, 'Something went wrong.');
+    (
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        return TestBed.inject(HttpTestingController).expectOne('/api/v1/insights?days=7');
+      })
+    ).flush(failed.body, failed.options);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('could not be loaded');
   });
 });

@@ -29,6 +29,9 @@
   }, {
     "description" : "API keys that let AI buying agents reach the catalog",
     "name" : "Agent access"
+  }, {
+    "description" : "What AI buying agents search for and how quotes go",
+    "name" : "Insights"
   } ],
   "paths" : {
     "/api/v1/agent-keys" : {
@@ -1337,6 +1340,47 @@
         "tags" : [ "Imports" ]
       }
     },
+    "/api/v1/insights" : {
+      "get" : {
+        "operationId" : "getInsights",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "days",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 30,
+            "maximum" : 90,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InsightsResponse"
+                }
+              }
+            },
+            "description" : "The report for the last days"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          }
+        },
+        "summary" : "Top searches, searches with no results, activity per agent and the approval rate",
+        "tags" : [ "Insights" ]
+      }
+    },
     "/api/v1/products" : {
       "get" : {
         "operationId" : "listProducts",
@@ -2493,6 +2537,58 @@
         },
         "required" : [ "createdAt", "id", "keyPrefix", "name", "status" ]
       },
+      "AgentStatResponse" : {
+        "type" : "object",
+        "properties" : {
+          "agentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "agentName" : {
+            "type" : "string",
+            "description" : "The name the supplier gave the agent key"
+          },
+          "approvalPercent" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "description" : "As in the totals"
+          },
+          "approved" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "calls" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "expired" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "pending" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "quotes" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "refusedCalls" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Calls that were refused or found nothing to read"
+          },
+          "rejected" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "searches" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "agentId", "agentName", "approved", "calls", "expired", "pending", "quotes", "refusedCalls", "rejected", "searches" ]
+      },
       "ApproveAllRequest" : {
         "type" : "object",
         "properties" : {
@@ -3021,6 +3117,90 @@
         },
         "required" : [ "completeCatalog", "createdAt", "fileName", "id", "productsArchived", "rowsCreated", "rowsFailed", "rowsProcessed", "rowsTotal", "rowsUnchanged", "rowsUpdated", "status" ]
       },
+      "InsightsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "agents" : {
+            "type" : "array",
+            "description" : "Each agent that called a tool or asked for a quote, busiest first",
+            "items" : {
+              "$ref" : "#/components/schemas/AgentStatResponse"
+            }
+          },
+          "days" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "The length of the period, ending now"
+          },
+          "missedSearches" : {
+            "type" : "array",
+            "description" : "Searches that found nothing: what buyers want and the supplier lacks",
+            "items" : {
+              "$ref" : "#/components/schemas/MissedSearchResponse"
+            }
+          },
+          "since" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "topSearches" : {
+            "type" : "array",
+            "description" : "The most frequent searches that found something",
+            "items" : {
+              "$ref" : "#/components/schemas/SearchStatResponse"
+            }
+          },
+          "totals" : {
+            "$ref" : "#/components/schemas/InsightsTotalsResponse"
+          }
+        },
+        "required" : [ "agents", "days", "missedSearches", "since", "topSearches", "totals" ]
+      },
+      "InsightsTotalsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "approvalPercent" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "description" : "Approved divided by approved, rejected and expired, in percent; null while no quote has ended"
+          },
+          "approved" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "calls" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "expired" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Includes pending quotes that ran out of time"
+          },
+          "pending" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "quotes" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Quotes asked for in the period"
+          },
+          "rejected" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "searches" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "searchesWithoutResults" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "approved", "calls", "expired", "pending", "quotes", "rejected", "searches", "searchesWithoutResults" ]
+      },
       "Line" : {
         "type" : "object",
         "properties" : {
@@ -3058,6 +3238,24 @@
           }
         },
         "required" : [ "email", "password" ]
+      },
+      "MissedSearchResponse" : {
+        "type" : "object",
+        "properties" : {
+          "lastAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "query" : {
+            "type" : "string",
+            "description" : "What agents searched for: untrusted text, its latest spelling"
+          },
+          "times" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "lastAt", "query", "times" ]
       },
       "MoneyResponse" : {
         "type" : "object",
@@ -3609,6 +3807,29 @@
           }
         },
         "required" : [ "tiers" ]
+      },
+      "SearchStatResponse" : {
+        "type" : "object",
+        "properties" : {
+          "averageResults" : {
+            "type" : "number",
+            "format" : "double",
+            "description" : "Average number of products found, to one decimal"
+          },
+          "lastAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "query" : {
+            "type" : "string",
+            "description" : "What agents searched for: untrusted text, its latest spelling"
+          },
+          "times" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "averageResults", "lastAt", "query", "times" ]
       },
       "SettingsRequest" : {
         "type" : "object",

@@ -49,6 +49,8 @@ export type { GetImportPreview$Params as GetImportPreview$Params } from './fn/im
 export { getImportPreview as getImportPreview } from './fn/imports/get-import-preview';
 export type { StartImport$Params as StartImport$Params } from './fn/imports/start-import';
 export { startImport as startImport } from './fn/imports/start-import';
+export type { GetInsights$Params as GetInsights$Params } from './fn/insights/get-insights';
+export { getInsights as getInsights } from './fn/insights/get-insights';
 export type { ListProducts$Params as ListProducts$Params } from './fn/products/list-products';
 export { listProducts as listProducts } from './fn/products/list-products';
 export type { CreateProduct$Params as CreateProduct$Params } from './fn/products/create-product';

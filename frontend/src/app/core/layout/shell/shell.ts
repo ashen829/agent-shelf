@@ -10,7 +10,6 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { map } from 'rxjs';
 import { AuthStore } from '../../auth/auth-store';
-import { COMING_SOON } from '../navigation';
 
 /** Signed-in layout: toolbar with the account menu, side navigation, and the page content. */
 @Component({
@@ -34,7 +33,6 @@ export class Shell {
   private readonly router = inject(Router);
 
   protected readonly account = this.store.account;
-  protected readonly comingSoon = COMING_SOON;
   /** Phones: the navigation slides over the content instead of sitting beside it. */
   protected readonly compact = toSignal(
     inject(BreakpointObserver)

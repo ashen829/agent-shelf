@@ -76,4 +76,40 @@ public interface QuoteRepository extends JpaRepository<Quote, UUID> {
           + " q.updatedAt = :now where q.status = com.agentshelf.quotes.QuoteStatus.PENDING"
           + " and q.expiresAt <= :now")
   int expirePending(Instant now);
+
+  /**
+   * Quotes of one supplier created since a time, counted per agent and state. A pending quote past
+   * its time counts as expired. Index quote_supplier_created_ix.
+   */
+  @Query(
+      value =
+          """
+          SELECT buyer_agent_id AS agentId,
+                 (array_agg(agent_name ORDER BY created_at DESC))[1] AS agentName,
+                 count(*) FILTER (WHERE status = 'PENDING' AND expires_at > :now) AS pending,
+                 count(*) FILTER (WHERE status = 'APPROVED') AS approved,
+                 count(*) FILTER (WHERE status = 'REJECTED') AS rejected,
+                 count(*) FILTER (WHERE status = 'EXPIRED'
+                                    OR (status = 'PENDING' AND expires_at <= :now)) AS expired
+          FROM quotes.quote
+          WHERE supplier_id = :supplierId AND created_at >= :since
+          GROUP BY buyer_agent_id
+          """,
+      nativeQuery = true)
+  java.util.List<AgentStatsRow> statsPerAgent(UUID supplierId, Instant since, Instant now);
+
+  /** One row of {@link #statsPerAgent}. */
+  interface AgentStatsRow {
+    UUID getAgentId();
+
+    String getAgentName();
+
+    long getPending();
+
+    long getApproved();
+
+    long getRejected();
+
+    long getExpired();
+  }
 }

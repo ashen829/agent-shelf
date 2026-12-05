@@ -13,7 +13,16 @@ class AgentToolCalledTest {
 
   private static AgentToolCalled with(@Nullable String query) {
     return new AgentToolCalled(
-        UUID.randomUUID(), UUID.randomUUID(), "t", query, null, null, Outcome.OK, 1, Instant.now());
+        UUID.randomUUID(),
+        UUID.randomUUID(),
+        "Bot",
+        "t",
+        query,
+        null,
+        null,
+        Outcome.OK,
+        1,
+        Instant.now());
   }
 
   @Test

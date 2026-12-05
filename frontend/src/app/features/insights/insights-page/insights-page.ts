@@ -1,0 +1,51 @@
+import { Component, inject, resource, signal } from '@angular/core';
+import { MatButtonToggleChange, MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { InsightsApi } from '../../../api/generated/services';
+import { toProblem } from '../../../core/errors/problem';
+
+export const PERIODS: readonly number[] = [7, 30, 90];
+
+/** "–" when no quote has ended yet, so there is nothing to divide. */
+export function percentText(value: number | null | undefined): string {
+  return value === null || value === undefined ? '–' : `${value}%`;
+}
+
+/**
+ * What AI buying agents searched for and did in the last 7, 30 or 90 days, and how many quotes
+ * were approved. Numbers and tables only. Search text comes from agents and is shown as plain text.
+ */
+@Component({
+  selector: 'app-insights-page',
+  imports: [MatButtonToggleModule, MatProgressBarModule],
+  templateUrl: './insights-page.html',
+  styleUrl: './insights-page.scss',
+})
+export class InsightsPage {
+  private readonly api = inject(InsightsApi);
+  private readonly dateFormat = new Intl.DateTimeFormat(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+
+  protected readonly periods = PERIODS;
+  protected readonly days = signal(30);
+  protected readonly percent = percentText;
+
+  protected readonly report = resource({
+    params: () => ({ days: this.days() }),
+    loader: ({ params }) => this.api.getInsights(params),
+  });
+
+  protected choose(event: MatButtonToggleChange): void {
+    this.days.set(event.value as number);
+  }
+
+  protected formatDate(iso: string): string {
+    return this.dateFormat.format(new Date(iso));
+  }
+
+  protected errorMessage(): string {
+    return toProblem(this.report.error()).detail;
+  }
+}

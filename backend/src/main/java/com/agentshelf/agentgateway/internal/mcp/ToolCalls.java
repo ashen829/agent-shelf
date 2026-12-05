@@ -92,6 +92,7 @@ class ToolCalls {
           new AgentToolCalled(
               agent.onlySupplier(),
               agent.agentId(),
+              agent.name(),
               tool,
               query,
               category,

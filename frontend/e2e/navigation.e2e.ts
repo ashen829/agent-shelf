@@ -12,6 +12,6 @@ test.describe('on a phone', () => {
     await page.getByRole('button', { name: 'Menu', exact: true }).click();
 
     await expect(nav).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Coming soon' })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Insights' })).toBeVisible();
   });
 });
