@@ -114,6 +114,15 @@ public class CatalogApi {
         .map(p -> new ProductPrice(p.id(), p.sku(), p.category(), p.unit(), p.price()));
   }
 
+  /** One of the supplier's active products with its price; empty if archived or not theirs. */
+  @Transactional(readOnly = true)
+  public Optional<ProductPrice> activeProductPrice(UUID supplierId, UUID productId) {
+    return products
+        .findByIdAndSupplierId(productId, supplierId)
+        .filter(Product::isActive)
+        .map(p -> new ProductPrice(p.id(), p.sku(), p.category(), p.unit(), p.price()));
+  }
+
   /** Up to {@code limit} active products of one supplier with their prices, by SKU. */
   @Transactional(readOnly = true)
   public List<ProductPrice> prices(UUID supplierId, int limit) {

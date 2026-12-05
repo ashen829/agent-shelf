@@ -91,6 +91,20 @@ class TierRulesTest {
   }
 
   @Test
+  void aTierMayNotGoDeeperThanTheMaximumDiscount() {
+    // Base 185.5, at most 20% off: the lowest allowed price is 148.40.
+    assertThatThrownBy(
+            () -> TierRules.validate(BASE, List.of(tier(50, "148.39")), new BigDecimal("20")))
+        .isInstanceOf(DomainException.class)
+        .hasMessage(
+            "The price for 50 or more (LKR 148.39) goes deeper than your maximum discount of 20%."
+                + " The lowest allowed is LKR 148.4.");
+    assertThat(TierRules.validate(BASE, List.of(tier(50, "148.40")), new BigDecimal("20")))
+        .hasSize(1);
+    assertThat(TierRules.validate(BASE, List.of(tier(50, "1")), null)).hasSize(1);
+  }
+
+  @Test
   void aTierMustUseTheProductsCurrency() {
     PriceTier euros = new PriceTier(10, new Money(new BigDecimal("1"), new CurrencyCode("EUR")));
 

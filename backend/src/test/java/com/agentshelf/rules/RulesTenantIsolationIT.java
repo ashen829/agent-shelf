@@ -18,6 +18,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import tools.jackson.databind.JsonNode;
 
 /** One supplier can never read, change or even detect another supplier's quantity prices. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -98,6 +99,34 @@ class RulesTenantIsolationIT {
                 .path("version")
                 .asLong())
         .isZero();
+  }
+
+  @Test
+  void eachSupplierHasItsOwnOrderRulesAndCannotPriceAnotherSuppliersProducts() {
+    assertThat(
+            supplierA
+                .put(
+                    "/api/v1/rules/settings",
+                    "{\"minimumOrder\": \"500\", \"maxDiscountPercent\": null,"
+                        + " \"quoteExpiryDays\": 3, \"deliveryAreas\": [\"Colombo\"],"
+                        + " \"version\": null}")
+                .statusCode())
+        .isEqualTo(200);
+
+    JsonNode ofB = json(supplierB.get("/api/v1/rules/settings"));
+    assertThat(ofB.path("minimumOrder").isNull()).isTrue();
+    assertThat(ofB.path("deliveryAreas")).isEmpty();
+    assertThat(ofB.path("version").isNull()).isTrue();
+    assertThat(
+            supplierB
+                .post(
+                    "/api/v1/rules/order-preview",
+                    "{\"lines\": [{\"productId\": \"%s\", \"quantity\": 1}], \"deliveryArea\": null}"
+                        .formatted(productOfA))
+                .statusCode())
+        .isEqualTo(404);
+    assertThat(json(supplierA.get("/api/v1/rules/settings")).path("quoteExpiryDays").asInt())
+        .isEqualTo(3);
   }
 
   @Test
