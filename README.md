@@ -9,8 +9,9 @@ orders.
 
 **Status:** milestones M0 (foundation), M1 (catalog: products, CSV and Excel import, search),
 M2 (AI cleanup: suggestions the supplier approves, duplicate and odd-price flags, cost per job) and
-M3 (rules: quantity prices, minimum order, maximum discount, delivery areas, quote expiry) are done.
-Next up is M4, the agent gateway. See [the roadmap](docs/ROADMAP.md).
+M3 (rules: quantity prices, minimum order, maximum discount, delivery areas, quote expiry) and
+M4 (agent gateway: an MCP server with search, product, price and stock tools, agent keys, rate limits)
+are done. Next up is M5, quotes. See [the roadmap](docs/ROADMAP.md).
 
 ## Quick start
 
