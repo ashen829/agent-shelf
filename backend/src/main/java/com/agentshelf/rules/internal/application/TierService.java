@@ -6,12 +6,14 @@ import com.agentshelf.identity.CurrentUser;
 import com.agentshelf.rules.PriceCalculator;
 import com.agentshelf.rules.PriceQuote;
 import com.agentshelf.rules.PriceTier;
+import com.agentshelf.rules.RuleSet;
 import com.agentshelf.rules.internal.domain.TierRules;
 import com.agentshelf.rules.internal.domain.TierSchedule;
 import com.agentshelf.rules.internal.persistence.TierScheduleRepository;
 import com.agentshelf.shared.ConflictException;
 import com.agentshelf.shared.CurrencyCode;
 import com.agentshelf.shared.NotFoundException;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -33,19 +35,22 @@ public class TierService {
 
   private final CatalogApi catalog;
   private final TierScheduleRepository schedules;
+  private final PriceCalculator calculator;
 
-  TierService(CatalogApi catalog, TierScheduleRepository schedules) {
+  TierService(CatalogApi catalog, TierScheduleRepository schedules, PriceCalculator calculator) {
     this.catalog = catalog;
     this.schedules = schedules;
+    this.calculator = calculator;
   }
 
   @Transactional(readOnly = true)
   public TierView get(CurrentUser user, UUID productId) {
     ProductPrice product = product(user, productId);
+    RuleSet rules = calculator.rules(user.supplierId());
     return schedules
         .findBySupplierIdAndProductId(user.supplierId(), productId)
-        .map(s -> new TierView(product.price(), s.version(), s.tiers()))
-        .orElseGet(() -> new TierView(product.price(), null, List.of()));
+        .map(s -> view(product, rules, s.version(), s.tiers()))
+        .orElseGet(() -> view(product, rules, null, List.of()));
   }
 
   /**
@@ -59,7 +64,8 @@ public class TierService {
   public TierView save(
       CurrentUser user, UUID productId, @Nullable Long version, List<PriceTier> tiers) {
     ProductPrice product = product(user, productId);
-    List<PriceTier> valid = TierRules.validate(product.price(), tiers);
+    RuleSet rules = calculator.rules(user.supplierId());
+    List<PriceTier> valid = TierRules.validate(product.price(), tiers, rules.maxDiscountPercent());
     Optional<TierSchedule> existing =
         schedules.findBySupplierIdAndProductId(user.supplierId(), productId);
     Instant now = Instant.now();
@@ -75,7 +81,7 @@ public class TierService {
         throw new ConflictException(CHANGED);
       }
       if (valid.isEmpty()) {
-        return new TierView(product.price(), null, List.of());
+        return view(product, rules, null, List.of());
       }
       schedule =
           new TierSchedule(
@@ -95,12 +101,24 @@ public class TierService {
       }
       throw e;
     }
-    return new TierView(product.price(), schedule.version(), schedule.tiers());
+    return view(product, rules, schedule.version(), schedule.tiers());
+  }
+
+  private static TierView view(
+      ProductPrice product, RuleSet rules, @Nullable Long version, List<PriceTier> tiers) {
+    return new TierView(
+        product.price(),
+        version,
+        tiers,
+        rules.maxDiscountPercent(),
+        rules.lowestPrice(product.price()));
   }
 
   /**
    * What the given quantities would cost, with these tiers (not saved) or, if {@code tiers} is
-   * null, with the saved ones. The tiers must pass the same rules as a save.
+   * null, with the saved ones. Unsaved tiers must pass the same rules as a save, except the maximum
+   * discount: a deeper price is shown held at the limit, so the supplier sees what buyers would
+   * pay. Saving such a tier is still refused.
    */
   @Transactional(readOnly = true)
   public List<PriceQuote> preview(
@@ -109,6 +127,7 @@ public class TierService {
       @Nullable List<PriceTier> tiers,
       Collection<Integer> quantities) {
     ProductPrice product = product(user, productId);
+    BigDecimal maxDiscount = calculator.rules(user.supplierId()).maxDiscountPercent();
     List<PriceTier> used =
         tiers != null
             ? TierRules.validate(product.price(), tiers)
@@ -117,7 +136,7 @@ public class TierService {
                 .map(TierSchedule::tiers)
                 .orElse(List.of());
     return quantities.stream()
-        .map(q -> PriceCalculator.calculate(product.price(), used, q))
+        .map(q -> PriceCalculator.calculate(product.price(), used, maxDiscount, q))
         .toList();
   }
 
