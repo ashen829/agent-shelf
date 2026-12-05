@@ -14,11 +14,11 @@ import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ListProducts$Params } from '../../../api/generated/fn/products/list-products';
 import { ProductResponse } from '../../../api/generated/models';
-import { ProductsApi } from '../../../api/generated/services';
+import { ProductsApi, RulesApi } from '../../../api/generated/services';
 import { toProblem } from '../../../core/errors/problem';
 import { ConfirmDialog, ConfirmDialogData } from '../../../shared/confirm-dialog/confirm-dialog';
 import { AiSuggestionsCard } from '../ai-suggestions/ai-suggestions-card';
-import { formatPrice } from '../money';
+import { formatPrice } from '../../../shared/money';
 
 type Status = 'ACTIVE' | 'ARCHIVED';
 type Sort = NonNullable<ListProducts$Params['sort']>;
@@ -60,6 +60,7 @@ export const SEARCH_DELAY_MS = 300;
 })
 export class ProductList {
   private readonly api = inject(ProductsApi);
+  private readonly rules = inject(RulesApi);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
 
@@ -104,6 +105,18 @@ export class ProductList {
     }),
     loader: ({ params }) => this.api.listProducts(params),
   });
+
+  /** Which products on this page have quantity prices (a small marker next to the name). */
+  private readonly tiered = resource({
+    params: () => {
+      const items = this.products.hasValue() ? this.products.value().items : [];
+      return items.length > 0 ? { productIds: items.map((p) => p.id) } : undefined;
+    },
+    loader: ({ params }) => this.rules.listProductsWithTiers(params),
+  });
+  protected readonly hasTiers = computed(
+    () => new Set(this.tiered.hasValue() ? this.tiered.value().productIds : []),
+  );
 
   protected readonly categories = resource({
     loader: () => this.api.listProductCategories({ size: 500 }),

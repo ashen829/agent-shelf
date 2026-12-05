@@ -16,8 +16,8 @@
 2. **AI cleanup**: Claude suggests fixes to names, units, categories, missing attributes and
    short descriptions, and flags duplicates and odd prices. The supplier approves or rejects
    each suggestion.
-3. **Rules**: quantity price tiers, minimum order value, maximum discount, stock,
-   delivery areas and quote expiry.
+3. **Rules**: quantity price tiers (for example from 50 units, 170 each), minimum order value,
+   maximum discount, stock, delivery areas and quote expiry.
 4. **Agent gateway**: an MCP server with an API key and a rate limit per buyer agent.
 5. **Approval inbox**: the supplier approves, edits or rejects quotes and gets an email for
    each new one.
@@ -60,7 +60,9 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
   (`DUPLICATE`, `ODD_PRICE`), reason, status (`OPEN`, `DISMISSED`)
 
 **rules**
-- `price_tier`: supplier_id, product_id, min_qty, unit_price
+- `tier_schedule`: supplier_id, product_id, currency (one per product that has quantity prices;
+  its version guards against two people saving at once)
+- `price_tier`: supplier_id, tier_schedule_id, min_quantity, unit_price
 - `supplier_rules`: supplier_id, min_order_value, max_discount_pct, delivery_areas,
   quote_expiry_days
 

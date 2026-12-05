@@ -1,0 +1,150 @@
+<a mat-button [routerLink]="['/catalog', id()]" class="back">← Edit product</a>
+<h1>Quantity prices</h1>
+
+@if (product.isLoading() || saved.isLoading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading quantity prices" />
+}
+
+@if (product.error() || saved.error()) {
+  <p class="alert" role="alert">Could not load this product. Check the link, or try again.</p>
+} @else if (product.hasValue() && saved.hasValue()) {
+  @let p = product.value();
+  <p class="product">
+    <span class="sku">{{ p.sku }}</span> {{ p.name }}
+  </p>
+  <p class="intro">
+    The base price is <strong>{{ basePrice() }}</strong>
+    @if (p.unit) {
+      per {{ p.unit }}
+    }
+    and covers 1 and up. Add a cheaper price from a higher quantity. Buyers pay the price of the
+    highest quantity they reach, for <strong>all</strong> of their units.
+  </p>
+
+  @if (stale()) {
+    <div class="alert" role="alert">
+      <p>Someone else changed these quantity prices after you opened them. Yours were not saved.</p>
+      <button mat-stroked-button type="button" (click)="reload()">Load the latest version</button>
+    </div>
+  }
+  @if (saveError(); as message) {
+    <p class="alert" role="alert">{{ message }}</p>
+  }
+
+  <section aria-labelledby="tiers-heading" class="tiers">
+    <h2 id="tiers-heading">Prices</h2>
+    @if (rows().length === 0) {
+      <p class="none">No quantity prices yet: every quantity costs the base price.</p>
+    }
+    @for (row of rows(); track row.key; let i = $index) {
+      @let errors = rowErrors()[i];
+      <div class="row">
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>From quantity</mat-label>
+          <input
+            matInput
+            inputmode="numeric"
+            autocomplete="off"
+            [attr.aria-label]="'Quantity price ' + (i + 1) + ', from quantity'"
+            [value]="row.minQuantity"
+            [attr.aria-invalid]="
+              errors.quantity && (row.minQuantity !== '' || submitted()) ? 'true' : null
+            "
+            (input)="edit(row.key, 'minQuantity', $any($event.target).value)"
+          />
+          @if (errors.quantity && (row.minQuantity !== '' || submitted())) {
+            <mat-hint class="error-hint">{{ errors.quantity }}</mat-hint>
+          }
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>Price each</mat-label>
+          <input
+            matInput
+            inputmode="decimal"
+            autocomplete="off"
+            [attr.aria-label]="'Quantity price ' + (i + 1) + ', price each'"
+            [value]="row.unitPrice"
+            [attr.aria-invalid]="
+              errors.price && (row.unitPrice !== '' || submitted()) ? 'true' : null
+            "
+            (input)="edit(row.key, 'unitPrice', $any($event.target).value)"
+          />
+          @if (errors.price && (row.unitPrice !== '' || submitted())) {
+            <mat-hint class="error-hint">{{ errors.price }}</mat-hint>
+          }
+        </mat-form-field>
+        <button
+          mat-button
+          type="button"
+          [attr.aria-label]="'Remove quantity price ' + (i + 1)"
+          (click)="removeRow(row.key)"
+        >
+          Remove
+        </button>
+      </div>
+    }
+    <div class="actions">
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="rows().length >= maxTiers"
+        (click)="addRow()"
+      >
+        Add a quantity price
+      </button>
+      <button mat-flat-button type="button" [disabled]="saving() || !dirty()" (click)="save()">
+        {{ saving() ? 'Saving…' : 'Save' }}
+      </button>
+    </div>
+  </section>
+
+  <section aria-labelledby="examples-heading" class="examples">
+    <h2 id="examples-heading">What buyers would pay</h2>
+    @if (preview.isLoading()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Working out the prices" />
+    }
+    @if (previewProblem(); as problem) {
+      <p class="alert" role="alert">These quantity prices can't be used yet: {{ problem }}</p>
+    } @else if (preview.error()) {
+      <p class="alert" role="alert">Could not work out the example prices. Try again.</p>
+    }
+    @if (preview.hasValue()) {
+      <div class="table-wrap">
+        <table class="table">
+          <caption class="visually-hidden">
+            Example prices for different quantities
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col" class="number">Quantity</th>
+              <th scope="col" class="number">Price each</th>
+              <th scope="col" class="number">Total</th>
+              <th scope="col">Price used</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (q of preview.value().quotes; track q.quantity) {
+              <tr
+                [class.discounted]="q.tierMinQuantity !== null && q.tierMinQuantity !== undefined"
+              >
+                <td class="number">{{ q.quantity }}</td>
+                <td class="number">{{ formatPrice(q.unitPrice.amount, q.unitPrice.currency) }}</td>
+                <td class="number">{{ formatPrice(q.total.amount, q.total.currency) }}</td>
+                <td>
+                  @if (q.tierMinQuantity) {
+                    From {{ q.tierMinQuantity }}
+                    <span class="off">{{
+                      percentOff(q.unitPrice.amount, preview.value().basePrice.amount)
+                    }}</span>
+                  } @else {
+                    Base price
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+}

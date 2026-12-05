@@ -1,0 +1,116 @@
+.back {
+  margin-left: -8px;
+}
+
+h1 {
+  font: var(--mat-sys-headline-small);
+  margin: 0 0 8px;
+}
+
+h2 {
+  font: var(--mat-sys-title-medium);
+  margin: 0 0 12px;
+}
+
+.product {
+  margin: 0 0 8px;
+  font: var(--mat-sys-title-small);
+
+  .sku {
+    font-weight: 600;
+    margin-right: 4px;
+  }
+}
+
+.intro,
+.none {
+  margin: 0 0 16px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.alert {
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin: 0 0 16px;
+
+  p {
+    margin: 0 0 8px;
+  }
+}
+
+.tiers,
+.examples {
+  margin-bottom: 32px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 12px;
+  margin-bottom: 8px;
+
+  mat-form-field {
+    flex: 1 1 160px;
+    max-width: 220px;
+  }
+
+  button {
+    margin-top: 8px;
+  }
+
+  @media (max-width: 599px) {
+    mat-form-field {
+      max-width: none;
+    }
+  }
+}
+
+.error-hint {
+  color: var(--mat-sys-error);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 16px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+  }
+
+  th {
+    font: var(--mat-sys-label-large);
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  .number {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .discounted {
+    background: var(--mat-sys-surface-container-low);
+  }
+
+  .off {
+    margin-left: 4px;
+    color: var(--mat-sys-primary);
+    font-weight: 600;
+  }
+}

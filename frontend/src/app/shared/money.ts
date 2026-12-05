@@ -16,3 +16,9 @@ export function formatPrice(amount: string, currency: string, locale?: string): 
 
 /** Decimal text the API accepts: up to 13 digits, then up to 4 decimals. */
 export const PRICE_PATTERN = /^\d{1,13}(\.\d{1,4})?$/;
+
+/** API amounts have 4 decimals: "12.5000" -> "12.50", "0.0125" stays. Easier to read and edit. */
+export function trimZeros(amount: string): string {
+  const [whole, fraction = ''] = amount.split('.');
+  return `${whole}.${fraction.replace(/0+$/, '').padEnd(2, '0')}`;
+}

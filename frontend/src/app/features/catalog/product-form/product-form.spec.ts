@@ -119,6 +119,21 @@ describe('ProductForm', () => {
     await vi.waitFor(() => expect(navigateByUrl).toHaveBeenCalledWith('/catalog'));
   });
 
+  it('links to the quantity prices only when editing', async () => {
+    const adding = await render();
+    expect(adding.element.querySelector('a[href$="/prices"]')).toBeNull();
+    adding.fixture.destroy();
+
+    const editing = await render(SAVED.id);
+    http.expectOne(`/api/v1/products/${SAVED.id}`).flush(SAVED);
+    await editing.fixture.whenStable();
+    editing.fixture.detectChanges();
+
+    const link = editing.element.querySelector('a[href$="/prices"]') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe(`/catalog/${SAVED.id}/prices`);
+    expect(link.textContent).toContain('Quantity prices');
+  });
+
   it('explains a lost update and offers to load the latest version', async () => {
     const { loader, element, fixture } = await render(SAVED.id);
     http.expectOne(`/api/v1/products/${SAVED.id}`).flush(SAVED);

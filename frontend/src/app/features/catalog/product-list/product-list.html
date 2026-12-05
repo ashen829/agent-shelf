@@ -113,7 +113,12 @@
         </ng-container>
         <ng-container matColumnDef="name">
           <th mat-header-cell *matHeaderCellDef scope="col">Name</th>
-          <td mat-cell *matCellDef="let p">{{ p.name }}</td>
+          <td mat-cell *matCellDef="let p">
+            {{ p.name }}
+            @if (hasTiers().has(p.id)) {
+              <a class="bulk" [routerLink]="['/catalog', p.id, 'prices']">Bulk prices</a>
+            }
+          </td>
         </ng-container>
         <ng-container matColumnDef="category">
           <th mat-header-cell *matHeaderCellDef scope="col">Category</th>

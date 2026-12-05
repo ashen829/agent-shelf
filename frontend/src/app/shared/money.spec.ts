@@ -1,5 +1,4 @@
-import { trimZeros } from './product-form/product-form';
-import { formatPrice, PRICE_PATTERN } from './money';
+import { formatPrice, PRICE_PATTERN, trimZeros } from './money';
 
 describe('formatPrice', () => {
   it('keeps fractions of a cent', () => {

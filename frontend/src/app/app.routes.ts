@@ -71,6 +71,12 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'catalog/:id/prices',
+        title: 'Quantity prices · AgentShelf',
+        loadComponent: () =>
+          import('./features/rules/price-tiers/price-tiers').then((m) => m.PriceTiers),
+      },
+      {
         path: 'catalog/:id',
         title: 'Edit product · AgentShelf',
         loadComponent: () =>

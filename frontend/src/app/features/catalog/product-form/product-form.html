@@ -1,5 +1,10 @@
 <a mat-button routerLink="/catalog" class="back">← Catalog</a>
-<h1>{{ editing() ? 'Edit product' : 'Add product' }}</h1>
+<div class="title">
+  <h1>{{ editing() ? 'Edit product' : 'Add product' }}</h1>
+  @if (editing()) {
+    <a mat-stroked-button [routerLink]="['/catalog', id(), 'prices']">Quantity prices</a>
+  }
+</div>
 
 @if (loading()) {
   <mat-progress-bar mode="indeterminate" aria-label="Loading product" />
