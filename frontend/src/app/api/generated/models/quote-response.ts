@@ -15,8 +15,14 @@ export interface QuoteResponse {
    */
   buyerRef: string;
   createdAt: string;
+  decidedAt?: (string | null);
   deliveryArea?: (string | null);
   expiresAt: string;
+
+  /**
+   * The approved total
+   */
+  finalSubtotal?: MoneyResponse;
   id: string;
   itemCount: number;
   items: Array<QuoteItemResponse>;
@@ -31,4 +37,14 @@ export interface QuoteResponse {
    */
   status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'EXPIRED';
   subtotal: MoneyResponse;
+
+  /**
+   * The supplier's message (approved) or reason (rejected)
+   */
+  supplierMessage?: (string | null);
+
+  /**
+   * Send this back when deciding, to detect a lost update
+   */
+  version: number;
 }

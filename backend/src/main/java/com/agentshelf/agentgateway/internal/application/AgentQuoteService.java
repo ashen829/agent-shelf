@@ -1,11 +1,14 @@
 package com.agentshelf.agentgateway.internal.application;
 
 import com.agentshelf.agentgateway.internal.security.AgentPrincipal;
+import com.agentshelf.quotes.QuoteItemView;
+import com.agentshelf.quotes.QuoteStatus;
 import com.agentshelf.quotes.QuoteView;
 import com.agentshelf.quotes.QuotesApi;
 import com.agentshelf.quotes.RequestedItem;
 import com.agentshelf.rules.PriceCalculator;
 import com.agentshelf.shared.DomainException;
+import com.agentshelf.shared.Money;
 import com.agentshelf.shared.NotFoundException;
 import java.util.ArrayList;
 import java.util.List;
@@ -99,30 +102,42 @@ public class AgentQuoteService {
   }
 
   private static QuoteResult result(QuoteView quote) {
+    boolean approved = quote.status() == QuoteStatus.APPROVED;
     List<QuoteResult.Line> lines =
         quote.items().stream()
-            .map(i ->
-                new QuoteResult.Line(
-                    i.productId().toString(),
-                    i.sku(),
-                    i.name(),
-                    i.quantity(),
-                    PriceText.of(i.unitPrice()),
-                    PriceText.of(i.lineTotal()),
-                    i.tierMinQuantity(),
-                    i.limitedByMaxDiscount(),
-                    i.shortOnStock()))
+            .filter(i -> !approved || !i.removed())
+            .map(i -> line(i, approved))
             .toList();
+    Money subtotal =
+        approved && quote.finalSubtotal() != null ? quote.finalSubtotal() : quote.subtotal();
     return new QuoteResult(
         quote.id().toString(),
         quote.buyerRef(),
         quote.status().name(),
         meaning(quote),
-        PriceText.of(quote.subtotal()),
+        PriceText.of(subtotal),
         quote.deliveryArea(),
         quote.expiresAt().toString(),
         quote.createdAt().toString(),
+        quote.decidedAt() == null ? null : quote.decidedAt().toString(),
+        quote.supplierMessage(),
         lines);
+  }
+
+  private static QuoteResult.Line line(QuoteItemView i, boolean approved) {
+    Money unit = approved && i.finalUnitPrice() != null ? i.finalUnitPrice() : i.unitPrice();
+    Money total = approved && i.finalLineTotal() != null ? i.finalLineTotal() : i.lineTotal();
+    int quantity = approved && i.finalQuantity() != null ? i.finalQuantity() : i.quantity();
+    return new QuoteResult.Line(
+        i.productId().toString(),
+        i.sku(),
+        i.name(),
+        quantity,
+        PriceText.of(unit),
+        PriceText.of(total),
+        approved ? null : i.tierMinQuantity(),
+        approved ? false : i.limitedByMaxDiscount(),
+        i.stockAtRequest() < quantity);
   }
 
   private static String meaning(QuoteView quote) {
@@ -130,8 +145,10 @@ public class AgentQuoteService {
       case PENDING ->
           "Waiting for the supplier to approve. The prices are indicative until then. Nothing is"
               + " ordered or reserved.";
-      case APPROVED -> "The supplier approved this quote at these prices.";
-      case REJECTED -> "The supplier did not approve this quote.";
+      case APPROVED ->
+          "The supplier approved this quote. The lines, quantities and prices here are final, and"
+              + " valid until expiresAt. Nothing is ordered or reserved yet.";
+      case REJECTED -> "The supplier rejected this quote. supplierMessage gives their reason.";
       case EXPIRED -> "This quote ran out before the supplier answered. Ask for a new one.";
     };
   }

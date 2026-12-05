@@ -20,6 +20,9 @@ public final class QuoteRules {
   public static final int MAX_NOTES = 1_000;
   public static final int MAX_AREA = 100;
   public static final int MAX_PENDING_PER_AGENT = 100;
+  public static final int MAX_MESSAGE = 1_000;
+  public static final java.math.BigDecimal MAX_TOTAL =
+      new java.math.BigDecimal("9999999999999.9999");
 
   private QuoteRules() {}
 
@@ -51,6 +54,42 @@ public final class QuoteRules {
       throw new DomainException("notes can't contain control characters.");
     }
     return tidy;
+  }
+
+  /** The supplier's own text for the agent: a message or a reason. At most 1,000 characters. */
+  public static @Nullable String validMessage(@Nullable String value, String name) {
+    if (value == null || value.isBlank()) {
+      return null;
+    }
+    String tidy = value.strip();
+    if (tidy.codePointCount(0, tidy.length()) > MAX_MESSAGE) {
+      throw new DomainException(name + " must be at most " + MAX_MESSAGE + " characters.");
+    }
+    if (tidy.codePoints().anyMatch(c -> Character.isISOControl(c) && c != '\n' && c != '\t')) {
+      throw new DomainException(name + " can't contain control characters.");
+    }
+    return tidy;
+  }
+
+  /** A quantity the supplier settles for: a whole number from 1 to 10,000,000. */
+  public static void requireQuantity(int quantity) {
+    if (quantity < 1 || quantity > com.agentshelf.rules.PriceCalculator.MAX_QUANTITY) {
+      throw new DomainException(
+          "quantity must be a whole number between 1 and "
+              + com.agentshelf.rules.PriceCalculator.MAX_QUANTITY
+              + ".");
+    }
+  }
+
+  /** A unit price the supplier settles for: above 0, at most 4 decimal places. */
+  public static com.agentshelf.shared.Money supplierPrice(
+      java.math.BigDecimal value, com.agentshelf.shared.CurrencyCode currency) {
+    if (value.signum() <= 0
+        || value.stripTrailingZeros().scale() > com.agentshelf.shared.Money.SCALE
+        || value.compareTo(new java.math.BigDecimal("9999999999999.9999")) > 0) {
+      throw new DomainException("unitPrice must be above 0, with at most 4 decimal places.");
+    }
+    return new com.agentshelf.shared.Money(value, currency);
   }
 
   /** Where to deliver: stripped, at most 100 characters, no controls; blank means none given. */

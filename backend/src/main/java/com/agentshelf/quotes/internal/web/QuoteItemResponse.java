@@ -19,7 +19,15 @@ record QuoteItemResponse(
         boolean limitedByMaxDiscount,
     @Schema(description = "Units in stock when the quote was requested") int stockAtRequest,
     @Schema(description = "True when the stock then was below the quantity asked for")
-        boolean shortOnStock) {
+        boolean shortOnStock,
+    @Schema(description = "True when the supplier left this line out when approving")
+        boolean removed,
+    @Schema(nullable = true, description = "The quantity the supplier approved")
+        @Nullable Integer finalQuantity,
+    @Schema(nullable = true, description = "The unit price the supplier approved")
+        @Nullable MoneyResponse finalUnitPrice,
+    @Schema(nullable = true, description = "The line total the supplier approved")
+        @Nullable MoneyResponse finalLineTotal) {
 
   static QuoteItemResponse from(QuoteItemView item) {
     return new QuoteItemResponse(
@@ -32,6 +40,10 @@ record QuoteItemResponse(
         item.tierMinQuantity(),
         item.limitedByMaxDiscount(),
         item.stockAtRequest(),
-        item.shortOnStock());
+        item.shortOnStock(),
+        item.removed(),
+        item.finalQuantity(),
+        item.finalUnitPrice() == null ? null : MoneyResponse.from(item.finalUnitPrice()),
+        item.finalLineTotal() == null ? null : MoneyResponse.from(item.finalLineTotal()));
   }
 }

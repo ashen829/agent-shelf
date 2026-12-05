@@ -35,6 +35,10 @@ public class QuoteItem {
   private @Nullable Integer tierMinQuantity;
   private boolean limitedByMaxDiscount;
   private int stockAtRequest;
+  private boolean removed;
+  private @Nullable Integer finalQuantity;
+  private @Nullable BigDecimal finalUnitPriceAmount;
+  private @Nullable BigDecimal finalLineTotalAmount;
 
   protected QuoteItem() {}
 
@@ -99,5 +103,37 @@ public class QuoteItem {
 
   public int stockAtRequest() {
     return stockAtRequest;
+  }
+
+  /** Settles this line at the supplier's quantity and price. */
+  void settle(int quantity, Money unitPrice, Money lineTotal) {
+    this.removed = false;
+    this.finalQuantity = quantity;
+    this.finalUnitPriceAmount = unitPrice.amount();
+    this.finalLineTotalAmount = lineTotal.amount();
+  }
+
+  /** The supplier left this line out of the approved quote. */
+  void remove() {
+    this.removed = true;
+    this.finalQuantity = null;
+    this.finalUnitPriceAmount = null;
+    this.finalLineTotalAmount = null;
+  }
+
+  public boolean removed() {
+    return removed;
+  }
+
+  public @Nullable Integer finalQuantity() {
+    return finalQuantity;
+  }
+
+  public @Nullable Money finalUnitPrice(CurrencyCode currency) {
+    return finalUnitPriceAmount == null ? null : new Money(finalUnitPriceAmount, currency);
+  }
+
+  public @Nullable Money finalLineTotal(CurrencyCode currency) {
+    return finalLineTotalAmount == null ? null : new Money(finalLineTotalAmount, currency);
   }
 }

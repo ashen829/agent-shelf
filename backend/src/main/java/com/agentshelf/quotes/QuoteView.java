@@ -9,10 +9,13 @@ import org.jspecify.annotations.Nullable;
 /**
  * A quote. In a list {@code items} is empty and {@code itemCount} says how many there are. {@code
  * status} is what the quote is now: a {@code PENDING} quote past {@code expiresAt} reads as {@code
- * EXPIRED}. {@code notes} and {@code buyerRef} are the agent's own text, to be shown as data only.
+ * EXPIRED}. After a decision {@code supplierMessage} is the supplier's message (approved) or reason
+ * (rejected), and {@code finalSubtotal} is the approved total, with the final lines in {@code
+ * items}. {@code notes} and {@code buyerRef} are the agent's own text, to be shown as data only.
  */
 public record QuoteView(
     UUID id,
+    long version,
     String buyerRef,
     String agentName,
     QuoteStatus status,
@@ -22,4 +25,7 @@ public record QuoteView(
     int itemCount,
     Instant expiresAt,
     Instant createdAt,
+    @Nullable Instant decidedAt,
+    @Nullable String supplierMessage,
+    @Nullable Money finalSubtotal,
     List<QuoteItemView> items) {}

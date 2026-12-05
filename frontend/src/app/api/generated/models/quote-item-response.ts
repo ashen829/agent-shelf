@@ -5,6 +5,21 @@ import { MoneyResponse } from '../models/money-response';
 export interface QuoteItemResponse {
 
   /**
+   * The line total the supplier approved
+   */
+  finalLineTotal?: MoneyResponse;
+
+  /**
+   * The quantity the supplier approved
+   */
+  finalQuantity?: (number | null);
+
+  /**
+   * The unit price the supplier approved
+   */
+  finalUnitPrice?: MoneyResponse;
+
+  /**
    * True when the price was held at the supplier's maximum discount
    */
   limitedByMaxDiscount: boolean;
@@ -16,6 +31,11 @@ export interface QuoteItemResponse {
   name: string;
   productId: string;
   quantity: number;
+
+  /**
+   * True when the supplier left this line out when approving
+   */
+  removed: boolean;
 
   /**
    * True when the stock then was below the quantity asked for

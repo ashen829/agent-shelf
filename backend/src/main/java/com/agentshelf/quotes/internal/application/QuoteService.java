@@ -2,6 +2,7 @@ package com.agentshelf.quotes.internal.application;
 
 import com.agentshelf.catalog.CatalogApi;
 import com.agentshelf.catalog.ProductDetails;
+import com.agentshelf.quotes.LineDecision;
 import com.agentshelf.quotes.QuoteItemView;
 import com.agentshelf.quotes.QuoteStatus;
 import com.agentshelf.quotes.QuoteView;
@@ -17,6 +18,7 @@ import com.agentshelf.rules.PriceCalculator;
 import com.agentshelf.shared.DomainException;
 import com.agentshelf.shared.Money;
 import com.agentshelf.shared.NotFoundException;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -25,6 +27,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -183,6 +186,46 @@ public class QuoteService {
     return found.map(q -> view(q, now, false));
   }
 
+  /** Approves a pending quote with the supplier's lines, valid again for the supplier's days. */
+  @Transactional
+  public QuoteView approve(
+      UUID supplierId,
+      UUID userId,
+      UUID quoteId,
+      long expectedVersion,
+      List<LineDecision> lines,
+      @Nullable String message) {
+    Quote quote = loadForDecision(supplierId, quoteId, expectedVersion);
+    Instant now = Instant.now();
+    Instant validUntil = now.plus(Duration.ofDays(calculator.rules(supplierId).quoteExpiryDays()));
+    quote.approve(lines, message, validUntil, userId, now);
+    quotes.saveAndFlush(quote);
+    return view(quote, now, true);
+  }
+
+  /** Rejects a pending quote. */
+  @Transactional
+  public QuoteView reject(
+      UUID supplierId, UUID userId, UUID quoteId, long expectedVersion, String reason) {
+    Quote quote = loadForDecision(supplierId, quoteId, expectedVersion);
+    Instant now = Instant.now();
+    quote.reject(reason, userId, now);
+    quotes.saveAndFlush(quote);
+    return view(quote, now, true);
+  }
+
+  private Quote loadForDecision(UUID supplierId, UUID quoteId, long expectedVersion) {
+    Quote quote =
+        quotes
+            .findByIdAndSupplierId(quoteId, supplierId)
+            .orElseThrow(() -> new NotFoundException(NOT_FOUND));
+    Long version = quote.version();
+    if (version == null || version != expectedVersion) {
+      throw new OptimisticLockingFailureException("Stale quote version");
+    }
+    return quote;
+  }
+
   private QuoteView sameRequest(Quote earlier, String fingerprint) {
     if (!earlier.requestFingerprint().equals(fingerprint)) {
       throw new DomainException(
@@ -232,11 +275,16 @@ public class QuoteService {
                         i.lineTotal(q.subtotal().currency()),
                         i.tierMinQuantity(),
                         i.limitedByMaxDiscount(),
-                        i.stockAtRequest()))
+                        i.stockAtRequest(),
+                        i.removed(),
+                        i.finalQuantity(),
+                        i.finalUnitPrice(q.subtotal().currency()),
+                        i.finalLineTotal(q.subtotal().currency())))
                 .toList()
             : List.of();
     return new QuoteView(
         q.id(),
+        q.version() == null ? 0 : q.version(),
         q.buyerRef(),
         q.agentName(),
         q.effectiveStatus(now),
@@ -246,6 +294,9 @@ public class QuoteService {
         q.itemCount(),
         q.expiresAt(),
         q.createdAt(),
+        q.decidedAt(),
+        q.supplierMessage(),
+        q.finalSubtotal(),
         items);
   }
 }

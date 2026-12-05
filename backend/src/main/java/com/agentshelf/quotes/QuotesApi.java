@@ -63,4 +63,29 @@ public class QuotesApi {
       UUID supplierId, @Nullable QuoteStatus status, int page, int size) {
     return service.list(supplierId, status, page, size);
   }
+
+  /**
+   * Approves a pending quote with the supplier's lines (a line left out is removed) and restarts
+   * its validity from now.
+   *
+   * @param expectedVersion the version the supplier looked at, to detect a lost update
+   * @throws NotFoundException if the supplier has no such quote
+   * @throws DomainException if the quote is no longer pending or the lines are not acceptable
+   * @throws org.springframework.dao.OptimisticLockingFailureException if the quote changed
+   */
+  public QuoteView approve(
+      UUID supplierId,
+      UUID userId,
+      UUID quoteId,
+      long expectedVersion,
+      List<LineDecision> lines,
+      @Nullable String message) {
+    return service.approve(supplierId, userId, quoteId, expectedVersion, lines, message);
+  }
+
+  /** Rejects a pending quote, with a reason the agent will see. Errors as in {@link #approve}. */
+  public QuoteView reject(
+      UUID supplierId, UUID userId, UUID quoteId, long expectedVersion, String reason) {
+    return service.reject(supplierId, userId, quoteId, expectedVersion, reason);
+  }
 }

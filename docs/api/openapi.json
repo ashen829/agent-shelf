@@ -1880,6 +1880,162 @@
         "tags" : [ "Quotes" ]
       }
     },
+    "/api/v1/quotes/{id}/approve" : {
+      "post" : {
+        "operationId" : "approveQuote",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ApproveQuoteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuoteResponse"
+                }
+              }
+            },
+            "description" : "The approved quote"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such quote for this supplier"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The quote changed since it was loaded"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The quote is not pending any more, or the lines are not acceptable"
+          }
+        },
+        "summary" : "Approve a pending quote, with the supplier's quantities and prices",
+        "tags" : [ "Quotes" ]
+      }
+    },
+    "/api/v1/quotes/{id}/reject" : {
+      "post" : {
+        "operationId" : "rejectQuote",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RejectQuoteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuoteResponse"
+                }
+              }
+            },
+            "description" : "The rejected quote"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such quote for this supplier"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The quote changed since it was loaded"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The quote is not pending any more"
+          }
+        },
+        "summary" : "Reject a pending quote, with a reason",
+        "tags" : [ "Quotes" ]
+      }
+    },
     "/api/v1/rules/order-preview" : {
       "post" : {
         "operationId" : "previewOrder",
@@ -2373,6 +2529,32 @@
         },
         "required" : [ "approved", "outdated", "remaining" ]
       },
+      "ApproveQuoteRequest" : {
+        "type" : "object",
+        "properties" : {
+          "lines" : {
+            "type" : "array",
+            "description" : "The lines to approve, with the supplier's quantity and price",
+            "items" : {
+              "$ref" : "#/components/schemas/Line"
+            },
+            "maxItems" : 50,
+            "minItems" : 0
+          },
+          "message" : {
+            "type" : [ "string", "null" ],
+            "description" : "A message the agent will see",
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The version you loaded, to detect lost updates"
+          }
+        },
+        "required" : [ "lines", "version" ]
+      },
       "CategoryItem" : {
         "type" : "object",
         "properties" : {
@@ -2839,6 +3021,28 @@
         },
         "required" : [ "completeCatalog", "createdAt", "fileName", "id", "productsArchived", "rowsCreated", "rowsFailed", "rowsProcessed", "rowsTotal", "rowsUnchanged", "rowsUpdated", "status" ]
       },
+      "Line" : {
+        "type" : "object",
+        "properties" : {
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 10000000,
+            "minimum" : 1
+          },
+          "unitPrice" : {
+            "type" : "string",
+            "description" : "Unit price, above 0",
+            "example" : "185.50",
+            "pattern" : "\\d{1,13}(\\.\\d{1,4})?"
+          }
+        },
+        "required" : [ "productId", "quantity", "unitPrice" ]
+      },
       "LoginRequest" : {
         "type" : "object",
         "properties" : {
@@ -3211,6 +3415,21 @@
       "QuoteItemResponse" : {
         "type" : "object",
         "properties" : {
+          "finalLineTotal" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/MoneyResponse",
+            "description" : "The line total the supplier approved"
+          },
+          "finalQuantity" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "description" : "The quantity the supplier approved"
+          },
+          "finalUnitPrice" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/MoneyResponse",
+            "description" : "The unit price the supplier approved"
+          },
           "limitedByMaxDiscount" : {
             "type" : "boolean",
             "description" : "True when the price was held at the supplier's maximum discount"
@@ -3229,6 +3448,10 @@
           "quantity" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "removed" : {
+            "type" : "boolean",
+            "description" : "True when the supplier left this line out when approving"
           },
           "shortOnStock" : {
             "type" : "boolean",
@@ -3252,7 +3475,7 @@
             "$ref" : "#/components/schemas/MoneyResponse"
           }
         },
-        "required" : [ "limitedByMaxDiscount", "lineTotal", "name", "productId", "quantity", "shortOnStock", "sku", "stockAtRequest", "unitPrice" ]
+        "required" : [ "limitedByMaxDiscount", "lineTotal", "name", "productId", "quantity", "removed", "shortOnStock", "sku", "stockAtRequest", "unitPrice" ]
       },
       "QuotePage" : {
         "type" : "object",
@@ -3297,12 +3520,21 @@
             "type" : "string",
             "format" : "date-time"
           },
+          "decidedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
           "deliveryArea" : {
             "type" : [ "string", "null" ]
           },
           "expiresAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "finalSubtotal" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/MoneyResponse",
+            "description" : "The approved total"
           },
           "id" : {
             "type" : "string",
@@ -3329,9 +3561,35 @@
           },
           "subtotal" : {
             "$ref" : "#/components/schemas/MoneyResponse"
+          },
+          "supplierMessage" : {
+            "type" : [ "string", "null" ],
+            "description" : "The supplier's message (approved) or reason (rejected)"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Send this back when deciding, to detect a lost update"
           }
         },
-        "required" : [ "agentName", "buyerRef", "createdAt", "expiresAt", "id", "itemCount", "items", "status", "subtotal" ]
+        "required" : [ "agentName", "buyerRef", "createdAt", "expiresAt", "id", "itemCount", "items", "status", "subtotal", "version" ]
+      },
+      "RejectQuoteRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "description" : "Why the quote is rejected. The agent will see this.",
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The version you loaded, to detect lost updates"
+          }
+        },
+        "required" : [ "reason", "version" ]
       },
       "SaveTiersRequest" : {
         "type" : "object",
