@@ -36,8 +36,8 @@ services:
       # AI cleanup: off unless switched on in .env.
       AGENTSHELF_ENRICHMENT_ENABLED: ${AGENTSHELF_ENRICHMENT_ENABLED:-false}
       AGENTSHELF_CLAUDE_KEY: ${AGENTSHELF_CLAUDE_KEY:-}
-      # MCP server for AI buying agents: off unless switched on in .env.
-      AGENTSHELF_MCP_ENABLED: ${AGENTSHELF_MCP_ENABLED:-false}
+      # MCP server for AI buying agents: on unless switched off in .env.
+      AGENTSHELF_MCP_ENABLED: ${AGENTSHELF_MCP_ENABLED:-true}
       AGENTSHELF_MCP_LIMIT_PER_MINUTE: ${AGENTSHELF_MCP_LIMIT_PER_MINUTE:-60}
       AGENTSHELF_MCP_LIMIT_PER_DAY: ${AGENTSHELF_MCP_LIMIT_PER_DAY:-5000}
     depends_on:

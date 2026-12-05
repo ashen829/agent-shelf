@@ -1,15 +1,23 @@
 package com.agentshelf.agentgateway.internal.mcp;
 
+import com.agentshelf.agentgateway.AgentToolCalled;
+import com.agentshelf.agentgateway.AgentToolCalled.Outcome;
 import com.agentshelf.agentgateway.internal.application.AgentCatalogService;
+import com.agentshelf.agentgateway.internal.application.ProductNotFoundException;
+import com.agentshelf.agentgateway.internal.application.SearchResult;
 import com.agentshelf.agentgateway.internal.security.AgentPrincipal;
 import com.agentshelf.shared.DomainException;
 import io.modelcontextprotocol.common.McpTransportContext;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
-import java.util.function.Supplier;
+import java.time.Instant;
+import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -22,12 +30,16 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 class ProductTools {
 
+  private static final Logger log = LoggerFactory.getLogger(ProductTools.class);
+
   private final AgentCatalogService catalog;
   private final JsonMapper json;
+  private final ApplicationEventPublisher events;
 
-  ProductTools(AgentCatalogService catalog, JsonMapper json) {
+  ProductTools(AgentCatalogService catalog, JsonMapper json, ApplicationEventPublisher events) {
     this.catalog = catalog;
     this.json = json;
+    this.events = events;
   }
 
   @McpTool(
@@ -55,7 +67,12 @@ class ProductTools {
           @Nullable Integer page,
       @McpToolParam(description = "Products per page, 1 to 50, default 20", required = false)
           @Nullable Integer size) {
-    return answer(() -> catalog.search(agent(context), query, category, maxPrice, page, size));
+    return answer(
+        context,
+        "search_products",
+        query,
+        category,
+        agent -> catalog.search(agent, query, category, maxPrice, page, size));
   }
 
   @McpTool(
@@ -71,7 +88,7 @@ class ProductTools {
       McpTransportContext context,
       @McpToolParam(description = "The product ID from search_products", required = true)
           String productId) {
-    return answer(() -> catalog.product(agent(context), productId));
+    return answer(context, "get_product", null, null, agent -> catalog.product(agent, productId));
   }
 
   @McpTool(
@@ -88,7 +105,8 @@ class ProductTools {
           String productId,
       @McpToolParam(description = "Number of units, 1 to 10000000", required = true)
           @Nullable Integer quantity) {
-    return answer(() -> catalog.price(agent(context), productId, quantity));
+    return answer(
+        context, "get_price", null, null, agent -> catalog.price(agent, productId, quantity));
   }
 
   @McpTool(
@@ -104,18 +122,78 @@ class ProductTools {
           String productId,
       @McpToolParam(description = "Number of units, 1 to 10000000", required = true)
           @Nullable Integer quantity) {
-    return answer(() -> catalog.stock(agent(context), productId, quantity));
+    return answer(
+        context, "check_stock", null, null, agent -> catalog.stock(agent, productId, quantity));
   }
 
-  private CallToolResult answer(Supplier<Object> read) {
+  /**
+   * Runs one tool call, answers it, and tells the rest of the application what happened. A refused
+   * input becomes a tool error with the message once; anything unexpected is left to the framework.
+   */
+  private CallToolResult answer(
+      McpTransportContext context,
+      String tool,
+      @Nullable String query,
+      @Nullable String category,
+      Function<AgentPrincipal, Object> read) {
+    AgentPrincipal agent = agent(context);
+    long started = System.nanoTime();
+    Outcome outcome = Outcome.OK;
+    Integer count = null;
     try {
-      Object found = read.get();
+      Object found = read.apply(agent);
+      if (found instanceof SearchResult search) {
+        count = (int) Math.min(search.totalProducts(), Integer.MAX_VALUE);
+      }
       return CallToolResult.builder()
           .addTextContent(json.writeValueAsString(found))
           .structuredContent(found)
           .build();
+    } catch (ProductNotFoundException e) {
+      outcome = Outcome.NOT_FOUND;
+      return refused(e);
     } catch (DomainException e) {
-      return CallToolResult.builder().addTextContent(e.getMessage()).isError(true).build();
+      outcome = Outcome.REFUSED;
+      return refused(e);
+    } finally {
+      record(
+          agent, tool, query, category, count, outcome, (System.nanoTime() - started) / 1_000_000);
+    }
+  }
+
+  private static CallToolResult refused(DomainException e) {
+    return CallToolResult.builder().addTextContent(e.getMessage()).isError(true).build();
+  }
+
+  private void record(
+      AgentPrincipal agent,
+      String tool,
+      @Nullable String query,
+      @Nullable String category,
+      @Nullable Integer count,
+      Outcome outcome,
+      long millis) {
+    log.info(
+        "Agent tool call: agent={} tool={} outcome={} durationMs={}",
+        agent.agentId(),
+        tool,
+        outcome,
+        millis);
+    try {
+      events.publishEvent(
+          new AgentToolCalled(
+              agent.onlySupplier(),
+              agent.agentId(),
+              tool,
+              query,
+              category,
+              count,
+              outcome,
+              millis,
+              Instant.now()));
+    } catch (RuntimeException e) {
+      // Logging a call must never fail it.
+      log.warn("Could not publish the event of a tool call", e);
     }
   }
 

@@ -55,9 +55,9 @@ base price, never below the maximum discount). Prices are text with a currency, 
 Product text comes from the supplier's imported price list: the tool description tells agents to
 treat it as data, and nothing in a result is an instruction from AgentShelf.
 
-**Switched off by default.** The server stays off (`AGENTSHELF_MCP_ENABLED=false`) until rate limits
-and call logging ship in a later M4 slice. Keys can be managed in the dashboard either way. The
-default flips when M4 is done.
+**Feature flag.** `AGENTSHELF_MCP_ENABLED` switches the server on and off; keys can be managed in the
+dashboard either way. It was off while the server was unfinished and is on by default since rate
+limits (ADR 0010) and call logging (ADR 0011) shipped.
 
 **Routing.** nginx (Docker stack) and the dev server proxy pass `/mcp` to the backend, with response
 buffering off.
@@ -86,8 +86,8 @@ buffering off.
   (`JacksonSchemaModule`), while the Anthropic SDK asks for 4.38, so the POM pins 5.0.0. The
   cleanup's JSON schema is written by hand, so the SDK's own schema generation isn't used. Revisit
   when either library moves.
-- Not in the first slice: rate limits per key, logging of every tool call, "last used" on keys.
-  Until they ship the server stays off.
+- Rate limits per key, "last used" and logging of every tool call came in the last M4 slices
+  (ADR 0010, ADR 0011).
 
 ## Addendum: product, price and stock tools (slice 2)
 - `get_product`, `get_price` and `check_stock` read only active products of the key's supplier.

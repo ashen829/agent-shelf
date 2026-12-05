@@ -70,7 +70,7 @@ catalog/
 
 ## Agent gateway (MCP)
 - MCP server built with Spring AI 2.1, Streamable HTTP transport in `STATELESS` mode, at `/mcp`
-  (ADR 0009). Off unless `AGENTSHELF_MCP_ENABLED=true` until M4 is finished.
+  (ADR 0009). On by default; `AGENTSHELF_MCP_ENABLED=false` switches it off.
 - Auth: the buyer agent sends `Authorization: Bearer <key>`. Keys are 256 random bits, stored as a
   SHA-256 hash, shown to the supplier once, and revocable at once. `/mcp` has its own security chain
   (no session, no cookies, no CSRF) and refuses calls that carry a browser `Origin`.
@@ -84,7 +84,9 @@ catalog/
   unknown, archived or other supplier's product all answer "Product not found.".
 - New agent protocols (ACP, UCP) are added later as new adapters in this module only.
   Core modules don't change.
-- Every tool call publishes an event that `insights` stores.
+- Every tool call publishes an `AgentToolCalled` event (refused calls too). `insights` stores it
+  on its own thread pool, so storing never slows or fails a call (ADR 0011). The query text is kept
+  at most 200 characters, and events are deleted after 90 days.
 
 ## AI provider
 - `enrichment` defines a port (`ProductEnrichmentModel`): submit a batch, then poll it. The

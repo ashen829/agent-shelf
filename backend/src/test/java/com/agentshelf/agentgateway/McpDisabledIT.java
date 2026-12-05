@@ -11,7 +11,9 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 
 /** Without AGENTSHELF_MCP_ENABLED the MCP server is not there, even for a valid key. */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    properties = "agentshelf.agentgateway.enabled=false")
 @Import(TestcontainersConfiguration.class)
 class McpDisabledIT {
 
