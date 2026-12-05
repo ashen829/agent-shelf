@@ -63,6 +63,12 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'rules',
+        title: 'Rules · AgentShelf',
+        loadComponent: () =>
+          import('./features/rules/rules-settings/rules-settings').then((m) => m.RulesSettings),
+      },
+      {
         path: 'suggestions',
         title: 'AI suggestions · AgentShelf',
         loadComponent: () =>

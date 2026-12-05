@@ -116,7 +116,9 @@ public class TierService {
 
   /**
    * What the given quantities would cost, with these tiers (not saved) or, if {@code tiers} is
-   * null, with the saved ones. The tiers must pass the same rules as a save.
+   * null, with the saved ones. Unsaved tiers must pass the same rules as a save, except the maximum
+   * discount: a deeper price is shown held at the limit, so the supplier sees what buyers would
+   * pay. Saving such a tier is still refused.
    */
   @Transactional(readOnly = true)
   public List<PriceQuote> preview(
@@ -128,7 +130,7 @@ public class TierService {
     BigDecimal maxDiscount = calculator.rules(user.supplierId()).maxDiscountPercent();
     List<PriceTier> used =
         tiers != null
-            ? TierRules.validate(product.price(), tiers, maxDiscount)
+            ? TierRules.validate(product.price(), tiers)
             : schedules
                 .findBySupplierIdAndProductId(user.supplierId(), productId)
                 .map(TierSchedule::tiers)

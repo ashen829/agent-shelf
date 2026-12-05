@@ -170,6 +170,17 @@ class RuleSettingsIT {
             .get(0);
     assertThat(quote.path("unitPrice").path("amount").asString()).isEqualTo("160.0000");
     assertThat(quote.path("limitedByMaxDiscount").asBoolean()).isTrue();
+    // The same tiers sent unsaved, as the page does while the supplier edits: held, not refused.
+    JsonNode draft =
+        json(supplier.post(
+                "/api/v1/rules/price-preview",
+                ("{\"productId\": \"%s\", \"tiers\": [{\"minQuantity\": 50, \"unitPrice\":"
+                        + " \"150\"}], \"quantities\": [60]}")
+                    .formatted(pipe)))
+            .path("quotes")
+            .get(0);
+    assertThat(draft.path("unitPrice").path("amount").asString()).isEqualTo("160.0000");
+    assertThat(draft.path("limitedByMaxDiscount").asBoolean()).isTrue();
     assertThat(
             calculator.quote(supplierId(), UUID.fromString(pipe), 60).unitPrice().toPlainString())
         .isEqualTo("160.0000");
