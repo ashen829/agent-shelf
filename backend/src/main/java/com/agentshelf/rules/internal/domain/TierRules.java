@@ -2,12 +2,16 @@ package com.agentshelf.rules.internal.domain;
 
 import com.agentshelf.rules.PriceCalculator;
 import com.agentshelf.rules.PriceTier;
+import com.agentshelf.rules.RuleSet;
 import com.agentshelf.shared.DomainException;
 import com.agentshelf.shared.Money;
+import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 /**
  * What makes a list of quantity prices valid. Checked on every save and every preview, so what is
@@ -28,6 +32,17 @@ public final class TierRules {
    * @throws DomainException saying what to fix
    */
   public static List<PriceTier> validate(Money basePrice, List<PriceTier> tiers) {
+    return validate(basePrice, tiers, null);
+  }
+
+  /**
+   * {@link #validate(Money, List)}, and no tier may go deeper than the supplier's maximum discount.
+   *
+   * @param maxDiscountPercent the supplier's limit, or null for none
+   */
+  public static List<PriceTier> validate(
+      Money basePrice, List<PriceTier> tiers, @Nullable BigDecimal maxDiscountPercent) {
+    Money lowest = RuleSet.lowestPrice(basePrice, maxDiscountPercent);
     if (tiers.size() > MAX_TIERS) {
       throw new DomainException("At most " + MAX_TIERS + " quantity prices per product.");
     }
@@ -57,6 +72,15 @@ public final class TierRules {
         throw new DomainException(
             "The price for %d or more (%s) must be lower than the base price (%s)."
                 .formatted(from, show(price), show(basePrice)));
+      }
+      if (lowest != null && price.amount().compareTo(lowest.amount()) < 0) {
+        throw new DomainException(
+            "The price for %d or more (%s) goes deeper than your maximum discount of %s%%. The lowest allowed is %s."
+                .formatted(
+                    from,
+                    show(price),
+                    Objects.requireNonNull(maxDiscountPercent).stripTrailingZeros().toPlainString(),
+                    show(lowest)));
       }
       if (previous != null && price.amount().compareTo(previous.unitPrice().amount()) >= 0) {
         throw new DomainException(

@@ -64,5 +64,4 @@ doesn't know about rules.
   calculator can't use; two people editing at once can't silently overwrite each other.
 - Harder: every price shown to a buyer has to go through `PriceCalculator`. Reviewers should reject
   code that multiplies a base price directly.
-- Watch: a tier price below a future "maximum discount" limit will need a check in slice 2.
-- Not in this slice: minimum order value, maximum discount, delivery areas and quote expiry.
+- Minimum order value, maximum discount, delivery areas and quote expiry: see ADR 0008.

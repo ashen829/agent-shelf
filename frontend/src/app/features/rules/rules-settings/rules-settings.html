@@ -1,0 +1,224 @@
+<h1>Rules</h1>
+<p class="intro">
+  These rules apply to every order and quote. Prices for larger quantities are set per product, on
+  each product's quantity prices page.
+</p>
+
+@if (settings.isLoading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading rules" />
+}
+
+@if (settings.error()) {
+  <p class="alert" role="alert">Could not load your rules. Try again in a moment.</p>
+} @else if (settings.hasValue()) {
+  @let s = settings.value();
+  @let e = errors();
+  @if (stale()) {
+    <div class="alert" role="alert">
+      <p>Someone else changed these rules after you opened them. Yours were not saved.</p>
+      <button mat-stroked-button type="button" (click)="reload()">Load the latest version</button>
+    </div>
+  }
+  @if (saveError(); as message) {
+    <p class="alert" role="alert">{{ message }}</p>
+  }
+
+  <section class="form" aria-labelledby="order-rules">
+    <h2 id="order-rules">Order rules</h2>
+    <div class="fields">
+      <mat-form-field>
+        <mat-label>Minimum order value ({{ s.currency }})</mat-label>
+        <input
+          matInput
+          inputmode="decimal"
+          autocomplete="off"
+          [value]="draft().minimumOrder"
+          [attr.aria-invalid]="e.minimumOrder ? 'true' : null"
+          (input)="setField('minimumOrder', $any($event.target).value)"
+        />
+        @if (e.minimumOrder) {
+          <mat-hint class="error-hint">{{ e.minimumOrder }}</mat-hint>
+        } @else {
+          <mat-hint>Empty: no minimum</mat-hint>
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Maximum discount (%)</mat-label>
+        <input
+          matInput
+          inputmode="decimal"
+          autocomplete="off"
+          [value]="draft().maxDiscountPercent"
+          [attr.aria-invalid]="e.maxDiscountPercent ? 'true' : null"
+          (input)="setField('maxDiscountPercent', $any($event.target).value)"
+        />
+        @if (e.maxDiscountPercent) {
+          <mat-hint class="error-hint">{{ e.maxDiscountPercent }}</mat-hint>
+        } @else {
+          <mat-hint>No price goes further below the base price. Empty: no limit</mat-hint>
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Quotes stay valid for (days)</mat-label>
+        <input
+          matInput
+          inputmode="numeric"
+          autocomplete="off"
+          [value]="draft().quoteExpiryDays"
+          [attr.aria-invalid]="e.quoteExpiryDays ? 'true' : null"
+          (input)="setField('quoteExpiryDays', $any($event.target).value)"
+        />
+        @if (e.quoteExpiryDays) {
+          <mat-hint class="error-hint">{{ e.quoteExpiryDays }}</mat-hint>
+        }
+      </mat-form-field>
+    </div>
+
+    @if (s.productsLimitedByMaxDiscount > 0) {
+      <p class="note" role="status">
+        {{ s.productsLimitedByMaxDiscount }}
+        {{ s.productsLimitedByMaxDiscount === 1 ? 'product has' : 'products have' }} a quantity
+        price deeper than your maximum discount. They sell at the limit instead.
+      </p>
+    }
+
+    <mat-form-field class="areas">
+      <mat-label>Delivery areas</mat-label>
+      <mat-chip-grid #areaGrid aria-label="Delivery areas">
+        @for (a of draft().deliveryAreas; track a) {
+          <mat-chip-row (removed)="removeArea(a)">
+            {{ a }}
+            <button matChipRemove type="button" [attr.aria-label]="'Remove ' + a">×</button>
+          </mat-chip-row>
+        }
+      </mat-chip-grid>
+      <input
+        placeholder="Add an area and press Enter"
+        [matChipInputFor]="areaGrid"
+        (matChipInputTokenEnd)="addArea($event)"
+      />
+      <mat-hint>
+        @if (draft().deliveryAreas.length === 0) {
+          No areas: you deliver anywhere.
+        } @else {
+          Orders must go to one of these areas (letter case doesn't matter).
+        }
+      </mat-hint>
+    </mat-form-field>
+
+    <div class="actions">
+      <button
+        mat-flat-button
+        type="button"
+        [disabled]="saving() || !dirty() || !valid()"
+        (click)="save()"
+      >
+        {{ saving() ? 'Saving…' : 'Save' }}
+      </button>
+    </div>
+  </section>
+
+  <section class="try" aria-labelledby="try-heading">
+    <h2 id="try-heading">Try an order</h2>
+    <p class="intro">Checks one product against your saved rules. Nothing is ordered.</p>
+    <div class="fields">
+      <mat-form-field class="product">
+        <mat-label>Product</mat-label>
+        <input
+          matInput
+          autocomplete="off"
+          [matAutocomplete]="productList"
+          [value]="productQuery()"
+          (input)="searchProducts($any($event.target).value)"
+        />
+        <mat-autocomplete #productList (optionSelected)="choose($event.option.value)">
+          @if (matches.hasValue()) {
+            @for (p of matches.value().items; track p.id) {
+              <mat-option [value]="p">{{ p.sku }} · {{ p.name }}</mat-option>
+            }
+          }
+        </mat-autocomplete>
+        <mat-hint>Search by SKU or name</mat-hint>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Quantity</mat-label>
+        <input
+          matInput
+          inputmode="numeric"
+          autocomplete="off"
+          [value]="quantity()"
+          (input)="quantity.set($any($event.target).value.trim())"
+        />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Delivery area</mat-label>
+        <input
+          matInput
+          autocomplete="off"
+          [value]="area()"
+          (input)="area.set($any($event.target).value)"
+        />
+      </mat-form-field>
+    </div>
+    <div class="actions">
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="!canCheck() || checking()"
+        (click)="check()"
+      >
+        Check the order
+      </button>
+    </div>
+
+    @if (checkError(); as message) {
+      <p class="alert" role="alert">{{ message }}</p>
+    }
+    @if (result(); as r) {
+      @let line = r.lines[0];
+      <div class="result" role="status" aria-live="polite">
+        <p class="verdict" [class.ok]="r.acceptable">
+          {{
+            r.acceptable ? 'You would accept this order.' : 'You would not accept this order yet.'
+          }}
+        </p>
+        <dl>
+          <dt>Price each</dt>
+          <dd>
+            {{ formatPrice(line.unitPrice.amount, line.unitPrice.currency) }}
+            @if (line.limitedByMaxDiscount) {
+              (held at your maximum discount)
+            } @else if (line.tierMinQuantity) {
+              (quantity price from {{ line.tierMinQuantity }})
+            }
+          </dd>
+          <dt>Order total</dt>
+          <dd>{{ formatPrice(r.subtotal.amount, r.subtotal.currency) }}</dd>
+          <dt>Minimum order</dt>
+          <dd [class.problem]="!r.meetsMinimum">
+            @if (r.minimumOrder) {
+              {{ r.meetsMinimum ? 'Met' : 'Below' }} the minimum of
+              {{ formatPrice(r.minimumOrder.amount, r.minimumOrder.currency) }}
+            } @else {
+              No minimum
+            }
+          </dd>
+          <dt>Delivery</dt>
+          <dd [class.problem]="!r.deliversThere">
+            @if (r.deliversThere) {
+              {{ r.deliveryArea ? 'You deliver to ' + r.deliveryArea : 'You deliver anywhere' }}
+            } @else if (r.deliveryArea) {
+              You don't deliver to {{ r.deliveryArea }}
+            } @else {
+              Add a delivery area: you only deliver to some areas
+            }
+          </dd>
+          <dt>A quote would be valid until</dt>
+          <dd>{{ expiry(r.expiresAt) }}</dd>
+        </dl>
+      </div>
+    }
+  </section>
+}

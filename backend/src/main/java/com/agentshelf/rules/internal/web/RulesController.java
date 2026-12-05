@@ -2,9 +2,13 @@ package com.agentshelf.rules.internal.web;
 
 import com.agentshelf.identity.CurrentUser;
 import com.agentshelf.identity.IdentityApi;
+import com.agentshelf.rules.OrderLine;
 import com.agentshelf.rules.PriceTier;
+import com.agentshelf.rules.RuleSet;
+import com.agentshelf.rules.internal.application.SettingsService;
 import com.agentshelf.rules.internal.application.TierService;
 import com.agentshelf.shared.CurrencyCode;
+import com.agentshelf.shared.Money;
 import com.agentshelf.shared.ProblemResponses;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -14,6 +18,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.MediaType;
@@ -29,7 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping(path = "/api/v1/rules", produces = MediaType.APPLICATION_JSON_VALUE)
-@Tag(name = "Rules", description = "The supplier's business rules: quantity prices")
+@Tag(name = "Rules", description = "The supplier's business rules: quantity prices and order rules")
 @ApiResponse(
     responseCode = "401",
     description = "Not signed in",
@@ -40,10 +45,12 @@ import org.springframework.web.bind.annotation.RestController;
 class RulesController {
 
   private final TierService tiers;
+  private final SettingsService settings;
   private final IdentityApi identity;
 
-  RulesController(TierService tiers, IdentityApi identity) {
+  RulesController(TierService tiers, SettingsService settings, IdentityApi identity) {
     this.tiers = tiers;
+    this.settings = settings;
     this.identity = identity;
   }
 
@@ -125,6 +132,68 @@ class RulesController {
   TierSummaryResponse summary(
       @RequestParam @NotNull @Size(max = 100) List<@NotNull UUID> productIds) {
     return new TierSummaryResponse(tiers.withTiers(user(), productIds));
+  }
+
+  @Operation(operationId = "getRuleSettings", summary = "The supplier's order rules")
+  @ApiResponse(responseCode = "200", description = "The rules (defaults if never saved)")
+  @GetMapping("/settings")
+  SettingsResponse getSettings() {
+    return SettingsResponse.from(settings.get(user()));
+  }
+
+  @Operation(operationId = "saveRuleSettings", summary = "Save the supplier's order rules")
+  @ApiResponse(responseCode = "200", description = "Saved")
+  @ApiResponse(
+      responseCode = "409",
+      description = "Someone saved these rules first",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @ApiResponse(
+      responseCode = "422",
+      description = "A rule is invalid, for example two delivery areas with the same name",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @PutMapping("/settings")
+  SettingsResponse saveSettings(@Valid @RequestBody SettingsRequest body) {
+    CurrencyCode currency = identity.currentSupplierCurrency();
+    RuleSet input =
+        new RuleSet(
+            body.minimumOrder() == null
+                ? null
+                : new Money(new BigDecimal(body.minimumOrder()), currency),
+            body.maxDiscountPercent() == null ? null : new BigDecimal(body.maxDiscountPercent()),
+            body.quoteExpiryDays(),
+            body.deliveryAreas());
+    return SettingsResponse.from(settings.save(user(), body.version(), input));
+  }
+
+  @Operation(
+      operationId = "previewOrder",
+      summary = "What an order would cost now, and whether the supplier's rules accept it")
+  @ApiResponse(responseCode = "200", description = "The priced order and the rule checks")
+  @ApiResponse(
+      responseCode = "404",
+      description = "A product is not one of this supplier's active products",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @ApiResponse(
+      responseCode = "422",
+      description = "The same product twice, or too many products",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @PostMapping("/order-preview")
+  OrderPreviewResponse previewOrder(@Valid @RequestBody OrderPreviewRequest body) {
+    List<OrderLine> lines =
+        body.lines().stream().map(l -> new OrderLine(l.productId(), l.quantity())).toList();
+    return OrderPreviewResponse.from(settings.previewOrder(user(), lines, body.deliveryArea()));
   }
 
   private List<PriceTier> toTiers(List<TierRequest> requests) {

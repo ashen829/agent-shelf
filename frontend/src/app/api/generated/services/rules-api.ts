@@ -11,24 +11,65 @@ import { StrictHttpResponse } from '../strict-http-response';
 
 import { getProductTiers } from '../fn/rules/get-product-tiers';
 import { GetProductTiers$Params } from '../fn/rules/get-product-tiers';
+import { getRuleSettings } from '../fn/rules/get-rule-settings';
+import { GetRuleSettings$Params } from '../fn/rules/get-rule-settings';
 import { listProductsWithTiers } from '../fn/rules/list-products-with-tiers';
 import { ListProductsWithTiers$Params } from '../fn/rules/list-products-with-tiers';
+import { OrderPreviewResponse } from '../models/order-preview-response';
+import { previewOrder } from '../fn/rules/preview-order';
+import { PreviewOrder$Params } from '../fn/rules/preview-order';
 import { previewPrices } from '../fn/rules/preview-prices';
 import { PreviewPrices$Params } from '../fn/rules/preview-prices';
 import { PreviewResponse } from '../models/preview-response';
 import { saveProductTiers } from '../fn/rules/save-product-tiers';
 import { SaveProductTiers$Params } from '../fn/rules/save-product-tiers';
+import { saveRuleSettings } from '../fn/rules/save-rule-settings';
+import { SaveRuleSettings$Params } from '../fn/rules/save-rule-settings';
+import { SettingsResponse } from '../models/settings-response';
 import { TiersResponse } from '../models/tiers-response';
 import { TierSummaryResponse } from '../models/tier-summary-response';
 
 
 /**
- * The supplier's business rules: quantity prices
+ * The supplier's business rules: quantity prices and order rules
  */
 @Injectable({ providedIn: 'root' })
 export class RulesApi extends BaseService {
   constructor(config: ApiConfiguration, http: HttpClient) {
     super(config, http);
+  }
+
+  /** Path part for operation `previewOrder()` */
+  static readonly PreviewOrderPath = '/api/v1/rules/order-preview';
+
+  /**
+   * What an order would cost now, and whether the supplier's rules accept it.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `previewOrder()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  previewOrder$Response(params: PreviewOrder$Params, context?: HttpContext): Promise<StrictHttpResponse<OrderPreviewResponse>> {
+    const obs = previewOrder(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * What an order would cost now, and whether the supplier's rules accept it.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `previewOrder$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  previewOrder(params: PreviewOrder$Params, context?: HttpContext): Promise<OrderPreviewResponse> {
+    const resp = this.previewOrder$Response(params, context);
+    return resp.then((r: StrictHttpResponse<OrderPreviewResponse>): OrderPreviewResponse => r.body);
   }
 
   /** Path part for operation `previewPrices()` */
@@ -128,6 +169,72 @@ export class RulesApi extends BaseService {
   saveProductTiers(params: SaveProductTiers$Params, context?: HttpContext): Promise<TiersResponse> {
     const resp = this.saveProductTiers$Response(params, context);
     return resp.then((r: StrictHttpResponse<TiersResponse>): TiersResponse => r.body);
+  }
+
+  /** Path part for operation `getRuleSettings()` */
+  static readonly GetRuleSettingsPath = '/api/v1/rules/settings';
+
+  /**
+   * The supplier's order rules.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `getRuleSettings()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  getRuleSettings$Response(params?: GetRuleSettings$Params, context?: HttpContext): Promise<StrictHttpResponse<SettingsResponse>> {
+    const obs = getRuleSettings(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * The supplier's order rules.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `getRuleSettings$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  getRuleSettings(params?: GetRuleSettings$Params, context?: HttpContext): Promise<SettingsResponse> {
+    const resp = this.getRuleSettings$Response(params, context);
+    return resp.then((r: StrictHttpResponse<SettingsResponse>): SettingsResponse => r.body);
+  }
+
+  /** Path part for operation `saveRuleSettings()` */
+  static readonly SaveRuleSettingsPath = '/api/v1/rules/settings';
+
+  /**
+   * Save the supplier's order rules.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `saveRuleSettings()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  saveRuleSettings$Response(params: SaveRuleSettings$Params, context?: HttpContext): Promise<StrictHttpResponse<SettingsResponse>> {
+    const obs = saveRuleSettings(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Save the supplier's order rules.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `saveRuleSettings$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  saveRuleSettings(params: SaveRuleSettings$Params, context?: HttpContext): Promise<SettingsResponse> {
+    const resp = this.saveRuleSettings$Response(params, context);
+    return resp.then((r: StrictHttpResponse<SettingsResponse>): SettingsResponse => r.body);
   }
 
   /** Path part for operation `listProductsWithTiers()` */

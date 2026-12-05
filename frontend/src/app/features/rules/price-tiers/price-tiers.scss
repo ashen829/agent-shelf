@@ -22,6 +22,14 @@ h2 {
   }
 }
 
+.limit {
+  margin: 0 0 16px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}
+
 .intro,
 .none {
   margin: 0 0 16px;

@@ -20,6 +20,13 @@
     and covers 1 and up. Add a cheaper price from a higher quantity. Buyers pay the price of the
     highest quantity they reach, for <strong>all</strong> of their units.
   </p>
+  @if (saved.value().maxDiscountPercent && saved.value().lowestAllowedPrice; as lowest) {
+    <p class="limit">
+      Your maximum discount is {{ saved.value().maxDiscountPercent }}%: no price goes below
+      <strong>{{ formatPrice(lowest.amount, lowest.currency) }}</strong>. Change it on the
+      <a routerLink="/rules">Rules</a> page.
+    </p>
+  }
 
   @if (stale()) {
     <div class="alert" role="alert">
@@ -131,7 +138,9 @@
                 <td class="number">{{ formatPrice(q.unitPrice.amount, q.unitPrice.currency) }}</td>
                 <td class="number">{{ formatPrice(q.total.amount, q.total.currency) }}</td>
                 <td>
-                  @if (q.tierMinQuantity) {
+                  @if (q.limitedByMaxDiscount) {
+                    From {{ q.tierMinQuantity }}, held at your maximum discount
+                  } @else if (q.tierMinQuantity) {
                     From {{ q.tierMinQuantity }}
                     <span class="off">{{
                       percentOff(q.unitPrice.amount, preview.value().basePrice.amount)
