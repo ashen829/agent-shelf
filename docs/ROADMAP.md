@@ -77,9 +77,10 @@ Done when:
 - Revoked keys and over-limit calls are rejected.
 
 ## M5: Quotes
-Status: done, 2026-12-05. Covered by integration and browser tests: an agent requests a quote, the
-supplier approves it (with changes) or rejects it, and the agent sees `APPROVED` or `REJECTED`
-(ADRs 0012, 0013 and 0014).
+Status: done, 2026-12-05. Checked with Claude Code against the Docker stack: it requested a quote
+for 60 units at the quantity price, the supplier got the email digest, approved the quote with a
+lower price in the dashboard, and the agent saw `APPROVED` with the new price. Rejection, expiry and
+refusals are covered by integration and browser tests (ADRs 0012, 0013 and 0014).
 
 Scope:
 - Tools `request_quote` and `get_quote_status`
