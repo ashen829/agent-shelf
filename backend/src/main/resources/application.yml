@@ -55,6 +55,10 @@ db-scheduler:
 
 # AI cleanup (ADR 0006). Off unless switched on and given a Claude key.
 agentshelf:
+  login:
+    # Failed logins allowed per 15-minute window (ADR 0016). Over either limit: 429 with Retry-After.
+    max-failures-per-email: ${AGENTSHELF_LOGIN_MAX_FAILURES_PER_EMAIL:5}
+    max-failures-per-ip: ${AGENTSHELF_LOGIN_MAX_FAILURES_PER_IP:20}
   agentgateway:
     # The MCP server at /mcp (ADR 0009). Set AGENTSHELF_MCP_ENABLED=false to switch it off.
     enabled: ${AGENTSHELF_MCP_ENABLED:true}
@@ -84,6 +88,9 @@ springdoc:
 
 server:
   shutdown: graceful
+  # Behind the nginx proxy the client IP comes from X-Forwarded-For. Tomcat only trusts it from
+  # private-network proxies (its default), so a client cannot fake its own address.
+  forward-headers-strategy: native
   servlet:
     session:
       cookie:

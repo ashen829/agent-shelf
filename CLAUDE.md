@@ -102,6 +102,8 @@ Fill these in during M0 and keep them current.
   SPRING_MAIL_PORT=1025` and read the mail at http://localhost:8025. A digest goes out at most
   every 5 minutes. By default (`AGENTSHELF_EMAIL=log`) nothing is sent. Real SMTP: `SPRING_MAIL_*`,
   `AGENTSHELF_EMAIL_FROM`, and `AGENTSHELF_APP_URL` for the links.
+- Login throttling (M6): 5 failed logins per email and 20 per IP in 15 minutes, then `429` with
+  `Retry-After`. Change with `AGENTSHELF_LOGIN_MAX_FAILURES_PER_EMAIL` and `..._PER_IP`.
 - Format backend code: `cd backend && ./mvnw spotless:apply`
 - Full backend check: `cd backend && ./mvnw clean verify` (format, NullAway, module verification,
   unit tests and Testcontainers integration tests)

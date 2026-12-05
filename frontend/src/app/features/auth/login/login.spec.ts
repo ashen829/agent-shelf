@@ -81,4 +81,40 @@ describe('Login', () => {
     });
     expect(navigateByUrl).not.toHaveBeenCalled();
   });
+
+  it('says how long to wait when there were too many failed attempts', async () => {
+    const { email, password, submit, element, fixture } = await render();
+
+    await email.setValue('owner@acme.example');
+    await password.setValue('wrong password');
+    await submit.click();
+    const { body, options } = problem(429, 'Too many failed attempts. Try again later.');
+    http
+      .expectOne('/api/v1/auth/login')
+      .flush(body, { ...options, headers: { 'Retry-After': '601' } });
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(element.querySelector('[role=alert]')?.textContent).toContain(
+        'Too many failed attempts. Try again in 11 minutes.',
+      );
+    });
+  });
+
+  it('falls back to the server message when there is no Retry-After', async () => {
+    const { email, password, submit, element, fixture } = await render();
+
+    await email.setValue('owner@acme.example');
+    await password.setValue('wrong password');
+    await submit.click();
+    const { body, options } = problem(429, 'Too many failed attempts. Try again later.');
+    http.expectOne('/api/v1/auth/login').flush(body, options);
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(element.querySelector('[role=alert]')?.textContent).toContain(
+        'Too many failed attempts. Try again later.',
+      );
+    });
+  });
 });

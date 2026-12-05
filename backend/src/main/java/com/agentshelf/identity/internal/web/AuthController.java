@@ -117,12 +117,20 @@ class AuthController {
           @Content(
               mediaType = ProblemResponses.MEDIA_TYPE,
               schema = @Schema(implementation = ProblemDetail.class)))
+  @ApiResponse(
+      responseCode = "429",
+      description = "Too many failed attempts; see the Retry-After header",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
   @PostMapping("/login")
   AccountResponse login(
       @Valid @RequestBody LoginRequest body,
       HttpServletRequest request,
       HttpServletResponse response) {
-    SessionUser user = loginService.authenticate(body.email(), body.password());
+    SessionUser user =
+        loginService.authenticate(body.email(), body.password(), request.getRemoteAddr());
     sessions.signIn(user, request, response);
     return AccountResponse.from(accounts.account(toCurrentUser(user)));
   }

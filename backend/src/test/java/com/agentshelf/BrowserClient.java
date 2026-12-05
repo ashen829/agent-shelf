@@ -20,6 +20,7 @@ public final class BrowserClient {
   private final String baseUrl;
   private final CookieManager cookies = new CookieManager(null, CookiePolicy.ACCEPT_ALL);
   private final HttpClient http;
+  private final java.util.Map<String, String> headers = new java.util.LinkedHashMap<>();
   private boolean sendCsrfHeader = true;
 
   private BrowserClient(int port) {
@@ -37,6 +38,12 @@ public final class BrowserClient {
   /** Simulates a cross-site request: the attacker's page can't read our CSRF cookie. */
   public BrowserClient withoutCsrfHeader() {
     sendCsrfHeader = false;
+    return this;
+  }
+
+  /** Sends this header on every request, e.g. {@code X-Forwarded-For} as a proxy would. */
+  public BrowserClient withHeader(String name, String value) {
+    headers.put(name, value);
     return this;
   }
 
@@ -122,6 +129,7 @@ public final class BrowserClient {
   }
 
   private HttpResponse<String> send(HttpRequest.Builder request) {
+    headers.forEach(request::header);
     try {
       return http.send(
           request.header("Accept", "application/json").build(),

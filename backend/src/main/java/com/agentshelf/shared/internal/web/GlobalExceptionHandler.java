@@ -3,6 +3,7 @@ package com.agentshelf.shared.internal.web;
 import com.agentshelf.shared.ConflictException;
 import com.agentshelf.shared.DomainException;
 import com.agentshelf.shared.NotFoundException;
+import com.agentshelf.shared.TooManyRequestsException;
 import com.agentshelf.shared.UnauthenticatedException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
@@ -49,6 +50,13 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   @ExceptionHandler(UnauthenticatedException.class)
   ProblemDetail unauthenticated(UnauthenticatedException ex) {
     return problem(HttpStatus.UNAUTHORIZED, ex.getMessage());
+  }
+
+  @ExceptionHandler(TooManyRequestsException.class)
+  ResponseEntity<ProblemDetail> tooManyRequests(TooManyRequestsException ex) {
+    return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+        .header(HttpHeaders.RETRY_AFTER, Long.toString(ex.retryAfterSeconds()))
+        .body(problem(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage()));
   }
 
   /** Raised by Spring Security when a protected endpoint is called without a session. */
