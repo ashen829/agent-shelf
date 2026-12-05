@@ -1,17 +1,20 @@
 package com.agentshelf.agentgateway;
 
 import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /**
  * An agent called an MCP tool. Published after every call, refused ones too, because what agents
  * asked for is what the insights module learns from. {@code query} and {@code category} are the
- * agent's own text: untrusted data, kept short and free of control characters.
+ * agent's own text: untrusted data, kept short and free of control characters. {@code agentName} is
+ * the name the supplier gave the agent key.
  */
 public record AgentToolCalled(
     UUID supplierId,
     UUID agentId,
+    String agentName,
     String tool,
     @Nullable String query,
     @Nullable String category,
@@ -32,6 +35,7 @@ public record AgentToolCalled(
   public static final int MAX_TEXT = 200;
 
   public AgentToolCalled {
+    agentName = Objects.requireNonNullElse(clean(agentName), "Unknown agent");
     query = clean(query);
     category = clean(category);
   }

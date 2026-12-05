@@ -22,7 +22,7 @@ class AgentEventStoreIT {
 
   private static AgentToolCalled call(UUID supplier, Instant at) {
     return new AgentToolCalled(
-        supplier, UUID.randomUUID(), "search_products", "pipe", null, 3, Outcome.OK, 12, at);
+        supplier, UUID.randomUUID(), "Bot", "search_products", "pipe", null, 3, Outcome.OK, 12, at);
   }
 
   /**

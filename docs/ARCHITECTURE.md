@@ -18,13 +18,14 @@ One deployable backend, split into modules with boundaries enforced by Spring Mo
 | `quotes` | Quote requests and the approval workflow | `QuotesApi` (no events: the digest job polls, ADR 0014) |
 | `agentgateway` | MCP server, buyer agent API keys, rate limits | None (edge module) |
 | `notifications` | Email to suppliers (quote digest), the `EmailSender` port | `EmailSender` |
-| `insights` | Agent activity and demand gaps | Insight queries (listens to events) |
+| `insights` | Agent activity and demand gaps | Insight report (listens to events, reads quote counts) |
 | `shared` | Tiny shared kernel: `Money`, ID types, error types | Keep it small |
 
 Dependency direction (no cycles):
 - `agentgateway` uses `catalog`, `rules` and `quotes`.
 - `quotes` uses `catalog` and `rules`.
-- `notifications` uses `quotes` and `identity` (a background job). `insights` only listens to events.
+- `notifications` uses `quotes` and `identity` (a background job). `insights` listens to events to
+  store them, and reads per-agent quote counts through `QuotesApi` to build its report (ADR 0015).
 - Every module may use `identity` for tenant context and `shared`.
 
 ## Inside a module
@@ -86,7 +87,8 @@ catalog/
   Core modules don't change.
 - Every tool call publishes an `AgentToolCalled` event (refused calls too). `insights` stores it
   on its own thread pool, so storing never slows or fails a call (ADR 0011). The query text is kept
-  at most 200 characters, and events are deleted after 90 days.
+  at most 200 characters, and events are deleted after 90 days. The event carries the agent's name
+  at the time of the call, so the report keeps showing it after a key is renamed or revoked.
 
 ## AI provider
 - `enrichment` defines a port (`ProductEnrichmentModel`): submit a batch, then poll it. The

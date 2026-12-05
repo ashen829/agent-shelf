@@ -21,8 +21,9 @@
 4. **Agent gateway**: an MCP server with an API key and a rate limit per buyer agent.
 5. **Approval inbox**: the supplier approves, edits or rejects quotes and gets an email digest of
    new ones (at most one every 5 minutes).
-6. **Insights**: top searches, searches with no results (demand gaps), quotes per agent
-   and approval rate.
+6. **Insights** (`GET /api/v1/insights?days=30`, 1 to 90 days; the page offers 7, 30 and 90): top
+   searches, searches with no results (demand gaps), activity and quotes per agent, and the
+   approval rate. The Dashboard shows the last 7 days and links to the page.
 
 ## MCP tools
 | Tool | Input | Returns |
@@ -83,7 +84,7 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
   removed, final_quantity, final_unit_price, final_line_total (the supplier's decision)
 
 **insights**
-- `agent_event`: supplier_id, buyer_agent_id, tool, query, category, result_count, outcome (`OK`,
+- `agent_event`: supplier_id, buyer_agent_id, agent_name, tool, query, category, result_count, outcome (`OK`,
   `REFUSED`, `NOT_FOUND`), duration_ms, created_at (one row per tool call; deleted after 90 days)
 
 Quote status flow: `PENDING` → `APPROVED`, `REJECTED` or `EXPIRED`.

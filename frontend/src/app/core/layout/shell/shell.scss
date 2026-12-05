@@ -55,36 +55,6 @@
   border-radius: 0;
 }
 
-.soon-heading {
-  margin: 16px 16px 4px;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-label-medium);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-.soon {
-  list-style: none;
-  margin: 0;
-  padding: 0 0 16px;
-
-  li {
-    display: flex;
-    justify-content: space-between;
-    padding: 10px 16px;
-    color: var(--mat-sys-on-surface-variant);
-    font: var(--mat-sys-body-large);
-  }
-}
-
-.milestone {
-  font: var(--mat-sys-label-small);
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 999px;
-  padding: 2px 8px;
-  align-self: center;
-}
-
 .content {
   padding: 24px;
   max-width: 1100px;

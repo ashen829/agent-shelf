@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 public record AgentEvent(
     UUID id,
     UUID agentId,
+    String agentName,
     String tool,
     @Nullable String query,
     @Nullable String category,

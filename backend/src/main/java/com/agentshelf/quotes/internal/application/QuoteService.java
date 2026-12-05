@@ -2,6 +2,7 @@ package com.agentshelf.quotes.internal.application;
 
 import com.agentshelf.catalog.CatalogApi;
 import com.agentshelf.catalog.ProductDetails;
+import com.agentshelf.quotes.AgentQuoteStats;
 import com.agentshelf.quotes.LineDecision;
 import com.agentshelf.quotes.NewQuote;
 import com.agentshelf.quotes.QuoteItemView;
@@ -241,6 +242,21 @@ public class QuoteService {
   @Transactional
   public int expireOverdue() {
     return quotes.expirePending(Instant.now());
+  }
+
+  /** The supplier's quotes since a time, counted per agent and state. */
+  @Transactional(readOnly = true)
+  public List<AgentQuoteStats> statsPerAgent(UUID supplierId, Instant since) {
+    return quotes.statsPerAgent(supplierId, since, Instant.now()).stream()
+        .map(r ->
+            new AgentQuoteStats(
+                r.getAgentId(),
+                r.getAgentName(),
+                r.getPending(),
+                r.getApproved(),
+                r.getRejected(),
+                r.getExpired()))
+        .toList();
   }
 
   private Quote loadForDecision(UUID supplierId, UUID quoteId, long expectedVersion) {

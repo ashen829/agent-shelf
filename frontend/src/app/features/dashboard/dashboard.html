@@ -34,11 +34,38 @@
     </mat-card>
   </section>
 
-  <section class="empty" aria-labelledby="activity">
-    <h2 id="activity">Agent activity</h2>
-    <p>
-      No activity yet. When AI buying agents search your catalog and request quotes, you will see it
-      here.
-    </p>
+  <section class="activity" aria-labelledby="activity">
+    <h2 id="activity">Agent activity, last 7 days</h2>
+    @if (activity.error()) {
+      <p class="empty">Agent activity could not be loaded.</p>
+    } @else if (activity.hasValue()) {
+      @let t = activity.value().totals;
+      @if (t.calls === 0 && t.quotes === 0) {
+        <p class="empty">
+          No activity yet. When AI buying agents search your catalog and request quotes, you will
+          see it here.
+        </p>
+      } @else {
+        <dl class="numbers">
+          <div>
+            <dt>Searches</dt>
+            <dd>{{ t.searches }}</dd>
+          </div>
+          <div>
+            <dt>Searches with no results</dt>
+            <dd>{{ t.searchesWithoutResults }}</dd>
+          </div>
+          <div>
+            <dt>Quotes asked for</dt>
+            <dd>{{ t.quotes }}</dd>
+          </div>
+          <div>
+            <dt>Approval rate</dt>
+            <dd>{{ percent(t.approvalPercent) }}</dd>
+          </div>
+        </dl>
+      }
+      <a class="step-link" routerLink="/insights">See all insights</a>
+    }
   </section>
 }

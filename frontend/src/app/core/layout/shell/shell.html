@@ -98,6 +98,17 @@
       </a>
       <a
         mat-list-item
+        routerLink="/insights"
+        routerLinkActive
+        #insightsLink="routerLinkActive"
+        [activated]="insightsLink.isActive"
+        [attr.aria-current]="insightsLink.isActive ? 'page' : null"
+        (click)="compact() && nav.close()"
+      >
+        Insights
+      </a>
+      <a
+        mat-list-item
         routerLink="/agent-access"
         routerLinkActive
         #agentLink="routerLinkActive"
@@ -108,16 +119,6 @@
         Agent access
       </a>
     </mat-nav-list>
-    <section aria-labelledby="coming-soon">
-      <h2 class="soon-heading" id="coming-soon">Coming soon</h2>
-      <ul class="soon">
-        @for (item of comingSoon; track item.label) {
-          <li>
-            {{ item.label }}<span class="milestone">{{ item.milestone }}</span>
-          </li>
-        }
-      </ul>
-    </section>
   </mat-sidenav>
 
   <mat-sidenav-content>
