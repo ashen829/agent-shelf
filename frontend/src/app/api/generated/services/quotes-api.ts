@@ -9,12 +9,16 @@ import { BaseService } from '../base-service';
 import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
+import { approveQuote } from '../fn/quotes/approve-quote';
+import { ApproveQuote$Params } from '../fn/quotes/approve-quote';
 import { getQuote } from '../fn/quotes/get-quote';
 import { GetQuote$Params } from '../fn/quotes/get-quote';
 import { listQuotes } from '../fn/quotes/list-quotes';
 import { ListQuotes$Params } from '../fn/quotes/list-quotes';
 import { QuotePage } from '../models/quote-page';
 import { QuoteResponse } from '../models/quote-response';
+import { rejectQuote } from '../fn/quotes/reject-quote';
+import { RejectQuote$Params } from '../fn/quotes/reject-quote';
 
 
 /**
@@ -89,6 +93,72 @@ export class QuotesApi extends BaseService {
    */
   getQuote(params: GetQuote$Params, context?: HttpContext): Promise<QuoteResponse> {
     const resp = this.getQuote$Response(params, context);
+    return resp.then((r: StrictHttpResponse<QuoteResponse>): QuoteResponse => r.body);
+  }
+
+  /** Path part for operation `approveQuote()` */
+  static readonly ApproveQuotePath = '/api/v1/quotes/{id}/approve';
+
+  /**
+   * Approve a pending quote, with the supplier's quantities and prices.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `approveQuote()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  approveQuote$Response(params: ApproveQuote$Params, context?: HttpContext): Promise<StrictHttpResponse<QuoteResponse>> {
+    const obs = approveQuote(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Approve a pending quote, with the supplier's quantities and prices.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `approveQuote$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  approveQuote(params: ApproveQuote$Params, context?: HttpContext): Promise<QuoteResponse> {
+    const resp = this.approveQuote$Response(params, context);
+    return resp.then((r: StrictHttpResponse<QuoteResponse>): QuoteResponse => r.body);
+  }
+
+  /** Path part for operation `rejectQuote()` */
+  static readonly RejectQuotePath = '/api/v1/quotes/{id}/reject';
+
+  /**
+   * Reject a pending quote, with a reason.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `rejectQuote()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  rejectQuote$Response(params: RejectQuote$Params, context?: HttpContext): Promise<StrictHttpResponse<QuoteResponse>> {
+    const obs = rejectQuote(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Reject a pending quote, with a reason.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `rejectQuote$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  rejectQuote(params: RejectQuote$Params, context?: HttpContext): Promise<QuoteResponse> {
+    const resp = this.rejectQuote$Response(params, context);
     return resp.then((r: StrictHttpResponse<QuoteResponse>): QuoteResponse => r.body);
   }
 

@@ -14,6 +14,7 @@ import org.jspecify.annotations.Nullable;
  */
 record QuoteResponse(
     UUID id,
+    @Schema(description = "Send this back when deciding, to detect a lost update") long version,
     @Schema(description = "The agent's own reference. Untrusted text.") String buyerRef,
     @Schema(description = "The name of the agent key that asked") String agentName,
     @Schema(description = "A pending quote past its time reads as EXPIRED") QuoteStatus status,
@@ -24,11 +25,17 @@ record QuoteResponse(
     int itemCount,
     Instant expiresAt,
     Instant createdAt,
+    @Schema(nullable = true) @Nullable Instant decidedAt,
+    @Schema(nullable = true, description = "The supplier's message (approved) or reason (rejected)")
+        @Nullable String supplierMessage,
+    @Schema(nullable = true, description = "The approved total")
+        @Nullable MoneyResponse finalSubtotal,
     List<QuoteItemResponse> items) {
 
   static QuoteResponse from(QuoteView quote) {
     return new QuoteResponse(
         quote.id(),
+        quote.version(),
         quote.buyerRef(),
         quote.agentName(),
         quote.status(),
@@ -38,6 +45,9 @@ record QuoteResponse(
         quote.itemCount(),
         quote.expiresAt(),
         quote.createdAt(),
+        quote.decidedAt(),
+        quote.supplierMessage(),
+        quote.finalSubtotal() == null ? null : MoneyResponse.from(quote.finalSubtotal()),
         quote.items().stream().map(QuoteItemResponse::from).toList());
   }
 }

@@ -1,7 +1,7 @@
 <h1>Quotes</h1>
 <p class="intro">
   Requests from AI buying agents, priced with your rules. Nothing is accepted until you approve it.
-  For now you can read them here.
+  You can change quantities and prices when you approve, or reject a quote with a reason.
 </p>
 
 <mat-button-toggle-group
@@ -58,61 +58,254 @@
                 <p class="alert" role="alert">{{ detailError() }}</p>
               } @else if (detail.hasValue() && detail.value().id === q.id) {
                 @let d = detail.value();
-                @if (anyShort(d)) {
+                @if (anyShort(d) && d.status === 'PENDING') {
                   <p class="short-note">Some lines ask for more than you had in stock.</p>
                 }
                 <dl>
                   <dt>From the agent: reference</dt>
-                  <dd>{{ q.buyerRef }}</dd>
+                  <dd>{{ d.buyerRef }}</dd>
                   <dt>Delivery area</dt>
-                  <dd>{{ q.deliveryArea || 'Not given' }}</dd>
-                  @if (q.notes) {
+                  <dd>{{ d.deliveryArea || 'Not given' }}</dd>
+                  @if (d.notes) {
                     <dt>From the agent: notes</dt>
-                    <dd class="notes">{{ q.notes }}</dd>
+                    <dd class="notes">{{ d.notes }}</dd>
                   }
-                  <dt>Valid until</dt>
-                  <dd>{{ formatDate(q.expiresAt) }}</dd>
+                  <dt>{{ d.status === 'APPROVED' ? 'Valid until' : 'Asked to be valid until' }}</dt>
+                  <dd>{{ formatDate(d.expiresAt) }}</dd>
+                  @if (d.decidedAt) {
+                    <dt>Decided</dt>
+                    <dd>{{ formatDate(d.decidedAt) }}</dd>
+                  }
+                  @if (d.supplierMessage) {
+                    <dt>{{ d.status === 'REJECTED' ? 'Your reason' : 'Your message' }}</dt>
+                    <dd class="notes">{{ d.supplierMessage }}</dd>
+                  }
                 </dl>
-                <div class="table-wrap">
-                  <table>
-                    <caption class="visually-hidden">
-                      Lines of the quote from
-                      {{
-                        q.agentName
-                      }}
-                    </caption>
-                    <thead>
-                      <tr>
-                        <th scope="col">Product</th>
-                        <th scope="col" class="num">Quantity</th>
-                        <th scope="col" class="num">Unit price</th>
-                        <th scope="col" class="num">Total</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      @for (i of d.items; track i.productId) {
-                        <tr>
-                          <td>
-                            {{ i.sku }} · {{ i.name }}
-                            @if (i.shortOnStock) {
-                              <span class="short">Only {{ i.stockAtRequest }} in stock</span>
-                            }
-                            @if (i.limitedByMaxDiscount) {
-                              <span class="note">Held at your maximum discount</span>
-                            }
-                          </td>
-                          <td class="num">{{ i.quantity }}</td>
-                          <td class="num">
-                            {{ formatPrice(i.unitPrice.amount, i.unitPrice.currency) }}
-                          </td>
-                          <td class="num">
-                            {{ formatPrice(i.lineTotal.amount, i.lineTotal.currency) }}
-                          </td>
-                        </tr>
+
+                @if (mode() === 'approve') {
+                  <form class="edit" (submit)="$event.preventDefault(); approve(d)">
+                    <div class="table-wrap">
+                      <table>
+                        <caption class="visually-hidden">
+                          Change the lines to approve
+                        </caption>
+                        <thead>
+                          <tr>
+                            <th scope="col">Keep</th>
+                            <th scope="col">Product</th>
+                            <th scope="col" class="num">Quantity</th>
+                            <th scope="col" class="num">Unit price ({{ d.subtotal.currency }})</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (l of draft(); track l.productId; let n = $index) {
+                            <tr>
+                              <td>
+                                <input
+                                  type="checkbox"
+                                  [checked]="l.included"
+                                  [attr.aria-label]="'Keep ' + l.sku"
+                                  (change)="setIncluded(n, $any($event.target).checked)"
+                                />
+                              </td>
+                              <td>{{ l.sku }} · {{ l.name }}</td>
+                              <td class="num">
+                                <input
+                                  class="field"
+                                  inputmode="numeric"
+                                  autocomplete="off"
+                                  [attr.aria-label]="'Quantity of ' + l.sku"
+                                  [attr.aria-invalid]="lineErrors()[n].quantity ? 'true' : null"
+                                  [disabled]="!l.included"
+                                  [value]="l.quantity"
+                                  (input)="setLine(n, 'quantity', $any($event.target).value)"
+                                />
+                                @if (lineErrors()[n].quantity; as message) {
+                                  <span class="field-error">{{ message }}</span>
+                                }
+                              </td>
+                              <td class="num">
+                                <input
+                                  class="field"
+                                  inputmode="decimal"
+                                  autocomplete="off"
+                                  [attr.aria-label]="'Unit price of ' + l.sku"
+                                  [attr.aria-invalid]="lineErrors()[n].price ? 'true' : null"
+                                  [disabled]="!l.included"
+                                  [value]="l.price"
+                                  (input)="setLine(n, 'price', $any($event.target).value)"
+                                />
+                                @if (lineErrors()[n].price; as message) {
+                                  <span class="field-error">{{ message }}</span>
+                                }
+                              </td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                    @if (included() === 0) {
+                      <p class="field-error">Keep at least one line to approve the quote.</p>
+                    }
+                    <p class="total-line" role="status">
+                      Total:
+                      @if (draftTotal(); as total) {
+                        <strong>{{ formatPrice(total, d.subtotal.currency) }}</strong>
+                      } @else {
+                        <strong>–</strong>
                       }
-                    </tbody>
-                  </table>
-                </div>
+                    </p>
+                    @if (belowMinimum(); as minimum) {
+                      <p class="warn" role="status">
+                        This is below your minimum order of
+                        {{ formatPrice(minimum.amount, minimum.currency) }}. You can still approve
+                        it.
+                      </p>
+                    }
+                    <mat-form-field class="wide">
+                      <mat-label>Message for the agent (optional)</mat-label>
+                      <textarea
+                        matInput
+                        rows="2"
+                        [value]="message()"
+                        [attr.aria-invalid]="messageError() ? 'true' : null"
+                        (input)="message.set($any($event.target).value)"
+                      ></textarea>
+                      @if (messageError(); as error) {
+                        <mat-hint class="error-hint">{{ error }}</mat-hint>
+                      } @else {
+                        <mat-hint>The agent sees this with the approved quote</mat-hint>
+                      }
+                    </mat-form-field>
+                    <div class="actions">
+                      <button mat-flat-button type="submit" [disabled]="!canApprove()">
+                        {{ saving() ? 'Approving…' : 'Approve quote' }}
+                      </button>
+                      <button mat-button type="button" (click)="cancelDecision()">Cancel</button>
+                    </div>
+                  </form>
+                } @else {
+                  <div class="table-wrap">
+                    <table>
+                      <caption class="visually-hidden">
+                        Lines of the quote from
+                        {{
+                          d.agentName
+                        }}
+                      </caption>
+                      <thead>
+                        <tr>
+                          <th scope="col">Product</th>
+                          <th scope="col" class="num">Quantity</th>
+                          <th scope="col" class="num">Unit price</th>
+                          <th scope="col" class="num">Total</th>
+                          @if (d.status === 'APPROVED') {
+                            <th scope="col" class="num">You approved</th>
+                          }
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (i of d.items; track i.productId) {
+                          <tr>
+                            <td>
+                              {{ i.sku }} · {{ i.name }}
+                              @if (i.shortOnStock) {
+                                <span class="short">Only {{ i.stockAtRequest }} in stock</span>
+                              }
+                              @if (i.limitedByMaxDiscount) {
+                                <span class="note">Held at your maximum discount</span>
+                              }
+                            </td>
+                            <td class="num">{{ i.quantity }}</td>
+                            <td class="num">
+                              {{ formatPrice(i.unitPrice.amount, i.unitPrice.currency) }}
+                            </td>
+                            <td class="num">
+                              {{ formatPrice(i.lineTotal.amount, i.lineTotal.currency) }}
+                            </td>
+                            @if (d.status === 'APPROVED') {
+                              <td class="num">
+                                @if (i.removed) {
+                                  Removed
+                                } @else if (i.finalUnitPrice && i.finalLineTotal) {
+                                  {{ i.finalQuantity }} ×
+                                  {{
+                                    formatPrice(i.finalUnitPrice.amount, i.finalUnitPrice.currency)
+                                  }}
+                                  =
+                                  {{
+                                    formatPrice(i.finalLineTotal.amount, i.finalLineTotal.currency)
+                                  }}
+                                }
+                              </td>
+                            }
+                          </tr>
+                        }
+                      </tbody>
+                      @if (d.status === 'APPROVED' && d.finalSubtotal) {
+                        <tfoot>
+                          <tr>
+                            <th scope="row" [attr.colspan]="4" class="num">Approved total</th>
+                            <td class="num">
+                              <strong>
+                                {{ formatPrice(d.finalSubtotal.amount, d.finalSubtotal.currency) }}
+                              </strong>
+                            </td>
+                          </tr>
+                        </tfoot>
+                      }
+                    </table>
+                  </div>
+                }
+
+                @if (mode() === 'reject') {
+                  <form class="edit" (submit)="$event.preventDefault(); reject(d)">
+                    <mat-form-field class="wide">
+                      <mat-label>Reason for the agent</mat-label>
+                      <textarea
+                        matInput
+                        rows="2"
+                        [value]="reason()"
+                        [attr.aria-invalid]="reasonError() ? 'true' : null"
+                        (input)="reason.set($any($event.target).value)"
+                      ></textarea>
+                      @if (reasonError(); as error) {
+                        <mat-hint class="error-hint">{{ error }}</mat-hint>
+                      } @else {
+                        <mat-hint>The agent sees this reason</mat-hint>
+                      }
+                    </mat-form-field>
+                    <div class="actions">
+                      <button mat-flat-button type="submit" [disabled]="!canReject()">
+                        {{ saving() ? 'Rejecting…' : 'Reject quote' }}
+                      </button>
+                      <button mat-button type="button" (click)="cancelDecision()">Cancel</button>
+                    </div>
+                  </form>
+                }
+
+                @if (stale()) {
+                  <p class="alert" role="alert">
+                    Someone else changed this quote. Load the latest version to continue.
+                    <button mat-button type="button" (click)="reloadQuote()">
+                      Load the latest version
+                    </button>
+                  </p>
+                }
+                @if (decideError(); as error) {
+                  <p class="alert" role="alert">{{ error }}</p>
+                }
+
+                @if (d.status === 'PENDING' && mode() === null) {
+                  <div class="actions">
+                    <button mat-flat-button type="button" (click)="startApprove(d)">
+                      Approve…
+                    </button>
+                    <button mat-stroked-button type="button" (click)="startReject()">
+                      Reject…
+                    </button>
+                  </div>
+                }
               }
             </div>
           }

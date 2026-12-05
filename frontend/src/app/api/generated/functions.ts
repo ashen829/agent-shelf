@@ -67,6 +67,10 @@ export type { ListQuotes$Params as ListQuotes$Params } from './fn/quotes/list-qu
 export { listQuotes as listQuotes } from './fn/quotes/list-quotes';
 export type { GetQuote$Params as GetQuote$Params } from './fn/quotes/get-quote';
 export { getQuote as getQuote } from './fn/quotes/get-quote';
+export type { ApproveQuote$Params as ApproveQuote$Params } from './fn/quotes/approve-quote';
+export { approveQuote as approveQuote } from './fn/quotes/approve-quote';
+export type { RejectQuote$Params as RejectQuote$Params } from './fn/quotes/reject-quote';
+export { rejectQuote as rejectQuote } from './fn/quotes/reject-quote';
 export type { PreviewOrder$Params as PreviewOrder$Params } from './fn/rules/preview-order';
 export { previewOrder as previewOrder } from './fn/rules/preview-order';
 export type { PreviewPrices$Params as PreviewPrices$Params } from './fn/rules/preview-prices';

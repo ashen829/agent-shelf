@@ -91,4 +91,87 @@ test('quotes: an agent asks for a quote over MCP and the supplier reads it in th
   await expect(page.getByText('No quotes with this status.')).toBeVisible();
   await page.getByRole('radio', { name: 'Waiting for you' }).click();
   await expect(quotes).toHaveCount(1);
+
+  // Approve with changes: 8 units at 170 instead of 10 at 185.50.
+  await quotes
+    .first()
+    .getByRole('button', { name: /Acme buyer/ })
+    .click();
+  await detail.getByRole('button', { name: 'Approve…' }).click();
+  await detail.getByLabel('Quantity of PVC-20').fill('8');
+  await detail.getByLabel('Unit price of PVC-20').fill('170');
+  await expect(detail.locator('.total-line')).toContainText('1,360.00');
+  await detail.getByLabel('Message for the agent').fill('Delivery on Friday');
+  await expectAccessible(page);
+  await detail.getByRole('button', { name: 'Approve quote' }).click();
+  await expect(detail).toContainText('Approved total');
+  await expect(detail).toContainText('Your message');
+  await expect(detail.getByRole('button', { name: 'Approve…' })).toHaveCount(0);
+
+  // The agent sees the supplier's offer.
+  const quoteId = /"quoteId\\?":\\?"([0-9a-f-]{36})/.exec(text)?.[1] ?? '';
+  expect(quoteId).not.toBe('');
+  const status = await (await callTool('get_quote_status', { quoteId })).text();
+  expect(status).toContain('APPROVED');
+  expect(status).toContain('1360.0000');
+  expect(status).toContain('Delivery on Friday');
+
+  await page.getByRole('radio', { name: 'Approved' }).click();
+  await expect(quotes).toHaveCount(1);
+  await expectAccessible(page);
+});
+
+test('quotes: the supplier rejects a quote with a reason and the agent sees it', async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(90_000);
+  await signUp(page, 'Reject Traders', uniqueEmail());
+  await createProduct(page, {
+    sku: 'ELB-20',
+    name: 'Elbow 20 mm',
+    category: 'Fittings',
+    unit: 'pcs',
+    price: '50',
+    stockQty: 100,
+  });
+  await page.getByRole('link', { name: 'Agent access', exact: true }).click();
+  await page.getByLabel('Name').fill('Acme buyer');
+  await page.getByRole('button', { name: 'Create key' }).click();
+  const key = await page
+    .getByRole('group', { name: 'Key for Acme buyer' })
+    .getByLabel('Agent key')
+    .inputValue();
+  const callTool = async (name: string, args: Record<string, unknown>) =>
+    request.post('/mcp', {
+      headers: {
+        Authorization: `Bearer ${key}`,
+        Accept: 'application/json, text/event-stream',
+        'Content-Type': 'application/json',
+      },
+      data: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } },
+    });
+  const found = await (await callTool('search_products', { query: 'elbow' })).text();
+  const productId = /"id\\?":\\?"([0-9a-f-]{36})/.exec(found)?.[1] ?? '';
+  const asked = await (
+    await callTool('request_quote', { buyerRef: 'PO-2', items: [{ productId, quantity: 4 }] })
+  ).text();
+  const quoteId = /"quoteId\\?":\\?"([0-9a-f-]{36})/.exec(asked)?.[1] ?? '';
+  expect(quoteId).not.toBe('');
+
+  await page.getByRole('link', { name: 'Quotes', exact: true }).click();
+  const quote = page.locator('.quote').first();
+  await quote.getByRole('button', { name: /Acme buyer/ }).click();
+  const detail = quote.locator('.detail');
+  await detail.getByRole('button', { name: 'Reject…' }).click();
+  await expect(detail.getByRole('button', { name: 'Reject quote' })).toBeDisabled();
+  await detail.getByLabel('Reason for the agent').fill('Out of stock until May');
+  await expectAccessible(page);
+  await detail.getByRole('button', { name: 'Reject quote' }).click();
+  await expect(detail).toContainText('Your reason');
+  await expect(quote).toContainText('Rejected');
+
+  const status = await (await callTool('get_quote_status', { quoteId })).text();
+  expect(status).toContain('REJECTED');
+  expect(status).toContain('Out of stock until May');
 });

@@ -32,7 +32,7 @@
 | `get_price` | productId, quantity | Unit price and total after rules |
 | `check_stock` | productId, quantity | `available` and the quantity in stock |
 | `request_quote` | buyerRef, items (productId, quantity), deliveryArea, notes | quoteId and status `PENDING` |
-| `get_quote_status` | quoteId | Status, plus final prices once approved |
+| `get_quote_status` | quoteId | Status. Once approved: the final lines, prices and total, the new valid-until date and the supplier's message. Once rejected: the reason |
 
 - Only `request_quote` writes data.
 - Every call needs a buyer agent API key, which decides the supplier.
@@ -75,9 +75,11 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
 
 **quotes**
 - `quote`: supplier_id, buyer_agent_id, agent_name, buyer_ref (unique per agent), status,
-  delivery_area, notes, subtotal and currency, item_count, request_fingerprint, expires_at
+  delivery_area, notes, subtotal and currency, item_count, request_fingerprint, expires_at,
+  decided_at, decided_by, supplier_message (approval message or rejection reason), final_subtotal
 - `quote_item`: quote_id, supplier_id, position, product_id, sku, name, quantity, unit price, line
-  total, tier_min_quantity, limited_by_max_discount, stock_at_request (a snapshot at request time)
+  total, tier_min_quantity, limited_by_max_discount, stock_at_request (a snapshot at request time),
+  removed, final_quantity, final_unit_price, final_line_total (the supplier's decision)
 
 **insights**
 - `agent_event`: supplier_id, buyer_agent_id, tool, query, category, result_count, outcome (`OK`,

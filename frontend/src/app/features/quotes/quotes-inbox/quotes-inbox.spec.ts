@@ -1,6 +1,6 @@
 import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { QuotePage, QuoteResponse } from '../../../api/generated/models';
+import { QuotePage, QuoteResponse, SettingsResponse } from '../../../api/generated/models';
 import { appTestProviders, problem } from '../../../testing/test-setup';
 import { QuotesInbox } from './quotes-inbox';
 
@@ -8,6 +8,7 @@ const money = (amount: string) => ({ amount, currency: 'LKR' });
 
 const PENDING: QuoteResponse = {
   id: '0193a0b4-0000-7000-8000-0000000000c1',
+  version: 0,
   buyerRef: 'PO-1001',
   agentName: 'Acme buyer',
   status: 'PENDING',
@@ -29,6 +30,7 @@ const PENDING: QuoteResponse = {
       limitedByMaxDiscount: true,
       stockAtRequest: 120,
       shortOnStock: false,
+      removed: false,
     },
     {
       productId: '0193a0b4-0000-7000-8000-0000000000a2',
@@ -40,6 +42,7 @@ const PENDING: QuoteResponse = {
       limitedByMaxDiscount: false,
       stockAtRequest: 4,
       shortOnStock: true,
+      removed: false,
     },
   ],
 };
@@ -163,6 +166,275 @@ describe('QuotesInbox', () => {
     await settle();
 
     expect(element.querySelector('.detail [role=alert]')?.textContent).toContain('not found');
+  });
+
+  const SETTINGS: SettingsResponse = {
+    minimumOrder: money('5000.0000'),
+    quoteExpiryDays: 7,
+    deliveryAreas: [],
+    currency: 'LKR',
+    version: 1,
+    productsLimitedByMaxDiscount: 0,
+  };
+
+  async function openPending() {
+    const element = await render([LISTED]);
+    (element.querySelector('.summary') as HTMLButtonElement).click();
+    (
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        return http.expectOne(`/api/v1/quotes/${PENDING.id}`);
+      })
+    ).flush(PENDING);
+    await settle();
+    return element;
+  }
+
+  function button(element: HTMLElement, text: string): HTMLButtonElement {
+    return [...element.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes(text),
+    ) as HTMLButtonElement;
+  }
+
+  function field(element: HTMLElement, label: string): HTMLInputElement {
+    return element.querySelector(`[aria-label="${label}"]`) as HTMLInputElement;
+  }
+
+  function type(input: HTMLInputElement | HTMLTextAreaElement, value: string): void {
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  }
+
+  async function startApprove(element: HTMLElement) {
+    button(element, 'Approve…').click();
+    (
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        return http.expectOne('/api/v1/rules/settings');
+      })
+    ).flush(SETTINGS);
+    await settle();
+  }
+
+  it('offers approve and reject only on a pending quote', async () => {
+    const element = await openPending();
+
+    expect(button(element, 'Approve…')).toBeTruthy();
+    expect(button(element, 'Reject…')).toBeTruthy();
+  });
+
+  it('shows a live total, warns below the minimum, and checks every field', async () => {
+    const element = await openPending();
+    await startApprove(element);
+
+    expect(element.querySelector('.total-line')?.textContent).toContain('4,000.00');
+    expect(element.querySelector('.warn')?.textContent).toContain('below your minimum order');
+    expect(field(element, 'Unit price of PVC-20').value).toBe('180');
+
+    type(field(element, 'Quantity of PVC-20'), '40');
+    await settle();
+    expect(element.querySelector('.total-line')?.textContent).toContain('7,600.00');
+    expect(element.querySelector('.warn')).toBeNull();
+
+    type(field(element, 'Unit price of ELB-20'), '0');
+    await settle();
+    expect(element.textContent).toContain('Use an amount above 0');
+    expect(element.querySelector('.total-line')?.textContent).toContain('–');
+    expect(button(element, 'Approve quote').disabled).toBe(true);
+
+    element.querySelector<HTMLInputElement>('[aria-label="Keep ELB-20"]')?.click();
+    await settle();
+    expect(button(element, 'Approve quote').disabled).toBe(false);
+    element.querySelector<HTMLInputElement>('[aria-label="Keep PVC-20"]')?.click();
+    await settle();
+    expect(element.textContent).toContain('Keep at least one line');
+    expect(button(element, 'Approve quote').disabled).toBe(true);
+  });
+
+  it('works without a minimum order', async () => {
+    const element = await openPending();
+    button(element, 'Approve…').click();
+    (
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        return http.expectOne('/api/v1/rules/settings');
+      })
+    ).flush({ ...SETTINGS, minimumOrder: null });
+    await settle();
+
+    expect(element.querySelector('.total-line')?.textContent).toContain('4,000.00');
+    expect(element.querySelector('.warn')).toBeNull();
+  });
+
+  it('approves the kept lines with the changed values and shows the result', async () => {
+    const element = await openPending();
+    await startApprove(element);
+    type(field(element, 'Quantity of PVC-20'), '12');
+    type(field(element, 'Unit price of PVC-20'), '170.5');
+    element.querySelector<HTMLInputElement>('[aria-label="Keep ELB-20"]')?.click();
+    type(element.querySelector('textarea') as HTMLTextAreaElement, ' Friday ');
+    await settle();
+
+    button(element, 'Approve quote').click();
+
+    const request = await vi.waitFor(() =>
+      http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/approve')),
+    );
+    expect(request.request.body).toEqual({
+      version: 0,
+      lines: [{ productId: PENDING.items[0].productId, quantity: 12, unitPrice: '170.5' }],
+      message: 'Friday',
+    });
+    const approved: QuoteResponse = {
+      ...PENDING,
+      version: 1,
+      status: 'APPROVED',
+      decidedAt: '2026-12-05T11:00:00Z',
+      supplierMessage: 'Friday',
+      finalSubtotal: money('2046.0000'),
+      items: [
+        {
+          ...PENDING.items[0],
+          finalQuantity: 12,
+          finalUnitPrice: money('170.5000'),
+          finalLineTotal: money('2046.0000'),
+        },
+        { ...PENDING.items[1], removed: true },
+      ],
+    };
+    request.flush(approved);
+    await vi.waitFor(() => expectList().flush(quotePage([{ ...LISTED, status: 'APPROVED' }])));
+    await settle();
+
+    const detail = element.querySelector('.detail') as HTMLElement;
+    expect(detail.textContent).toContain('Your message');
+    expect(detail.textContent).toContain('Friday');
+    expect(detail.textContent).toContain('Removed');
+    expect(detail.textContent).toContain('12 ×');
+    expect(detail.textContent).toContain('Approved total');
+    expect(button(element, 'Approve…')).toBeUndefined();
+    expect(element.querySelector('.status')?.textContent).toContain('Approved');
+  });
+
+  it('follows a decided quote to its new status when viewing waiting quotes', async () => {
+    const element = await render([LISTED]);
+    [...element.querySelectorAll('mat-button-toggle button')]
+      .find((b) => b.textContent?.includes('Waiting for you'))
+      ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    (
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        return expectList();
+      })
+    ).flush(quotePage([LISTED]));
+    await settle();
+    (element.querySelector('.summary') as HTMLButtonElement).click();
+    (
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        return http.expectOne(`/api/v1/quotes/${PENDING.id}`);
+      })
+    ).flush(PENDING);
+    await settle();
+    button(element, 'Reject…').click();
+    await settle();
+    type(element.querySelector('textarea') as HTMLTextAreaElement, 'No');
+    await settle();
+    button(element, 'Reject quote').click();
+
+    (await vi.waitFor(() => http.expectOne((r) => r.method === 'POST'))).flush({
+      ...PENDING,
+      version: 1,
+      status: 'REJECTED',
+      supplierMessage: 'No',
+      decidedAt: '2026-12-05T11:00:00Z',
+    });
+    const reloaded = await vi.waitFor(() => {
+      fixture.detectChanges();
+      return expectList();
+    });
+    expect(reloaded.request.params.get('status')).toBe('REJECTED');
+    reloaded.flush(quotePage([{ ...LISTED, status: 'REJECTED' }]));
+    await settle();
+
+    expect(element.querySelector('.detail')?.textContent).toContain('Your reason');
+  });
+
+  it('rejects with a reason, and needs one', async () => {
+    const element = await openPending();
+    button(element, 'Reject…').click();
+    await settle();
+    expect(button(element, 'Reject quote').disabled).toBe(true);
+
+    type(element.querySelector('textarea') as HTMLTextAreaElement, ' Out of stock ');
+    await settle();
+    button(element, 'Reject quote').click();
+
+    const request = await vi.waitFor(() =>
+      http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/reject')),
+    );
+    expect(request.request.body).toEqual({ version: 0, reason: 'Out of stock' });
+    request.flush({
+      ...PENDING,
+      version: 1,
+      status: 'REJECTED',
+      supplierMessage: 'Out of stock',
+      decidedAt: '2026-12-05T11:00:00Z',
+    });
+    await vi.waitFor(() => expectList().flush(quotePage([{ ...LISTED, status: 'REJECTED' }])));
+    await settle();
+    expect(element.querySelector('.detail')).not.toBeNull();
+
+    expect(element.querySelector('.detail')?.textContent).toContain('Your reason');
+    expect(button(element, 'Reject…')).toBeUndefined();
+  });
+
+  it("shows the server's message when a decision is refused", async () => {
+    const element = await openPending();
+    button(element, 'Reject…').click();
+    await settle();
+    type(element.querySelector('textarea') as HTMLTextAreaElement, 'No');
+    await settle();
+    button(element, 'Reject quote').click();
+
+    const refused = problem(422, 'This quote has expired, so it can not be decided any more.');
+    (await vi.waitFor(() => http.expectOne((r) => r.method === 'POST'))).flush(
+      refused.body,
+      refused.options,
+    );
+    await settle();
+
+    expect(element.querySelector('.detail [role=alert]')?.textContent).toContain('expired');
+  });
+
+  it('explains a lost update and loads the latest version', async () => {
+    const element = await openPending();
+    button(element, 'Reject…').click();
+    await settle();
+    type(element.querySelector('textarea') as HTMLTextAreaElement, 'No');
+    await settle();
+    button(element, 'Reject quote').click();
+
+    const conflict = problem(409, 'Someone else changed this.');
+    (await vi.waitFor(() => http.expectOne((r) => r.method === 'POST'))).flush(
+      conflict.body,
+      conflict.options,
+    );
+    await settle();
+    expect(element.querySelector('.detail [role=alert]')?.textContent).toContain(
+      'Someone else changed this quote',
+    );
+
+    button(element, 'Load the latest version').click();
+    (
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        return http.expectOne(`/api/v1/quotes/${PENDING.id}`);
+      })
+    ).flush({ ...PENDING, version: 3 });
+    await settle();
+    expect(element.querySelector('.detail [role=alert]')).toBeNull();
+    expect(element.querySelector('textarea')).toBeNull();
   });
 
   it('says so when the quotes cannot be loaded', async () => {
