@@ -7,9 +7,10 @@ and AgentShelf exposes the catalog to AI agents through an MCP server. Agents se
 get prices and request quotes; the supplier approves every quote. No payments and no automatic
 orders.
 
-**Status:** milestones M0 (foundation), M1 (catalog: products, CSV and Excel import, search) and
-M2 (AI cleanup: suggestions the supplier approves, duplicate and odd-price flags, cost per job) are
-done. Next up is M3, the rules engine. See [the roadmap](docs/ROADMAP.md).
+**Status:** milestones M0 (foundation), M1 (catalog: products, CSV and Excel import, search),
+M2 (AI cleanup: suggestions the supplier approves, duplicate and odd-price flags, cost per job) and
+M3 (rules: quantity prices, minimum order, maximum discount, delivery areas, quote expiry) are done.
+Next up is M4, the agent gateway. See [the roadmap](docs/ROADMAP.md).
 
 ## Quick start
 

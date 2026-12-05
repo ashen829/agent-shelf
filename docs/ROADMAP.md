@@ -51,6 +51,9 @@ Done when:
 - Approved suggestions update products. Rejected ones change nothing.
 
 ## M3: Rules engine
+Status: done, 2026-12-05. Quantity prices, order rules and the order check all go through
+`PriceCalculator` (ADRs 0007 and 0008).
+
 Scope:
 - Quantity price tiers, minimum order value, maximum discount, delivery areas, quote expiry
 - Rules editing screens in the dashboard
