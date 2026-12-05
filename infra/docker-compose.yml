@@ -36,6 +36,8 @@ services:
       # AI cleanup: off unless switched on in .env.
       AGENTSHELF_ENRICHMENT_ENABLED: ${AGENTSHELF_ENRICHMENT_ENABLED:-false}
       AGENTSHELF_CLAUDE_KEY: ${AGENTSHELF_CLAUDE_KEY:-}
+      # MCP server for AI buying agents: off unless switched on in .env.
+      AGENTSHELF_MCP_ENABLED: ${AGENTSHELF_MCP_ENABLED:-false}
     depends_on:
       postgres:
         condition: service_healthy

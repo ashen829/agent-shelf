@@ -14,7 +14,7 @@ One deployable backend, split into modules with boundaries enforced by Spring Mo
 | `identity` | Suppliers, users, login, roles, tenant context | Current supplier and user |
 | `catalog` | Products and import jobs | Product queries; `ProductsImported` event |
 | `enrichment` | AI cleanup jobs and suggestions | `SuggestionsReady` event |
-| `rules` | Quantity price tiers (M3 slice 1); later minimum order, maximum discount, delivery areas, quote expiry | `PriceCalculator` |
+| `rules` | Quantity price tiers, minimum order value, maximum discount, delivery areas, quote validity | `PriceCalculator` |
 | `quotes` | Quote requests and the approval workflow | Quote commands; `QuoteRequested`, `QuoteApproved` events |
 | `agentgateway` | MCP server, buyer agent API keys, rate limits | None (edge module) |
 | `notifications` | Email | None (listens to events) |
@@ -69,8 +69,13 @@ catalog/
 - Jobs are idempotent and retry with backoff. Failures are recorded and visible in the dashboard.
 
 ## Agent gateway (MCP)
-- MCP server built with Spring AI, Streamable HTTP transport, at `/mcp`.
-- Auth: the buyer agent sends an API key in a header. Keys are stored hashed and map to one supplier.
+- MCP server built with Spring AI 2.1, Streamable HTTP transport in `STATELESS` mode, at `/mcp`
+  (ADR 0009). Off unless `AGENTSHELF_MCP_ENABLED=true` until M4 is finished.
+- Auth: the buyer agent sends `Authorization: Bearer <key>`. Keys are 256 random bits, stored as a
+  SHA-256 hash, shown to the supplier once, and revocable at once. `/mcp` has its own security chain
+  (no session, no cookies, no CSRF) and refuses calls that carry a browser `Origin`.
+- Each call has an `AgentPrincipal` (agent and the suppliers it may read). Tools never assume one
+  supplier, so a shared marketplace connector can be added later.
 - Rate limit per key with Bucket4j backed by PostgreSQL, so limits hold across instances.
 - Tools are thin adapters over the `catalog`, `rules` and `quotes` public APIs.
 - New agent protocols (ACP, UCP) are added later as new adapters in this module only.

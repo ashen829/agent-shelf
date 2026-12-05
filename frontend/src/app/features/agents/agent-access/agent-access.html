@@ -1,0 +1,141 @@
+<h1>Agent access</h1>
+<p class="intro">
+  AI buying agents reach your catalog with an API key. A key opens only your catalog, and you can
+  revoke it at any time to cut that agent off at once.
+</p>
+
+<section class="connect" aria-labelledby="connect-heading">
+  <h2 id="connect-heading">Connect an agent</h2>
+  <p>
+    The server address is <code class="address">{{ serverUrl }}</code>. The agent sends its key as
+    <code>Authorization: Bearer &lt;key&gt;</code>. Agents can search your products and see prices
+    and stock. They can't change anything.
+  </p>
+</section>
+
+<section class="new" aria-labelledby="new-heading">
+  <h2 id="new-heading">Create a key</h2>
+  <form class="create" (submit)="$event.preventDefault(); create()">
+    <mat-form-field class="name">
+      <mat-label>Name</mat-label>
+      <input
+        matInput
+        autocomplete="off"
+        [value]="name()"
+        [attr.aria-invalid]="nameError() ? 'true' : null"
+        (input)="name.set($any($event.target).value)"
+      />
+      @if (nameError(); as message) {
+        <mat-hint class="error-hint">{{ message }}</mat-hint>
+      } @else {
+        <mat-hint>For example the buyer or the agent it is for</mat-hint>
+      }
+    </mat-form-field>
+    <button mat-flat-button type="submit" [disabled]="!canCreate()">
+      {{ creating() ? 'Creating…' : 'Create key' }}
+    </button>
+  </form>
+  @if (createError(); as message) {
+    <p class="alert" role="alert">{{ message }}</p>
+  }
+
+  @if (created(); as c) {
+    <div class="created" role="group" aria-labelledby="created-heading">
+      <h3 id="created-heading">Key for {{ c.agent.name }}</h3>
+      <p class="warning">
+        Copy this key now and keep it safe. For your security it is shown only once, and it can't be
+        shown again.
+      </p>
+      <mat-form-field class="key-field">
+        <mat-label>Agent key</mat-label>
+        <input matInput readonly [value]="c.key" />
+      </mat-form-field>
+      <div class="actions">
+        <button mat-flat-button type="button" (click)="copy(c.key, 'key')">Copy key</button>
+        @if (connectCommand(); as command) {
+          <button mat-stroked-button type="button" (click)="copy(command, 'Claude Code command')">
+            Copy Claude Code command
+          </button>
+        }
+        <button mat-button type="button" (click)="dismiss()">I have saved it</button>
+      </div>
+      @if (copyNote(); as note) {
+        <p class="note" role="status">{{ note }}</p>
+      }
+    </div>
+  }
+</section>
+
+<section class="list" aria-labelledby="keys-heading">
+  <h2 id="keys-heading">Your keys</h2>
+  @if (keys.isLoading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading keys" />
+  }
+  @if (keys.error()) {
+    <p class="alert" role="alert">{{ errorMessage() }}</p>
+  } @else if (keys.hasValue()) {
+    @let page = keys.value();
+    @if (page.totalItems === 0) {
+      <p class="empty">No keys yet. Create one to let an agent in.</p>
+    } @else {
+      <div class="table-wrap">
+        <table mat-table [dataSource]="page.items">
+          <caption class="visually-hidden">
+            Agent keys, newest first
+          </caption>
+          <ng-container matColumnDef="name">
+            <th mat-header-cell *matHeaderCellDef scope="col">Name</th>
+            <td mat-cell *matCellDef="let k">{{ k.name }}</td>
+          </ng-container>
+          <ng-container matColumnDef="key">
+            <th mat-header-cell *matHeaderCellDef scope="col">Key</th>
+            <td mat-cell *matCellDef="let k">
+              <code>{{ k.keyPrefix }}…</code>
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="createdAt">
+            <th mat-header-cell *matHeaderCellDef scope="col">Created</th>
+            <td mat-cell *matCellDef="let k">{{ formatDate(k.createdAt) }}</td>
+          </ng-container>
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef scope="col">Status</th>
+            <td mat-cell *matCellDef="let k">
+              @if (k.status === 'ACTIVE') {
+                Active
+              } @else {
+                Revoked {{ k.revokedAt ? formatDate(k.revokedAt) : '' }}
+              }
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef scope="col">
+              <span class="visually-hidden">Actions</span>
+            </th>
+            <td mat-cell *matCellDef="let k">
+              @if (k.status === 'ACTIVE') {
+                <button
+                  mat-button
+                  type="button"
+                  [attr.aria-label]="'Revoke ' + k.name"
+                  (click)="revoke(k)"
+                >
+                  Revoke
+                </button>
+              }
+            </td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="columns"></tr>
+          <tr mat-row *matRowDef="let row; columns: columns"></tr>
+        </table>
+      </div>
+      <mat-paginator
+        [length]="page.totalItems"
+        [pageIndex]="pageIndex()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[20, 50, 100]"
+        (page)="changePage($event)"
+        aria-label="Key pages"
+      />
+    }
+  }
+</section>
