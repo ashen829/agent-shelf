@@ -43,7 +43,7 @@ export class AgentAccess {
     timeStyle: 'short',
   });
 
-  protected readonly columns = ['name', 'key', 'createdAt', 'status', 'actions'];
+  protected readonly columns = ['name', 'key', 'createdAt', 'lastUsedAt', 'status', 'actions'];
   protected readonly pageIndex = signal(0);
   protected readonly pageSize = signal(20);
   protected readonly keys = resource({

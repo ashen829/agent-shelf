@@ -2207,6 +2207,11 @@
             "type" : "string",
             "description" : "The first characters of the key, to tell keys apart"
           },
+          "lastUsedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "When the key was last used (to the minute); null if it never was"
+          },
           "name" : {
             "type" : "string"
           },

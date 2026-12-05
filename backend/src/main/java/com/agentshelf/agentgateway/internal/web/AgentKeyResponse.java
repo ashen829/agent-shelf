@@ -15,7 +15,11 @@ record AgentKeyResponse(
     AgentStatus status,
     Instant createdAt,
     @Schema(nullable = true, description = "When the key was revoked; null while it works")
-        @Nullable Instant revokedAt) {
+        @Nullable Instant revokedAt,
+    @Schema(
+            nullable = true,
+            description = "When the key was last used (to the minute); null if it never was")
+        @Nullable Instant lastUsedAt) {
 
   static AgentKeyResponse from(BuyerAgent agent) {
     return new AgentKeyResponse(
@@ -24,6 +28,7 @@ record AgentKeyResponse(
         agent.keyPrefix(),
         agent.status(),
         agent.createdAt(),
-        agent.revokedAt());
+        agent.revokedAt(),
+        agent.lastUsedAt());
   }
 }

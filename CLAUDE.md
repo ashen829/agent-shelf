@@ -90,7 +90,7 @@ Fill these in during M0 and keep them current.
 - Run backend: `cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=local`
   (health: http://localhost:8080/actuator/health)
 - Try the MCP server (M4, off by default): set `AGENTSHELF_MCP_ENABLED=true` in `infra/.env`, start
-  the backend, create a key on the dashboard's Agent access page, then
+  the backend (limits per key: `AGENTSHELF_MCP_LIMIT_PER_MINUTE`, `..._PER_DAY`), create a key on the dashboard's Agent access page, then
   `claude mcp add --transport http agentshelf http://localhost:8080/mcp --header "Authorization: Bearer <key>"`.
   Through the dev server or the Docker stack use `http://localhost:4200/mcp` or
   `http://localhost:8088/mcp`.

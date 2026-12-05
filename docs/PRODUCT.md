@@ -68,8 +68,10 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
 - `delivery_area`: supplier_id, supplier_rules_id, name, name_key (no areas: delivers anywhere)
 
 **agentgateway**
-- `buyer_agent`: supplier_id, name, key_prefix, key_hash, status (`ACTIVE`, `REVOKED`), revoked_at
-  (rate limit per key comes in a later M4 slice)
+- `buyer_agent`: supplier_id, name, key_prefix, key_hash, status (`ACTIVE`, `REVOKED`), revoked_at,
+  last_used_at
+- `agent_rate_window`: agent_id, supplier_id, window_kind (`MINUTE`, `DAY`), window_start,
+  call_count (rate limit counters, deleted after two days)
 
 **quotes**
 - `quote`: supplier_id, buyer_agent_id, buyer_ref, status, total, currency, notes, expires_at

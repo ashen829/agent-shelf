@@ -18,6 +18,7 @@ const ACTIVE: AgentKeyResponse = {
   keyPrefix: 'ash_AAAA',
   status: 'ACTIVE',
   createdAt: '2026-12-05T10:00:00Z',
+  lastUsedAt: '2026-12-05T10:30:00Z',
 };
 
 const REVOKED: AgentKeyResponse = {
@@ -108,7 +109,9 @@ describe('AgentAccess', () => {
     expect(rows[0]).toContain('Acme buyer');
     expect(rows[0]).toContain('ash_AAAA…');
     expect(rows[0]).toContain('Active');
+    expect(rows[0]).not.toContain('Never');
     expect(rows[1]).toContain('Old bot');
+    expect(rows[1]).toContain('Never');
     expect(rows[1]).toContain('Revoked');
     expect(element.querySelector('button[aria-label="Revoke Acme buyer"]')).not.toBeNull();
     expect(element.querySelector('button[aria-label="Revoke Old bot"]')).toBeNull();

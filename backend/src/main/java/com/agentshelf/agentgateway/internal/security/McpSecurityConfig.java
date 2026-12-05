@@ -1,5 +1,6 @@
 package com.agentshelf.agentgateway.internal.security;
 
+import com.agentshelf.agentgateway.internal.application.AgentCallGate;
 import com.agentshelf.agentgateway.internal.application.AgentKeyService;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -31,11 +32,12 @@ class McpSecurityConfig {
   SecurityFilterChain mcpSecurityFilterChain(
       HttpSecurity http,
       AgentKeyService keys,
+      AgentCallGate gate,
       @Qualifier("handlerExceptionResolver") HandlerExceptionResolver errors)
       throws Exception {
     return http.securityMatcher(PATH, PATH + "/**")
         .authorizeHttpRequests(requests -> requests.anyRequest().authenticated())
-        .addFilterBefore(new AgentKeyFilter(keys), AnonymousAuthenticationFilter.class)
+        .addFilterBefore(new AgentKeyFilter(keys, gate), AnonymousAuthenticationFilter.class)
         .csrf(AbstractHttpConfigurer::disable)
         .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .securityContext(

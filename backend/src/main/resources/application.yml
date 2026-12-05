@@ -60,6 +60,9 @@ agentshelf:
     enabled: ${AGENTSHELF_MCP_ENABLED:false}
     # Browser origins allowed to call /mcp. Empty: none. Agents are not browsers and send no Origin.
     allowed-origins: ${AGENTSHELF_MCP_ALLOWED_ORIGINS:}
+    # Calls one agent key may make (ADR 0010). Over either limit: 429 with Retry-After.
+    limit-per-minute: ${AGENTSHELF_MCP_LIMIT_PER_MINUTE:60}
+    limit-per-day: ${AGENTSHELF_MCP_LIMIT_PER_DAY:5000}
   enrichment:
     enabled: ${AGENTSHELF_ENRICHMENT_ENABLED:false}
     claude-key: ${AGENTSHELF_CLAUDE_KEY:}

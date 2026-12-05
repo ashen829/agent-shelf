@@ -80,6 +80,10 @@ test('agent access: create a key, see it once, use it on the MCP server, then re
   expect(await page.locator('body').innerText()).not.toContain(key);
   await page.reload();
   await expect(page.locator('tbody tr').filter({ hasText: 'Acme buyer' })).toContainText('Active');
+  // The agent's calls above show as its last use.
+  await expect(page.locator('tbody tr').filter({ hasText: 'Acme buyer' })).not.toContainText(
+    'Never',
+  );
   expect(await page.locator('body').innerText()).not.toContain(key);
 
   // 5. Revoke it: the agent is turned away at once.
