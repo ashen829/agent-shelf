@@ -15,16 +15,16 @@ One deployable backend, split into modules with boundaries enforced by Spring Mo
 | `catalog` | Products and import jobs | Product queries; `ProductsImported` event |
 | `enrichment` | AI cleanup jobs and suggestions | `SuggestionsReady` event |
 | `rules` | Quantity price tiers, minimum order value, maximum discount, delivery areas, quote validity | `PriceCalculator` |
-| `quotes` | Quote requests and the approval workflow | `QuotesApi`; `QuoteRequested`, `QuoteApproved` events (events arrive with the email alerts) |
+| `quotes` | Quote requests and the approval workflow | `QuotesApi` (no events: the digest job polls, ADR 0014) |
 | `agentgateway` | MCP server, buyer agent API keys, rate limits | None (edge module) |
-| `notifications` | Email | None (listens to events) |
+| `notifications` | Email to suppliers (quote digest), the `EmailSender` port | `EmailSender` |
 | `insights` | Agent activity and demand gaps | Insight queries (listens to events) |
 | `shared` | Tiny shared kernel: `Money`, ID types, error types | Keep it small |
 
 Dependency direction (no cycles):
 - `agentgateway` uses `catalog`, `rules` and `quotes`.
 - `quotes` uses `catalog` and `rules`.
-- `notifications` and `insights` only listen to events.
+- `notifications` uses `quotes` and `identity` (a background job). `insights` only listens to events.
 - Every module may use `identity` for tenant context and `shared`.
 
 ## Inside a module

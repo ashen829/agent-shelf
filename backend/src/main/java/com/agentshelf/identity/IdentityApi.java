@@ -1,5 +1,6 @@
 package com.agentshelf.identity;
 
+import com.agentshelf.identity.internal.persistence.AppUserRepository;
 import com.agentshelf.identity.internal.persistence.SupplierRepository;
 import com.agentshelf.identity.internal.security.SessionUser;
 import com.agentshelf.shared.CurrencyCode;
@@ -15,9 +16,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class IdentityApi {
 
   private final SupplierRepository suppliers;
+  private final AppUserRepository users;
 
-  IdentityApi(SupplierRepository suppliers) {
+  IdentityApi(SupplierRepository suppliers, AppUserRepository users) {
     this.suppliers = suppliers;
+    this.users = users;
   }
 
   /**
@@ -52,5 +55,20 @@ public class IdentityApi {
         .findById(supplierId)
         .orElseThrow(() -> new IllegalStateException("Unknown supplier " + supplierId))
         .currency();
+  }
+
+  /**
+   * Who to write to about a supplier: its name and the sign-in email of each of its users. For
+   * background work that runs without a signed-in user. Callers must only pass a supplier ID they
+   * got from their own tenant-scoped data.
+   */
+  @Transactional(readOnly = true)
+  public SupplierContacts contactsOf(UUID supplierId) {
+    String name =
+        suppliers
+            .findById(supplierId)
+            .orElseThrow(() -> new IllegalStateException("Unknown supplier " + supplierId))
+            .name();
+    return new SupplierContacts(name, users.findEmailsBySupplierId(supplierId));
   }
 }

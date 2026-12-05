@@ -19,8 +19,8 @@
 3. **Rules**: quantity price tiers (for example from 50 units, 170 each), minimum order value,
    maximum discount, stock, delivery areas and quote expiry.
 4. **Agent gateway**: an MCP server with an API key and a rate limit per buyer agent.
-5. **Approval inbox**: the supplier approves, edits or rejects quotes and gets an email for
-   each new one.
+5. **Approval inbox**: the supplier approves, edits or rejects quotes and gets an email digest of
+   new ones (at most one every 5 minutes).
 6. **Insights**: top searches, searches with no results (demand gaps), quotes per agent
    and approval rate.
 
@@ -76,7 +76,8 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
 **quotes**
 - `quote`: supplier_id, buyer_agent_id, agent_name, buyer_ref (unique per agent), status,
   delivery_area, notes, subtotal and currency, item_count, request_fingerprint, expires_at,
-  decided_at, decided_by, supplier_message (approval message or rejection reason), final_subtotal
+  decided_at, decided_by, supplier_message (approval message or rejection reason), final_subtotal,
+  notified_at (when the supplier was told about it)
 - `quote_item`: quote_id, supplier_id, position, product_id, sku, name, quantity, unit price, line
   total, tier_min_quantity, limited_by_max_discount, stock_at_request (a snapshot at request time),
   removed, final_quantity, final_unit_price, final_line_total (the supplier's decision)

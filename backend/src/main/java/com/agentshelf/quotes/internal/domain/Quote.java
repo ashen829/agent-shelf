@@ -52,6 +52,7 @@ public class Quote {
   private String requestFingerprint;
   private Instant expiresAt;
   private Instant createdAt;
+  private @Nullable Instant notifiedAt;
   private @Nullable Instant decidedAt;
   private @Nullable UUID decidedBy;
   private @Nullable String supplierMessage;

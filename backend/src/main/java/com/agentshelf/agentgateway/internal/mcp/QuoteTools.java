@@ -12,12 +12,10 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /**
- * The MCP tools for quotes. The only tools that write data, so they are behind their own flag.
- * Thin: every rule lives in the application service. A quote always starts PENDING.
+ * The MCP tools for quotes. The only tools that write data. Thin: every rule lives in the
+ * application service. A quote always starts PENDING.
  */
-@ConditionalOnProperty(
-    name = {"agentshelf.agentgateway.enabled", "agentshelf.quotes.enabled"},
-    havingValue = "true")
+@ConditionalOnProperty(name = "agentshelf.agentgateway.enabled", havingValue = "true")
 @Component
 class QuoteTools {
 

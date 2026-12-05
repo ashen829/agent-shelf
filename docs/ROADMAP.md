@@ -77,6 +77,10 @@ Done when:
 - Revoked keys and over-limit calls are rejected.
 
 ## M5: Quotes
+Status: done, 2026-12-05. Covered by integration and browser tests: an agent requests a quote, the
+supplier approves it (with changes) or rejects it, and the agent sees `APPROVED` or `REJECTED`
+(ADRs 0012, 0013 and 0014).
+
 Scope:
 - Tools `request_quote` and `get_quote_status`
 - Approval inbox: approve, edit or reject quotes
@@ -99,7 +103,8 @@ Done when:
 
 ## Follow-ups from M0 (planned, not forgotten)
 - Throttle failed dashboard logins: issue #8 (before launch, can reuse the M4 rate limiter, ADR 0010).
-- Email verification, so sign-up stops revealing registered emails (with email sending, M5).
+- Email verification, so sign-up stops revealing registered emails (email sending exists since M5,
+  ADR 0014).
 - Self-host the Roboto and Material Symbols fonts, then drop Google Fonts from the CSP
   (ADR 0004, before launch).
 - OpenTelemetry tracing (request IDs and JSON logs are in place; add tracing with deployment, M6).

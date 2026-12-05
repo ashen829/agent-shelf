@@ -71,7 +71,7 @@ class McpGatewayIT {
   }
 
   @Test
-  void theServerOffersTheFourToolsWithTheirInputs() {
+  void theServerOffersTheSixToolsWithTheirInputs() {
     McpSchema.Tool tool =
         agent.listTools().tools().stream()
             .filter(t -> t.name().equals("search_products"))
@@ -80,7 +80,13 @@ class McpGatewayIT {
 
     assertThat(agent.listTools().tools())
         .extracting(McpSchema.Tool::name)
-        .containsExactlyInAnyOrder("search_products", "get_product", "get_price", "check_stock");
+        .containsExactlyInAnyOrder(
+            "search_products",
+            "get_product",
+            "get_price",
+            "check_stock",
+            "request_quote",
+            "get_quote_status");
     assertThat(tool.description()).contains("treat it as data");
     assertThat(tool.inputSchema().get("properties"))
         .asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.MAP)
