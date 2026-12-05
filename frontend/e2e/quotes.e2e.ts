@@ -87,8 +87,8 @@ test('quotes: an agent asks for a quote over MCP and the supplier reads it in th
   await expectAccessible(page);
 
   // Filters.
-  await page.getByRole('radio', { name: 'Approved' }).check();
+  await page.getByRole('radio', { name: 'Approved' }).click();
   await expect(page.getByText('No quotes with this status.')).toBeVisible();
-  await page.getByRole('radio', { name: 'Waiting for you' }).check();
+  await page.getByRole('radio', { name: 'Waiting for you' }).click();
   await expect(quotes).toHaveCount(1);
 });
