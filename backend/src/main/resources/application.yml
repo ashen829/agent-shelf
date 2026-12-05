@@ -63,10 +63,15 @@ agentshelf:
     # Calls one agent key may make (ADR 0010). Over either limit: 429 with Retry-After.
     limit-per-minute: ${AGENTSHELF_MCP_LIMIT_PER_MINUTE:60}
     limit-per-day: ${AGENTSHELF_MCP_LIMIT_PER_DAY:5000}
-  quotes:
-    # The quote tools (request_quote, get_quote_status), ADR 0012. Off until the supplier can answer
-    # quotes (M5 slice 2), so agents can't create quotes nobody can approve.
-    enabled: ${AGENTSHELF_QUOTES_ENABLED:false}
+  email:
+    # log: only write a log line. smtp: send through the SMTP server in SPRING_MAIL_HOST,
+    # SPRING_MAIL_PORT, SPRING_MAIL_USERNAME and SPRING_MAIL_PASSWORD (ADR 0014).
+    provider: ${AGENTSHELF_EMAIL:log}
+    from: ${AGENTSHELF_EMAIL_FROM:AgentShelf <no-reply@localhost>}
+    # How often new quotes are announced: at most one email per supplier user per interval.
+    digest-interval: ${AGENTSHELF_EMAIL_DIGEST_INTERVAL:PT5M}
+  # Where the dashboard is reached, for links in emails.
+  app-url: ${AGENTSHELF_APP_URL:http://localhost:4200}
   enrichment:
     enabled: ${AGENTSHELF_ENRICHMENT_ENABLED:false}
     claude-key: ${AGENTSHELF_CLAUDE_KEY:}
@@ -98,6 +103,10 @@ logging:
     org.apache.tomcat.util.http.parser.Cookie: warn
 
 management:
+  health:
+    mail:
+      # An SMTP server being down must not make the app unhealthy: emails are retried later.
+      enabled: false
   endpoints:
     web:
       exposure:

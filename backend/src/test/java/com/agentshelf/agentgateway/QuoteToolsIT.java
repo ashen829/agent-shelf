@@ -35,7 +35,6 @@ import tools.jackson.databind.JsonNode;
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = {
       "agentshelf.agentgateway.enabled=true",
-      "agentshelf.quotes.enabled=true",
       "agentshelf.agentgateway.limit-per-minute=500",
       "agentshelf.agentgateway.limit-per-day=5000"
     })
@@ -114,7 +113,7 @@ class QuoteToolsIT {
   }
 
   @Test
-  void theServerOffersSixToolsWhenQuotesAreOn() {
+  void theQuoteToolsAreOfferedWithTheirInputs() {
     assertThat(agent.listTools().tools())
         .extracting(McpSchema.Tool::name)
         .contains("request_quote", "get_quote_status")

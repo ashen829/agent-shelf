@@ -40,10 +40,27 @@ services:
       AGENTSHELF_MCP_ENABLED: ${AGENTSHELF_MCP_ENABLED:-true}
       AGENTSHELF_MCP_LIMIT_PER_MINUTE: ${AGENTSHELF_MCP_LIMIT_PER_MINUTE:-60}
       AGENTSHELF_MCP_LIMIT_PER_DAY: ${AGENTSHELF_MCP_LIMIT_PER_DAY:-5000}
-      AGENTSHELF_QUOTES_ENABLED: ${AGENTSHELF_QUOTES_ENABLED:-false}
+      # Email: `log` only writes a log line. `smtp` sends through SPRING_MAIL_* (for example the
+      # `mail` profile's Mailpit: host mailpit, port 1025).
+      AGENTSHELF_EMAIL: ${AGENTSHELF_EMAIL:-log}
+      AGENTSHELF_EMAIL_FROM: ${AGENTSHELF_EMAIL_FROM:-AgentShelf <no-reply@localhost>}
+      AGENTSHELF_APP_URL: ${AGENTSHELF_APP_URL:-http://localhost:8088}
+      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-}
+      SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-587}
+      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
     depends_on:
       postgres:
         condition: service_healthy
+
+  # A mail catcher for trying email locally: `--profile mail`. It receives mail on port 1025 and
+  # shows it at http://localhost:8025. Nothing is sent out.
+  mailpit:
+    profiles: [mail]
+    image: axllent/mailpit:v1.29
+    ports:
+      - "8025:8025"
+      - "1025:1025"
 
   frontend:
     profiles: [app]

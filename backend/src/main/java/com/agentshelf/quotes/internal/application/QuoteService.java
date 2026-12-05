@@ -3,6 +3,7 @@ package com.agentshelf.quotes.internal.application;
 import com.agentshelf.catalog.CatalogApi;
 import com.agentshelf.catalog.ProductDetails;
 import com.agentshelf.quotes.LineDecision;
+import com.agentshelf.quotes.NewQuote;
 import com.agentshelf.quotes.QuoteItemView;
 import com.agentshelf.quotes.QuoteStatus;
 import com.agentshelf.quotes.QuoteView;
@@ -20,6 +21,7 @@ import com.agentshelf.shared.Money;
 import com.agentshelf.shared.NotFoundException;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -212,6 +214,33 @@ public class QuoteService {
     quote.reject(reason, userId, now);
     quotes.saveAndFlush(quote);
     return view(quote, now, true);
+  }
+
+  /**
+   * Pending quotes nobody was told about, oldest first, at most {@code limit}. For the digest job,
+   * which runs across all suppliers.
+   */
+  @Transactional(readOnly = true)
+  public List<NewQuote> unnotified(int limit) {
+    return quotes.findUnnotified(Instant.now(), PageRequest.of(0, limit)).stream()
+        .map(q ->
+            new NewQuote(
+                q.id(), q.supplierId(), q.agentName(), q.subtotal(), q.itemCount(), q.createdAt()))
+        .toList();
+  }
+
+  /** Records that the supplier was told about these quotes. */
+  @Transactional
+  public void markNotified(Collection<UUID> ids) {
+    if (!ids.isEmpty()) {
+      quotes.markNotified(ids, Instant.now());
+    }
+  }
+
+  /** Stores EXPIRED on pending quotes that ran out of time; returns how many. */
+  @Transactional
+  public int expireOverdue() {
+    return quotes.expirePending(Instant.now());
   }
 
   private Quote loadForDecision(UUID supplierId, UUID quoteId, long expectedVersion) {

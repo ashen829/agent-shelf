@@ -14,7 +14,7 @@ Goal: a production-grade, scalable and maintainable product, built one milestone
 - `docs/adr/`: architecture decision records.
 
 ## Current milestone
-M5: Quotes. Update this line when a milestone is finished.
+M6: Insights, hardening and launch. Update this line when a milestone is finished.
 
 ## Golden rules
 - Enforce every business rule on the server. Never trust values from an AI agent or the browser.
@@ -95,9 +95,13 @@ Fill these in during M0 and keep them current.
   `claude mcp add --transport http agentshelf http://localhost:8080/mcp --header "Authorization: Bearer <key>"`.
   Through the dev server or the Docker stack use `http://localhost:4200/mcp` or
   `http://localhost:8088/mcp`.
-- Try the quote tools (M5, off by default: set `AGENTSHELF_QUOTES_ENABLED=true` before starting the
-  backend): an agent calls `request_quote` and `get_quote_status`; the supplier reads quotes on the
-  dashboard's Quotes page.
+- Try the quote tools (M5, on with the MCP server): an agent calls `request_quote` and
+  `get_quote_status`; the supplier approves or rejects quotes on the dashboard's Quotes page.
+- Try the quote emails (M5): `docker compose -f infra/docker-compose.yml --profile mail up -d`
+  starts Mailpit, then start the backend with `AGENTSHELF_EMAIL=smtp SPRING_MAIL_HOST=localhost
+  SPRING_MAIL_PORT=1025` and read the mail at http://localhost:8025. A digest goes out at most
+  every 5 minutes. By default (`AGENTSHELF_EMAIL=log`) nothing is sent. Real SMTP: `SPRING_MAIL_*`,
+  `AGENTSHELF_EMAIL_FROM`, and `AGENTSHELF_APP_URL` for the links.
 - Format backend code: `cd backend && ./mvnw spotless:apply`
 - Full backend check: `cd backend && ./mvnw clean verify` (format, NullAway, module verification,
   unit tests and Testcontainers integration tests)

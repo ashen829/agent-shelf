@@ -30,7 +30,6 @@ import tools.jackson.databind.JsonNode;
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = {
       "agentshelf.agentgateway.enabled=true",
-      "agentshelf.quotes.enabled=true",
       "agentshelf.agentgateway.limit-per-minute=500",
       "agentshelf.agentgateway.limit-per-day=5000"
     })

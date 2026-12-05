@@ -22,7 +22,7 @@ import org.springframework.context.annotation.Import;
 /** One supplier can never see, or ask for, another supplier's quotes. */
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = {"agentshelf.agentgateway.enabled=true", "agentshelf.quotes.enabled=true"})
+    properties = {"agentshelf.agentgateway.enabled=true"})
 @Import(TestcontainersConfiguration.class)
 class QuotesTenantIsolationIT {
 

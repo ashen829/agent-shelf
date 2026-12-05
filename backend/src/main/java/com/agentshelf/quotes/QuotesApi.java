@@ -3,6 +3,7 @@ package com.agentshelf.quotes;
 import com.agentshelf.quotes.internal.application.QuoteService;
 import com.agentshelf.shared.DomainException;
 import com.agentshelf.shared.NotFoundException;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -87,5 +88,18 @@ public class QuotesApi {
   public QuoteView reject(
       UUID supplierId, UUID userId, UUID quoteId, long expectedVersion, String reason) {
     return service.reject(supplierId, userId, quoteId, expectedVersion, reason);
+  }
+
+  /**
+   * Pending quotes nobody was told about yet, oldest first, at most {@code limit}. Across
+   * suppliers: only for the notification job, which sends each supplier its own.
+   */
+  public List<NewQuote> newQuotes(int limit) {
+    return service.unnotified(limit);
+  }
+
+  /** Records that the supplier was told about these quotes, so they are not announced again. */
+  public void markNotified(Collection<UUID> quoteIds) {
+    service.markNotified(quoteIds);
   }
 }
