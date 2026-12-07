@@ -233,6 +233,16 @@
               }
             },
             "description" : "Missing or invalid CSRF token"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many failed attempts; see the Retry-After header"
           }
         },
         "summary" : "Sign in with email and password",

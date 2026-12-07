@@ -104,11 +104,10 @@ Done when:
 - The demo video is recorded.
 
 ## Follow-ups from M0 (planned, not forgotten)
-- Throttle failed dashboard logins: issue #8 (before launch, can reuse the M4 rate limiter, ADR 0010).
+- ~~Throttle failed dashboard logins~~ (issue #8): done in M6 slice 2a, ADR 0016.
 - Email verification, so sign-up stops revealing registered emails (email sending exists since M5,
   ADR 0014).
-- Self-host the Roboto and Material Symbols fonts, then drop Google Fonts from the CSP
-  (ADR 0004, before launch).
+- ~~Self-host the Roboto and Material Symbols fonts~~: done in M6 slice 2a (ADR 0004).
 - OpenTelemetry tracing (request IDs and JSON logs are in place; add tracing with deployment, M6).
 
 ## Later (not now)
