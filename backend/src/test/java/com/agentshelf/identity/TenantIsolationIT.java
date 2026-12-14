@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agentshelf.BrowserClient;
+import com.agentshelf.SignupMailbox;
 import com.agentshelf.TestcontainersConfiguration;
 import com.agentshelf.identity.internal.application.AccountQueries;
 import com.agentshelf.identity.internal.persistence.AppUserRepository;
@@ -72,11 +73,13 @@ class TenantIsolationIT {
   }
 
   private static JsonNode signup(BrowserClient browser, String company) {
-    String body =
-        """
-        {"companyName": "%s", "currency": "USD", "email": "%s", "password": "a long enough password"}
-        """
-            .formatted(company, "tenant-" + UUID.randomUUID() + "@example.com");
-    return JSON.readTree(browser.post("/api/v1/auth/signup", body).body());
+    return JSON.readTree(
+        SignupMailbox.signUpAndVerify(
+                browser,
+                company,
+                "USD",
+                "tenant-" + UUID.randomUUID() + "@example.com",
+                "a long enough password")
+            .body());
   }
 }

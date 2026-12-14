@@ -302,6 +302,7 @@
     },
     "/api/v1/auth/signup" : {
       "post" : {
+        "description" : "Always answers 202, whether or not the email already has an account, so the form never reveals who is registered. The account is created when the emailed link is opened (verifyEmail).",
         "operationId" : "signup",
         "requestBody" : {
           "content" : {
@@ -314,7 +315,59 @@
           "required" : true
         },
         "responses" : {
-          "201" : {
+          "202" : {
+            "description" : "Accepted: check your email"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid fields"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Missing or invalid CSRF token"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many sign-ups from this network; see the Retry-After header"
+          }
+        },
+        "summary" : "Start a sign-up: we email a link to finish it",
+        "tags" : [ "Auth" ]
+      }
+    },
+    "/api/v1/auth/verify-email" : {
+      "post" : {
+        "operationId" : "verifyEmail",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VerifyEmailRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -344,7 +397,7 @@
             },
             "description" : "Missing or invalid CSRF token"
           },
-          "409" : {
+          "422" : {
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -352,10 +405,10 @@
                 }
               }
             },
-            "description" : "Email already registered"
+            "description" : "The link is invalid, used or expired"
           }
         },
-        "summary" : "Create a supplier account and its owner, and sign in",
+        "summary" : "Finish a sign-up with the token from the emailed link, and sign in",
         "tags" : [ "Auth" ]
       }
     },
@@ -4172,6 +4225,17 @@
           }
         },
         "required" : [ "importJob", "preview" ]
+      },
+      "VerifyEmailRequest" : {
+        "type" : "object",
+        "properties" : {
+          "token" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "token" ]
       }
     }
   }

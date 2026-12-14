@@ -15,6 +15,8 @@ export type { Me$Params as Me$Params } from './fn/auth/me';
 export { me as me } from './fn/auth/me';
 export type { Signup$Params as Signup$Params } from './fn/auth/signup';
 export { signup as signup } from './fn/auth/signup';
+export type { VerifyEmail$Params as VerifyEmail$Params } from './fn/auth/verify-email';
+export { verifyEmail as verifyEmail } from './fn/auth/verify-email';
 export type { GetEnrichmentOverview$Params as GetEnrichmentOverview$Params } from './fn/ai-suggestions/get-enrichment-overview';
 export { getEnrichmentOverview as getEnrichmentOverview } from './fn/ai-suggestions/get-enrichment-overview';
 export type { DismissEnrichmentFlag$Params as DismissEnrichmentFlag$Params } from './fn/ai-suggestions/dismiss-enrichment-flag';

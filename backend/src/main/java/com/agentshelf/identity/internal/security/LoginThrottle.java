@@ -71,6 +71,21 @@ public class LoginThrottle {
         .update();
   }
 
+  /** How often {@code key} of this kind was counted in the current window. */
+  long countNow(String kind, String key, Instant now) {
+    return failures(kind, hash(key), windowStart(now));
+  }
+
+  /** Counts {@code key} of this kind once in the current window. */
+  void addNow(String kind, String key, Instant now) {
+    add(kind, hash(key), windowStart(now));
+  }
+
+  /** Seconds until the current window ends. */
+  static long secondsLeft(Instant now) {
+    return Duration.between(now, windowStart(now).plus(WINDOW)).toSeconds() + 1;
+  }
+
   /** Deletes counters of windows that are over for good. */
   public int purge(Instant now) {
     return jdbc.sql("DELETE FROM identity.login_attempt_window WHERE window_start < :before")

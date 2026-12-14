@@ -1,0 +1,5 @@
+# Test-only settings, on top of src/main/resources/application.yml.
+agentshelf:
+  signup:
+    # Every integration test signs up from the same address. Tests of the limit set it themselves.
+    max-per-ip: 1000000

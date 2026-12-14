@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agentshelf.BrowserClient;
+import com.agentshelf.SignupMailbox;
 import com.agentshelf.TestcontainersConfiguration;
 import com.agentshelf.shared.TooManyRequestsException;
 import java.net.http.HttpResponse;
@@ -45,15 +46,8 @@ class LoginThrottlingIT {
 
   private String signUp() {
     String email = "throttle-" + UUID.randomUUID() + "@example.com";
-    HttpResponse<String> signup =
-        BrowserClient.open(port)
-            .post(
-                "/api/v1/auth/signup",
-                """
-                {"companyName": "Throttle Test", "currency": "EUR", "email": "%s", "password": "%s"}
-                """
-                    .formatted(email, PASSWORD));
-    assertThat(signup.statusCode()).isEqualTo(201);
+    SignupMailbox.signUpAndVerify(
+        BrowserClient.open(port), "Throttle Test", "EUR", email, PASSWORD);
     return email;
   }
 

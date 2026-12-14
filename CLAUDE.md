@@ -102,6 +102,11 @@ Fill these in during M0 and keep them current.
   SPRING_MAIL_PORT=1025` and read the mail at http://localhost:8025. A digest goes out at most
   every 5 minutes. By default (`AGENTSHELF_EMAIL=log`) nothing is sent. Real SMTP: `SPRING_MAIL_*`,
   `AGENTSHELF_EMAIL_FROM`, and `AGENTSHELF_APP_URL` for the links.
+- Sign-up (M6) emails a link; the account is created when it is opened. Locally run Mailpit
+  (`docker compose -f infra/docker-compose.yml --profile mail up -d`), start the backend with
+  `AGENTSHELF_EMAIL=smtp SPRING_MAIL_HOST=localhost SPRING_MAIL_PORT=1025`, and open the link at
+  http://localhost:8025. The one-command Docker stack starts Mailpit and sends to it by default.
+  Production must use real SMTP: with `AGENTSHELF_EMAIL=log` nobody can finish signing up.
 - Login throttling (M6): 5 failed logins per email and 20 per IP in 15 minutes, then `429` with
   `Retry-After`. Change with `AGENTSHELF_LOGIN_MAX_FAILURES_PER_EMAIL` and `..._PER_IP`.
 - Format backend code: `cd backend && ./mvnw spotless:apply`
@@ -123,7 +128,8 @@ Fill these in during M0 and keep them current.
 - CI (`.github/workflows/ci.yml`) runs the backend check, the frontend check and the dependency
   scan on every push to `main` and every pull request. Actions are pinned to commit SHAs; Dependabot updates them.
 
-- End-to-end tests (Playwright, real backend and database): start PostgreSQL, build the backend
+- End-to-end tests (Playwright, real backend and database): start PostgreSQL and Mailpit
+  (`docker compose -f infra/docker-compose.yml --profile mail up -d --wait`), build the backend
   jar once (`cd backend && ./mvnw -DskipTests package`), then `cd frontend && npm run e2e`.
   Playwright starts the backend (profile `e2e`: a fake AI model, no Claude key needed) and the dev
   server, or reuses running ones, so stop a backend you started yourself first. First time only:

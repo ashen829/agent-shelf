@@ -1,8 +1,7 @@
 package com.agentshelf.catalog.internal.web;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import com.agentshelf.BrowserClient;
+import com.agentshelf.SignupMailbox;
 import java.net.http.HttpResponse;
 import java.util.UUID;
 import tools.jackson.databind.JsonNode;
@@ -17,15 +16,12 @@ public final class ProductApiTestSupport {
 
   public static BrowserClient signedInSupplier(int port, String currency) {
     BrowserClient browser = BrowserClient.open(port);
-    HttpResponse<String> signup =
-        browser.post(
-            "/api/v1/auth/signup",
-            """
-            {"companyName": "Catalog Test", "currency": "%s",
-             "email": "catalog-%s@example.com", "password": "a long enough password"}
-            """
-                .formatted(currency, UUID.randomUUID()));
-    assertThat(signup.statusCode()).isEqualTo(201);
+    SignupMailbox.signUpAndVerify(
+        browser,
+        "Catalog Test",
+        currency,
+        "catalog-" + UUID.randomUUID() + "@example.com",
+        "a long enough password");
     return browser;
   }
 
