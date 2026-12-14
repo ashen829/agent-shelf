@@ -57,7 +57,7 @@ services:
   # shows it at http://localhost:8025. Nothing is sent out.
   mailpit:
     profiles: [mail]
-    image: axllent/mailpit:v1.29
+    image: axllent/mailpit:v1.34
     ports:
       - "8025:8025"
       - "1025:1025"
