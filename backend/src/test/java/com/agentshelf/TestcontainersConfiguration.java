@@ -6,7 +6,10 @@ import org.springframework.context.annotation.Bean;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
-/** Real PostgreSQL for integration tests, same version as {@code infra/docker-compose.yml}. */
+/**
+ * Real PostgreSQL for integration tests, same version as {@code infra/docker-compose.yml}, and a
+ * mailbox that catches sign-up emails.
+ */
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
 
@@ -14,5 +17,10 @@ public class TestcontainersConfiguration {
   @ServiceConnection
   PostgreSQLContainer postgres() {
     return new PostgreSQLContainer(DockerImageName.parse("postgres:18.7-alpine"));
+  }
+
+  @Bean
+  SignupMailbox signupMailbox() {
+    return new SignupMailbox();
   }
 }

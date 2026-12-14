@@ -3,6 +3,7 @@ package com.agentshelf.identity.internal.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentshelf.BrowserClient;
+import com.agentshelf.SignupMailbox;
 import com.agentshelf.TestcontainersConfiguration;
 import java.net.http.HttpResponse;
 import java.util.UUID;
@@ -27,15 +28,13 @@ class AuthIT {
   @Autowired private JdbcTemplate jdbc;
 
   @Test
-  void signupCreatesSupplierAndOwnerAndSignsIn() {
+  void signupThenTheEmailedLinkCreatesSupplierAndOwnerAndSignsIn() {
     BrowserClient browser = BrowserClient.open(port);
     String email = uniqueEmail();
 
-    HttpResponse<String> signup =
-        browser.post("/api/v1/auth/signup", signupJson(email, "Acme Hardware"));
+    HttpResponse<String> verified = signUp(browser, email, "Acme Hardware");
 
-    assertThat(signup.statusCode()).isEqualTo(201);
-    JsonNode account = json(signup);
+    JsonNode account = json(verified);
     assertThat(account.path("email").asString()).isEqualTo(email);
     assertThat(account.path("role").asString()).isEqualTo("OWNER");
     assertThat(account.path("supplier").path("name").asString()).isEqualTo("Acme Hardware");
@@ -58,10 +57,9 @@ class AuthIT {
   @Test
   void sessionCookieIsHttpOnlyAndCsrfCookieIsReadable() {
     BrowserClient browser = BrowserClient.open(port);
-    HttpResponse<String> signup =
-        browser.post("/api/v1/auth/signup", signupJson(uniqueEmail(), "Cookie Test"));
+    HttpResponse<String> verified = signUp(browser, uniqueEmail(), "Cookie Test");
 
-    assertThat(signup.headers().allValues("Set-Cookie"))
+    assertThat(verified.headers().allValues("Set-Cookie"))
         .anySatisfy(c ->
             assertThat(c)
                 .startsWith("AGENTSHELF_SESSION=")
@@ -99,22 +97,6 @@ class AuthIT {
   }
 
   @Test
-  void duplicateEmailIsConflictIgnoringCase() {
-    String email = uniqueEmail();
-    BrowserClient.open(port).post("/api/v1/auth/signup", signupJson(email, "First Ltd"));
-
-    HttpResponse<String> second =
-        BrowserClient.open(port)
-            .post(
-                "/api/v1/auth/signup",
-                signupJson(email.toUpperCase(java.util.Locale.ROOT), "Second Ltd"));
-
-    assertThat(second.statusCode()).isEqualTo(409);
-    assertThat(json(second).path("detail").asString())
-        .isEqualTo("An account with this email already exists.");
-  }
-
-  @Test
   void invalidSignupListsFieldErrors() {
     HttpResponse<String> signup =
         BrowserClient.open(port)
@@ -132,7 +114,7 @@ class AuthIT {
   @Test
   void wrongPasswordAndUnknownEmailGiveTheSameGenericError() {
     String email = uniqueEmail();
-    BrowserClient.open(port).post("/api/v1/auth/signup", signupJson(email, "Login Test"));
+    signUp(BrowserClient.open(port), email, "Login Test");
 
     HttpResponse<String> wrongPassword =
         BrowserClient.open(port).post("/api/v1/auth/login", loginJson(email, "wrong password!!"));
@@ -150,9 +132,7 @@ class AuthIT {
   void loginThenLogoutEndsTheSession() {
     String email = uniqueEmail();
     String userId =
-        json(BrowserClient.open(port).post("/api/v1/auth/signup", signupJson(email, "Logout Test")))
-            .path("userId")
-            .asString();
+        json(signUp(BrowserClient.open(port), email, "Logout Test")).path("userId").asString();
     BrowserClient browser = BrowserClient.open(port);
 
     HttpResponse<String> login =
@@ -172,7 +152,7 @@ class AuthIT {
   void logInAgainRightAfterLogout() {
     String email = uniqueEmail();
     BrowserClient browser = BrowserClient.open(port);
-    browser.post("/api/v1/auth/signup", signupJson(email, "Relogin Test"));
+    signUp(browser, email, "Relogin Test");
 
     assertThat(browser.post("/api/v1/auth/logout", "{}").statusCode()).isEqualTo(204);
     // The app stays on the page and posts the login form straight away: no GET in between.
@@ -198,6 +178,10 @@ class AuthIT {
             Integer.class,
             userId);
     return count == null ? 0 : count;
+  }
+
+  private static HttpResponse<String> signUp(BrowserClient browser, String email, String company) {
+    return SignupMailbox.signUpAndVerify(browser, company, "EUR", email, PASSWORD);
   }
 
   static String uniqueEmail() {

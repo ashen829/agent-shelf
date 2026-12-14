@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { logIn, logOut, signUp, uniqueEmail } from './support';
+import { emailText, logIn, logOut, signUp, signupLink, submitSignup, uniqueEmail } from './support';
 
 test('a new supplier signs up and lands on their dashboard', async ({ page }) => {
   await signUp(page, 'Lanka Pipes', uniqueEmail());
@@ -59,4 +59,50 @@ test('a wrong password shows the generic error', async ({ page, browser }) => {
 
   await expect(page.getByRole('alert')).toHaveText('Email or password is incorrect.');
   await expect(page).toHaveURL('/login');
+});
+
+test('sign-up: nothing exists until the emailed link is opened', async ({ page }) => {
+  const email = uniqueEmail();
+  await submitSignup(page, 'Pending Traders', email);
+  await expect(page.getByRole('status')).toContainText(email);
+
+  // Before the link, there is no account to log in to.
+  await page.goto('/login');
+  await logIn(page, email);
+  await expect(page.getByRole('alert')).toHaveText('Email or password is incorrect.');
+
+  const link = await signupLink(page, email);
+  await page.goto(link);
+  await expect(page.getByRole('heading', { name: 'Welcome, Pending Traders' })).toBeVisible();
+  await expect(page).toHaveURL('/');
+
+  // The link works once.
+  await logOut(page, 'Pending Traders');
+  await page.goto(link);
+  await expect(page.getByRole('alert')).toContainText('invalid or has expired');
+  await expect(page.getByRole('link', { name: 'Sign up again' })).toBeVisible();
+});
+
+test('sign-up: a registered email gets the same answer, and a note by email', async ({
+  page,
+  browser,
+}) => {
+  const email = uniqueEmail();
+  const other = await browser.newContext();
+  await signUp(await other.newPage(), 'First Owner', email);
+  await other.close();
+
+  await submitSignup(page, 'Someone Else', email);
+
+  await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+  const note = await emailText(page, email, 'You already have an AgentShelf account');
+  expect(note).toContain('/login');
+  expect(note).not.toContain('token=');
+});
+
+test('sign-up: a made-up link is refused', async ({ page }) => {
+  await page.goto('/verify-email?token=' + 'A'.repeat(43));
+
+  await expect(page.getByRole('alert')).toContainText('invalid or has expired');
+  await expect(page).toHaveURL('/verify-email');
 });

@@ -5,7 +5,7 @@ import { MatButtonHarness } from '@angular/material/button/testing';
 import { MatInputHarness } from '@angular/material/input/testing';
 import { MatSelectHarness } from '@angular/material/select/testing';
 import { Router } from '@angular/router';
-import { ACCOUNT, appTestProviders, problem } from '../../../testing/test-setup';
+import { appTestProviders, problem } from '../../../testing/test-setup';
 import { Signup } from './signup';
 
 describe('Signup', () => {
@@ -39,8 +39,8 @@ describe('Signup', () => {
     return { fixture, element: fixture.nativeElement as HTMLElement };
   }
 
-  it('creates the account with a trimmed company name and opens the app', async () => {
-    await fillAndSubmit();
+  it('sends the form with a trimmed company name and asks to check the email', async () => {
+    const { fixture, element } = await fillAndSubmit();
 
     const request = http.expectOne('/api/v1/auth/signup');
     expect(request.request.body).toEqual({
@@ -49,9 +49,34 @@ describe('Signup', () => {
       email: 'owner@acme.example',
       password: 'a long enough password',
     });
-    request.flush(ACCOUNT, { status: 201, statusText: 'Created' });
+    request.flush(null, { status: 202, statusText: 'Accepted' });
 
-    await vi.waitFor(() => expect(navigateByUrl).toHaveBeenCalledWith('/'));
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(element.querySelector('h1')?.textContent).toBe('Check your email');
+    });
+    expect(element.querySelector('[role=status]')?.textContent).toContain('owner@acme.example');
+    expect(element.querySelector('form')).toBeNull();
+    expect(navigateByUrl).not.toHaveBeenCalled();
+  });
+
+  it('shows the form again to sign up once more', async () => {
+    const { fixture, element } = await fillAndSubmit();
+    http.expectOne('/api/v1/auth/signup').flush(null, { status: 202, statusText: 'Accepted' });
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(element.querySelector('form')).toBeNull();
+    });
+
+    [...element.querySelectorAll('button')]
+      .find((b) => b.textContent?.includes('Sign up again'))
+      ?.click();
+    await fixture.whenStable();
+
+    expect(element.querySelector('form')).not.toBeNull();
+    expect((element.querySelector('[type=email]') as HTMLInputElement).value).toBe(
+      'owner@acme.example',
+    );
   });
 
   it('shows server field errors under the matching inputs', async () => {
@@ -60,7 +85,8 @@ describe('Signup', () => {
     const { body, options } = problem(400, 'The request has invalid fields.', [
       { field: 'email', message: 'must be a well-formed email address' },
     ]);
-    http.expectOne('/api/v1/auth/signup').flush(body, options);
+    // Sign-up expects no response body, so errors arrive as text, as from the real server.
+    http.expectOne('/api/v1/auth/signup').flush(JSON.stringify(body), options);
 
     await vi.waitFor(async () => {
       await fixture.whenStable();
@@ -71,18 +97,17 @@ describe('Signup', () => {
     expect(element.querySelector('[role=alert]')).toBeNull();
   });
 
-  it('explains when the email is already registered', async () => {
+  it('explains when there were too many sign-ups', async () => {
     const { fixture, element } = await fillAndSubmit();
 
-    const { body, options } = problem(409, 'An account with this email already exists.');
-    http.expectOne('/api/v1/auth/signup').flush(body, options);
+    const { body, options } = problem(429, 'Too many sign-ups from your network. Try again later.');
+    // Sign-up expects no response body, so errors arrive as text, as from the real server.
+    http.expectOne('/api/v1/auth/signup').flush(JSON.stringify(body), options);
 
     await vi.waitFor(async () => {
       await fixture.whenStable();
-      expect(element.querySelector('[role=alert]')?.textContent).toContain(
-        'An account with this email already exists.',
-      );
+      expect(element.querySelector('[role=alert]')?.textContent).toContain('Too many sign-ups');
     });
-    expect(navigateByUrl).not.toHaveBeenCalled();
+    expect(element.querySelector('form')).not.toBeNull();
   });
 });

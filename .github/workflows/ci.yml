@@ -94,6 +94,12 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U agentshelf -d agentshelf"
           --health-interval 5s --health-timeout 3s --health-retries 10
+      mailpit:
+        # Catches the sign-up emails; the tests read the links from its API. Same as docker compose.
+        image: axllent/mailpit:v1.34
+        ports:
+          - "1025:1025"
+          - "8025:8025"
     env:
       # Read by the backend's `local` profile (see e2e/start-backend.sh).
       POSTGRES_DB: agentshelf

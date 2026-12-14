@@ -59,6 +59,11 @@ agentshelf:
     # Failed logins allowed per 15-minute window (ADR 0016). Over either limit: 429 with Retry-After.
     max-failures-per-email: ${AGENTSHELF_LOGIN_MAX_FAILURES_PER_EMAIL:5}
     max-failures-per-ip: ${AGENTSHELF_LOGIN_MAX_FAILURES_PER_IP:20}
+  signup:
+    # Sign-up emails per address and sign-ups per client IP in a 15-minute window (ADR 0017).
+    # Over the address limit nothing is sent; over the IP limit: 429 with Retry-After.
+    max-emails-per-address: ${AGENTSHELF_SIGNUP_MAX_EMAILS_PER_ADDRESS:3}
+    max-per-ip: ${AGENTSHELF_SIGNUP_MAX_PER_IP:10}
   agentgateway:
     # The MCP server at /mcp (ADR 0009). Set AGENTSHELF_MCP_ENABLED=false to switch it off.
     enabled: ${AGENTSHELF_MCP_ENABLED:true}

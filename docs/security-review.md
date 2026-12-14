@@ -28,7 +28,7 @@ configuration and tests, not a penetration test.
   stops one client doing this to many emails. This is the usual trade-off (ADR 0016).
 
 ## Open items (not fixed here)
-- **Sign-up reveals registered emails** (409). Fixed by email verification: slice 2b.
+- ~~Sign-up reveals registered emails~~ (409): fixed in slice 2b with email verification (ADR 0017).
 - **Client IP behind a second proxy or load balancer.** The login limit reads `X-Forwarded-For`
   through Tomcat, which trusts only private-network proxies. If the hosting puts another proxy in
   front of nginx, nginx must pass the real client address on. Check this when choosing hosting:

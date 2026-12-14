@@ -33,8 +33,14 @@ export class AuthStore {
     this.signedIn(await this.api.login({ body }, expectsUnauthenticated()));
   }
 
+  /** Starts a sign-up. Nothing is signed in yet: the account comes with the emailed link. */
   async signup(body: SignupRequest): Promise<void> {
-    this.signedIn(await this.api.signup({ body }));
+    await this.api.signup({ body });
+  }
+
+  /** Finishes a sign-up with the token from the emailed link, and signs in. */
+  async verifyEmail(token: string): Promise<void> {
+    this.signedIn(await this.api.verifyEmail({ body: { token } }));
   }
 
   async logout(): Promise<void> {

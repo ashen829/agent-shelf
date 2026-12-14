@@ -3,10 +3,20 @@ import { expect, test, type Page } from '@playwright/test';
 import { createProduct, signUp, uniqueEmail } from './support';
 
 async function expectAccessible(page: Page): Promise<void> {
+  // A click leaves a ripple and a focus layer fading on the button; mid-fade, axe can measure the
+  // text against a half-drawn overlay and report a contrast failure that no user ever sees.
+  await page.mouse.move(0, 0);
+  await page.waitForFunction(() =>
+    document.getAnimations().every((animation) => animation.playState !== 'running'),
+  );
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
-  expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  expect(
+    results.violations.map(
+      (v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).join(', ')})`,
+    ),
+  ).toEqual([]);
 }
 
 test('rules: set a minimum and an area, try orders, and hold a deep quantity price back', async ({

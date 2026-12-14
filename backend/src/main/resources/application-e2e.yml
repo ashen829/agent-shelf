@@ -8,3 +8,6 @@ agentshelf:
     # Every browser test comes from one address, so the per-IP limit is lifted here. The per-email
     # limit stays at its default and is what the throttling test checks.
     max-failures-per-ip: 100000
+  signup:
+    # Same reason: every browser test signs up from one address.
+    max-per-ip: 100000

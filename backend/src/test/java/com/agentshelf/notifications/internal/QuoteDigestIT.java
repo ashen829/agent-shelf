@@ -43,13 +43,19 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 @Import({TestcontainersConfiguration.class, QuoteDigestIT.Recording.class})
 class QuoteDigestIT {
 
-  /** Remembers what would have been sent; can be told to fail. */
+  /**
+   * Remembers the quote emails that would have been sent; can be told to fail. Sign-up emails (sent
+   * while the tests create suppliers) are not what this test is about, so they are passed over.
+   */
   static class RecordingSender implements EmailSender {
     final List<Email> sent = new CopyOnWriteArrayList<>();
     volatile boolean failing;
 
     @Override
     public void send(Email email) {
+      if (!email.subject().contains("quote")) {
+        return;
+      }
       if (failing) {
         throw new EmailException("down", new RuntimeException("smtp is down"));
       }

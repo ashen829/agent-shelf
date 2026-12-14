@@ -28,4 +28,9 @@ fi
 # and AI suggestions are switched on so the review flow can be tested in the browser.
 export AGENTSHELF_ENRICHMENT_ENABLED=true
 export AGENTSHELF_MCP_ENABLED=true
+# Sign-up links are emailed (ADR 0017): send through Mailpit, where the tests read them.
+export AGENTSHELF_EMAIL=smtp
+export SPRING_MAIL_HOST="${E2E_MAIL_HOST:-localhost}"
+export SPRING_MAIL_PORT="${E2E_MAIL_PORT:-1025}"
+export AGENTSHELF_APP_URL="${AGENTSHELF_APP_URL:-http://localhost:4200}"
 exec "$JAVA" -jar "$JAR" --spring.profiles.active=local,e2e

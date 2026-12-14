@@ -105,8 +105,8 @@ Done when:
 
 ## Follow-ups from M0 (planned, not forgotten)
 - ~~Throttle failed dashboard logins~~ (issue #8): done in M6 slice 2a, ADR 0016.
-- Email verification, so sign-up stops revealing registered emails (email sending exists since M5,
-  ADR 0014).
+- ~~Email verification, so sign-up stops revealing registered emails~~: done in M6 slice 2b
+  (ADR 0017).
 - ~~Self-host the Roboto and Material Symbols fonts~~: done in M6 slice 2a (ADR 0004).
 - OpenTelemetry tracing (request IDs and JSON logs are in place; add tracing with deployment, M6).
 
