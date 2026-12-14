@@ -18,6 +18,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import java.time.Instant;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -54,7 +55,11 @@ class AuthController {
 
   @Operation(
       operationId = "signup",
-      summary = "Create a supplier account and its owner, and sign in")
+      summary = "Start a sign-up: we email a link to finish it",
+      description =
+          "Always answers 202, whether or not the email already has an account, so the form never"
+              + " reveals who is registered. The account is created when the emailed link is opened"
+              + " (verifyEmail).")
   @ApiResponse(
       responseCode = "400",
       description = "Invalid fields",
@@ -70,26 +75,54 @@ class AuthController {
               mediaType = ProblemResponses.MEDIA_TYPE,
               schema = @Schema(implementation = ProblemDetail.class)))
   @ApiResponse(
-      responseCode = "409",
-      description = "Email already registered",
+      responseCode = "429",
+      description = "Too many sign-ups from this network; see the Retry-After header",
       content =
           @Content(
               mediaType = ProblemResponses.MEDIA_TYPE,
               schema = @Schema(implementation = ProblemDetail.class)))
-  @ApiResponse(responseCode = "201", description = "Account created and signed in")
+  @ApiResponse(responseCode = "202", description = "Accepted: check your email")
   @PostMapping("/signup")
-  @ResponseStatus(HttpStatus.CREATED)
-  AccountResponse signup(
-      @Valid @RequestBody SignupRequest body,
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  void signup(@Valid @RequestBody SignupRequest body, HttpServletRequest request) {
+    signupService.requestSignup(
+        new SignupCommand(
+            body.companyName(), new CurrencyCode(body.currency()), body.email(), body.password()),
+        request.getRemoteAddr(),
+        Instant.now());
+  }
+
+  @Operation(
+      operationId = "verifyEmail",
+      summary = "Finish a sign-up with the token from the emailed link, and sign in")
+  @ApiResponse(responseCode = "200", description = "Account created and signed in")
+  @ApiResponse(
+      responseCode = "400",
+      description = "Invalid fields",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @ApiResponse(
+      responseCode = "403",
+      description = "Missing or invalid CSRF token",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @ApiResponse(
+      responseCode = "422",
+      description = "The link is invalid, used or expired",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @PostMapping("/verify-email")
+  AccountResponse verifyEmail(
+      @Valid @RequestBody VerifyEmailRequest body,
       HttpServletRequest request,
       HttpServletResponse response) {
-    SessionUser user =
-        signupService.signup(
-            new SignupCommand(
-                body.companyName(),
-                new CurrencyCode(body.currency()),
-                body.email(),
-                body.password()));
+    SessionUser user = signupService.verify(body.token(), Instant.now());
     sessions.signIn(user, request, response);
     return AccountResponse.from(accounts.account(toCurrentUser(user)));
   }

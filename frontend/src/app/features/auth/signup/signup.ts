@@ -5,7 +5,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { AuthStore } from '../../../core/auth/auth-store';
 import { toProblem } from '../../../core/errors/problem';
 import { currencyOptions } from './currencies';
@@ -27,7 +27,6 @@ import { maxUtf8Bytes } from './validators';
 })
 export class Signup {
   private readonly store = inject(AuthStore);
-  private readonly router = inject(Router);
 
   protected readonly currencies = currencyOptions();
   protected readonly form = new FormGroup({
@@ -50,6 +49,8 @@ export class Signup {
       ],
     }),
   });
+  /** Where the link was sent, once the form is accepted. */
+  protected readonly sentTo = signal<string | null>(null);
   protected readonly submitting = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -63,7 +64,7 @@ export class Signup {
     try {
       const value = this.form.getRawValue();
       await this.store.signup({ ...value, companyName: value.companyName.trim() });
-      await this.router.navigateByUrl('/');
+      this.sentTo.set(value.email.trim());
     } catch (e) {
       this.showProblem(e);
     } finally {

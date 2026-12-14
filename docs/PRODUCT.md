@@ -12,6 +12,8 @@
 - Start with free pilots for 3–5 suppliers, then charge a monthly fee per supplier.
 
 ## Features (each one ships in a milestone, see `ROADMAP.md`)
+0. **Sign-up**: the supplier gets an email link and the account is created when it is opened.
+   The form answers the same for every address, so it never reveals who has an account (ADR 0017).
 1. **Import**: CSV and Excel (.xlsx, first sheet) upload, a column-mapping screen, and an error report.
 2. **AI cleanup**: Claude suggests fixes to names, units, categories, missing attributes and
    short descriptions, and flags duplicates and odd prices. The supplier approves or rejects
@@ -82,6 +84,10 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
 - `quote_item`: quote_id, supplier_id, position, product_id, sku, name, quantity, unit price, line
   total, tier_min_quantity, limited_by_max_discount, stock_at_request (a snapshot at request time),
   removed, final_quantity, final_unit_price, final_line_total (the supplier's decision)
+
+**identity** (sign-up)
+- `pending_signup`: email, company_name, currency, password_hash, token_hash, expires_at (a sign-up
+  waiting for its email link; deleted when used or after 24 hours)
 
 **insights**
 - `agent_event`: supplier_id, buyer_agent_id, agent_name, tool, query, category, result_count, outcome (`OK`,

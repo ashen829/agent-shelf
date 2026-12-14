@@ -24,7 +24,7 @@ export function toProblem(error: unknown): Problem {
   if (error.status === 0) {
     return { status: 0, detail: OFFLINE_MESSAGE, fieldErrors: [] };
   }
-  const body: unknown = error.error;
+  const body = parseBody(error.error);
   const detail = isRecord(body) && typeof body['detail'] === 'string' ? body['detail'] : null;
   const errors = isRecord(body) && Array.isArray(body['errors']) ? body['errors'] : [];
   return {
@@ -32,6 +32,21 @@ export function toProblem(error: unknown): Problem {
     detail: detail ?? FALLBACK_MESSAGE,
     fieldErrors: errors.filter(isFieldError),
   };
+}
+
+/**
+ * The problem detail body. Calls that expect no response body (such as sign-up) read the error
+ * body as text, so JSON text is parsed here too.
+ */
+function parseBody(body: unknown): unknown {
+  if (typeof body !== 'string') {
+    return body;
+  }
+  try {
+    return JSON.parse(body) as unknown;
+  } catch {
+    return null;
+  }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

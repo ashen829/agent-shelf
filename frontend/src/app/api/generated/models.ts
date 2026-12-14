@@ -61,3 +61,4 @@ export type { TierResponse } from './models/tier-response';
 export type { TiersResponse } from './models/tiers-response';
 export type { TierSummaryResponse } from './models/tier-summary-response';
 export type { UploadResponse } from './models/upload-response';
+export type { VerifyEmailRequest } from './models/verify-email-request';

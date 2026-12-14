@@ -18,6 +18,8 @@ import { me } from '../fn/auth/me';
 import { Me$Params } from '../fn/auth/me';
 import { signup } from '../fn/auth/signup';
 import { Signup$Params } from '../fn/auth/signup';
+import { verifyEmail } from '../fn/auth/verify-email';
+import { VerifyEmail$Params } from '../fn/auth/verify-email';
 
 
 /**
@@ -132,32 +134,65 @@ export class AuthApi extends BaseService {
   static readonly SignupPath = '/api/v1/auth/signup';
 
   /**
-   * Create a supplier account and its owner, and sign in.
+   * Start a sign-up: we email a link to finish it.
    *
-   *
+   * Always answers 202, whether or not the email already has an account, so the form never reveals who is registered. The account is created when the emailed link is opened (verifyEmail).
    *
    * This method provides access to the full `HttpResponse`, allowing access to response headers.
    * To access only the response body, use `signup()` instead.
    *
    * This method sends `application/json` and handles request body of type `application/json`.
    */
-  signup$Response(params: Signup$Params, context?: HttpContext): Promise<StrictHttpResponse<AccountResponse>> {
+  signup$Response(params: Signup$Params, context?: HttpContext): Promise<StrictHttpResponse<void>> {
     const obs = signup(this.http, this.rootUrl, params, context);
     return firstValueFrom(obs);
   }
 
   /**
-   * Create a supplier account and its owner, and sign in.
+   * Start a sign-up: we email a link to finish it.
    *
-   *
+   * Always answers 202, whether or not the email already has an account, so the form never reveals who is registered. The account is created when the emailed link is opened (verifyEmail).
    *
    * This method provides access only to the response body.
    * To access the full response (for headers, for example), `signup$Response()` instead.
    *
    * This method sends `application/json` and handles request body of type `application/json`.
    */
-  signup(params: Signup$Params, context?: HttpContext): Promise<AccountResponse> {
+  signup(params: Signup$Params, context?: HttpContext): Promise<void> {
     const resp = this.signup$Response(params, context);
+    return resp.then((r: StrictHttpResponse<void>): void => r.body);
+  }
+
+  /** Path part for operation `verifyEmail()` */
+  static readonly VerifyEmailPath = '/api/v1/auth/verify-email';
+
+  /**
+   * Finish a sign-up with the token from the emailed link, and sign in.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `verifyEmail()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  verifyEmail$Response(params: VerifyEmail$Params, context?: HttpContext): Promise<StrictHttpResponse<AccountResponse>> {
+    const obs = verifyEmail(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Finish a sign-up with the token from the emailed link, and sign in.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `verifyEmail$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  verifyEmail(params: VerifyEmail$Params, context?: HttpContext): Promise<AccountResponse> {
+    const resp = this.verifyEmail$Response(params, context);
     return resp.then((r: StrictHttpResponse<AccountResponse>): AccountResponse => r.body);
   }
 

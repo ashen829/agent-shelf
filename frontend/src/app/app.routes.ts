@@ -16,6 +16,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/signup/signup').then((m) => m.Signup),
   },
   {
+    path: 'verify-email',
+    title: 'Finish signing up · AgentShelf',
+    loadComponent: () =>
+      import('./features/auth/verify-email/verify-email').then((m) => m.VerifyEmail),
+  },
+  {
     path: '',
     component: Shell,
     canActivate: [authGuard],

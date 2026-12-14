@@ -18,6 +18,15 @@ describe('toProblem', () => {
     });
   });
 
+  it('reads a problem detail that arrived as text', () => {
+    const error = new HttpErrorResponse({
+      status: 429,
+      error: JSON.stringify({ detail: 'Too many sign-ups from your network. Try again later.' }),
+    });
+
+    expect(toProblem(error).detail).toBe('Too many sign-ups from your network. Try again later.');
+  });
+
   it('explains when the server cannot be reached', () => {
     expect(toProblem(new HttpErrorResponse({ status: 0 })).detail).toBe(OFFLINE_MESSAGE);
   });
