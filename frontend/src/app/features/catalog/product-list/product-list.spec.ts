@@ -121,10 +121,12 @@ describe('ProductList', () => {
   });
 
   it('searches after a short pause in typing and keeps it in the URL', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const { element, settle } = await render();
     expectList().flush(page([PIPE]));
     await settle();
+    // Fake the clock only for the search delay, once the page is stable: whenStable() waits on
+    // a real timer (jsdom 31.2+), which a fake clock would never fire.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
     const input = element.querySelector('input[type=search]') as HTMLInputElement;
     for (const text of ['p', 'pv', 'pvc']) {
