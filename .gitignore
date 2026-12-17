@@ -15,3 +15,8 @@ dist/
 *.iml
 .vscode/
 .DS_Store
+
+# Load test output
+infra/loadtest/keys.txt
+infra/loadtest/keys.txt.tmp
+infra/loadtest/results/

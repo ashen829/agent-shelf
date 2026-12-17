@@ -94,13 +94,15 @@ Done when:
 Scope:
 - Insights dashboard: top searches, searches with no results, quotes per agent, approval rate
   (done: slice 1, ADR 0015)
-- Security review and a load test of the MCP tools
+- Security review and a load test of the MCP tools (done: security review in slice 2a; load
+  test in slice 3, ADR 0018, `docs/load-test.md`: p95 8.8 ms at 50 searches per second)
 - Deployment to staging and production
 - Demo data (a fake wholesaler with about 500 messy products) and a 60-second demo video
 
 Done when:
 - The app runs in production.
-- Search handles 50 requests per second with p95 latency under 300 ms.
+- ~~Search handles 50 requests per second with p95 latency under 300 ms.~~ Met locally (slice 3);
+  confirm against staging.
 - The demo video is recorded.
 
 ## Follow-ups from M0 (planned, not forgotten)

@@ -24,7 +24,8 @@ updates:
         update-types: [minor, patch]
 
   - package-ecosystem: docker-compose
-    directory: /infra
+    # infra/loadtest/compose.yml pins the k6 image.
+    directories: [/infra, /infra/loadtest]
     schedule:
       interval: weekly
     commit-message:
