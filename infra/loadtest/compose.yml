@@ -1,0 +1,26 @@
+# Load test add-on to ../docker-compose.yml (see docs/load-test.md):
+#   docker compose -f infra/docker-compose.yml -f infra/loadtest/compose.yml --profile app up --build -d --wait
+#   infra/loadtest/seed.sh
+#   docker compose -f infra/docker-compose.yml -f infra/loadtest/compose.yml run --rm k6 run search.js
+# It caps the backend at the size of a small production instance, so runs are repeatable, and adds
+# k6, which calls the backend inside the Compose network. k6 does not depend on the backend on
+# purpose: `run` would otherwise recreate the backend with whatever settings the shell has.
+
+services:
+  backend:
+    cpus: ${LOADTEST_BACKEND_CPUS:-2}
+    mem_limit: ${LOADTEST_BACKEND_MEMORY:-1g}
+
+  k6:
+    profiles: [loadtest]
+    image: grafana/k6:2.4.0
+    working_dir: /scripts
+    # Relative paths are relative to the first Compose file's folder, infra/.
+    volumes:
+      - ./loadtest:/scripts:ro
+      - ./loadtest/results:/results
+    environment:
+      BASE_URL: http://backend:8080
+      RATE: ${RATE:-50}
+      DURATION: ${DURATION:-5m}
+      WARMUP: ${WARMUP:-1m}

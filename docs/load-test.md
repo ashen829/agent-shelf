@@ -1,0 +1,88 @@
+# Load test of the MCP tools
+
+The M6 target: `search_products` handles **50 calls per second with p95 latency under 300 ms**.
+The test uses [k6](https://grafana.com/docs/k6/), run from its Docker image, against the
+one-command Docker stack (ADR 0018). The files are in `infra/loadtest/`.
+
+## Run it
+
+Only Docker is needed. From the repository root:
+
+1. Start the stack with the backend capped at 2 CPUs and 1 GB (a small production instance):
+   `docker compose -f infra/docker-compose.yml -f infra/loadtest/compose.yml --profile app up --build -d --wait`
+2. Load the test data and write the agent keys to `infra/loadtest/keys.txt` (ignored by git):
+   `infra/loadtest/seed.sh`
+3. Run the target scenario (1 minute warm-up at 25 calls per second, then 5 minutes at 50):
+   `docker compose -f infra/docker-compose.yml -f infra/loadtest/compose.yml run --rm k6 run search.js`
+   The run fails if p95 is 300 ms or more, or if more than 1% of calls fail.
+4. Optional, for information: the read tools in a mix (60% search, 20% `get_product`, 10%
+   `get_price`, 10% `check_stock`): `... run --rm k6 run mixed.js`
+
+Settings: `RATE` (calls per second), `DURATION`, `WARMUP`, and `LOADTEST_BACKEND_CPUS` /
+`LOADTEST_BACKEND_MEMORY` for the backend's size. Add `--summary-export /results/<name>.json` to
+keep the numbers in `infra/loadtest/results/` (ignored by git).
+
+**Above 100 calls per second**, raise the per-key limits first, or most calls get `429` (100 keys
+at 60 calls a minute each make at most 100 a second). Recreate the backend with
+`AGENTSHELF_MCP_LIMIT_PER_MINUTE=100000 AGENTSHELF_MCP_LIMIT_PER_DAY=10000000` set, and run the
+same `up` command without them afterwards to go back to the defaults.
+
+### The test data
+
+`seed.sh` loads 20 suppliers (`loadtest-01` to `loadtest-20`) with 2,000 products each (40,000 in
+all): hardware names written the messy way price lists are, about 2% archived and 4% without a
+category, quantity prices on about a third, and order rules with an 8% maximum discount that caps
+some of them. Each supplier gets 5 agent keys (100 keys). The keys are random; only their SHA-256
+hash is stored, as the app does.
+
+Running it again first removes the earlier run's suppliers and everything that belongs to them
+(products, rules, keys, rate counters, Insights events) and touches nothing else. It is for local
+databases only: never point it at staging or production.
+
+### What a call does
+
+k6 calls `POST /mcp` directly on the backend inside the Compose network, one JSON-RPC
+`tools/call` per request (the MCP transport is stateless, so there is no session to open). Keys
+are used round robin, so at 50 calls per second each key makes 30 a minute: the rate limiter is
+on the path, as it is for real agents. Queries are 1 to 3 words from the product vocabulary, 5%
+with words no product has, 15% with a category, 15% with a maximum price and 10% asking for
+page 2.
+
+## Results
+
+2026-12-17, on an Apple M4 laptop (10 cores, 24 GB) with Docker Desktop; backend capped at 2 CPUs
+and 1 GB; PostgreSQL 18 in the same Docker. Every result comes from the measured part of a run,
+after the warm-up.
+
+| Scenario | Rate (calls/s) | Calls | p50 | p95 | p99 | Errors |
+|---|---|---|---|---|---|---|
+| `search.js` (the target) | 50 | 15,000 | 4.8 ms | **8.8 ms** | 10.7 ms | 0 |
+| `mixed.js`, search | 50 (60% of it) | | | 9.7 ms | | 0 |
+| `mixed.js`, `get_product` / `get_price` / `check_stock` | 50 (40% of it) | | | 5.6 / 5.6 / 4.8 ms | | 0 |
+| `search.js`, limits raised | 200 | 24,001 | 1.8 ms | 3.8 ms | 4.9 ms | 0 |
+| `search.js`, limits raised | 400 | 48,001 | 1.3 ms | 2.7 ms | 3.4 ms | 0 |
+| `search.js`, limits raised | 1,000 | 60,002 | 1.4 ms | 3.2 ms | 4.8 ms | 0 |
+| `search.js`, limits raised | 2,000 | 119,994 | 2.4 ms | 6.0 ms | 10.1 ms | 0 |
+
+**The target is met with a wide margin:** p95 is 8.8 ms against 300 ms, and one small instance
+still answers 40 times the target rate well under it. (Latency is lower at 200 to 1,000 calls per
+second than at 50, most likely because the JVM and the connections stay hot when busier.) The search SQL runs
+under 1 ms on 2,000 products per supplier, using `product_search_trgm_ix` and the
+`(supplier_id, status, …)` indexes; nothing needed to change.
+
+What we learned:
+
+- **The rate limiter holds under load.** With the default limits, a run at 1,000 calls per second
+  from 100 keys was refused with `429` and `Retry-After` within about 1 ms per call, and the
+  counters in PostgreSQL stayed exact.
+- **Insights drops events above about 1,000 calls per second** on this instance: its queue (2
+  threads, 1,000 events) fills up, and about 13% of events were dropped at 2,000 calls per second.
+  Each drop is logged. At 50 and 400 calls per second every event was stored. This is by design
+  (Insights is analytics, ADR 0015); if one instance ever carries that much traffic, batch the
+  inserts or make the queue bigger.
+- **The database pool (Hikari's default of 10) is enough.** Every call uses about 8 short
+  statements, and the pool never became the limit at 2,000 calls per second.
+
+These are laptop numbers with the database next to the backend. Run the same test against staging
+once it exists, before calling production fast: put keys of staging test suppliers in `keys.txt`
+(never seed staging with `seed.sh`) and add `-e BASE_URL=https://<staging host>` to step 3.

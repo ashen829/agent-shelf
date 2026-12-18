@@ -109,6 +109,11 @@ Fill these in during M0 and keep them current.
   Production must use real SMTP: with `AGENTSHELF_EMAIL=log` nobody can finish signing up.
 - Login throttling (M6): 5 failed logins per email and 20 per IP in 15 minutes, then `429` with
   `Retry-After`. Change with `AGENTSHELF_LOGIN_MAX_FAILURES_PER_EMAIL` and `..._PER_IP`.
+- Load test of the MCP tools (M6, k6 in Docker; details and results in `docs/load-test.md`):
+  `docker compose -f infra/docker-compose.yml -f infra/loadtest/compose.yml --profile app up --build -d --wait`,
+  then `infra/loadtest/seed.sh` (local databases only: adds 20 test suppliers and 100 agent keys),
+  then `docker compose -f infra/docker-compose.yml -f infra/loadtest/compose.yml run --rm k6 run search.js`
+  (fails unless p95 < 300 ms at 50 calls per second). `mixed.js` covers all read tools.
 - Format backend code: `cd backend && ./mvnw spotless:apply`
 - Full backend check: `cd backend && ./mvnw clean verify` (format, NullAway, module verification,
   unit tests and Testcontainers integration tests)
