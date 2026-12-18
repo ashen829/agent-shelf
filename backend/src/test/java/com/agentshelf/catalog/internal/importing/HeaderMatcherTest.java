@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.agentshelf.catalog.internal.domain.ColumnMapping;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class HeaderMatcherTest {
 
@@ -29,5 +31,20 @@ class HeaderMatcherTest {
     assertThat(m.sku()).isEqualTo(0);
     assertThat(m.name()).isEqualTo(1);
     assertThat(m.price()).isEqualTo(2);
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "Qty On Hand",
+        "Quantity on hand",
+        "Stock on hand",
+        "Qty Available",
+        "Stock Level"
+      })
+  void findsTheStockColumnUnderItsCommonNames(String header) {
+    ColumnMapping m = HeaderMatcher.suggest(List.of("SKU", "Name", "Price", header));
+
+    assertThat(m.stockQty()).isEqualTo(3);
   }
 }

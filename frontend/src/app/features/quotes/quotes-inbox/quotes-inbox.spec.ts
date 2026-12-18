@@ -60,9 +60,24 @@ describe('QuotesInbox', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  /** The menu's count of waiting quotes (PendingQuotes): one quote, page size 1. */
+  const isCount = (r: {
+    method: string;
+    url: string;
+    params: { get(name: string): string | null };
+  }) =>
+    r.method === 'GET' &&
+    r.url === '/api/v1/quotes' &&
+    r.params.get('status') === 'PENDING' &&
+    r.params.get('size') === '1';
 
-  const expectList = () => http.expectOne((r) => r.method === 'GET' && r.url === '/api/v1/quotes');
+  afterEach(() => {
+    http.match(isCount).forEach((r) => r.flush(quotePage([])));
+    http.verify();
+  });
+
+  const expectList = () =>
+    http.expectOne((r) => r.method === 'GET' && r.url === '/api/v1/quotes' && !isCount(r));
 
   const settle = async () => {
     await fixture.whenStable();
@@ -80,6 +95,28 @@ describe('QuotesInbox', () => {
     await settle();
     return fixture.nativeElement as HTMLElement;
   }
+
+  it('opens the quote named in the link, as the dashboard sends it', async () => {
+    fixture = TestBed.createComponent(QuotesInbox);
+    fixture.componentRef.setInput('open', PENDING.id);
+    await vi
+      .waitFor(() => {
+        fixture.detectChanges();
+        return expectList();
+      })
+      .then((request: TestRequest) => request.flush(quotePage([LISTED])));
+    await vi
+      .waitFor(() => {
+        fixture.detectChanges();
+        return http.expectOne(`/api/v1/quotes/${PENDING.id}`);
+      })
+      .then((request: TestRequest) => request.flush(PENDING));
+    await settle();
+
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('.summary')?.getAttribute('aria-expanded')).toBe('true');
+    expect(element.querySelector('.detail')).not.toBeNull();
+  });
 
   it('says so when there are no quotes', async () => {
     const element = await render([]);
@@ -358,6 +395,8 @@ describe('QuotesInbox', () => {
     await settle();
 
     expect(element.querySelector('.detail')?.textContent).toContain('Your reason');
+    // The menu's count of waiting quotes is asked for again right away.
+    expect(http.match(isCount).length).toBe(1);
   });
 
   it('rejects with a reason, and needs one', async () => {

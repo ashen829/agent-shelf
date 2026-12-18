@@ -3,24 +3,11 @@
   max-width: 760px;
 }
 
-.back {
-  margin-left: -12px;
-}
-
-h1 {
-  font: var(--mat-sys-headline-small);
-  margin: 8px 0 8px;
-}
-
-.intro {
-  color: var(--mat-sys-on-surface-variant);
-  margin: 0 0 24px;
-}
-
 .drop {
-  border: 2px dashed var(--mat-sys-outline);
-  border-radius: 12px;
-  padding: 32px 16px;
+  border: 2px dashed var(--app-line);
+  border-radius: var(--app-radius);
+  padding: var(--app-space-7) var(--app-space-4);
+  background: var(--mat-sys-surface);
   text-align: center;
   display: grid;
   gap: 12px;
@@ -28,7 +15,7 @@ h1 {
 
   &.dragging {
     border-color: var(--mat-sys-primary);
-    background: var(--mat-sys-primary-container);
+    background: var(--app-accent-tint);
   }
 }
 
@@ -47,7 +34,7 @@ h1 {
   border-radius: 20px;
   background: var(--mat-sys-primary);
   color: var(--mat-sys-on-primary);
-  font: var(--mat-sys-label-large);
+  font-weight: 500;
 }
 
 .file-input:focus-visible + .choose {
@@ -62,7 +49,7 @@ h1 {
 
 .hint {
   margin: 0;
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--app-ink-muted);
 }
 
 mat-progress-bar {
@@ -70,29 +57,17 @@ mat-progress-bar {
   max-width: 320px;
 }
 
-.alert {
-  background: var(--mat-sys-error-container);
-  color: var(--mat-sys-on-error-container);
-  border-radius: 8px;
-  padding: 12px 16px;
-  margin: 0 0 16px;
-}
-
 .tips {
-  margin-top: 24px;
-
-  h2 {
-    font: var(--mat-sys-title-medium);
-    margin: 0 0 8px;
-  }
+  display: block;
+  margin-top: var(--app-space-5);
 
   ul {
-    margin: 0 0 8px;
-    padding-left: 20px;
-    color: var(--mat-sys-on-surface-variant);
+    margin: 0;
+    padding-left: var(--app-space-5);
+    color: var(--app-ink-muted);
   }
 
-  li {
-    margin-bottom: 6px;
+  li + li {
+    margin-top: var(--app-space-2);
   }
 }

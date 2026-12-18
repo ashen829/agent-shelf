@@ -1,55 +1,44 @@
-.header {
+.toolbar {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 16px;
+  gap: var(--app-space-3) var(--app-space-4);
+  margin: var(--app-space-4) 0;
+  padding: var(--app-space-4) var(--app-space-4) var(--app-space-2);
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius);
+  background: var(--mat-sys-surface);
+}
 
-  h1 {
-    font: var(--mat-sys-headline-small);
-    margin: 0;
+.filters {
+  display: flex;
+  flex: 1 1 560px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--app-space-2) var(--app-space-3);
+
+  mat-form-field {
+    flex: 1 1 170px;
+    max-width: 220px;
+  }
+
+  .search {
+    flex: 2 1 260px;
+    max-width: none;
+    min-width: 200px;
   }
 }
 
-.header-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.status {
+  flex: none;
 }
 
 .empty-actions {
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 8px;
-}
-
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  margin-bottom: 12px;
-
-  // Fixed width on wide screens; on narrow ones each filter grows to fill its row.
-  mat-form-field {
-    flex: 1 1 190px;
-    max-width: 240px;
-  }
-
-  @media (max-width: 599px) {
-    mat-form-field {
-      max-width: none;
-    }
-  }
-
-  .search {
-    flex: 1 1 260px;
-    min-width: 220px;
-  }
-}
-
-.status {
-  margin-bottom: 16px;
+  gap: var(--app-space-2);
 }
 
 .table-wrap {
@@ -58,6 +47,7 @@
 
 .table {
   width: 100%;
+  background: transparent;
 }
 
 .number {
@@ -65,8 +55,28 @@
   white-space: nowrap;
 }
 
+.c-sku {
+  color: var(--app-ink-muted);
+  font-size: var(--app-text-sm);
+  white-space: nowrap;
+}
+
+.c-price {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.c-stock {
+  font-variant-numeric: tabular-nums;
+}
+
+.phone-label {
+  display: none;
+}
+
 .unit {
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--app-ink-muted);
+  font-weight: 400;
 }
 
 .actions {
@@ -74,46 +84,77 @@
   white-space: nowrap;
 }
 
-.alert {
-  background: var(--mat-sys-error-container);
-  color: var(--mat-sys-on-error-container);
-  border-radius: 8px;
-  padding: 12px 16px;
-}
-
-.empty {
-  padding: 32px 24px;
-  border: 1px dashed var(--mat-sys-outline-variant);
-  border-radius: 12px;
-  text-align: center;
-
-  h2 {
-    font: var(--mat-sys-title-medium);
-    margin: 0 0 8px;
-  }
-
-  p {
-    color: var(--mat-sys-on-surface-variant);
-    margin: 0 0 16px;
-  }
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+.bulk {
+  display: inline-block;
+  margin-left: var(--app-space-2);
+  padding: 0 var(--app-space-2);
+  border-radius: 999px;
+  background: var(--app-accent-tint);
+  color: var(--app-accent-ink);
+  font-size: var(--app-text-xs);
+  font-weight: 500;
+  line-height: 1.6;
+  text-decoration: none;
   white-space: nowrap;
 }
 
-.bulk {
-  display: inline-block;
-  margin-left: 8px;
-  padding: 0 8px;
-  border-radius: 8px;
-  background: var(--mat-sys-secondary-container);
-  color: var(--mat-sys-on-secondary-container);
-  font: var(--mat-sys-label-small);
-  text-decoration: none;
+@media (max-width: 599.98px) {
+  .filters mat-form-field {
+    max-width: none;
+  }
+}
+
+// Below 720 px of room each product is a small card (the global .app-card-table pattern); this
+// only places the cells.
+
+@container (max-width: 719.98px) {
+  .product-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'name price'
+      'sku stock'
+      'category category'
+      'actions actions';
+  }
+
+  .c-name {
+    grid-area: name;
+    font-weight: 500;
+  }
+
+  .c-price {
+    grid-area: price;
+    text-align: right;
+  }
+
+  .c-sku {
+    grid-area: sku;
+  }
+
+  .c-stock {
+    grid-area: stock;
+    text-align: right;
+    color: var(--app-ink-muted);
+    font-size: var(--app-text-sm);
+  }
+
+  .phone-label {
+    display: inline;
+  }
+
+  .c-category {
+    grid-area: category;
+    color: var(--app-ink-muted);
+    font-size: var(--app-text-sm);
+  }
+
+  .c-actions {
+    grid-area: actions;
+    margin-left: calc(-1 * var(--app-space-3));
+    text-align: left;
+  }
+
+  .bulk {
+    margin: var(--app-space-1) 0 0;
+  }
 }

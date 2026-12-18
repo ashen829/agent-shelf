@@ -5,9 +5,9 @@
   gap: 12px 24px;
   margin-bottom: 16px;
   padding: 16px;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 12px;
-  background: var(--mat-sys-surface-container-low);
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius);
+  background: var(--mat-sys-surface);
 }
 
 .text {
@@ -21,14 +21,6 @@ h2 {
 
 p {
   margin: 0;
-}
-
-.alert {
-  margin-top: 8px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: var(--mat-sys-error-container);
-  color: var(--mat-sys-on-error-container);
 }
 
 mat-progress-bar {

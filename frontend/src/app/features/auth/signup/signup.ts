@@ -1,7 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -11,13 +10,15 @@ import { toProblem } from '../../../core/errors/problem';
 import { currencyOptions } from './currencies';
 import { maxUtf8Bytes } from './validators';
 
+import { Brand } from '../../../shared/brand/brand';
+
 @Component({
   selector: 'app-signup',
   imports: [
+    Brand,
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
-    MatCardModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,

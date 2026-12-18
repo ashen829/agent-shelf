@@ -19,6 +19,9 @@ import { toProblem } from '../../../core/errors/problem';
 import { ConfirmDialog, ConfirmDialogData } from '../../../shared/confirm-dialog/confirm-dialog';
 import { AiSuggestionsCard } from '../ai-suggestions/ai-suggestions-card';
 import { formatPrice } from '../../../shared/money';
+import { PageHeader } from '../../../shared/page-header/page-header';
+import { Panel } from '../../../shared/panel/panel';
+import { StatusChip } from '../../../shared/status-chip/status-chip';
 
 type Status = 'ACTIVE' | 'ARCHIVED';
 type Sort = NonNullable<ListProducts$Params['sort']>;
@@ -44,6 +47,9 @@ export const SEARCH_DELAY_MS = 300;
 @Component({
   selector: 'app-product-list',
   imports: [
+    PageHeader,
+    Panel,
+    StatusChip,
     AiSuggestionsCard,
     MatButtonModule,
     MatButtonToggleModule,

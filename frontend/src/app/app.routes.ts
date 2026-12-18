@@ -1,6 +1,5 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth/auth-guards';
-import { Shell } from './core/layout/shell/shell';
 
 export const routes: Routes = [
   {
@@ -23,7 +22,8 @@ export const routes: Routes = [
   },
   {
     path: '',
-    component: Shell,
+    // Loaded after sign-in, like the pages: the login page never downloads the menu (ADR 0019).
+    loadComponent: () => import('./core/layout/shell/shell').then((m) => m.Shell),
     canActivate: [authGuard],
     children: [
       {

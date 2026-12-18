@@ -1,61 +1,130 @@
 import { Component, computed, inject, resource } from '@angular/core';
-import { MatCardModule } from '@angular/material/card';
+import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
-import { InsightsApi } from '../../api/generated/services';
-import { percentText } from '../insights/insights-page/insights-page';
+import {
+  AgentAccessApi,
+  InsightsApi,
+  ProductsApi,
+  QuotesApi,
+  RulesApi,
+} from '../../api/generated/services';
+import { QuoteResponse } from '../../api/generated/models';
 import { AuthStore } from '../../core/auth/auth-store';
+import { EmptyState } from '../../shared/empty-state/empty-state';
+import { formatPrice } from '../../shared/money';
+import { PageHeader } from '../../shared/page-header/page-header';
+import { Panel } from '../../shared/panel/panel';
+import { Stat } from '../../shared/stat/stat';
+import { StatusChip } from '../../shared/status-chip/status-chip';
+import { relativeTime } from '../../shared/time';
+import { percentText } from '../insights/insights-page/insights-page';
 
-interface Step {
+/** What the dashboard knows about the supplier's setup. `null`: not known (yet). */
+export interface SetupState {
+  products: number | null;
+  rulesSaved: boolean | null;
+  activeKeys: boolean | null;
+}
+
+export interface SetupStep {
   title: string;
   detail: string;
   done: boolean;
-  milestone?: string;
-  /** Where to do this step, once it is available. */
-  link?: { path: string; label: string };
+  link: { path: string; label: string };
 }
 
-/** The supplier's start page. Empty for now: it fills up as later milestones land. */
+/**
+ * The steps that get a supplier from sign-up to its first quote, each marked done from real data.
+ * Empty when every step is done, or when nothing could be read (so a failed request never shows a
+ * finished supplier a to-do list).
+ */
+export function setupSteps(state: SetupState): SetupStep[] {
+  if (state.products === null || state.rulesSaved === null || state.activeKeys === null) {
+    return [];
+  }
+  const steps: SetupStep[] = [
+    {
+      title: 'Import your price list',
+      detail: 'Upload a CSV or Excel file, match its columns and fix any rows with errors.',
+      done: state.products > 0,
+      link: { path: '/catalog/import', label: 'Import price list' },
+    },
+    {
+      title: 'Set your order rules',
+      detail: 'Minimum order value, maximum discount and the areas you deliver to.',
+      done: state.rulesSaved,
+      link: { path: '/rules', label: 'Set rules' },
+    },
+    {
+      title: 'Connect a buying agent',
+      detail: 'Create a key so a buyer’s AI agent can search your catalog and ask for quotes.',
+      done: state.activeKeys,
+      link: { path: '/agent-access', label: 'Create a key' },
+    },
+  ];
+  return steps.every((s) => s.done) ? [] : steps;
+}
+
+/**
+ * The supplier's start page. First what needs an answer (quotes waiting), then the state of the
+ * catalog and agent activity, and the setup steps until they are all done.
+ */
 @Component({
   selector: 'app-dashboard',
-  imports: [MatCardModule, RouterLink],
+  imports: [EmptyState, MatButtonModule, PageHeader, Panel, RouterLink, Stat, StatusChip],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })
 export class Dashboard {
-  private readonly insights = inject(InsightsApi);
+  private readonly insightsApi = inject(InsightsApi);
+  private readonly quotesApi = inject(QuotesApi);
+  private readonly productsApi = inject(ProductsApi);
+  private readonly rulesApi = inject(RulesApi);
+  private readonly keysApi = inject(AgentAccessApi);
+
   protected readonly account = inject(AuthStore).account;
   protected readonly percent = percentText;
-  protected readonly activity = resource({ loader: () => this.insights.getInsights({ days: 7 }) });
+  protected readonly when = relativeTime;
+  protected readonly price = formatPrice;
+
+  protected readonly waiting = resource({
+    loader: () => this.quotesApi.listQuotes({ status: 'PENDING', page: 0, size: 5 }),
+  });
+  protected readonly activity = resource({
+    loader: () => this.insightsApi.getInsights({ days: 7 }),
+  });
+  private readonly products = resource({
+    loader: () => this.productsApi.listProducts({ status: 'ACTIVE', page: 0, size: 1 }),
+  });
+  private readonly rules = resource({ loader: () => this.rulesApi.getRuleSettings() });
+  private readonly keys = resource({
+    loader: () => this.keysApi.listAgentKeys({ page: 0, size: 50 }),
+  });
+
   protected readonly currencyName = computed(() => {
     const code = this.account()?.supplier.currency;
     return code ? (new Intl.DisplayNames(['en'], { type: 'currency' }).of(code) ?? code) : '';
   });
 
-  protected readonly steps: readonly Step[] = [
-    { title: 'Create your account', detail: 'Your supplier account is ready.', done: true },
-    {
-      title: 'Import your price list',
-      detail: 'Upload a CSV file, match its columns and fix any rows with errors.',
-      done: false,
-      link: { path: '/catalog/import', label: 'Import price list' },
-    },
-    {
-      title: 'Review AI suggestions',
-      detail: 'Approve clearer names, units and categories for your products.',
-      done: false,
-      milestone: 'M2',
-    },
-    {
-      title: 'Set your business rules',
-      detail: 'Bulk price tiers, minimum order value and delivery areas.',
-      done: false,
-      milestone: 'M3',
-    },
-    {
-      title: 'Connect AI buying agents',
-      detail: 'Give buyers an API key so their agents can search and request quotes.',
-      done: false,
-      milestone: 'M4',
-    },
-  ];
+  private readonly productCount = computed(() =>
+    this.products.hasValue() ? this.products.value().totalItems : null,
+  );
+
+  protected readonly steps = computed(() =>
+    setupSteps({
+      products: this.productCount(),
+      rulesSaved: this.rules.hasValue() ? this.rules.value().version != null : null,
+      activeKeys: this.keys.hasValue()
+        ? this.keys.value().items.some((k) => k.status === 'ACTIVE')
+        : null,
+    }),
+  );
+
+  /** "2 products, to Colombo": what a waiting quote is about, in one line. */
+  protected summary(q: QuoteResponse): string {
+    const products = q.itemCount === 1 ? '1 product' : `${q.itemCount} products`;
+    return q.deliveryArea ? `${products}, to ${q.deliveryArea}` : products;
+  }
+
+  protected readonly stepsDone = computed(() => this.steps().filter((s) => s.done).length);
 }

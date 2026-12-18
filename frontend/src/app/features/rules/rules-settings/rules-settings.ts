@@ -37,9 +37,14 @@ interface Draft {
 }
 
 /** The supplier's order rules, and a box to try an order against the saved ones. */
+import { PageHeader } from '../../../shared/page-header/page-header';
+import { Panel } from '../../../shared/panel/panel';
+
 @Component({
   selector: 'app-rules-settings',
   imports: [
+    PageHeader,
+    Panel,
     MatAutocompleteModule,
     MatButtonModule,
     MatChipsModule,

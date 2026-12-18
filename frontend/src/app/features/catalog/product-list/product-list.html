@@ -1,79 +1,83 @@
-<header class="header">
-  <h1>Catalog</h1>
-  <div class="header-actions">
+<app-page-header
+  title="Catalog"
+  description="Your products, as buyers’ AI agents see them when they search."
+>
+  <ng-container actions>
     <a mat-button routerLink="/catalog/imports">Imports</a>
     <a mat-stroked-button routerLink="/catalog/import">Import price list</a>
     <a mat-flat-button routerLink="/catalog/new">Add product</a>
-  </div>
-</header>
+  </ng-container>
+</app-page-header>
 
 <app-ai-suggestions-card />
 
-<div class="filters" role="search" aria-label="Find products">
-  <mat-form-field class="search" subscriptSizing="dynamic">
-    <mat-label>Search</mat-label>
-    <input
-      #searchBox
-      matInput
-      type="search"
-      autocomplete="off"
-      [value]="searchText()"
-      (input)="onSearchInput(searchBox.value)"
-    />
-    <mat-hint>SKU, name or category</mat-hint>
-  </mat-form-field>
+<div class="toolbar">
+  <div class="filters" role="search" aria-label="Find products">
+    <mat-form-field class="search" subscriptSizing="dynamic">
+      <mat-label>Search</mat-label>
+      <input
+        #searchBox
+        matInput
+        type="search"
+        autocomplete="off"
+        [value]="searchText()"
+        (input)="onSearchInput(searchBox.value)"
+      />
+      <mat-hint>SKU, name or category</mat-hint>
+    </mat-form-field>
 
-  <mat-form-field subscriptSizing="dynamic">
-    <mat-label>Category</mat-label>
-    <mat-select [value]="category()" (selectionChange)="filterCategory($event.value)">
-      <mat-option value="">All categories</mat-option>
-      @if (categories.hasValue()) {
-        @for (c of categories.value().items; track c.name) {
-          <mat-option [value]="c.name">{{ c.name }} ({{ c.count }})</mat-option>
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Category</mat-label>
+      <mat-select [value]="category()" (selectionChange)="filterCategory($event.value)">
+        <mat-option value="">All categories</mat-option>
+        @if (categories.hasValue()) {
+          @for (c of categories.value().items; track c.name) {
+            <mat-option [value]="c.name">{{ c.name }} ({{ c.count }})</mat-option>
+          }
         }
-      }
-    </mat-select>
-  </mat-form-field>
+      </mat-select>
+    </mat-form-field>
 
-  <mat-form-field subscriptSizing="dynamic">
-    <mat-label>Stock</mat-label>
-    <mat-select [value]="stock()" (selectionChange)="filterStock($event.value)">
-      <mat-option value="">Any stock</mat-option>
-      <mat-option value="IN_STOCK">In stock</mat-option>
-      <mat-option value="OUT_OF_STOCK">Out of stock</mat-option>
-    </mat-select>
-  </mat-form-field>
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Stock</mat-label>
+      <mat-select [value]="stock()" (selectionChange)="filterStock($event.value)">
+        <mat-option value="">Any stock</mat-option>
+        <mat-option value="IN_STOCK">In stock</mat-option>
+        <mat-option value="OUT_OF_STOCK">Out of stock</mat-option>
+      </mat-select>
+    </mat-form-field>
 
-  <mat-form-field subscriptSizing="dynamic">
-    <mat-label>Sort by</mat-label>
-    <mat-select [value]="sort()" (selectionChange)="sortBy($event.value)">
-      @for (s of sorts; track s.value) {
-        <mat-option [value]="s.value">{{ s.label }}</mat-option>
-      }
-    </mat-select>
-  </mat-form-field>
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Sort by</mat-label>
+      <mat-select [value]="sort()" (selectionChange)="sortBy($event.value)">
+        @for (s of sorts; track s.value) {
+          <mat-option [value]="s.value">{{ s.label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  <mat-button-toggle-group
+    class="status"
+    aria-label="Which products to show"
+    [value]="status()"
+    (change)="showStatus($event.value)"
+  >
+    <mat-button-toggle value="ACTIVE">Active</mat-button-toggle>
+    <mat-button-toggle value="ARCHIVED">Archived</mat-button-toggle>
+  </mat-button-toggle-group>
 </div>
-
-<mat-button-toggle-group
-  class="status"
-  aria-label="Which products to show"
-  [value]="status()"
-  (change)="showStatus($event.value)"
->
-  <mat-button-toggle value="ACTIVE">Active</mat-button-toggle>
-  <mat-button-toggle value="ARCHIVED">Archived</mat-button-toggle>
-</mat-button-toggle-group>
 
 @if (products.isLoading()) {
   <mat-progress-bar mode="indeterminate" aria-label="Loading products" />
 }
 
 @if (products.error()) {
-  <p class="alert" role="alert">{{ errorMessage() }}</p>
+  <p class="app-alert" role="alert">{{ errorMessage() }}</p>
 } @else if (products.hasValue()) {
   @let page = products.value();
   @if (page.totalItems === 0) {
-    <section class="empty">
+    <section class="empty app-empty">
       @if (filtered()) {
         <h2>No products match</h2>
         <p>
@@ -99,84 +103,110 @@
       }
     </section>
   } @else {
-    <div class="table-wrap">
-      <table mat-table [dataSource]="page.items" class="table">
-        <caption class="visually-hidden">
-          {{
-            status() === 'ACTIVE' ? 'Active' : 'Archived'
-          }}
-          products
-        </caption>
-        <ng-container matColumnDef="sku">
-          <th mat-header-cell *matHeaderCellDef scope="col">SKU</th>
-          <td mat-cell *matCellDef="let p">{{ p.sku }}</td>
-        </ng-container>
-        <ng-container matColumnDef="name">
-          <th mat-header-cell *matHeaderCellDef scope="col">Name</th>
-          <td mat-cell *matCellDef="let p">
-            {{ p.name }}
-            @if (hasTiers().has(p.id)) {
-              <a class="bulk" [routerLink]="['/catalog', p.id, 'prices']">Bulk prices</a>
-            }
-          </td>
-        </ng-container>
-        <ng-container matColumnDef="category">
-          <th mat-header-cell *matHeaderCellDef scope="col">Category</th>
-          <td mat-cell *matCellDef="let p">{{ p.category ?? '—' }}</td>
-        </ng-container>
-        <ng-container matColumnDef="price">
-          <th mat-header-cell *matHeaderCellDef scope="col" class="number">Price</th>
-          <td mat-cell *matCellDef="let p" class="number">
-            {{ formatPrice(p.price.amount, p.price.currency) }}
-            @if (p.unit) {
-              <span class="unit">/ {{ p.unit }}</span>
-            }
-          </td>
-        </ng-container>
-        <ng-container matColumnDef="stockQty">
-          <th mat-header-cell *matHeaderCellDef scope="col" class="number">Stock</th>
-          <td mat-cell *matCellDef="let p" class="number">{{ p.stockQty }}</td>
-        </ng-container>
-        <ng-container matColumnDef="actions">
-          <th mat-header-cell *matHeaderCellDef scope="col">
-            <span class="visually-hidden">Actions</span>
-          </th>
-          <td mat-cell *matCellDef="let p" class="actions">
-            @if (p.status === 'ACTIVE') {
-              <a mat-button [routerLink]="['/catalog', p.id]" [attr.aria-label]="'Edit ' + p.sku"
-                >Edit</a
-              >
-              <button
-                mat-button
-                type="button"
-                [attr.aria-label]="'Archive ' + p.sku"
-                (click)="archive(p)"
-              >
-                Archive
-              </button>
-            } @else {
-              <button
-                mat-button
-                type="button"
-                [attr.aria-label]="'Restore ' + p.sku"
-                (click)="restore(p)"
-              >
-                Restore
-              </button>
-            }
-          </td>
-        </ng-container>
-        <tr mat-header-row *matHeaderRowDef="columns"></tr>
-        <tr mat-row *matRowDef="let row; columns: columns"></tr>
-      </table>
-    </div>
-    <mat-paginator
-      [length]="page.totalItems"
-      [pageIndex]="pageIndex()"
-      [pageSize]="pageSize()"
-      [pageSizeOptions]="[20, 50, 100]"
-      (page)="changePage($event)"
-      aria-label="Product pages"
-    />
+    <app-panel [flush]="true" class="results">
+      <div
+        class="table-wrap app-card-table"
+        tabindex="0"
+        role="region"
+        aria-label="Products, table"
+      >
+        <table mat-table [dataSource]="page.items" class="table" role="table">
+          <caption class="visually-hidden">
+            {{
+              status() === 'ACTIVE' ? 'Active' : 'Archived'
+            }}
+            products
+          </caption>
+          <ng-container matColumnDef="sku">
+            <th mat-header-cell *matHeaderCellDef scope="col" role="columnheader">SKU</th>
+            <td mat-cell *matCellDef="let p" role="cell" class="c-sku" data-label="SKU">
+              {{ p.sku }}
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="name">
+            <th mat-header-cell *matHeaderCellDef scope="col" role="columnheader">Name</th>
+            <td mat-cell *matCellDef="let p" role="cell" class="c-name" data-label="Name">
+              {{ p.name }}
+              @if (hasTiers().has(p.id)) {
+                <a class="bulk" [routerLink]="['/catalog', p.id, 'prices']">Bulk prices</a>
+              }
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="category">
+            <th mat-header-cell *matHeaderCellDef scope="col" role="columnheader">Category</th>
+            <td mat-cell *matCellDef="let p" role="cell" class="c-category" data-label="Category">
+              {{ p.category ?? '—' }}
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="price">
+            <th mat-header-cell *matHeaderCellDef scope="col" role="columnheader" class="number">
+              Price
+            </th>
+            <td mat-cell *matCellDef="let p" role="cell" class="number c-price" data-label="Price">
+              {{ formatPrice(p.price.amount, p.price.currency) }}
+              @if (p.unit) {
+                <span class="unit">/ {{ p.unit }}</span>
+              }
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="stockQty">
+            <th mat-header-cell *matHeaderCellDef scope="col" role="columnheader" class="number">
+              Stock
+            </th>
+            <td mat-cell *matCellDef="let p" role="cell" class="number c-stock" data-label="Stock">
+              @if (p.stockQty === 0) {
+                <app-status-chip tone="danger">Out of stock</app-status-chip>
+              } @else {
+                <span class="phone-label">In stock: </span>{{ p.stockQty }}
+              }
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef scope="col" role="columnheader">
+              <span class="visually-hidden">Actions</span>
+            </th>
+            <td mat-cell *matCellDef="let p" role="cell" class="actions c-actions">
+              @if (p.status === 'ACTIVE') {
+                <a mat-button [routerLink]="['/catalog', p.id]" [attr.aria-label]="'Edit ' + p.sku"
+                  >Edit</a
+                >
+                <button
+                  mat-button
+                  type="button"
+                  [attr.aria-label]="'Archive ' + p.sku"
+                  (click)="archive(p)"
+                >
+                  Archive
+                </button>
+              } @else {
+                <button
+                  mat-button
+                  type="button"
+                  [attr.aria-label]="'Restore ' + p.sku"
+                  (click)="restore(p)"
+                >
+                  Restore
+                </button>
+              }
+            </td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="columns" role="row" class="app-card-table-head"></tr>
+          <tr
+            mat-row
+            *matRowDef="let row; columns: columns"
+            role="row"
+            class="product-row app-card-table-row"
+          ></tr>
+        </table>
+      </div>
+      <mat-paginator
+        [length]="page.totalItems"
+        [pageIndex]="pageIndex()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[20, 50, 100]"
+        (page)="changePage($event)"
+        aria-label="Product pages"
+      />
+    </app-panel>
   }
 }

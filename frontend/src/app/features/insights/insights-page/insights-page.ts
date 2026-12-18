@@ -15,9 +15,12 @@ export function percentText(value: number | null | undefined): string {
  * What AI buying agents searched for and did in the last 7, 30 or 90 days, and how many quotes
  * were approved. Numbers and tables only. Search text comes from agents and is shown as plain text.
  */
+import { PageHeader } from '../../../shared/page-header/page-header';
+import { Panel } from '../../../shared/panel/panel';
+
 @Component({
   selector: 'app-insights-page',
-  imports: [MatButtonToggleModule, MatProgressBarModule],
+  imports: [PageHeader, Panel, MatButtonToggleModule, MatProgressBarModule],
   templateUrl: './insights-page.html',
   styleUrl: './insights-page.scss',
 })

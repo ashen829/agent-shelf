@@ -2,7 +2,7 @@ import { HttpTestingController, TestRequest } from '@angular/common/http/testing
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PreviewResponse, ProductResponse, TiersResponse } from '../../../api/generated/models';
 import { appTestProviders, problem } from '../../../testing/test-setup';
-import { PriceTiers } from './price-tiers';
+import { errorsOf, PriceTiers } from './price-tiers';
 
 const PRODUCT: ProductResponse = {
   id: '0193a0b4-0000-7000-8000-0000000000a1',
@@ -276,7 +276,7 @@ describe('PriceTiers', () => {
     http.expectOne(TIERS_URL).flush(conflict.body, conflict.options);
     await settle();
 
-    const alert = element.querySelector('.alert[role=alert]') as HTMLElement;
+    const alert = element.querySelector('[role=alert]') as HTMLElement;
     expect(alert.textContent).toContain('Someone else changed these quantity prices');
     buttonByText(element, 'Load the latest version').click();
     const reload = await vi.waitFor(() => {
@@ -286,7 +286,7 @@ describe('PriceTiers', () => {
     reload.flush({ ...TWO, version: 6 });
     (await nextPreview()).flush(preview());
     await settle();
-    expect(element.querySelector('.alert[role=alert]')).toBeNull();
+    expect(element.querySelector('[role=alert]')).toBeNull();
   });
 
   it("shows the server's message when saving breaks a rule", async () => {
@@ -338,6 +338,9 @@ describe('PriceTiers', () => {
     expect(element.querySelector('.examples tbody tr')?.textContent).toContain(
       'held at your maximum discount',
     );
+    expect(element.querySelector('.examples tbody tr')?.textContent).toMatch(
+      /Save needs LKR\s148\.40 or more\./,
+    );
   });
 
   it('allows at most ten quantity prices', async () => {
@@ -350,5 +353,25 @@ describe('PriceTiers', () => {
 
     expect(element.querySelectorAll('.row')).toHaveLength(10);
     expect((element.querySelector('.actions button') as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe('errorsOf', () => {
+  const floor = { amount: '350.1810', percent: '10', text: '$350.181' };
+  const row = (unitPrice: string) => ({ key: 1, minQuantity: '50', unitPrice });
+
+  it('refuses a price deeper than the maximum discount, like the server does on save', () => {
+    expect(errorsOf(row('342.40'), floor).price).toBe(
+      'Deeper than your 10% maximum discount. Use $350.181 or more.',
+    );
+  });
+
+  it('accepts the lowest allowed price and anything above it', () => {
+    expect(errorsOf(row('350.181'), floor).price).toBeNull();
+    expect(errorsOf(row('350.19'), floor).price).toBeNull();
+  });
+
+  it('has no floor without a maximum discount', () => {
+    expect(errorsOf(row('1.00'), null).price).toBeNull();
   });
 });

@@ -1,5 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, resource, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  resource,
+  signal,
+  untracked,
+} from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleChange, MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -10,6 +19,9 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { QuoteResponse } from '../../../api/generated/models';
 import { QuotesApi, RulesApi } from '../../../api/generated/services';
 import { toProblem } from '../../../core/errors/problem';
+import { PendingQuotes } from '../../../core/quotes/pending-quotes';
+import { PageHeader } from '../../../shared/page-header/page-header';
+import { quoteTone, StatusChip } from '../../../shared/status-chip/status-chip';
 import { formatPrice, PRICE_PATTERN } from '../../../shared/money';
 
 type Status = QuoteResponse['status'];
@@ -53,6 +65,8 @@ function fromUnits(units: bigint): string {
 @Component({
   selector: 'app-quotes-inbox',
   imports: [
+    PageHeader,
+    StatusChip,
     MatButtonModule,
     MatButtonToggleModule,
     MatFormFieldModule,
@@ -64,7 +78,11 @@ function fromUnits(units: bigint): string {
   styleUrl: './quotes-inbox.scss',
 })
 export class QuotesInbox {
+  /** `?open=<quote id>`, for links from the dashboard: that quote starts opened. */
+  readonly open = input<string | undefined>();
+
   private readonly api = inject(QuotesApi);
+  private readonly pending = inject(PendingQuotes);
   private readonly rules = inject(RulesApi);
   private readonly snackBar = inject(MatSnackBar);
   private readonly dateFormat = new Intl.DateTimeFormat(undefined, {
@@ -83,6 +101,7 @@ export class QuotesInbox {
   protected readonly pageIndex = signal(0);
   protected readonly pageSize = signal(20);
   protected readonly opened = signal<string | null>(null);
+  protected readonly tone = quoteTone;
 
   protected readonly quotes = resource({
     params: () => ({
@@ -108,6 +127,15 @@ export class QuotesInbox {
   protected readonly decideError = signal<string | null>(null);
   protected readonly stale = signal(false);
   protected readonly maxMessage = MAX_MESSAGE;
+
+  constructor() {
+    effect(() => {
+      const id = this.open();
+      if (id) {
+        untracked(() => this.opened.set(id));
+      }
+    });
+  }
 
   /** The supplier's minimum order, loaded when they start approving. */
   protected readonly settings = resource({
@@ -290,6 +318,8 @@ export class QuotesInbox {
       } else {
         this.quotes.reload();
       }
+      // The menu's count of waiting quotes changes now, not on the next page change.
+      void this.pending.refresh();
       this.snackBar.open(done, undefined, { duration: 4000 });
     } catch (e) {
       if (e instanceof HttpErrorResponse && e.status === 409) {

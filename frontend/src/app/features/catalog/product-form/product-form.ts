@@ -13,9 +13,14 @@ import { toProblem } from '../../../core/errors/problem';
 import { PRICE_PATTERN, trimZeros } from '../../../shared/money';
 
 /** Add a product (no id) or edit one (id from the route). */
+import { PageHeader } from '../../../shared/page-header/page-header';
+import { Panel } from '../../../shared/panel/panel';
+
 @Component({
   selector: 'app-product-form',
   imports: [
+    PageHeader,
+    Panel,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,

@@ -1,5 +1,6 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { signUp, uniqueEmail } from './support';
+import { createProduct, signUp, uniqueEmail } from './support';
 
 test('a supplier adds, edits, archives and restores a product', async ({ page }) => {
   await signUp(page, 'Catalog Hardware', uniqueEmail());
@@ -56,4 +57,37 @@ test('a duplicate SKU is shown under the SKU field', async ({ page }) => {
 
   await expect(page.getByText('Another product already uses SKU PVC-20.')).toBeVisible();
   await expect(page).toHaveURL('/catalog/new');
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('each product is a card that is still a readable table', async ({ page }) => {
+    await signUp(page, 'Phone Hardware', uniqueEmail());
+    await createProduct(page, {
+      sku: 'PVC-20',
+      name: 'PVC pipe 20 mm',
+      category: 'Pipes',
+      unit: 'm',
+      price: '185.50',
+      stockQty: 0,
+    });
+    await page.goto('/catalog');
+
+    const row = page.getByRole('row', { name: /PVC-20/ });
+    await expect(row).toContainText('PVC pipe 20 mm');
+    await expect(row).toContainText('Out of stock');
+    await expect(row.getByRole('link', { name: 'Edit PVC-20' })).toBeVisible();
+    // Laid out as a card: the cells stack instead of sitting side by side.
+    const name = await row.getByRole('cell', { name: /PVC pipe 20 mm/ }).boundingBox();
+    const category = await row.getByRole('cell', { name: 'Pipes' }).boundingBox();
+    expect(category!.y).toBeGreaterThan(name!.y);
+    // Still a table with its column names, for screen readers.
+    await expect(page.getByRole('columnheader', { name: 'Price' })).toHaveCount(1);
+
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  });
 });

@@ -1,9 +1,10 @@
-<mat-card class="card" appearance="outlined">
-  <mat-card-content>
-    <p class="brand">AgentShelf</p>
+<div class="card">
+  <div class="card-body">
+    <p class="brand"><app-brand /></p>
+    <p class="tagline">Sell to AI buying agents. You approve every quote.</p>
     @if (error(); as message) {
       <h1>We couldn't finish your sign-up</h1>
-      <p class="alert" role="alert">{{ message }}</p>
+      <p class="alert app-alert" role="alert">{{ message }}</p>
       <div class="actions">
         <a mat-flat-button routerLink="/signup">Sign up again</a>
         <p class="switch">Already have an account? <a routerLink="/login">Log in</a></p>
@@ -12,5 +13,5 @@
       <h1>Creating your account…</h1>
       <mat-progress-bar mode="indeterminate" aria-label="Creating your account" />
     }
-  </mat-card-content>
-</mat-card>
+  </div>
+</div>

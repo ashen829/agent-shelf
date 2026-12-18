@@ -1,12 +1,15 @@
-<a mat-button [routerLink]="['/catalog', id()]" class="back">← Edit product</a>
-<h1>Quantity prices</h1>
+<a mat-button [routerLink]="['/catalog', id()]" class="app-back">← Edit product</a>
+<app-page-header
+  title="Quantity prices"
+  description="Cheaper prices for larger orders. Buyers’ agents see them when they ask for a price."
+/>
 
 @if (product.isLoading() || saved.isLoading()) {
   <mat-progress-bar mode="indeterminate" aria-label="Loading quantity prices" />
 }
 
 @if (product.error() || saved.error()) {
-  <p class="alert" role="alert">Could not load this product. Check the link, or try again.</p>
+  <p class="app-alert" role="alert">Could not load this product. Check the link, or try again.</p>
 } @else if (product.hasValue() && saved.hasValue()) {
   @let p = product.value();
   <p class="product">
@@ -29,17 +32,16 @@
   }
 
   @if (stale()) {
-    <div class="alert" role="alert">
+    <div class="app-alert" role="alert">
       <p>Someone else changed these quantity prices after you opened them. Yours were not saved.</p>
       <button mat-stroked-button type="button" (click)="reload()">Load the latest version</button>
     </div>
   }
   @if (saveError(); as message) {
-    <p class="alert" role="alert">{{ message }}</p>
+    <p class="app-alert" role="alert">{{ message }}</p>
   }
 
-  <section aria-labelledby="tiers-heading" class="tiers">
-    <h2 id="tiers-heading">Prices</h2>
+  <app-panel class="tiers" heading="Prices">
     @if (rows().length === 0) {
       <p class="none">No quantity prices yet: every quantity costs the base price.</p>
     }
@@ -103,20 +105,24 @@
         {{ saving() ? 'Saving…' : 'Save' }}
       </button>
     </div>
-  </section>
+  </app-panel>
 
-  <section aria-labelledby="examples-heading" class="examples">
-    <h2 id="examples-heading">What buyers would pay</h2>
+  <app-panel
+    class="examples"
+    heading="What buyers would pay"
+    description="Worked out by the server with your rules, as you type."
+    [flush]="true"
+  >
     @if (preview.isLoading()) {
       <mat-progress-bar mode="indeterminate" aria-label="Working out the prices" />
     }
     @if (previewProblem(); as problem) {
-      <p class="alert" role="alert">These quantity prices can't be used yet: {{ problem }}</p>
+      <p class="app-alert" role="alert">These quantity prices can't be used yet: {{ problem }}</p>
     } @else if (preview.error()) {
-      <p class="alert" role="alert">Could not work out the example prices. Try again.</p>
+      <p class="app-alert" role="alert">Could not work out the example prices. Try again.</p>
     }
     @if (preview.hasValue()) {
-      <div class="table-wrap">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="What buyers would pay, table">
         <table class="table">
           <caption class="visually-hidden">
             Example prices for different quantities
@@ -139,7 +145,12 @@
                 <td class="number">{{ formatPrice(q.total.amount, q.total.currency) }}</td>
                 <td>
                   @if (q.limitedByMaxDiscount) {
-                    From {{ q.tierMinQuantity }}, held at your maximum discount
+                    <app-status-chip tone="waiting"
+                      >From {{ q.tierMinQuantity }}, held at your maximum discount</app-status-chip
+                    >
+                    @if (floor(); as f) {
+                      <span class="save-note">Save needs {{ f.text }} or more.</span>
+                    }
                   } @else if (q.tierMinQuantity) {
                     From {{ q.tierMinQuantity }}
                     <span class="off">{{
@@ -155,5 +166,5 @@
         </table>
       </div>
     }
-  </section>
+  </app-panel>
 }

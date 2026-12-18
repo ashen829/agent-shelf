@@ -1,60 +1,22 @@
 :host {
   display: block;
-  max-width: 760px;
-}
-
-.back {
-  margin-left: -12px;
-}
-
-.title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  margin: 8px 0 24px;
-}
-
-h1 {
-  font: var(--mat-sys-headline-small);
-  margin: 0;
+  max-width: 800px;
 }
 
 form {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--app-space-4);
 }
 
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-
-  > * {
-    min-width: 200px;
-  }
+.full {
+  width: 100%;
 }
 
-.grow {
-  flex: 1;
+.wide {
+  flex-grow: 2;
 }
 
-.actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.alert {
-  background: var(--mat-sys-error-container);
-  color: var(--mat-sys-on-error-container);
-  border-radius: 8px;
-  padding: 12px 16px;
-  margin: 0 0 16px;
-
-  p {
-    margin: 0 0 8px;
-  }
+.app-form-actions {
+  margin-top: 0;
 }

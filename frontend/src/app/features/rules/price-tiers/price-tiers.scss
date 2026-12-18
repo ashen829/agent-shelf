@@ -1,75 +1,55 @@
-.back {
-  margin-left: -8px;
-}
-
-h1 {
-  font: var(--mat-sys-headline-small);
-  margin: 0 0 8px;
-}
-
-h2 {
-  font: var(--mat-sys-title-medium);
-  margin: 0 0 12px;
+:host {
+  display: block;
+  max-width: 900px;
 }
 
 .product {
-  margin: 0 0 8px;
-  font: var(--mat-sys-title-small);
+  margin: 0 0 var(--app-space-2);
+  font-weight: 500;
 
   .sku {
-    font-weight: 600;
-    margin-right: 4px;
+    margin-right: var(--app-space-1);
+    color: var(--app-ink-muted);
+    font-weight: 400;
   }
-}
-
-.limit {
-  margin: 0 0 16px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: var(--mat-sys-secondary-container);
-  color: var(--mat-sys-on-secondary-container);
 }
 
 .intro,
 .none {
-  margin: 0 0 16px;
-  color: var(--mat-sys-on-surface-variant);
+  margin: 0 0 var(--app-space-4);
+  color: var(--app-ink-muted);
+  max-width: 75ch;
 }
 
-.alert {
-  background: var(--mat-sys-error-container);
-  color: var(--mat-sys-on-error-container);
-  border-radius: 8px;
-  padding: 12px 16px;
-  margin: 0 0 16px;
-
-  p {
-    margin: 0 0 8px;
-  }
+.limit {
+  margin: 0 0 var(--app-space-5);
+  padding: var(--app-space-3) var(--app-space-4);
+  border-radius: var(--app-radius);
+  background: var(--app-accent-tint);
+  color: var(--app-accent-ink);
 }
 
-.tiers,
-.examples {
-  margin-bottom: 32px;
+.tiers {
+  margin-bottom: var(--app-space-5);
 }
 
 .row {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 8px 12px;
-  margin-bottom: 8px;
+  gap: var(--app-space-2) var(--app-space-3);
+  margin-bottom: var(--app-space-3);
 
   mat-form-field {
-    flex: 1 1 160px;
-    max-width: 220px;
+    flex: 1 1 180px;
+    max-width: 260px;
   }
 
   button {
-    margin-top: 8px;
+    margin-top: var(--app-space-2);
   }
 
-  @media (max-width: 599px) {
+  @media (max-width: 599.98px) {
     mat-form-field {
       max-width: none;
     }
@@ -77,14 +57,19 @@ h2 {
 }
 
 .error-hint {
-  color: var(--mat-sys-error);
+  color: var(--app-danger);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 12px;
-  margin-top: 16px;
+  gap: var(--app-space-2) var(--app-space-3);
+  margin-top: var(--app-space-4);
+}
+
+.examples mat-progress-bar,
+.examples .app-alert {
+  margin: var(--app-space-2) var(--app-space-5);
 }
 
 .table-wrap {
@@ -97,14 +82,16 @@ h2 {
 
   th,
   td {
-    padding: 8px 12px;
+    padding: var(--app-space-2) var(--app-space-5);
+    border-top: 1px solid var(--app-line);
     text-align: left;
-    border-bottom: 1px solid var(--mat-sys-outline-variant);
   }
 
   th {
-    font: var(--mat-sys-label-large);
-    color: var(--mat-sys-on-surface-variant);
+    background: var(--app-page);
+    color: var(--app-ink-muted);
+    font-size: var(--app-text-sm);
+    font-weight: 500;
   }
 
   .number {
@@ -112,13 +99,20 @@ h2 {
     font-variant-numeric: tabular-nums;
   }
 
-  .discounted {
-    background: var(--mat-sys-surface-container-low);
+  .discounted td:nth-child(2) {
+    font-weight: 600;
   }
 
   .off {
-    margin-left: 4px;
-    color: var(--mat-sys-primary);
+    margin-left: var(--app-space-1);
+    color: var(--app-success);
     font-weight: 600;
+  }
+
+  .save-note {
+    display: block;
+    margin-top: 2px;
+    color: var(--app-ink-muted);
+    font-size: var(--app-text-sm);
   }
 }

@@ -7,9 +7,12 @@ import { toProblem } from '../../../../core/errors/problem';
 import { MAX_FILE_BYTES } from '../import-labels';
 
 /** Step 1: choose an Excel or CSV file. It is checked and stored; matching columns comes next. */
+import { PageHeader } from '../../../../shared/page-header/page-header';
+import { Panel } from '../../../../shared/panel/panel';
+
 @Component({
   selector: 'app-import-upload',
-  imports: [MatButtonModule, MatProgressBarModule, RouterLink],
+  imports: [PageHeader, Panel, MatButtonModule, MatProgressBarModule, RouterLink],
   templateUrl: './import-upload.html',
   styleUrl: './import-upload.scss',
 })

@@ -1,7 +1,6 @@
 import { Location } from '@angular/common';
 import { Component, inject, input, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router, RouterLink } from '@angular/router';
 import { AuthStore } from '../../../core/auth/auth-store';
@@ -13,9 +12,11 @@ export const MISSING_LINK = 'This link is incomplete. Open the link from the ema
  * Opened from the sign-up email: finishes the sign-up with the link's token and opens the app. The
  * token is removed from the address bar first, so it doesn't stay in the browser history.
  */
+import { Brand } from '../../../shared/brand/brand';
+
 @Component({
   selector: 'app-verify-email',
-  imports: [MatButtonModule, MatCardModule, MatProgressBarModule, RouterLink],
+  imports: [Brand, MatButtonModule, MatProgressBarModule, RouterLink],
   templateUrl: './verify-email.html',
   styleUrl: '../auth-page.scss',
 })

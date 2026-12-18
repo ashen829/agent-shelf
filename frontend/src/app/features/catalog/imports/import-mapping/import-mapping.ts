@@ -13,7 +13,8 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatRadioModule } from '@angular/material/radio';
 import { MatSelectModule } from '@angular/material/select';
-import { firstValueFrom } from 'rxjs';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { firstValueFrom, map, startWith } from 'rxjs';
 import {
   ColumnMappingDto,
   ImportPreviewResponse,
@@ -23,6 +24,8 @@ import { ImportsApi, ProductsApi } from '../../../../api/generated/services';
 import { toProblem } from '../../../../core/errors/problem';
 import { ConfirmDialog, ConfirmDialogData } from '../../../../shared/confirm-dialog/confirm-dialog';
 import { FIELDS, FieldKey } from '../import-labels';
+import { decimalWarning, stockWarning } from '../import-warnings';
+import { Panel } from '../../../../shared/panel/panel';
 
 type MappingControls = Record<FieldKey, FormControl<number | null>>;
 
@@ -38,6 +41,7 @@ function eachColumnOnce(group: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'app-import-mapping',
   imports: [
+    Panel,
     MatButtonModule,
     MatCheckboxModule,
     MatFormFieldModule,
@@ -76,6 +80,29 @@ export class ImportMapping implements OnInit {
   );
   protected readonly decimalSeparator = new FormControl<'.' | ','>('.', { nonNullable: true });
   protected readonly completeCatalog = new FormControl(false, { nonNullable: true });
+
+  private readonly chosenSeparator = toSignal(
+    this.decimalSeparator.valueChanges.pipe(startWith(this.decimalSeparator.value)),
+    { initialValue: this.decimalSeparator.value },
+  );
+  private readonly chosenColumns = toSignal(
+    this.mapping.valueChanges.pipe(
+      startWith(null),
+      map(() => this.mapping.getRawValue()),
+    ),
+    { initialValue: this.mapping.getRawValue() },
+  );
+
+  /** Mistakes that import without an error but give wrong data: checked on the first rows. */
+  protected readonly warnings = computed(() => {
+    const columns = this.chosenColumns();
+    const priceColumn = columns.price;
+    const prices =
+      priceColumn === null ? [] : this.preview().rows.map((r) => r.values[priceColumn] ?? '');
+    return [decimalWarning(prices, this.chosenSeparator()), stockWarning(columns.stockQty)].filter(
+      (w): w is string => w !== null,
+    );
+  });
 
   /** First value in a column, as an example under its drop-down. */
   protected example(column: number | null): string | null {

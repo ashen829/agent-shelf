@@ -1,6 +1,7 @@
-<mat-card class="card" appearance="outlined">
-  <mat-card-content>
-    <p class="brand">AgentShelf</p>
+<div class="card">
+  <div class="card-body">
+    <p class="brand"><app-brand /></p>
+    <p class="tagline">Sell to AI buying agents. You approve every quote.</p>
     @if (sentTo(); as email) {
       <h1>Check your email</h1>
       <p class="sent" role="status">
@@ -15,7 +16,7 @@
       <h1>Create your supplier account</h1>
 
       @if (error(); as message) {
-        <p class="alert" role="alert">{{ message }}</p>
+        <p class="alert app-alert" role="alert">{{ message }}</p>
       }
 
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -92,5 +93,5 @@
         </div>
       </form>
     }
-  </mat-card-content>
-</mat-card>
+  </div>
+</div>

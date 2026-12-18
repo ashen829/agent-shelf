@@ -14,9 +14,22 @@ import { ImportMapping } from '../import-mapping/import-mapping';
 import { fieldLabel, isFinished, isRunning, STATUS_LABELS } from '../import-labels';
 
 /** One import: match columns, watch it run, then see the results and the rows to fix. */
+import { PageHeader } from '../../../../shared/page-header/page-header';
+import { Panel } from '../../../../shared/panel/panel';
+import { Stat } from '../../../../shared/stat/stat';
+
 @Component({
   selector: 'app-import-detail',
-  imports: [ImportMapping, MatButtonModule, MatPaginatorModule, MatProgressBarModule, RouterLink],
+  imports: [
+    PageHeader,
+    Panel,
+    Stat,
+    ImportMapping,
+    MatButtonModule,
+    MatPaginatorModule,
+    MatProgressBarModule,
+    RouterLink,
+  ],
   templateUrl: './import-detail.html',
   styleUrl: './import-detail.scss',
 })

@@ -20,9 +20,17 @@ export const MAX_NAME_LENGTH = 60;
  * API keys for AI buying agents. A new key is shown once, in this page only, and is gone when the
  * supplier dismisses it or leaves: the server keeps only its hash.
  */
+import { PageHeader } from '../../../shared/page-header/page-header';
+import { Panel } from '../../../shared/panel/panel';
+import { StatusChip } from '../../../shared/status-chip/status-chip';
+import { relativeTime } from '../../../shared/time';
+
 @Component({
   selector: 'app-agent-access',
   imports: [
+    PageHeader,
+    Panel,
+    StatusChip,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
@@ -34,6 +42,7 @@ export const MAX_NAME_LENGTH = 60;
   styleUrl: './agent-access.scss',
 })
 export class AgentAccess {
+  protected readonly when = relativeTime;
   private readonly api = inject(AgentAccessApi);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);

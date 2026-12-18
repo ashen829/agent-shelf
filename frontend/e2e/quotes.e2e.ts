@@ -70,8 +70,16 @@ test('quotes: an agent asks for a quote over MCP and the supplier reads it in th
   });
   expect(again.status()).toBe(200);
 
+  // The dashboard puts the waiting quote first, and the menu counts it.
+  await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
+  const waiting = page.getByRole('region', { name: 'Quotes waiting for your answer' });
+  await expect(waiting.getByRole('link', { name: /Acme buyer/ })).toContainText('1,855.00');
+  const quotesLink = page.getByRole('link', { name: 'Quotes', exact: true });
+  await expect(quotesLink).toHaveAccessibleDescription('1 quote waits for your answer');
+  await expectAccessible(page);
+
   // The supplier sees one quote with the right total.
-  await page.getByRole('link', { name: 'Quotes', exact: true }).click();
+  await quotesLink.click();
   const quotes = page.locator('.quote');
   await expect(quotes).toHaveCount(1);
   await expect(quotes.first()).toContainText('Acme buyer');

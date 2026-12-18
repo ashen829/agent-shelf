@@ -1,8 +1,7 @@
-<h1>Quotes</h1>
-<p class="intro">
-  Requests from AI buying agents, priced with your rules. Nothing is accepted until you approve it.
-  You can change quantities and prices when you approve, or reject a quote with a reason.
-</p>
+<app-page-header
+  title="Quotes"
+  description="Requests from AI buying agents, priced with your rules. Nothing is accepted until you approve it. You can change quantities and prices when you approve, or reject a quote with a reason."
+/>
 
 <mat-button-toggle-group
   class="filters"
@@ -19,11 +18,11 @@
   <mat-progress-bar mode="indeterminate" aria-label="Loading quotes" />
 }
 @if (quotes.error()) {
-  <p class="alert" role="alert">{{ errorMessage() }}</p>
+  <p class="app-alert" role="alert">{{ errorMessage() }}</p>
 } @else if (quotes.hasValue()) {
   @let page = quotes.value();
   @if (page.totalItems === 0) {
-    <p class="empty">
+    <p class="empty app-empty">
       @if (status()) {
         No quotes with this status.
       } @else {
@@ -42,7 +41,9 @@
             (click)="toggle(q.id)"
           >
             <span class="agent">{{ q.agentName }}</span>
-            <span class="status status-{{ q.status }}">{{ labels[q.status] }}</span>
+            <app-status-chip class="status" [tone]="tone(q.status)">{{
+              labels[q.status]
+            }}</app-status-chip>
             <span class="total">{{ formatPrice(q.subtotal.amount, q.subtotal.currency) }}</span>
             <span class="meta">
               {{ q.itemCount }} {{ q.itemCount === 1 ? 'line' : 'lines' }} ·
@@ -55,11 +56,13 @@
                 <mat-progress-bar mode="indeterminate" aria-label="Loading the quote" />
               }
               @if (detail.error()) {
-                <p class="alert" role="alert">{{ detailError() }}</p>
+                <p class="app-alert" role="alert">{{ detailError() }}</p>
               } @else if (detail.hasValue() && detail.value().id === q.id) {
                 @let d = detail.value();
                 @if (anyShort(d) && d.status === 'PENDING') {
-                  <p class="short-note">Some lines ask for more than you had in stock.</p>
+                  <p class="short-note app-warning">
+                    Some lines ask for more than you had in stock.
+                  </p>
                 }
                 <dl>
                   <dt>From the agent: reference</dt>
@@ -84,7 +87,12 @@
 
                 @if (mode() === 'approve') {
                   <form class="edit" (submit)="$event.preventDefault(); approve(d)">
-                    <div class="table-wrap">
+                    <div
+                      class="table-wrap"
+                      tabindex="0"
+                      role="region"
+                      aria-label="Lines to approve, table"
+                    >
                       <table>
                         <caption class="visually-hidden">
                           Change the lines to approve
@@ -156,7 +164,7 @@
                       }
                     </p>
                     @if (belowMinimum(); as minimum) {
-                      <p class="warn" role="status">
+                      <p class="warn app-warning" role="status">
                         This is below your minimum order of
                         {{ formatPrice(minimum.amount, minimum.currency) }}. You can still approve
                         it.
@@ -185,7 +193,12 @@
                     </div>
                   </form>
                 } @else {
-                  <div class="table-wrap">
+                  <div
+                    class="table-wrap"
+                    tabindex="0"
+                    role="region"
+                    aria-label="Quote lines, table"
+                  >
                     <table>
                       <caption class="visually-hidden">
                         Lines of the quote from
@@ -285,7 +298,7 @@
                 }
 
                 @if (stale()) {
-                  <p class="alert" role="alert">
+                  <p class="app-alert" role="alert">
                     Someone else changed this quote. Load the latest version to continue.
                     <button mat-button type="button" (click)="reloadQuote()">
                       Load the latest version
@@ -293,7 +306,7 @@
                   </p>
                 }
                 @if (decideError(); as error) {
-                  <p class="alert" role="alert">{{ error }}</p>
+                  <p class="app-alert" role="alert">{{ error }}</p>
                 }
 
                 @if (d.status === 'PENDING' && mode() === null) {

@@ -20,9 +20,12 @@ import { PreviewResponse, TiersResponse } from '../../../api/generated/models';
 import { ProductsApi, RulesApi } from '../../../api/generated/services';
 import { toProblem } from '../../../core/errors/problem';
 import { formatPrice, PRICE_PATTERN, trimZeros } from '../../../shared/money';
+import { PageHeader } from '../../../shared/page-header/page-header';
+import { Panel } from '../../../shared/panel/panel';
+import { StatusChip } from '../../../shared/status-chip/status-chip';
 
 /** One editable row: both fields are text while the supplier types. */
-interface Row {
+export interface Row {
   key: number;
   minQuantity: string;
   unitPrice: string;
@@ -31,6 +34,13 @@ interface Row {
 interface RowErrors {
   quantity: string | null;
   price: string | null;
+}
+
+/** The lowest price the supplier's maximum discount allows. */
+export interface Floor {
+  amount: string;
+  percent: string;
+  text: string;
 }
 
 /** Quantities always shown in the example table, plus each quantity price's own minimum. */
@@ -42,7 +52,16 @@ export const PREVIEW_DELAY_MS = 300;
 /** A product's quantity prices: edit them and watch what buyers would pay, as the server works it out. */
 @Component({
   selector: 'app-price-tiers',
-  imports: [MatButtonModule, MatFormFieldModule, MatInputModule, MatProgressBarModule, RouterLink],
+  imports: [
+    PageHeader,
+    Panel,
+    StatusChip,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatProgressBarModule,
+    RouterLink,
+  ],
   templateUrl: './price-tiers.html',
   styleUrl: './price-tiers.scss',
 })
@@ -104,7 +123,21 @@ export class PriceTiers {
     },
   });
 
-  protected readonly rowErrors = computed(() => this.rows().map((row) => errorsOf(row)));
+  /** The floor the maximum discount sets (null: no maximum discount), as the server enforces it. */
+  protected readonly floor = computed((): Floor | null => {
+    const settings = this.saved.hasValue() ? this.saved.value() : null;
+    const lowest = settings?.lowestAllowedPrice;
+    return settings?.maxDiscountPercent && lowest
+      ? {
+          amount: lowest.amount,
+          percent: settings.maxDiscountPercent,
+          text: formatPrice(lowest.amount, lowest.currency),
+        }
+      : null;
+  });
+  protected readonly rowErrors = computed(() =>
+    this.rows().map((row) => errorsOf(row, this.floor())),
+  );
   protected readonly valid = computed(() =>
     this.rowErrors().every((e) => e.quantity === null && e.price === null),
   );
@@ -219,7 +252,11 @@ export class PriceTiers {
   }
 }
 
-function errorsOf(row: Row): RowErrors {
+/**
+ * What is wrong with one row, the way the server would refuse it on save. A price deeper than the
+ * maximum discount is refused too, so it is an error here, not only a note in the preview.
+ */
+export function errorsOf(row: Row, floor: Floor | null = null): RowErrors {
   let quantity: string | null = null;
   if (row.minQuantity === '') {
     quantity = 'Enter a quantity.';
@@ -233,6 +270,8 @@ function errorsOf(row: Row): RowErrors {
     price = 'Enter a price.';
   } else if (!PRICE_PATTERN.test(row.unitPrice)) {
     price = 'Use a price like 12.50, with at most 4 decimal places.';
+  } else if (floor && Number(row.unitPrice) < Number(floor.amount)) {
+    price = `Deeper than your ${floor.percent}% maximum discount. Use ${floor.text} or more.`;
   }
   return { quantity, price };
 }
