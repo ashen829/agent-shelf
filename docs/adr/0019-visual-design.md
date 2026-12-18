@@ -35,6 +35,17 @@ dependency, and keep every accessible name the browser tests use.
 - **Shared pieces** in `src/app/shared/`: `app-page-header`, `app-panel`, `app-stat`,
   `app-status-chip` and `app-empty-state`, plus `relativeTime()`. Pages are built from these
   instead of their own copies.
+- **Form fields:** Material's filled fields, recoloured through its form-field tokens (a light
+  grey box with a thin line). Outlined fields were tried and dropped: their floating label sits on
+  top of the field and takes the click, and setting the appearance app-wide at startup added
+  about 105 kB to the first download.
+- **Panels are not landmarks by default.** A panel's heading is an h2; only a panel worth jumping
+  to (quotes waiting) is a named region, because a region's name also labels the fields inside it.
+- **Tables on small screens** (`.app-card-table` in `styles.scss`): below 720 px of room, measured
+  with a container query so it also works on laptops with the menu open, each row becomes a card.
+  The table keeps explicit roles, so screen readers still read cells with their column names.
+- **Shared page styles** in `styles.scss`: `.app-alert`, `.app-warning`, `.app-back`,
+  `.app-empty`, `.app-form-row` and `.app-form-actions`.
 - **Rolled out in four slices:** foundation and dashboard first (the theme restyles every page at
   once), then the catalog pages, the remaining pages, and sign-up/login with a final responsive,
   accessibility and performance pass.

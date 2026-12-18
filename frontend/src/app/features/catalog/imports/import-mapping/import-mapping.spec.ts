@@ -3,6 +3,7 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { MatButtonHarness } from '@angular/material/button/testing';
 import { MatCheckboxHarness } from '@angular/material/checkbox/testing';
+import { MatRadioGroupHarness } from '@angular/material/radio/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSelectHarness } from '@angular/material/select/testing';
 import { of } from 'rxjs';
@@ -44,6 +45,30 @@ describe('ImportMapping', () => {
     const sku = selectFor(await loader.getAllHarnesses(MatSelectHarness), 'sku');
     expect(await sku.getValueText()).toBe('Item code');
     expect(element.textContent).toContain('For example: PVC-20');
+  });
+
+  it('warns before importing when the decimal choice does not fit the prices', async () => {
+    const { fixture, loader, element } = await render();
+    const warnings = () => [...element.querySelectorAll('.app-warning')].map((w) => w.textContent);
+    expect(warnings()).toEqual([]);
+
+    await (await loader.getHarness(MatRadioGroupHarness)).checkRadioButton({ label: /comma/ });
+    fixture.detectChanges();
+
+    expect(warnings().join()).toContain('185.50 would import as 18,550');
+  });
+
+  it('warns when no column holds the stock', async () => {
+    const { fixture, loader, element } = await render();
+
+    await selectFor(await loader.getAllHarnesses(MatSelectHarness), 'stockQty').clickOptions({
+      text: 'Not in this file',
+    });
+    fixture.detectChanges();
+
+    expect(element.querySelector('.app-warning')?.textContent).toContain(
+      'Every product will import with 0 in stock',
+    );
   });
 
   it('starts the import with the mapping and options', async () => {

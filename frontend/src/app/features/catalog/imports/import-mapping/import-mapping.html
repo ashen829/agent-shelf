@@ -1,12 +1,14 @@
-<section aria-labelledby="match-columns">
-  <h2 id="match-columns">Match the columns</h2>
-  <p class="intro">
-    {{ job().fileName }} has {{ job().rowsTotal }} product rows. For each field, choose the column
-    that holds it. SKU, name and price are required.
-  </p>
-
+<app-panel
+  heading="Match the columns"
+  [description]="
+    job().fileName +
+    ' has ' +
+    job().rowsTotal +
+    ' product rows. For each field, choose the column that holds it. SKU, name and price are required.'
+  "
+>
   @if (error(); as message) {
-    <p class="alert" role="alert">{{ message }}</p>
+    <p class="app-alert" role="alert">{{ message }}</p>
   }
 
   <form [formGroup]="mapping" (ngSubmit)="start()" novalidate>
@@ -23,7 +25,7 @@
             }
           </mat-select>
           @if (example(mapping.controls[field.key].value); as value) {
-            <mat-hint>For example: {{ value }}</mat-hint>
+            <mat-hint class="example" [attr.title]="value">For example: {{ value }}</mat-hint>
           }
           @if (mapping.controls[field.key].hasError('required')) {
             <mat-error>Choose the column for {{ field.label.toLowerCase() }}.</mat-error>
@@ -32,7 +34,7 @@
       }
     </div>
     @if (mapping.hasError('duplicateColumn') && mapping.touched) {
-      <p class="alert" role="alert">Each column can only be used for one field.</p>
+      <p class="app-alert" role="alert">Each column can only be used for one field.</p>
     }
 
     <fieldset class="option">
@@ -42,6 +44,12 @@
         <mat-radio-button value=",">a decimal comma (12,50)</mat-radio-button>
       </mat-radio-group>
     </fieldset>
+
+    <div aria-live="polite">
+      @for (warning of warnings(); track warning) {
+        <p class="app-warning">{{ warning }}</p>
+      }
+    </div>
 
     <mat-checkbox [formControl]="completeCatalog">
       This file is my complete catalog: archive active products that are not in it
@@ -53,10 +61,14 @@
       </button>
     </div>
   </form>
-</section>
+</app-panel>
 
-<section aria-labelledby="preview-heading" class="preview">
-  <h2 id="preview-heading">First rows of the file</h2>
+<app-panel
+  class="preview"
+  heading="First rows of the file"
+  description="As they are in your file, before any change."
+  [flush]="true"
+>
   <div class="table-wrap">
     <table>
       <thead>
@@ -79,4 +91,4 @@
       </tbody>
     </table>
   </div>
-</section>
+</app-panel>

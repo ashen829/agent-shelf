@@ -10,9 +10,20 @@ import { toProblem } from '../../../../core/errors/problem';
 import { STATUS_LABELS } from '../import-labels';
 
 /** Earlier imports, newest first. */
+import { PageHeader } from '../../../../shared/page-header/page-header';
+import { Panel } from '../../../../shared/panel/panel';
+
 @Component({
   selector: 'app-import-history',
-  imports: [MatButtonModule, MatPaginatorModule, MatProgressBarModule, MatTableModule, RouterLink],
+  imports: [
+    PageHeader,
+    Panel,
+    MatButtonModule,
+    MatPaginatorModule,
+    MatProgressBarModule,
+    MatTableModule,
+    RouterLink,
+  ],
   templateUrl: './import-history.html',
   styleUrl: './import-history.scss',
 })

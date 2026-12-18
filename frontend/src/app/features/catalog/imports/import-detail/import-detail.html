@@ -1,20 +1,20 @@
-<a mat-button routerLink="/catalog/imports" class="back">← Imports</a>
+<a mat-button routerLink="/catalog/imports" class="app-back">← Imports</a>
 
 @if (error(); as message) {
-  <p class="alert" role="alert">{{ message }}</p>
+  <p class="app-alert" role="alert">{{ message }}</p>
 }
 
 @if (job(); as j) {
-  <h1>{{ j.fileName }}</h1>
-  <p class="status" role="status">{{ labels[j.status] }}</p>
+  <app-page-header [title]="j.fileName">
+    <p class="status" role="status">{{ labels[j.status] }}</p>
+  </app-page-header>
 
   @if (j.status === 'UPLOADED') {
     @if (preview(); as p) {
       <app-import-mapping [job]="j" [preview]="p" (started)="onStarted($event)" />
     }
   } @else if (isRunning(j.status)) {
-    <section class="progress" aria-labelledby="progress-heading">
-      <h2 id="progress-heading">Importing {{ j.rowsTotal }} rows</h2>
+    <app-panel class="progress" [heading]="'Importing ' + j.rowsTotal + ' rows'">
       <mat-progress-bar
         mode="determinate"
         [value]="percent(j)"
@@ -24,37 +24,26 @@
         {{ j.rowsProcessed }} of {{ j.rowsTotal }} rows done. You can leave this page; the import
         keeps running.
       </p>
-    </section>
+    </app-panel>
   } @else if (isFinished(j.status)) {
     <section aria-labelledby="result-heading">
       <h2 id="result-heading" class="visually-hidden">Result</h2>
       @if (j.status === 'FAILED') {
-        <p class="alert" role="alert">{{ j.failureMessage }}</p>
+        <p class="app-alert" role="alert">{{ j.failureMessage }}</p>
       } @else {
-        <dl class="counts">
-          <div>
-            <dt>Added</dt>
-            <dd>{{ j.rowsCreated }}</dd>
-          </div>
-          <div>
-            <dt>Updated</dt>
-            <dd>{{ j.rowsUpdated }}</dd>
-          </div>
-          <div>
-            <dt>Unchanged</dt>
-            <dd>{{ j.rowsUnchanged }}</dd>
-          </div>
-          <div [class.bad]="j.rowsFailed > 0">
-            <dt>Rows with errors</dt>
-            <dd>{{ j.rowsFailed }}</dd>
-          </div>
+        <div class="counts">
+          <app-stat label="Added" [value]="j.rowsCreated" />
+          <app-stat label="Updated" [value]="j.rowsUpdated" />
+          <app-stat label="Unchanged" [value]="j.rowsUnchanged" />
+          <app-stat
+            label="Rows with errors"
+            [value]="j.rowsFailed"
+            [tone]="j.rowsFailed > 0 ? 'attention' : 'plain'"
+          />
           @if (j.completeCatalog) {
-            <div>
-              <dt>Archived (not in the file)</dt>
-              <dd>{{ j.productsArchived }}</dd>
-            </div>
+            <app-stat label="Archived (not in the file)" [value]="j.productsArchived" />
           }
-        </dl>
+        </div>
       }
 
       <div class="actions">
@@ -64,16 +53,17 @@
     </section>
 
     @if (j.rowsFailed > 0) {
-      <section class="errors" aria-labelledby="errors-heading">
-        <h2 id="errors-heading">Rows to fix</h2>
-        <p>
-          Download these rows, fix them in your spreadsheet, and upload the file again. The other
-          rows are already imported.
-        </p>
+      <app-panel
+        class="errors"
+        [flush]="true"
+        heading="Rows to fix"
+        description="Download these rows, fix them in your spreadsheet, and upload the file again. The other rows are already imported."
+      >
         <a
           mat-stroked-button
           [href]="'/api/v1/imports/' + j.id + '/errors.csv'"
           download="rows-with-errors.csv"
+          actions
           >Download rows with errors (CSV)</a
         >
         @if (errors(); as page) {
@@ -111,7 +101,7 @@
             />
           }
         }
-      </section>
+      </app-panel>
     }
   }
 } @else if (!error()) {

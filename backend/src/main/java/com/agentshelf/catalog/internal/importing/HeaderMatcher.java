@@ -30,7 +30,21 @@ public final class HeaderMatcher {
   private static final List<String> PRICE =
       List.of("price", "unitprice", "sellingprice", "wholesaleprice", "rate", "listprice");
   private static final List<String> STOCK =
-      List.of("stock", "stockqty", "qty", "quantity", "onhand", "available", "inventory");
+      List.of(
+          "stock",
+          "stockqty",
+          "qty",
+          "quantity",
+          "onhand",
+          "available",
+          "inventory",
+          "qtyonhand",
+          "quantityonhand",
+          "stockonhand",
+          "qtyavailable",
+          "availableqty",
+          "qtyinstock",
+          "stocklevel");
 
   private HeaderMatcher() {}
 

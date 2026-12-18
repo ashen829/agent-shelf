@@ -63,6 +63,16 @@ html {
     )
   );
 
+  // Filled form fields in a quiet grey with a thin line, instead of the default tinted box.
+  @include mat.form-field-overrides(
+    (
+      filled-container-color: #f1f3f5,
+      filled-active-indicator-color: #c9ced5,
+      filled-hover-active-indicator-color: #8d96a1,
+      filled-container-shape: 6px,
+    )
+  );
+
   // Our own tokens.
   --app-page: #f4f5f7;
   --app-line: #dde1e6;
@@ -149,6 +159,130 @@ dd {
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+}
+
+// Messages in the page: an error (role="alert") or a warning the user should read before acting.
+.app-alert,
+.app-warning {
+  margin: 0 0 var(--app-space-4);
+  padding: var(--app-space-3) var(--app-space-4);
+  border-radius: var(--app-radius);
+  line-height: 1.5;
+
+  p {
+    margin: 0;
+  }
+
+  p + p,
+  p + button,
+  p + a {
+    margin-top: var(--app-space-2);
+  }
+}
+
+.app-alert {
+  background: var(--app-danger-bg);
+  color: var(--app-danger);
+}
+
+.app-warning {
+  background: var(--app-waiting-bg);
+  color: var(--app-waiting);
+}
+
+// "← Catalog": the way back to the list a page belongs to, above its title.
+.app-back {
+  display: inline-block;
+  align-self: flex-start;
+  margin: 0 0 var(--app-space-2) calc(-1 * var(--app-space-3));
+}
+
+// A form laid out in panels: fields in rows that wrap on narrow screens.
+.app-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--app-space-4);
+
+  > * {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+}
+
+.app-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-2);
+  margin-top: var(--app-space-5);
+}
+
+// "Nothing here yet" in a list: a heading (h2), what the list is for, and what to do next.
+.app-empty {
+  padding: var(--app-space-6) var(--app-space-5);
+  border: 1px dashed var(--app-line);
+  border-radius: var(--app-radius);
+  background: var(--mat-sys-surface);
+  text-align: center;
+
+  h2 {
+    margin: 0 0 var(--app-space-2);
+    font-size: var(--app-text-lg);
+  }
+
+  p {
+    margin: 0 0 var(--app-space-4);
+    color: var(--app-ink-muted);
+  }
+}
+
+// A table that turns into a stack of cards when its container is narrow (phones, and laptops
+// with the menu open). It stays a table: give the table, rows and cells explicit roles so
+// screen readers keep the column names. Put .app-card-table on the wrapper, .app-card-table-head
+// on the header row and .app-card-table-row on each row; the page places cells with grid areas.
+// Rules are wrapped in :where() so a page's own cell styles always win.
+.app-card-table {
+  container-type: inline-size;
+}
+
+@container (max-width: 719.98px) {
+  .app-card-table table,
+  .app-card-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .app-card-table .app-card-table-head {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  // Rows have a fixed height in table layout; a card grows with its content.
+  .app-card-table .app-card-table-row {
+    height: auto;
+  }
+
+  :where(.app-card-table .app-card-table-row) {
+    display: grid;
+    gap: 2px var(--app-space-3);
+    width: 100%;
+    box-sizing: border-box;
+    padding: var(--app-space-3) var(--app-space-4);
+    border-bottom: 1px solid var(--app-line);
+  }
+
+  // Cells lose their table borders and padding; layout rules stay easy for a page to override.
+  .app-card-table .app-card-table-row > td {
+    padding: 0;
+    border: 0;
+  }
+
+  :where(.app-card-table .app-card-table-row > td) {
+    display: block;
+    text-align: left;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
