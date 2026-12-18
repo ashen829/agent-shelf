@@ -1,71 +1,137 @@
 @if (account(); as a) {
-  <header class="header">
-    <h1>Welcome, {{ a.supplier.name }}</h1>
-    <p class="meta">Prices in {{ a.supplier.currency }} ({{ currencyName() }})</p>
-  </header>
+  <app-page-header
+    [title]="'Welcome, ' + a.supplier.name"
+    [description]="'Prices in ' + a.supplier.currency + ' (' + currencyName() + ')'"
+  />
 
-  <section aria-labelledby="get-started">
-    <mat-card appearance="outlined">
-      <mat-card-header>
-        <mat-card-title id="get-started">Get started</mat-card-title>
-        <mat-card-subtitle>Each step unlocks as AgentShelf grows.</mat-card-subtitle>
-      </mat-card-header>
-      <mat-card-content>
-        <ol class="steps">
-          @for (step of steps; track step.title) {
-            <li class="step" [class.done]="step.done">
-              <span class="status" aria-hidden="true">{{ step.done ? '✓' : '' }}</span>
-              <div class="text">
-                <p class="title">
-                  {{ step.title }}
-                  <span class="visually-hidden">{{ step.done ? '(done)' : '(not started)' }}</span>
-                </p>
-                <p class="detail">{{ step.detail }}</p>
-              </div>
-              @if (step.link) {
-                <a class="step-link" [routerLink]="step.link.path">{{ step.link.label }}</a>
-              } @else if (step.milestone) {
-                <span class="soon">Coming in {{ step.milestone }}</span>
-              }
-            </li>
-          }
-        </ol>
-      </mat-card-content>
-    </mat-card>
-  </section>
-
-  <section class="activity" aria-labelledby="activity">
-    <h2 id="activity">Agent activity, last 7 days</h2>
-    @if (activity.error()) {
-      <p class="empty">Agent activity could not be loaded.</p>
-    } @else if (activity.hasValue()) {
-      @let t = activity.value().totals;
-      @if (t.calls === 0 && t.quotes === 0) {
-        <p class="empty">
-          No activity yet. When AI buying agents search your catalog and request quotes, you will
-          see it here.
+  <app-panel
+    class="attention-panel"
+    heading="Quotes waiting for your answer"
+    description="Nothing is sold until you approve a quote."
+    [flush]="true"
+  >
+    <a actions mat-button routerLink="/quotes">All quotes</a>
+    @if (waiting.error()) {
+      <p class="inline-message" role="alert">
+        Quotes could not be loaded. Reload the page to try again.
+      </p>
+    } @else if (waiting.hasValue()) {
+      @let page = waiting.value();
+      @if (page.items.length === 0) {
+        <p class="inline-message">
+          No quotes are waiting. When a buyer’s agent asks for a quote, it appears here.
         </p>
       } @else {
-        <dl class="numbers">
-          <div>
-            <dt>Searches</dt>
-            <dd>{{ t.searches }}</dd>
-          </div>
-          <div>
-            <dt>Searches with no results</dt>
-            <dd>{{ t.searchesWithoutResults }}</dd>
-          </div>
-          <div>
-            <dt>Quotes asked for</dt>
-            <dd>{{ t.quotes }}</dd>
-          </div>
-          <div>
-            <dt>Approval rate</dt>
-            <dd>{{ percent(t.approvalPercent) }}</dd>
-          </div>
-        </dl>
+        <ul class="quote-list">
+          @for (q of page.items; track q.id) {
+            <li>
+              <a class="quote-row" routerLink="/quotes">
+                <span class="who">
+                  <span class="agent">{{ q.agentName }}</span>
+                  <span class="sub">{{ summary(q) }}</span>
+                </span>
+                <span class="amount numeric">{{
+                  price(q.subtotal.amount, q.subtotal.currency)
+                }}</span>
+                <span class="timing">
+                  <span>Received {{ when(q.createdAt) }}</span>
+                  <app-status-chip tone="waiting">Expires {{ when(q.expiresAt) }}</app-status-chip>
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+        @if (page.totalItems > page.items.length) {
+          <p class="more">
+            <a routerLink="/quotes">{{ page.totalItems - page.items.length }} more waiting</a>
+          </p>
+        }
       }
-      <a class="step-link" routerLink="/insights">See all insights</a>
     }
-  </section>
+  </app-panel>
+
+  @if (steps().length > 0) {
+    <app-panel
+      heading="Finish setting up"
+      [description]="stepsDone() + ' of ' + steps().length + ' done'"
+      [flush]="true"
+    >
+      <ol class="steps">
+        @for (step of steps(); track step.title) {
+          <li class="step" [class.done]="step.done">
+            <span class="check" aria-hidden="true">
+              @if (step.done) {
+                <svg viewBox="0 0 24 24" width="14" height="14" focusable="false">
+                  <path
+                    d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"
+                    fill="currentColor"
+                  />
+                </svg>
+              }
+            </span>
+            <span class="step-text">
+              <span class="step-title">
+                {{ step.title }}
+                <span class="visually-hidden">{{ step.done ? '(done)' : '(to do)' }}</span>
+              </span>
+              <span class="step-detail">{{ step.detail }}</span>
+            </span>
+            @if (!step.done) {
+              <a mat-stroked-button [routerLink]="step.link.path">{{ step.link.label }}</a>
+            }
+          </li>
+        }
+      </ol>
+    </app-panel>
+  }
+
+  <app-panel
+    heading="Agent activity, last 7 days"
+    description="What buyers’ AI agents did in your catalog."
+  >
+    <a actions mat-button routerLink="/insights">See all insights</a>
+    @if (activity.error()) {
+      <p class="muted" role="alert">Agent activity could not be loaded.</p>
+    } @else if (activity.hasValue()) {
+      @let insights = activity.value();
+      @let t = insights.totals;
+      @if (t.calls === 0 && t.quotes === 0) {
+        <app-empty-state
+          title="No agent activity yet"
+          message="Once a buyer’s AI agent connects with one of your keys, its searches and quotes show up here."
+        />
+      } @else {
+        <div class="numbers">
+          <app-stat label="Searches" [value]="t.searches"></app-stat>
+          <app-stat
+            label="Searches with no results"
+            [value]="t.searchesWithoutResults"
+            [tone]="t.searchesWithoutResults > 0 ? 'attention' : 'plain'"
+          ></app-stat>
+          <app-stat label="Quotes asked for" [value]="t.quotes"></app-stat>
+          <app-stat
+            label="Quotes approved"
+            [value]="percent(t.approvalPercent)"
+            hint="of quotes you answered"
+          ></app-stat>
+        </div>
+
+        @if (insights.missedSearches.length > 0) {
+          <div class="missed">
+            <h3>Buyers looked for, but you don’t sell</h3>
+            <ul>
+              @for (m of insights.missedSearches.slice(0, 5); track m.query) {
+                <li>
+                  <span class="query">{{ m.query }}</span>
+                  <span class="times numeric">{{
+                    m.times === 1 ? 'once' : m.times + ' times'
+                  }}</span>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      }
+    }
+  </app-panel>
 }

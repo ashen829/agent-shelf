@@ -133,10 +133,12 @@ catalog/
 ```text
 frontend/src/app/
   core/       auth, HTTP interceptors, error handling, layout
-  shared/     reusable UI components and pipes
+  shared/     reusable UI components (page header, panel, stat, status chip, empty state)
   features/   catalog, review, rules, quotes, insights (lazy-loaded routes)
   api/        generated OpenAPI client (never edit by hand)
+frontend/src/styles.scss, styles/   theme and design tokens (ADR 0019)
 ```
+- Style with `--mat-sys-*` and `--app-*` variables only, and build pages from the shared pieces.
 - Standalone components, signals for state, `OnPush` change detection.
 - A feature never imports another feature's internals. Shared code goes in `shared/` or `core/`.
 - Strict TypeScript with no `any`.

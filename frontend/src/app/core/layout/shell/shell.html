@@ -1,17 +1,18 @@
-<mat-toolbar class="toolbar" role="banner">
+<header class="topbar">
   @if (compact()) {
     <button
       mat-icon-button
       type="button"
+      class="menu-button"
       aria-label="Menu"
       [attr.aria-expanded]="nav.opened"
+      aria-controls="main-nav"
       (click)="nav.toggle()"
     >
       <svg
-        class="menu-icon"
         viewBox="0 0 24 24"
-        width="24"
-        height="24"
+        width="22"
+        height="22"
         fill="currentColor"
         aria-hidden="true"
         focusable="false"
@@ -20,16 +21,39 @@
       </svg>
     </button>
   }
-  <a class="brand" routerLink="/">AgentShelf</a>
+  <a class="brand" routerLink="/">
+    <svg
+      class="mark"
+      viewBox="0 0 24 24"
+      width="22"
+      height="22"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm1 2v5h14V5H5zm0 7v7h14v-7H5zm2-5h3v2H7V7zm0 7h5v4H7v-4z"
+      />
+    </svg>
+    AgentShelf
+  </a>
   <span class="spacer"></span>
   @if (account(); as a) {
     <button
       mat-button
+      type="button"
       class="account"
       [matMenuTriggerFor]="accountMenu"
       aria-label="Account menu for {{ a.supplier.name }}"
     >
-      {{ a.supplier.name }}
+      <span class="avatar" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" focusable="false">
+          <path
+            fill="currentColor"
+            d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-3.3 0-8 1.7-8 5v1h16v-1c0-3.3-4.7-5-8-5z"
+          />
+        </svg>
+      </span>
+      <span class="account-name">{{ a.supplier.name }}</span>
     </button>
     <mat-menu #accountMenu="matMenu" xPosition="before">
       <p class="signed-in-as">
@@ -39,96 +63,54 @@
       <button mat-menu-item type="button" (click)="logout()">Log out</button>
     </mat-menu>
   }
-</mat-toolbar>
+</header>
 
 <mat-sidenav-container class="container">
   <mat-sidenav
     #nav
+    id="main-nav"
     class="nav"
     [mode]="compact() ? 'over' : 'side'"
     [opened]="!compact()"
     [fixedInViewport]="compact()"
+    [fixedTopGap]="topbarHeight"
   >
-    <mat-nav-list aria-label="Main">
-      <a
-        mat-list-item
-        routerLink="/"
-        routerLinkActive
-        #dashboardLink="routerLinkActive"
-        [routerLinkActiveOptions]="{ exact: true }"
-        [activated]="dashboardLink.isActive"
-        [attr.aria-current]="dashboardLink.isActive ? 'page' : null"
-        (click)="compact() && nav.close()"
-      >
-        Dashboard
-      </a>
-      <a
-        mat-list-item
-        routerLink="/catalog"
-        routerLinkActive
-        #catalogLink="routerLinkActive"
-        [activated]="catalogLink.isActive"
-        [attr.aria-current]="catalogLink.isActive ? 'page' : null"
-        (click)="compact() && nav.close()"
-      >
-        Catalog
-      </a>
-      <a
-        mat-list-item
-        routerLink="/suggestions"
-        routerLinkActive
-        #suggestionsLink="routerLinkActive"
-        [activated]="suggestionsLink.isActive"
-        [attr.aria-current]="suggestionsLink.isActive ? 'page' : null"
-        (click)="compact() && nav.close()"
-      >
-        AI suggestions
-      </a>
-      <a
-        mat-list-item
-        routerLink="/rules"
-        routerLinkActive
-        #rulesLink="routerLinkActive"
-        [activated]="rulesLink.isActive"
-        [attr.aria-current]="rulesLink.isActive ? 'page' : null"
-        (click)="compact() && nav.close()"
-      >
-        Rules
-      </a>
-      <a
-        mat-list-item
-        routerLink="/quotes"
-        routerLinkActive
-        #quotesLink="routerLinkActive"
-        [activated]="quotesLink.isActive"
-        [attr.aria-current]="quotesLink.isActive ? 'page' : null"
-        (click)="compact() && nav.close()"
-      >
-        Quotes
-      </a>
-      <a
-        mat-list-item
-        routerLink="/insights"
-        routerLinkActive
-        #insightsLink="routerLinkActive"
-        [activated]="insightsLink.isActive"
-        [attr.aria-current]="insightsLink.isActive ? 'page' : null"
-        (click)="compact() && nav.close()"
-      >
-        Insights
-      </a>
-      <a
-        mat-list-item
-        routerLink="/agent-access"
-        routerLinkActive
-        #agentLink="routerLinkActive"
-        [activated]="agentLink.isActive"
-        [attr.aria-current]="agentLink.isActive ? 'page' : null"
-        (click)="compact() && nav.close()"
-      >
-        Agent access
-      </a>
-    </mat-nav-list>
+    <nav aria-label="Main">
+      @for (group of groups; track $index) {
+        @if (group.heading) {
+          <h2 class="group-heading">{{ group.heading }}</h2>
+        }
+        <ul class="items">
+          @for (item of group.items; track item.path) {
+            <li>
+              <a
+                class="item"
+                [routerLink]="item.path"
+                routerLinkActive="active"
+                #link="routerLinkActive"
+                [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+                [attr.aria-current]="link.isActive ? 'page' : null"
+                [attr.aria-describedby]="
+                  item.pendingBadge && pending.count() ? 'pending-quotes' : null
+                "
+                (click)="compact() && nav.close()"
+              >
+                <span class="label">{{ item.label }}</span>
+                @if (item.pendingBadge && pending.count(); as n) {
+                  <span class="badge" aria-hidden="true">{{ n }}</span>
+                }
+              </a>
+              <!-- Outside the link: its description, not part of its name ("Quotes"). -->
+              @if (item.pendingBadge && pending.count(); as n) {
+                <span id="pending-quotes" class="visually-hidden">
+                  {{ n === 1 ? '1 quote waits' : n + ' quotes wait' }} for your answer
+                </span>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </nav>
   </mat-sidenav>
 
   <mat-sidenav-content>

@@ -28,5 +28,6 @@ Use Angular Material with the Angular CDK, themed with Material 3 design tokens
   be built on the CDK or added later; adding a chart library needs its own decision.
 - Watch: style only through Material tokens and our own CSS variables, never by
   overriding Material's internal class names, so upgrades stay safe.
-- Fonts (updated in M6 slice 2): Roboto is served from `frontend/public/fonts/` (Latin subset), the
-  one icon is an inline SVG, and Google Fonts is gone from the Content Security Policy.
+- Fonts (updated in M6 slice 2, then ADR 0019): the font is self-hosted from `frontend/public/fonts/`
+  (Latin subset; IBM Plex Sans since ADR 0019), the one icon is an inline SVG, and Google Fonts is
+  gone from the Content Security Policy.

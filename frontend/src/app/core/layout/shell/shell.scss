@@ -7,55 +7,161 @@
   min-height: 100%;
 }
 
-.toolbar {
-  // Material token overrides (ADR 0004). Buttons inside the toolbar take its text colour too.
-  @include mat.toolbar-overrides(
-    (
-      container-background-color: var(--mat-sys-primary),
-      container-text-color: var(--mat-sys-on-primary),
-    )
-  );
-  // Icon buttons (the phone menu button) use their own colour token, not the toolbar's.
-  @include mat.icon-button-overrides(
-    (
-      icon-color: var(--mat-sys-on-primary),
-      state-layer-color: var(--mat-sys-on-primary),
-    )
-  );
+.topbar {
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-2);
+  height: var(--app-topbar-height);
+  padding: 0 var(--app-space-4);
+  background: var(--mat-sys-surface);
+  border-bottom: 1px solid var(--app-line);
+}
+
+.menu-button {
+  margin-left: calc(-1 * var(--app-space-2));
 }
 
 .brand {
-  color: inherit;
-  font: var(--mat-sys-title-large);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-2);
+  color: var(--mat-sys-on-surface);
+  font-size: var(--app-text-lg);
+  font-weight: 600;
   text-decoration: none;
+  letter-spacing: -0.01em;
+}
+
+// A shelf unit with goods on it: the product's name, drawn.
+.mark {
+  fill: var(--mat-sys-primary);
 }
 
 .spacer {
   flex: 1;
 }
 
+.account {
+  @include mat.button-overrides(
+    (
+      text-label-text-color: var(--mat-sys-on-surface),
+    )
+  );
+}
+
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-right: var(--app-space-2);
+  border-radius: 50%;
+  background: var(--app-accent-tint);
+  color: var(--app-accent-ink);
+  font-size: var(--app-text-xs);
+  font-weight: 600;
+}
+
 .signed-in-as {
   margin: 0;
-  padding: 8px 16px 12px;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-small);
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  padding: var(--app-space-2) var(--app-space-4) var(--app-space-3);
+  color: var(--app-ink-muted);
+  font-size: var(--app-text-sm);
+  border-bottom: 1px solid var(--app-line);
 }
 
 .container {
   flex: 1;
+  min-height: calc(100vh - var(--app-topbar-height));
+  background: transparent;
+  @include mat.sidenav-overrides(
+    (
+      content-background-color: transparent,
+      container-shape: 0,
+      container-width: var(--app-nav-width),
+    )
+  );
 }
 
 .nav {
-  width: 240px;
-  border-right: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 0;
+  border-right: 1px solid var(--app-line);
+  padding: var(--app-space-4) var(--app-space-3);
+  box-sizing: border-box;
+}
+
+.group-heading {
+  margin: var(--app-space-5) var(--app-space-3) var(--app-space-1);
+  color: var(--app-ink-muted);
+  font-size: var(--app-text-xs);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-2);
+  min-height: 40px;
+  padding: 0 var(--app-space-3);
+  border-radius: 6px;
+  color: var(--mat-sys-on-surface);
+  font-size: var(--app-text-md);
+  text-decoration: none;
+
+  &:hover {
+    background: var(--app-neutral-bg);
+  }
+
+  &.active {
+    background: var(--app-accent-tint);
+    color: var(--app-accent-ink);
+    font-weight: 500;
+  }
+}
+
+.label {
+  flex: 1;
+}
+
+.badge {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--app-waiting-bg);
+  color: var(--app-waiting);
+  font-size: var(--app-text-xs);
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .content {
-  padding: 24px;
-  max-width: 1100px;
+  max-width: var(--app-content-width);
+  margin: 0 auto;
+  padding: var(--app-space-6) var(--app-space-6) var(--app-space-7);
+  box-sizing: border-box;
+}
+
+@media (max-width: 959.98px) {
+  .account-name {
+    display: none;
+  }
+
+  .avatar {
+    margin-right: 0;
+  }
+
+  .content {
+    padding: var(--app-space-5) var(--app-space-4) var(--app-space-6);
+  }
 }

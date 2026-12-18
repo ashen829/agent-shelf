@@ -33,12 +33,12 @@ describe('App routes', () => {
     harness.detectChanges();
     const page = harness.fixture.nativeElement as HTMLElement;
 
-    expect(page.querySelector('mat-toolbar .brand')?.textContent).toContain('AgentShelf');
-    expect(page.querySelector('mat-toolbar .account')?.textContent).toContain('Acme Hardware');
+    expect(page.querySelector('header.topbar .brand')?.textContent).toContain('AgentShelf');
+    expect(page.querySelector('header.topbar .account')?.textContent).toContain('Acme Hardware');
     expect(page.querySelector('main h1')?.textContent).toContain('Welcome, Acme Hardware');
-    expect(
-      page.querySelector('[role=navigation][aria-label=Main] a[aria-current=page]')?.textContent,
-    ).toContain('Dashboard');
+    expect(page.querySelector('nav[aria-label=Main] a[aria-current=page]')?.textContent).toContain(
+      'Dashboard',
+    );
     expect(page.querySelectorAll('[role=navigation], nav')).toHaveLength(1);
   });
 

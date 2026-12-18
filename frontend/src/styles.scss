@@ -1,64 +1,161 @@
-// Include theming for Angular Material with `mat.theme()`.
-// This Sass mixin will define CSS variables that are used for styling Angular Material
-// components according to the Material 3 design spec.
-// Learn more about theming and how to use it for your application's
-// custom components at https://material.angular.dev/guide/theming
+// The look of the whole app (ADR 0019): Angular Material themed with our palette, plus a small set
+// of our own design tokens (--app-*) for what Material has no token for. Components style
+// themselves only with --mat-sys-* and --app-* variables, never with fixed colours or sizes.
 @use '@angular/material' as mat;
+@use './styles/theme-colors' as palette;
 
-// Roboto is served from this app (Latin subset), so no request leaves for Google Fonts.
+// IBM Plex Sans is served from this app (Latin subset, SIL Open Font License in
+// public/fonts/IBM-Plex-Sans-OFL.txt), so no request leaves for a font service.
 @font-face {
-  font-family: 'Roboto';
-  font-style: normal;
-  font-weight: 300;
-  font-display: swap;
-  src: url('/fonts/roboto-latin-300.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Roboto';
+  font-family: 'IBM Plex Sans';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url('/fonts/roboto-latin-400.woff2') format('woff2');
+  src: url('/fonts/ibm-plex-sans-latin-400.woff2') format('woff2');
 }
 
 @font-face {
-  font-family: 'Roboto';
+  font-family: 'IBM Plex Sans';
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url('/fonts/roboto-latin-500.woff2') format('woff2');
+  src: url('/fonts/ibm-plex-sans-latin-500.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/ibm-plex-sans-latin-600.woff2') format('woff2');
 }
 
 html {
   height: 100%;
+  color-scheme: light;
   @include mat.theme(
     (
       color: (
-        primary: mat.$azure-palette,
-        tertiary: mat.$blue-palette,
+        primary: palette.$primary-palette,
+        tertiary: palette.$tertiary-palette,
+        theme-type: light,
       ),
-      typography: Roboto,
+      typography: (
+        plain-family: 'IBM Plex Sans, system-ui, sans-serif',
+        brand-family: 'IBM Plex Sans, system-ui, sans-serif',
+        bold-weight: 600,
+        medium-weight: 500,
+        regular-weight: 400,
+      ),
       density: 0,
     )
   );
+  // White panels on a cool grey page; quieter outlines than the default.
+  @include mat.theme-overrides(
+    (
+      surface: #ffffff,
+      surface-container-lowest: #ffffff,
+      surface-container-low: #ffffff,
+      outline-variant: #dde1e6,
+      corner-small: 6px,
+      corner-medium: 8px,
+      corner-large: 12px,
+    )
+  );
+
+  // Our own tokens.
+  --app-page: #f4f5f7;
+  --app-line: #dde1e6;
+  --app-ink-muted: #5b6470;
+  // Selected and highlighted things: a quiet tint of the primary colour.
+  --app-accent-tint: #e2f0ef;
+  --app-accent-ink: #0b5354;
+
+  // Status colours: text on a light tint, contrast at least 4.5:1.
+  --app-waiting: #8a4f00;
+  --app-waiting-bg: #fdf0dc;
+  --app-success: #1e6b34;
+  --app-success-bg: #e3f3e7;
+  --app-danger: #a3221a;
+  --app-danger-bg: #fbe5e3;
+  --app-neutral: #46505b;
+  --app-neutral-bg: #eceff2;
+
+  // Spacing scale (4 px steps) and layout.
+  --app-space-1: 4px;
+  --app-space-2: 8px;
+  --app-space-3: 12px;
+  --app-space-4: 16px;
+  --app-space-5: 24px;
+  --app-space-6: 32px;
+  --app-space-7: 48px;
+  --app-content-width: 1120px;
+  --app-nav-width: 248px;
+  --app-topbar-height: 56px;
+  --app-radius: 8px;
+
+  // Type scale (1.2 ratio around 14 px body).
+  --app-text-xs: 0.75rem;
+  --app-text-sm: 0.8125rem;
+  --app-text-md: 0.875rem;
+  --app-text-lg: 1rem;
+  --app-text-xl: 1.25rem;
+  --app-text-2xl: 1.5rem;
 }
 
 body {
-  // Default the application to a light color theme. This can be changed to
-  // `dark` to enable the dark color theme, or to `light dark` to defer to the
-  // user's system settings.
-  color-scheme: light;
-
-  // Set a default background, font and text colors for the application using
-  // Angular Material's system-level CSS variables. Learn more about these
-  // variables at https://material.angular.dev/guide/system-variables
-  background-color: var(--mat-sys-surface);
+  margin: 0;
+  min-height: 100%;
+  background: var(--app-page);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);
-
-  // Reset the user agent margin.
-  margin: 0;
-  height: 100%;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
-/* You can add global styles to this file, and also import other style files */
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+a {
+  color: var(--mat-sys-primary);
+  text-underline-offset: 2px;
+}
+
+// One visible keyboard focus style everywhere.
+:focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 2px;
+}
+
+// Prices, quantities and counts line up in columns.
+.numeric,
+dd {
+  font-variant-numeric: tabular-nums;
+}
+
+// Text for screen readers only.
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

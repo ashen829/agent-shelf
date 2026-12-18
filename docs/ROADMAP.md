@@ -98,6 +98,8 @@ Scope:
   test in slice 3, ADR 0018, `docs/load-test.md`: p95 8.8 ms at 50 searches per second)
 - Deployment to staging and production
 - Demo data (a fake wholesaler with about 500 messy products) and a 60-second demo video
+- UI redesign before launch (ADR 0019), in four slices: foundation and dashboard (slice 4a, done),
+  catalog pages, remaining pages, sign-up/login and a final responsive pass
 
 Done when:
 - The app runs in production.

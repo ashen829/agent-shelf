@@ -1,0 +1,50 @@
+# 0019: Visual design and design tokens
+
+- Status: Accepted
+- Date: 2026-12-18
+
+## Context
+The dashboard used Angular Material's default look: a bright blue toolbar, a flat list of seven
+links, Roboto, and each page styling itself with its own sizes and colours. Helpers were copied
+between pages (the screen-reader-only class existed six times), the dashboard still showed
+"Coming in M2/M3/M4" for features that exist, and nothing told a supplier which quotes were
+waiting for them. The redesign must stay on Angular Material (ADR 0004), add no runtime
+dependency, and keep every accessible name the browser tests use.
+
+## Decision
+- **Who it is for:** small wholesalers working through a back office, often on a phone. The
+  design is quiet and practical: white panels on a cool grey page, one deep teal for actions, no
+  gradients, glow, glass or decorative motion. Motion only answers what the user does.
+- **One accent where it matters:** quotes waiting for the supplier's answer. They lead the
+  dashboard (a panel with an amber edge) and are counted next to "Quotes" in the menu. The count
+  is hidden from the link's name and given as its description, so the link is still "Quotes" for
+  screen readers and tests.
+- **Palette:** generated with `ng generate @angular/material:theme-color` from primary `#0F6E6E`,
+  tertiary `#9A5B00`, neutral `#68717B` and error `#B3261E` (`src/styles/_theme-colors.scss`,
+  high-contrast mixins included). Status colours (waiting, success, danger, neutral) are text on a
+  light tint with at least 4.5:1 contrast.
+- **Type:** IBM Plex Sans 400/500/600, Latin subset, self-hosted in `public/fonts/` with its SIL
+  Open Font License (replaces Roboto). Its tabular figures line up prices and counts.
+- **Tokens:** Material's `--mat-sys-*` variables plus our own `--app-*` variables in
+  `src/styles.scss` for page colour, lines, status colours, a 4 px spacing scale, type sizes and
+  layout widths. Components use only these variables, never fixed colours or sizes, and still
+  style Material only through its token mixins.
+- **Layout:** a white top bar, and a side menu grouped into Products (Catalog, AI suggestions,
+  Rules) and Buyers (Quotes, Insights, Agent access). Below 960 px the menu opens from a button
+  and slides in under the top bar. Content is at most 1120 px wide.
+- **Shared pieces** in `src/app/shared/`: `app-page-header`, `app-panel`, `app-stat`,
+  `app-status-chip` and `app-empty-state`, plus `relativeTime()`. Pages are built from these
+  instead of their own copies.
+- **Rolled out in four slices:** foundation and dashboard first (the theme restyles every page at
+  once), then the catalog pages, the remaining pages, and sign-up/login with a final responsive,
+  accessibility and performance pass.
+
+## Consequences
+- Every page changes look as soon as the theme lands; slices 2 to 4 rework page layouts on top.
+- The initial bundle got smaller (642 kB to 560 kB before compression) because the Material
+  toolbar and list modules are no longer loaded up front. It is still above the 500 kB warning
+  budget, which it already was.
+- The topbar height lives in a token and in the shell (for the phone menu's offset); change both
+  together.
+- No screenshot comparison runs in CI; layouts are checked by eye at phone, tablet and desktop
+  sizes, and structure and accessibility by the unit tests and the axe checks in the browser tests.
