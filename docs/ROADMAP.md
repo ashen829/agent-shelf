@@ -100,8 +100,8 @@ Scope:
 - Demo data (a fake wholesaler with about 500 messy products) and a 60-second demo video
 - UI redesign before launch (ADR 0019), in four slices: foundation and dashboard (slice 4a, done),
   catalog pages with import warnings and the quantity price floor (slice 4b, done), quotes,
-  rules, agent access, insights and AI suggestions (slice 4c, done), sign-up/login and a final
-  responsive pass
+  rules, agent access, insights and AI suggestions (slice 4c, done), sign-up/login, a faster first
+  load and accessibility checks on every page (slice 4d, done)
 
 Done when:
 - The app runs in production.

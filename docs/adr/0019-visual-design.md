@@ -32,7 +32,7 @@ dependency, and keep every accessible name the browser tests use.
 - **Layout:** a white top bar, and a side menu grouped into Products (Catalog, AI suggestions,
   Rules) and Buyers (Quotes, Insights, Agent access). Below 960 px the menu opens from a button
   and slides in under the top bar. Content is at most 1120 px wide.
-- **Shared pieces** in `src/app/shared/`: `app-page-header`, `app-panel`, `app-stat`,
+- **Shared pieces** in `src/app/shared/`: `app-brand`, `app-page-header`, `app-panel`, `app-stat`,
   `app-status-chip` and `app-empty-state`, plus `relativeTime()`. Pages are built from these
   instead of their own copies.
 - **Form fields:** Material's filled fields, recoloured through its form-field tokens (a light
@@ -54,9 +54,12 @@ dependency, and keep every accessible name the browser tests use.
 
 ## Consequences
 - Every page changes look as soon as the theme lands; slices 2 to 4 rework page layouts on top.
-- The initial bundle got smaller (642 kB to 560 kB before compression) because the Material
-  toolbar and list modules are no longer loaded up front. It is still above the 500 kB warning
-  budget, which it already was.
+- The first download got much smaller: 642 kB before the redesign, 560 kB without the Material
+  toolbar and list, and 354 kB (90 kB compressed) once the signed-in layout loads after sign-in
+  like the pages do. The warning budget is now 400 kB, so a regression shows in every build.
+- Tables that scroll sideways are keyboard-focusable named regions ("…, table"), so keyboard users
+  can scroll them; the browser tests run the WCAG checks on every signed-in page on a phone and a
+  desktop screen.
 - The topbar height lives in a token and in the shell (for the phone menu's offset); change both
   together.
 - No screenshot comparison runs in CI; layouts are checked by eye at phone, tablet and desktop

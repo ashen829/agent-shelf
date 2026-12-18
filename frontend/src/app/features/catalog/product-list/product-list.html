@@ -104,7 +104,12 @@
     </section>
   } @else {
     <app-panel [flush]="true" class="results">
-      <div class="table-wrap app-card-table">
+      <div
+        class="table-wrap app-card-table"
+        tabindex="0"
+        role="region"
+        aria-label="Products, table"
+      >
         <table mat-table [dataSource]="page.items" class="table" role="table">
           <caption class="visually-hidden">
             {{

@@ -25,19 +25,8 @@
 }
 
 .brand {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--app-space-2);
   color: var(--mat-sys-on-surface);
-  font-size: var(--app-text-lg);
-  font-weight: 600;
   text-decoration: none;
-  letter-spacing: -0.01em;
-}
-
-// A shelf unit with goods on it: the product's name, drawn.
-.mark {
-  fill: var(--mat-sys-primary);
 }
 
 .spacer {

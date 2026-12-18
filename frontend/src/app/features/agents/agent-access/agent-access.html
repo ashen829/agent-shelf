@@ -75,7 +75,12 @@
     @if (page.totalItems === 0) {
       <p class="empty">No keys yet. Create one to let an agent in.</p>
     } @else {
-      <div class="table-wrap app-card-table">
+      <div
+        class="table-wrap app-card-table"
+        tabindex="0"
+        role="region"
+        aria-label="Agent keys, table"
+      >
         <table mat-table [dataSource]="page.items" role="table">
           <caption class="visually-hidden">
             Agent keys, newest first

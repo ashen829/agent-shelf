@@ -54,7 +54,7 @@
     @if (r.topSearches.length === 0) {
       <p class="empty">No searches with results in this period.</p>
     } @else {
-      <div class="table-wrap">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Top searches, table">
         <table>
           <caption class="visually-hidden">
             Top searches
@@ -90,7 +90,12 @@
     @if (r.missedSearches.length === 0) {
       <p class="empty">Every search found something.</p>
     } @else {
-      <div class="table-wrap">
+      <div
+        class="table-wrap"
+        tabindex="0"
+        role="region"
+        aria-label="Searches with no results, table"
+      >
         <table>
           <caption class="visually-hidden">
             Searches with no results
@@ -120,7 +125,7 @@
     @if (r.agents.length === 0) {
       <p class="empty">No agent has used your catalog in this period.</p>
     } @else {
-      <div class="table-wrap">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Activity per agent, table">
         <table>
           <caption class="visually-hidden">
             Activity per agent

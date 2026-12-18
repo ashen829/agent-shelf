@@ -87,7 +87,12 @@
 
                 @if (mode() === 'approve') {
                   <form class="edit" (submit)="$event.preventDefault(); approve(d)">
-                    <div class="table-wrap">
+                    <div
+                      class="table-wrap"
+                      tabindex="0"
+                      role="region"
+                      aria-label="Lines to approve, table"
+                    >
                       <table>
                         <caption class="visually-hidden">
                           Change the lines to approve
@@ -188,7 +193,12 @@
                     </div>
                   </form>
                 } @else {
-                  <div class="table-wrap">
+                  <div
+                    class="table-wrap"
+                    tabindex="0"
+                    role="region"
+                    aria-label="Quote lines, table"
+                  >
                     <table>
                       <caption class="visually-hidden">
                         Lines of the quote from

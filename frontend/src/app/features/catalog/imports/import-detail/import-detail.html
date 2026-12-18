@@ -67,7 +67,7 @@
           >Download rows with errors (CSV)</a
         >
         @if (errors(); as page) {
-          <div class="table-wrap">
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Rows to fix, table">
             <table>
               <caption class="visually-hidden">
                 Rows that could not be imported

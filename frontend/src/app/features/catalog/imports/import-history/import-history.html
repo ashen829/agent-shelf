@@ -19,7 +19,7 @@
     </section>
   } @else {
     <app-panel [flush]="true">
-      <div class="table-wrap">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Imports, table">
         <table mat-table [dataSource]="page.items">
           <caption class="visually-hidden">
             Imports, newest first
