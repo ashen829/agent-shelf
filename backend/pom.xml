@@ -19,15 +19,15 @@
   <properties>
     <java.version>25</java.version>
     <spring-modulith.version>2.2.0</spring-modulith.version>
-    <error-prone.version>2.53.0</error-prone.version>
+    <error-prone.version>2.54.0</error-prone.version>
     <nullaway.version>0.14.4</nullaway.version>
     <spotless.version>3.12.0</spotless.version>
     <google-java-format.version>2.0.0</google-java-format.version>
-    <springdoc.version>3.2.1</springdoc.version>
+    <springdoc.version>3.3.0</springdoc.version>
     <db-scheduler.version>17.3.0</db-scheduler.version>
     <commons-csv.version>1.14.1</commons-csv.version>
-    <fastexcel-reader.version>0.20.3</fastexcel-reader.version>
-    <anthropic-java.version>3.14.0</anthropic-java.version>
+    <fastexcel-reader.version>0.20.4</fastexcel-reader.version>
+    <anthropic-java.version>3.22.0</anthropic-java.version>
     <spring-ai.version>2.1.0</spring-ai.version>
     <!-- Spring AI 2.1 needs victools 5.x (JacksonSchemaModule). The Anthropic SDK asks for 4.38, and
          Maven would pick it, which breaks the MCP server at startup. We never use the SDK's
