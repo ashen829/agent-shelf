@@ -55,9 +55,12 @@ interface ProductGroup {
 }
 
 /** Review AI suggestions: approve or reject each one, or approve many at once. */
+import { PageHeader } from '../../../shared/page-header/page-header';
+
 @Component({
   selector: 'app-suggestions-review',
   imports: [
+    PageHeader,
     MatButtonModule,
     MatButtonToggleModule,
     MatFormFieldModule,

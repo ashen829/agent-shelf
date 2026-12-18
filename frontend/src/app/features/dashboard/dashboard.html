@@ -26,7 +26,7 @@
         <ul class="quote-list">
           @for (q of page.items; track q.id) {
             <li>
-              <a class="quote-row" routerLink="/quotes">
+              <a class="quote-row" routerLink="/quotes" [queryParams]="{ open: q.id }">
                 <span class="who">
                   <span class="agent">{{ q.agentName }}</span>
                   <span class="sub">{{ summary(q) }}</span>

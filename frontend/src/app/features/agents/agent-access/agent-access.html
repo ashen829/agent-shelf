@@ -1,21 +1,18 @@
-<h1>Agent access</h1>
-<p class="intro">
-  AI buying agents reach your catalog with an API key. A key opens only your catalog, and you can
-  revoke it at any time to cut that agent off at once.
-</p>
+<app-page-header
+  title="Agent access"
+  description="AI buying agents reach your catalog with an API key. A key opens only your catalog, and you can revoke it at any time to cut that agent off at once."
+/>
 
-<section class="connect" aria-labelledby="connect-heading">
-  <h2 id="connect-heading">Connect an agent</h2>
+<app-panel class="connect" heading="Connect an agent">
   <p>
     The server address is <code class="address">{{ serverUrl }}</code>. The agent sends its key as
     <code>Authorization: Bearer &lt;key&gt;</code>. Agents can search your products and see prices
     and stock, and ask for quotes. A quote is only a request: you approve or reject every one, and
     nothing is ordered.
   </p>
-</section>
+</app-panel>
 
-<section class="new" aria-labelledby="new-heading">
-  <h2 id="new-heading">Create a key</h2>
+<app-panel class="new" heading="Create a key">
   <form class="create" (submit)="$event.preventDefault(); create()">
     <mat-form-field class="name">
       <mat-label>Name</mat-label>
@@ -37,13 +34,13 @@
     </button>
   </form>
   @if (createError(); as message) {
-    <p class="alert" role="alert">{{ message }}</p>
+    <p class="app-alert" role="alert">{{ message }}</p>
   }
 
   @if (created(); as c) {
     <div class="created" role="group" aria-labelledby="created-heading">
       <h3 id="created-heading">Key for {{ c.agent.name }}</h3>
-      <p class="warning">
+      <p class="warning app-warning">
         Copy this key now and keep it safe. For your security it is shown only once, and it can't be
         shown again.
       </p>
@@ -65,60 +62,71 @@
       }
     </div>
   }
-</section>
+</app-panel>
 
-<section class="list" aria-labelledby="keys-heading">
-  <h2 id="keys-heading">Your keys</h2>
+<app-panel class="list" heading="Your keys" [flush]="true">
   @if (keys.isLoading()) {
     <mat-progress-bar mode="indeterminate" aria-label="Loading keys" />
   }
   @if (keys.error()) {
-    <p class="alert" role="alert">{{ errorMessage() }}</p>
+    <p class="app-alert" role="alert">{{ errorMessage() }}</p>
   } @else if (keys.hasValue()) {
     @let page = keys.value();
     @if (page.totalItems === 0) {
       <p class="empty">No keys yet. Create one to let an agent in.</p>
     } @else {
-      <div class="table-wrap">
-        <table mat-table [dataSource]="page.items">
+      <div class="table-wrap app-card-table">
+        <table mat-table [dataSource]="page.items" role="table">
           <caption class="visually-hidden">
             Agent keys, newest first
           </caption>
           <ng-container matColumnDef="name">
-            <th mat-header-cell *matHeaderCellDef scope="col">Name</th>
-            <td mat-cell *matCellDef="let k">{{ k.name }}</td>
+            <th mat-header-cell *matHeaderCellDef scope="col" role="columnheader">Name</th>
+            <td mat-cell *matCellDef="let k" role="cell" class="c-name">{{ k.name }}</td>
           </ng-container>
           <ng-container matColumnDef="key">
-            <th mat-header-cell *matHeaderCellDef scope="col">Key</th>
-            <td mat-cell *matCellDef="let k">
+            <th mat-header-cell *matHeaderCellDef scope="col" role="columnheader">Key</th>
+            <td mat-cell *matCellDef="let k" role="cell" class="c-key">
               <code>{{ k.keyPrefix }}…</code>
             </td>
           </ng-container>
           <ng-container matColumnDef="createdAt">
-            <th mat-header-cell *matHeaderCellDef scope="col">Created</th>
-            <td mat-cell *matCellDef="let k">{{ formatDate(k.createdAt) }}</td>
+            <th mat-header-cell *matHeaderCellDef scope="col" role="columnheader">Created</th>
+            <td mat-cell *matCellDef="let k" role="cell" class="c-created">
+              <span class="phone-label">Created </span>{{ formatDate(k.createdAt) }}
+            </td>
           </ng-container>
           <ng-container matColumnDef="lastUsedAt">
-            <th mat-header-cell *matHeaderCellDef scope="col">Last used</th>
-            <td mat-cell *matCellDef="let k">
-              {{ k.lastUsedAt ? formatDate(k.lastUsedAt) : 'Never' }}
+            <th mat-header-cell *matHeaderCellDef scope="col" role="columnheader">Last used</th>
+            <td mat-cell *matCellDef="let k" role="cell" class="c-used">
+              <span class="phone-label">Last used </span>
+              @if (k.lastUsedAt) {
+                <time [attr.datetime]="k.lastUsedAt" [attr.title]="formatDate(k.lastUsedAt)">{{
+                  when(k.lastUsedAt)
+                }}</time>
+              } @else {
+                Never
+              }
             </td>
           </ng-container>
           <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef scope="col">Status</th>
-            <td mat-cell *matCellDef="let k">
+            <th mat-header-cell *matHeaderCellDef scope="col" role="columnheader">Status</th>
+            <td mat-cell *matCellDef="let k" role="cell" class="c-status">
               @if (k.status === 'ACTIVE') {
-                Active
+                <app-status-chip tone="success">Active</app-status-chip>
               } @else {
-                Revoked {{ k.revokedAt ? formatDate(k.revokedAt) : '' }}
+                <app-status-chip tone="neutral">Revoked</app-status-chip>
+                @if (k.revokedAt) {
+                  <span class="revoked-at">{{ formatDate(k.revokedAt) }}</span>
+                }
               }
             </td>
           </ng-container>
           <ng-container matColumnDef="actions">
-            <th mat-header-cell *matHeaderCellDef scope="col">
+            <th mat-header-cell *matHeaderCellDef scope="col" role="columnheader">
               <span class="visually-hidden">Actions</span>
             </th>
-            <td mat-cell *matCellDef="let k">
+            <td mat-cell *matCellDef="let k" role="cell" class="c-actions">
               @if (k.status === 'ACTIVE') {
                 <button
                   mat-button
@@ -131,8 +139,13 @@
               }
             </td>
           </ng-container>
-          <tr mat-header-row *matHeaderRowDef="columns"></tr>
-          <tr mat-row *matRowDef="let row; columns: columns"></tr>
+          <tr mat-header-row *matHeaderRowDef="columns" role="row" class="app-card-table-head"></tr>
+          <tr
+            mat-row
+            *matRowDef="let row; columns: columns"
+            role="row"
+            class="key-row app-card-table-row"
+          ></tr>
         </table>
       </div>
       <mat-paginator
@@ -145,4 +158,4 @@
       />
     }
   }
-</section>
+</app-panel>

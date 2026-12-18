@@ -44,6 +44,8 @@ dependency, and keep every accessible name the browser tests use.
 - **Tables on small screens** (`.app-card-table` in `styles.scss`): below 720 px of room, measured
   with a container query so it also works on laptops with the menu open, each row becomes a card.
   The table keeps explicit roles, so screen readers still read cells with their column names.
+- **Links between pages carry what they point at:** a waiting quote on the dashboard opens that
+  quote (`/quotes?open=<id>`), and the menu's count refreshes as soon as a quote is decided.
 - **Shared page styles** in `styles.scss`: `.app-alert`, `.app-warning`, `.app-back`,
   `.app-empty`, `.app-form-row` and `.app-form-actions`.
 - **Rolled out in four slices:** foundation and dashboard first (the theme restyles every page at

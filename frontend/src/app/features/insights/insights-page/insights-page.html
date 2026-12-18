@@ -1,7 +1,7 @@
-<h1>Insights</h1>
-<p class="intro">
-  What AI buying agents searched for and did in your catalog, and how your quotes went.
-</p>
+<app-page-header
+  title="Insights"
+  description="What AI buying agents searched for and did in your catalog, and how your quotes went."
+/>
 
 <mat-button-toggle-group
   class="filters"
@@ -18,11 +18,10 @@
   <mat-progress-bar mode="indeterminate" aria-label="Loading insights" />
 }
 @if (report.error()) {
-  <p class="alert" role="alert">{{ errorMessage() }}</p>
+  <p class="app-alert" role="alert">{{ errorMessage() }}</p>
 } @else if (report.hasValue()) {
   @let r = report.value();
-  <section aria-labelledby="summary">
-    <h2 id="summary">Summary</h2>
+  <app-panel heading="Summary">
     <dl class="numbers">
       <div>
         <dt>Searches</dt>
@@ -45,10 +44,13 @@
       Approval rate is approved quotes out of those approved, rejected or expired. Quotes still
       waiting for you are not counted.
     </p>
-  </section>
+  </app-panel>
 
-  <section aria-labelledby="top">
-    <h2 id="top">Top searches</h2>
+  <app-panel
+    heading="Top searches"
+    description="What buyers’ agents look for most, and found."
+    [flush]="true"
+  >
     @if (r.topSearches.length === 0) {
       <p class="empty">No searches with results in this period.</p>
     } @else {
@@ -78,11 +80,13 @@
         </table>
       </div>
     }
-  </section>
+  </app-panel>
 
-  <section aria-labelledby="missed">
-    <h2 id="missed">Searches with no results</h2>
-    <p class="note">Products buyers wanted that you do not list yet.</p>
+  <app-panel
+    heading="Searches with no results"
+    description="Products buyers wanted that you do not list yet."
+    [flush]="true"
+  >
     @if (r.missedSearches.length === 0) {
       <p class="empty">Every search found something.</p>
     } @else {
@@ -110,10 +114,9 @@
         </table>
       </div>
     }
-  </section>
+  </app-panel>
 
-  <section aria-labelledby="agents">
-    <h2 id="agents">Activity per agent</h2>
+  <app-panel heading="Activity per agent" [flush]="true">
     @if (r.agents.length === 0) {
       <p class="empty">No agent has used your catalog in this period.</p>
     } @else {
@@ -149,5 +152,5 @@
         </table>
       </div>
     }
-  </section>
+  </app-panel>
 }

@@ -1,35 +1,36 @@
-<header class="header">
-  <h1>AI suggestions</h1>
-  <a mat-button routerLink="/catalog">← Catalog</a>
-</header>
+<a mat-button routerLink="/catalog" class="app-back">← Catalog</a>
+<app-page-header
+  title="AI suggestions"
+  description="Clearer names, categories and units for your products. Nothing changes until you approve it."
+/>
 
 @if (overview.isLoading()) {
   <mat-progress-bar mode="indeterminate" aria-label="Loading AI suggestions" />
 }
 
 @if (overview.error()) {
-  <p class="alert" role="alert">Could not load AI suggestions. Try again in a moment.</p>
+  <p class="alert app-alert" role="alert">Could not load AI suggestions. Try again in a moment.</p>
 } @else if (overview.hasValue()) {
   @let current = job();
   @if (!overview.value().enabled) {
-    <section class="empty">
+    <section class="empty app-empty">
       <h2>AI suggestions are not switched on</h2>
       <p>Ask whoever runs your AgentShelf to switch them on.</p>
     </section>
   } @else if (current === null) {
-    <section class="empty">
+    <section class="empty app-empty">
       <h2>No suggestions yet</h2>
       <p>On the Catalog page, choose "Suggest fixes" and AI will check your products.</p>
       <a mat-flat-button routerLink="/catalog">Go to catalog</a>
     </section>
   } @else if (current.status === 'QUEUED' || current.status === 'SUBMITTED') {
-    <section class="empty">
+    <section class="empty app-empty">
       <h2>AI is checking your products</h2>
       <p>This can take a few minutes. Come back later, or reload this page.</p>
       <button mat-stroked-button type="button" (click)="overview.reload()">Check again</button>
     </section>
   } @else if (current.status === 'FAILED') {
-    <section class="empty">
+    <section class="empty app-empty">
       <h2>The last check did not finish</h2>
       <p>{{ current.failureMessage }}</p>
       <a mat-flat-button routerLink="/catalog">Go to catalog</a>
@@ -110,11 +111,13 @@
       }
 
       @if (suggestions.error()) {
-        <p class="alert" role="alert">Could not load the suggestions. Try again in a moment.</p>
+        <p class="alert app-alert" role="alert">
+          Could not load the suggestions. Try again in a moment.
+        </p>
       } @else if (suggestions.hasValue()) {
         @let page = suggestions.value();
         @if (page.totalItems === 0) {
-          <section class="empty">
+          <section class="empty app-empty">
             @if (filtered()) {
               <h2>No suggestions match</h2>
               <p>Try another field or a lower confidence.</p>

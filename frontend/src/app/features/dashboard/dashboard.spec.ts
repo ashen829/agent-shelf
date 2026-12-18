@@ -130,6 +130,8 @@ describe('Dashboard', () => {
     expect(rows[0].textContent).toContain('to Colombo');
     expect(rows[0].textContent).toContain('Received 5 minutes ago');
     expect(page.querySelector('.more')?.textContent).toContain('5 more waiting');
+    // Each row opens its quote on the Quotes page.
+    expect(rows[0].getAttribute('href')).toBe('/quotes?open=q1');
   });
 
   it('says so when no quotes are waiting', async () => {
