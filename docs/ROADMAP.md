@@ -90,29 +90,32 @@ Scope:
 Done when:
 - An agent requests a quote, the supplier approves it, and the agent sees `APPROVED`.
 
-## M6: Insights, hardening and launch
+## M6: Insights and hardening
+Status: done, 2026-12-21. Scope changed the same day so the marketplace work can start: demo data
+moved to M7, staging and tracing to M8, production and the demo video to M10.
+
 Scope:
 - Insights dashboard: top searches, searches with no results, quotes per agent, approval rate
   (done: slice 1, ADR 0015)
 - Security review and a load test of the MCP tools (done: security review in slice 2a; load
   test in slice 3, ADR 0018, `docs/load-test.md`: p95 8.8 ms at 50 searches per second)
-- Deployment to staging and production
+- ~~Deployment to staging and production~~: staging moved to M8, production to M10
 - Demo data (a fake wholesaler with about 500 messy products) and a 60-second demo video
 
 Done when:
-- The app runs in production.
+- ~~The app runs in production.~~ Moved to M10.
 - ~~Search handles 50 requests per second with p95 latency under 300 ms.~~ Met locally (slice 3);
-  confirm against staging.
-- The demo video is recorded.
+  confirm against staging in M8.
+- ~~The demo video is recorded.~~ Moved to M10.
 
-## After M6: the marketplace (M7–M9)
+## After M6: the marketplace (M7–M10)
 Decided 2026-12-21. AgentShelf grows from one connector per supplier into a marketplace:
 suppliers from any industry list their products, and buyers connect one MCP connector from
 Claude, ChatGPT or any other AI assistant to search every listed supplier and request quotes.
 The golden rules still hold: no payments, and every quote needs the supplier's approval.
 
-Each milestone starts with its ADRs and a slice plan. Check the plan with the pilot suppliers
-before starting M8.
+Each milestone starts with its ADRs and a slice plan. M8 puts the app on staging for pilot
+suppliers, and the marketplace (M9) starts only if they want public listing.
 
 ## M7: Flexible product data
 Scope:
@@ -128,6 +131,8 @@ Scope:
 - MCP: `search_products` filters by custom fields and by distance from a place; `get_product`
   returns the fields and links to the media.
 - AI cleanup suggests values for empty custom fields; the supplier still approves each one.
+- Demo data (moved from M6): a script that loads fake suppliers from several industries, each
+  with messy products, custom fields and photos. Local and staging databases only.
 - ADRs: custom field storage and search, media storage and serving, location search.
 
 Done when:
@@ -138,7 +143,24 @@ Done when:
 - Search keeps p95 under 300 ms at 50 requests per second with 100,000 products that have custom
   fields.
 
-## M8: Marketplace connector
+## M8: Staging and pilot suppliers
+Scope:
+- Deployment to a staging environment (moved from M6): HTTPS, secrets from the environment,
+  real SMTP, file storage for media, database backups with a tested restore, and deploys from CI.
+- OpenTelemetry tracing (moved from the M0 follow-ups), with logs, metrics and traces collected
+  in one place and alerts on errors and slow responses.
+- The load test runs against staging.
+- 3–5 pilot suppliers use the app on staging with their own products. Their feedback decides
+  whether and how M9 goes ahead.
+- ADR: hosting, deployment and backups.
+
+Done when:
+- A push to `main` deploys to staging, and a restore from backup has been tested.
+- Search keeps p95 under 300 ms at 50 requests per second on staging.
+- At least three pilot suppliers have imported their products, and their answer on public
+  listing is written down.
+
+## M9: Marketplace connector
 Scope:
 - Supplier listing: opt in, a public profile (name, logo, location, categories, delivery areas),
   and a choice of which fields are public. Prices that need approval stay quote-only.
@@ -162,12 +184,15 @@ Done when:
 - A security review of the public endpoint against the OWASP API Security Top 10 passes, and the
   load test meets its target with many buyers at once.
 
-## M9: Public website and buyer launch
+## M10: Public website and launch
 Scope:
 - A public website: for suppliers (what AgentShelf does, pricing, sign-up) and for buyers
   (step-by-step setup for Claude, ChatGPT and other assistants).
 - Buyers can also search and request quotes on the website, for people without an AI assistant.
 - Submit the connector to the Claude and ChatGPT connector directories, meeting their rules.
+- Production deployment (moved from M6), on the same setup as staging.
+- A 60-second demo video (moved from M6) of a buyer's AI assistant finding products across
+  suppliers and a supplier approving the quote.
 - Privacy-friendly analytics with consent, and pages that search engines can index.
 - ADR: how the website is built and hosted (separate from the dashboard or not).
 
@@ -176,13 +201,14 @@ Done when:
   5 minutes, using only the website's instructions.
 - The website meets WCAG 2.2 AA, and its performance checks pass.
 - The connector is submitted to at least one AI connector directory.
+- The app runs in production, and the demo video is recorded.
 
 ## Follow-ups from M0 (planned, not forgotten)
 - ~~Throttle failed dashboard logins~~ (issue #8): done in M6 slice 2a, ADR 0016.
 - ~~Email verification, so sign-up stops revealing registered emails~~: done in M6 slice 2b
   (ADR 0017).
 - ~~Self-host the Roboto and Material Symbols fonts~~: done in M6 slice 2a (ADR 0004).
-- OpenTelemetry tracing (request IDs and JSON logs are in place; add tracing with deployment, M6).
+- OpenTelemetry tracing (request IDs and JSON logs are in place): moved to M8, with staging.
 
 ## Later (not now)
 ERP connectors (Odoo, SAP), ACP and UCP adapters, payments (AP2), semantic search,
