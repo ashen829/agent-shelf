@@ -105,6 +105,78 @@ Done when:
   confirm against staging.
 - The demo video is recorded.
 
+## After M6: the marketplace (M7–M9)
+Decided 2026-12-21. AgentShelf grows from one connector per supplier into a marketplace:
+suppliers from any industry list their products, and buyers connect one MCP connector from
+Claude, ChatGPT or any other AI assistant to search every listed supplier and request quotes.
+The golden rules still hold: no payments, and every quote needs the supplier's approval.
+
+Each milestone starts with its ADRs and a slice plan. Check the plan with the pilot suppliers
+before starting M8.
+
+## M7: Flexible product data
+Scope:
+- Categories with field templates. Suppliers can edit them, and starter templates cover common
+  industries (vehicles, groceries, electronics, furniture, spare parts, school items, rooms and stays).
+- Custom fields on every product: text, long text, number with a unit, yes/no, date, choice list
+  and location (place name and coordinates). The server checks each value against the template.
+- Photos and videos stored behind the file storage port. The server checks the real file type and
+  size, re-encodes images, removes their metadata (such as GPS location) and makes thumbnails.
+  Media is served from a separate domain, never from the app's own origin.
+- Import: extra columns in a price list become custom fields. Photos are uploaded in the
+  dashboard; importing them from links in the file needs SSRF protection (decide in the ADR).
+- MCP: `search_products` filters by custom fields and by distance from a place; `get_product`
+  returns the fields and links to the media.
+- AI cleanup suggests values for empty custom fields; the supplier still approves each one.
+- ADRs: custom field storage and search, media storage and serving, location search.
+
+Done when:
+- Suppliers from three different industries (for example vehicles, groceries and hotel rooms)
+  set up templates, import products with custom fields and add photos, and an agent finds their
+  products by a custom field and by distance.
+- Wrong file types, oversized files and disguised files are refused, with tests for each.
+- Search keeps p95 under 300 ms at 50 requests per second with 100,000 products that have custom
+  fields.
+
+## M8: Marketplace connector
+Scope:
+- Supplier listing: opt in, a public profile (name, logo, location, categories, delivery areas),
+  and a choice of which fields are public. Prices that need approval stay quote-only.
+- Supplier verification before listing, done by AgentShelf staff on a small admin console
+  (a new platform admin role). Staff can suspend a supplier or a buyer.
+- One public MCP endpoint that searches every listed supplier. Each result names its supplier,
+  and each supplier's own rules set its prices.
+- Buyer accounts with OAuth 2.1 sign-in (the MCP authorization spec), so ChatGPT, claude.ai and
+  other clients can add the connector. Per-supplier API keys keep working.
+- `request_quote` across suppliers: a basket becomes one quote per supplier, and each supplier
+  approves its own quote.
+- Fair, documented ranking. Any paid placement is labelled.
+- Abuse controls: rate limits per buyer, reporting a listing, and audit logs of admin actions.
+- Terms of service, a supplier listing agreement and a privacy notice, reviewed by a lawyer.
+- ADRs: marketplace scope and ranking, buyer accounts and OAuth, supplier verification.
+
+Done when:
+- Claude and ChatGPT add the connector with OAuth, search across at least three listed suppliers,
+  and request a quote that the right supplier approves.
+- Unlisted suppliers, private fields and other buyers' quotes never appear, with tests for each.
+- A security review of the public endpoint against the OWASP API Security Top 10 passes, and the
+  load test meets its target with many buyers at once.
+
+## M9: Public website and buyer launch
+Scope:
+- A public website: for suppliers (what AgentShelf does, pricing, sign-up) and for buyers
+  (step-by-step setup for Claude, ChatGPT and other assistants).
+- Buyers can also search and request quotes on the website, for people without an AI assistant.
+- Submit the connector to the Claude and ChatGPT connector directories, meeting their rules.
+- Privacy-friendly analytics with consent, and pages that search engines can index.
+- ADR: how the website is built and hosted (separate from the dashboard or not).
+
+Done when:
+- A new buyer goes from the website to a connected AI assistant and a requested quote in under
+  5 minutes, using only the website's instructions.
+- The website meets WCAG 2.2 AA, and its performance checks pass.
+- The connector is submitted to at least one AI connector directory.
+
 ## Follow-ups from M0 (planned, not forgotten)
 - ~~Throttle failed dashboard logins~~ (issue #8): done in M6 slice 2a, ADR 0016.
 - ~~Email verification, so sign-up stops revealing registered emails~~: done in M6 slice 2b
@@ -114,4 +186,5 @@ Done when:
 
 ## Later (not now)
 ERP connectors (Odoo, SAP), ACP and UCP adapters, payments (AP2), semantic search,
-multi-language support, a public discovery feed, a marketplace across suppliers.
+multi-language support, bookings by date (hotels and rentals: until then, dates go in the quote
+notes), supplier subscription plans and billing.
