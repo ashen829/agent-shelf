@@ -8,7 +8,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agentshelf.BrowserClient;
 import com.agentshelf.TestcontainersConfiguration;
-import java.util.Objects;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -86,10 +85,9 @@ class CategoryTenantIsolationIT {
 
   @Test
   void theDatabaseRefusesAProductInAnotherSuppliersCategory() {
-    supplierB.post("/api/v1/products", product("B-1", "5"));
     UUID productOfB =
-        Objects.requireNonNull(
-            jdbc.queryForObject("select id from catalog.product where sku = 'B-1'", UUID.class));
+        UUID.fromString(
+            json(supplierB.post("/api/v1/products", product("B-1", "5"))).path("id").asString());
 
     assertThatThrownBy(() ->
             jdbc.update(
