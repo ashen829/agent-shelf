@@ -1,5 +1,7 @@
 package com.agentshelf.catalog.internal.importing;
 
+import com.agentshelf.catalog.internal.application.CategoryResolver;
+import com.agentshelf.catalog.internal.domain.Category;
 import com.agentshelf.catalog.internal.domain.ColumnMapping;
 import com.agentshelf.catalog.internal.domain.ImportError;
 import com.agentshelf.catalog.internal.domain.ImportJob;
@@ -28,10 +30,13 @@ public class ProductImporter {
 
   private final ProductRepository products;
   private final ImportErrorRepository errors;
+  private final CategoryResolver categories;
 
-  ProductImporter(ProductRepository products, ImportErrorRepository errors) {
+  ProductImporter(
+      ProductRepository products, ImportErrorRepository errors, CategoryResolver categories) {
     this.products = products;
     this.errors = errors;
+    this.categories = categories;
   }
 
   /** Counts for one batch. */
@@ -52,6 +57,8 @@ public class ProductImporter {
     int updated = 0;
     int unchanged = 0;
     List<ImportError> failures = new ArrayList<>();
+    // One lookup per category name in a batch, however many rows use it.
+    Map<String, Category> resolved = new HashMap<>();
 
     for (CsvReader.Row row : rows) {
       String sku = cell(row, mapping.sku());
@@ -68,15 +75,20 @@ public class ProductImporter {
                   + " of this file.");
         }
         Product product = existing.get(key);
-        ProductDetails details = details(row, mapping, job.decimalSeparator(), currency, product);
+        ProductDetails read = details(row, mapping, job.decimalSeparator(), currency, product);
+        Category category = category(job, read.category(), resolved);
+        ProductDetails details = read.withCategory(category == null ? null : category.name());
         if (product == null) {
-          Product added = products.save(new Product(job.supplierId(), details, Instant.now()));
+          Product added = new Product(job.supplierId(), details, Instant.now());
+          added.assignCategory(category);
+          products.save(added);
           existing.put(key, added);
           created++;
         } else if (product.isActive() && product.hasDetails(details)) {
           unchanged++;
         } else {
           product.update(details);
+          product.assignCategory(category);
           product.restore();
           updated++;
         }
@@ -88,6 +100,22 @@ public class ProductImporter {
     }
     errors.saveAll(failures);
     return new BatchResult(created, updated, unchanged, failures.size());
+  }
+
+  private @Nullable Category category(
+      ImportJob job, @Nullable String name, Map<String, Category> resolved) {
+    if (name == null) {
+      return null;
+    }
+    String cacheKey = name.toLowerCase(Locale.ROOT);
+    Category known = resolved.get(cacheKey);
+    if (known == null) {
+      known = categories.resolve(job.supplierId(), name);
+      if (known != null) {
+        resolved.put(cacheKey, known);
+      }
+    }
+    return known;
   }
 
   private Map<String, Product> existingProducts(

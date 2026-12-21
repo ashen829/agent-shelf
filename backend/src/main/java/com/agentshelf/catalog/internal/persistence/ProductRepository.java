@@ -44,6 +44,27 @@ public interface ProductRepository
           + " and p.status = com.agentshelf.catalog.internal.domain.ProductStatus.ACTIVE")
   List<Object[]> findActiveSkus(UUID supplierId);
 
+  /** Active products per category, for the category list. */
+  @Query(
+      "select p.categoryId, count(p) from Product p where p.supplierId = :supplierId"
+          + " and p.categoryId in :categoryIds"
+          + " and p.status = com.agentshelf.catalog.internal.domain.ProductStatus.ACTIVE"
+          + " group by p.categoryId")
+  List<Object[]> countActiveByCategory(UUID supplierId, Collection<UUID> categoryIds);
+
+  /** Products in a category, archived ones too: a category in use can't be deleted. */
+  @Query(
+      "select count(p) from Product p where p.supplierId = :supplierId"
+          + " and p.categoryId = :categoryId")
+  long countByCategory(UUID supplierId, UUID categoryId);
+
+  /** Writes a renamed category's name on its products; bumps the version like other bulk edits. */
+  @Modifying(clearAutomatically = true)
+  @Query(
+      "update Product p set p.category = :name, p.updatedAt = :now, p.version = p.version + 1"
+          + " where p.supplierId = :supplierId and p.categoryId = :categoryId")
+  int renameCategory(UUID supplierId, UUID categoryId, String name, Instant now);
+
   /** Archives products in bulk; bumps the version so open edit forms see the change. */
   @Modifying(clearAutomatically = true)
   @Query(

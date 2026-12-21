@@ -1,0 +1,71 @@
+{
+  "id": "rooms",
+  "name": "Rooms and stays",
+  "description": "Hotel rooms, villas and other places to stay.",
+  "fields": [
+    {
+      "key": "max_guests",
+      "label": "Maximum guests",
+      "type": "NUMBER",
+      "required": true
+    },
+    {
+      "key": "bed_count",
+      "label": "Beds",
+      "type": "NUMBER",
+      "required": false
+    },
+    {
+      "key": "bed_type",
+      "label": "Bed type",
+      "type": "CHOICE",
+      "required": false,
+      "choices": [
+        "Single",
+        "Double",
+        "Queen",
+        "King",
+        "Twin"
+      ]
+    },
+    {
+      "key": "view",
+      "label": "View",
+      "type": "CHOICE",
+      "required": false,
+      "choices": [
+        "City",
+        "Sea",
+        "Garden",
+        "Mountain",
+        "None"
+      ]
+    },
+    {
+      "key": "air_conditioning",
+      "label": "Air conditioning",
+      "type": "YES_NO",
+      "required": false
+    },
+    {
+      "key": "breakfast_included",
+      "label": "Breakfast included",
+      "type": "YES_NO",
+      "required": false
+    },
+    {
+      "key": "amenities",
+      "label": "Amenities",
+      "type": "MULTI_CHOICE",
+      "required": false,
+      "choices": [
+        "Wi-Fi",
+        "TV",
+        "Hot water",
+        "Balcony",
+        "Kitchen",
+        "Parking"
+      ]
+    }
+  ]
+}

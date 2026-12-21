@@ -306,6 +306,47 @@ class ImportApiIT {
     assertThat(start(id, mapping(0, 1, 2), ".", false).statusCode()).isEqualTo(422);
   }
 
+  @Test
+  void importedCategoryNamesBecomeCategoriesIgnoringCase() {
+    String csv =
+        "sku,name,price,category\n"
+            + "A-1,Pipe,1,Pipes\n"
+            + "A-2,Other pipe,1,  pipes \n"
+            + "A-3,Elbow,1,Fittings\n"
+            + "A-4,No category,1,\n";
+    String mapping = "{\"sku\": 0, \"name\": 1, \"price\": 2, \"category\": 3}";
+
+    JsonNode done = startAndWait(id(upload("categories.csv", csv)), mapping, ".", false);
+
+    assertThat(done.path("rowsCreated").asInt()).isEqualTo(4);
+    assertThat(categoryNames()).containsExactly("Fittings", "Pipes");
+    JsonNode pipes = json(supplier.get("/api/v1/products?category=Pipes"));
+    assertThat(pipes.path("totalItems").asLong()).isEqualTo(2);
+    assertThat(
+            pipes.path("items").valueStream().map(p -> p.path("categoryId").asString()).distinct())
+        .hasSize(1);
+    assertThat(
+            json(supplier.get("/api/v1/products"))
+                .path("items")
+                .valueStream()
+                .filter(p -> p.path("categoryId").isNull())
+                .map(p -> p.path("sku").asString()))
+        .containsExactly("A-4");
+
+    // The same file again changes nothing: the spelling in the file no longer matters.
+    JsonNode again = startAndWait(id(upload("categories-again.csv", csv)), mapping, ".", false);
+    assertThat(again.path("rowsUnchanged").asInt()).isEqualTo(4);
+    assertThat(categoryNames()).containsExactly("Fittings", "Pipes");
+  }
+
+  private List<String> categoryNames() {
+    return json(supplier.get("/api/v1/categories"))
+        .path("items")
+        .valueStream()
+        .map(c -> c.path("name").asString())
+        .toList();
+  }
+
   private JsonNode upload(String fileName, String csv) {
     HttpResponse<String> response =
         supplier.upload("/api/v1/imports", fileName, csv.getBytes(StandardCharsets.UTF_8));
