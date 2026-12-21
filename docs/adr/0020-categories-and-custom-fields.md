@@ -1,0 +1,90 @@
+# 0020: Categories with field templates, and custom field values in JSONB
+
+- Status: Accepted
+- Date: 2026-12-21
+
+## Context
+M7 opens AgentShelf to suppliers from any industry: vehicles, groceries, electronics, furniture,
+spare parts, school items, hotel rooms. A product today has fixed fields (SKU, name, description,
+unit, price, stock) and a free-text `category`. A car needs make, year and mileage; a room needs
+beds and a view; a spare part needs the models it fits. Suppliers must be able to describe these
+themselves, the server must check every value, and agents must be able to filter by them
+(ADR 0023). Search must keep p95 under 300 ms at 50 calls per second with 100,000 products.
+
+## Decision
+- **Categories become records** in `catalog.category`: one supplier, a name (unique per supplier,
+  ignoring case, sorted with the ICU collation) and an `@Version`. The product gets a nullable
+  `category_id` (a foreign key inside the catalog module). The existing `category` text column stays
+  as the category's name, so search and sorting keep working; the domain keeps it in step when a
+  category is renamed. A migration turns each supplier's distinct category texts into categories
+  without fields.
+- **Each category has a field template** in `catalog.category_field`, edited as part of the
+  category (one version, one transaction). A field has:
+  - a key: `^[a-z][a-z0-9_]{0,39}$`, unique in its category, and never changed;
+  - a label, a position and a required flag;
+  - a type with its limits:
+
+    | Type | Limits |
+    |---|---|
+    | `TEXT` | 500 characters |
+    | `LONG_TEXT` | 5,000 characters |
+    | `NUMBER` | `BigDecimal`, at most 6 decimal places, below 10^15 in size; optional unit, such as km or kg |
+    | `YES_NO` | none |
+    | `DATE` | an ISO date without time |
+    | `CHOICE` and `MULTI_CHOICE` | 1–100 choices of up to 100 characters each |
+
+  At most 50 fields per category.
+- **Values live on the product** in `attributes JSONB NOT NULL DEFAULT '{}'`, keyed by field key.
+  - Numbers are JSON numbers; PostgreSQL stores them as exact `numeric`, and Java reads them as
+    `BigDecimal`, so no precision is lost.
+  - Dates are `YYYY-MM-DD` strings.
+  - Choices are the choice text.
+  - The product's `@Version` covers its values.
+- **The server checks values against the template on every write:** the product API, imports and
+  approved AI suggestions. Unknown keys and wrong types are refused. Required fields are enforced
+  when the supplier saves a product; for an import, a missing required value is a row error.
+- **Template changes:**
+  - Adding a field is always allowed.
+  - Removing a field removes its values from the category's products in the same transaction.
+  - A field's type can't change once a product has a value; the supplier adds a new field instead.
+  - A choice still in use can't be removed; the error says how many products use it.
+  - Moving a product to another category drops values whose keys the new template lacks. The
+    dashboard shows which values before the supplier confirms.
+- **Starter templates** (vehicles, groceries, electronics, furniture, spare parts, school items,
+  rooms and stays) ship as versioned JSON files in the application. "Use a template" copies one into
+  a supplier's own category. There is no live link: the supplier owns and edits the copy. Shared keys
+  across suppliers (for example `year`, `brand`) come from these templates, which helps the
+  marketplace later (M9).
+- **Filtering:**
+  - A GIN index (`jsonb_path_ops`) on `attributes` serves equality and containment (`@>`): yes/no,
+    choice, multi-choice and exact text.
+  - Number and date ranges compare `(attributes ->> key)` cast to `numeric` or `date`, inside rows
+    already narrowed by supplier, status and category through existing indexes.
+  - Slice 7h measures both with 100,000 products.
+- **Fallback if ranges are too slow:** a typed index table,
+  `catalog.product_attribute_value (product_id, supplier_id, field_key, number_value, date_value)`,
+  with B-tree indexes, written in the same transaction as the product. It is a search index only;
+  `attributes` stays the one source of truth.
+- **Free-text search** also covers the values of text and choice fields. Slice 7b decides how the
+  search text includes them, and slice 7h measures it.
+
+## Options considered
+- **JSONB on the product (chosen):** one row per product, values saved and versioned with it, a
+  standard PostgreSQL index for equality. Range filters need measuring, and a fallback is defined.
+- **Entity-attribute-value tables only:** typed columns index ranges well, but every read joins many
+  rows, writes touch many rows, and checking a whole product at once is harder.
+- **A database column per field:** fastest queries, but every supplier's template change becomes a
+  schema migration on a shared table. Not workable for many tenants.
+- **A search engine (OpenSearch, Elasticsearch):** strong faceted search, but a second system to run,
+  secure and keep in sync. Revisit at marketplace scale (M9) if PostgreSQL falls short.
+
+## Consequences
+- Suppliers in any industry describe products their own way, and every value is still checked on
+  the server.
+- The catalog module owns categories, templates and values. Other modules see them through
+  `CatalogApi` only.
+- Template editing has rules that the dashboard must explain clearly, for example why a type can't
+  change.
+- The JSONB range filters are a measured risk: slice 7h checks them, and the fallback is ready.
+- Category keys differ between suppliers unless they come from a starter template. Filtering across
+  suppliers in M9 must handle that and needs its own ADR.
