@@ -26,6 +26,12 @@
 6. **Insights** (`GET /api/v1/insights?days=30`, 1 to 90 days; the page offers 7, 30 and 90): top
    searches, searches with no results (demand gaps), activity and quotes per agent, and the
    approval rate. The Dashboard shows the last 7 days and links to the page.
+7. **Categories** (M7, slice 7a, ADR 0020): every product can belong to a category, and a category
+   carries a field template (type, label, unit, choices, required). Suppliers edit templates on the
+   dashboard's Categories page, or copy one of seven starter templates (vehicles, groceries,
+   electronics, furniture, spare parts, school items, rooms and stays). A category is also created
+   when a product, a price list or an approved AI suggestion names one that doesn't exist yet. The
+   values products give these fields, photos and locations follow in later M7 slices.
 
 ## MCP tools
 | Tool | Input | Returns |
@@ -49,7 +55,11 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
 - `app_user`: supplier_id, email, password_hash, role
 
 **catalog**
-- `product`: supplier_id, sku, name, description, category, unit, base_price, stock_qty, status
+- `product`: supplier_id, sku, name, description, category (the category's name), category_id,
+  unit, base_price, stock_qty, status
+- `category`: supplier_id, name (unique per supplier, ignoring case)
+- `category_field`: supplier_id, category_id, field_key, label, field_type (`TEXT`, `LONG_TEXT`,
+  `NUMBER`, `YES_NO`, `DATE`, `CHOICE`, `MULTI_CHOICE`), unit, required, position, choices
 - `import_job`: supplier_id, file_name, status, rows_total, rows_failed, error_report
 
 **enrichment**

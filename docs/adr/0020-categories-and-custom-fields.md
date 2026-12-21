@@ -88,3 +88,28 @@ themselves, the server must check every value, and agents must be able to filter
 - The JSONB range filters are a measured risk: slice 7h checks them, and the fallback is ready.
 - Category keys differ between suppliers unless they come from a starter template. Filtering across
   suppliers in M9 must handle that and needs its own ADR.
+
+## Addendum: slice 7a (categories and templates)
+Built in M7 slice 7a. Field values, their checks and filters come in 7b; what changed from the plan:
+- **The product API still takes the category by name, not by ID.** The dashboard, imports and
+  approved AI suggestions all name a category, and names are unique per supplier ignoring case, so
+  one rule (`CategoryResolver`: find the category, or create it with no fields) serves all four. The
+  product response now also returns `categoryId`. A name sent in another case maps to the existing
+  category and is stored as the category's own spelling.
+- **Creating by name is safe under load:** `INSERT ... ON CONFLICT DO NOTHING` on the unique index
+  `(supplier_id, lower(name))`, so two imports that meet a new name at the same moment end up with
+  one category.
+- **The database refuses a product in another supplier's category** with a composite foreign key
+  `(supplier_id, category_id)`. Migration V22 merges existing spellings that differ only in case or
+  spaces, written the way most products wrote them.
+- **A category's version also changes when its fields change.** The fields are part of the
+  aggregate, so the version rises when they are added, removed or edited, even when the name stays
+  the same. Clients always send the version they last received; a first version of 0 or 1 is not
+  promised.
+- **Starter templates are read and checked when the application starts** with the same rules as a
+  supplier's own fields, and a test checks every file.
+- **Template endpoints are paginated** like every list (`size` up to 100), although there are only
+  seven templates.
+- **A schema name must be unique across the API.** Two nested page records both called `Item`
+  produced one OpenAPI schema and a wrong generated client. Nested records now carry their page's
+  name (`CategorySummaryItem`, `CategoryTemplateItem`), and the generated client is checked in CI.

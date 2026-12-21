@@ -60,6 +60,10 @@ catalog/
 - Product search: a generated `search_text` column (lower-case SKU, name, category) with a
   `pg_trgm` trigram index, so "contains" searches stay fast as catalogs grow. The same search
   serves the dashboard and, from M4, AI agents (`CatalogApi.searchProducts`).
+- Categories (ADR 0020): `catalog.category` and `catalog.category_field`. A product keeps its category's
+  name in `category` (search and the agent tools read it) and points to the category by
+  `category_id`. A composite foreign key `(supplier_id, category_id)` lets the database itself refuse
+  another supplier's category.
 - Tenant isolation: `supplier_id` on every tenant table, enforced in every repository query.
   PostgreSQL row-level security can be added later as extra protection (decide in an ADR).
 
