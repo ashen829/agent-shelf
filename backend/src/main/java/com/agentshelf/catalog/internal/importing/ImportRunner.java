@@ -129,7 +129,12 @@ public class ImportRunner {
       ImportJob job = jobs.findById(jobId).orElseThrow();
       ProductImporter.BatchResult result = importer.importBatch(job, currency, rows, firstRowBySku);
       job.recordBatch(
-          rows.size(), result.created(), result.updated(), result.unchanged(), result.failed());
+          rows.size(),
+          result.created(),
+          result.updated(),
+          result.unchanged(),
+          result.failed(),
+          result.skipped());
     });
   }
 

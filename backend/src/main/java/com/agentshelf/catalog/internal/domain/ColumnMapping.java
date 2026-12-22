@@ -36,7 +36,8 @@ public record ColumnMapping(
     }
   }
 
-  private List<Integer> columns() {
+  /** The columns the built-in fields use. */
+  public List<Integer> columns() {
     List<Integer> columns = new ArrayList<>();
     for (Integer c : new Integer[] {sku, name, description, category, unit, price, stockQty}) {
       if (c != null) {
