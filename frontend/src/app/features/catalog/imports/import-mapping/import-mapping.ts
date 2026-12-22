@@ -1,4 +1,13 @@
-import { Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  input,
+  OnInit,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import {
   AbstractControl,
   FormControl,
@@ -26,6 +35,7 @@ import { ConfirmDialog, ConfirmDialogData } from '../../../../shared/confirm-dia
 import { FIELDS, FieldKey } from '../import-labels';
 import { decimalWarning, stockWarning } from '../import-warnings';
 import { Panel } from '../../../../shared/panel/panel';
+import { ImportFieldColumns } from '../field-columns/import-field-columns';
 
 type MappingControls = Record<FieldKey, FormControl<number | null>>;
 
@@ -41,6 +51,7 @@ function eachColumnOnce(group: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'app-import-mapping',
   imports: [
+    ImportFieldColumns,
     Panel,
     MatButtonModule,
     MatCheckboxModule,
@@ -93,6 +104,13 @@ export class ImportMapping implements OnInit {
     { initialValue: this.mapping.getRawValue() },
   );
 
+  /** Columns the product fields use: they can't also fill a custom field. */
+  protected readonly usedColumns = computed(() =>
+    Object.values(this.chosenColumns()).filter((v): v is number => v !== null),
+  );
+  protected readonly categoryColumn = computed(() => this.chosenColumns().category);
+  private readonly fieldColumns = viewChild(ImportFieldColumns);
+
   /** Mistakes that import without an error but give wrong data: checked on the first rows. */
   protected readonly warnings = computed(() => {
     const columns = this.chosenColumns();
@@ -126,6 +144,12 @@ export class ImportMapping implements OnInit {
       this.mapping.markAllAsTouched();
       return;
     }
+    // Null means the section has an invalid entry, which it now shows; nothing is sent.
+    const section = this.fieldColumns();
+    const fields = section ? section.value() : { category: null, fields: [], newFields: [] };
+    if (fields === null) {
+      return;
+    }
     if (this.completeCatalog.value && !(await this.confirmCompleteCatalog())) {
       return;
     }
@@ -138,6 +162,9 @@ export class ImportMapping implements OnInit {
           mapping: this.mapping.getRawValue(),
           decimalSeparator: this.decimalSeparator.value,
           completeCatalog: this.completeCatalog.value,
+          category: fields.category,
+          fields: fields.fields,
+          newFields: fields.newFields,
         },
       });
       this.started.emit(queued);
