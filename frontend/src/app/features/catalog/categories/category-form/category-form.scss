@@ -1,0 +1,65 @@
+:host {
+  display: block;
+  max-width: 800px;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-4);
+}
+
+.full {
+  width: 100%;
+}
+
+.no-fields {
+  margin: 0;
+  color: var(--app-ink-muted);
+}
+
+.field-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.field {
+  margin: 0;
+  padding: var(--app-space-4) var(--app-space-4) var(--app-space-2);
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius);
+
+  legend {
+    padding: 0 var(--app-space-2);
+    font-weight: 500;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+
+.field-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-2);
+}
+
+.field-actions {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.field-error {
+  margin: 0 0 var(--app-space-2);
+  color: var(--mat-sys-error);
+  font-size: var(--app-text-sm);
+}
+
+.app-form-actions {
+  margin-top: 0;
+}

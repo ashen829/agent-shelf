@@ -29,6 +29,7 @@ public class Product {
   private String name;
   private @Nullable String description;
   private @Nullable String category;
+  private @Nullable UUID categoryId;
   private @Nullable String unit;
   private BigDecimal priceAmount;
   private String priceCurrency;
@@ -78,6 +79,16 @@ public class Product {
         && Objects.equals(unit, details.unit())
         && price().equals(details.price())
         && stockQty == details.stockQty();
+  }
+
+  /** Puts the product in a category, or in none. The product keeps the category's name. */
+  public void assignCategory(@Nullable Category target) {
+    categoryId = target == null ? null : target.id();
+    category = target == null ? null : target.name();
+  }
+
+  public @Nullable UUID categoryId() {
+    return categoryId;
   }
 
   public boolean isActive() {

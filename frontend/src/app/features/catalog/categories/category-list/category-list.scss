@@ -1,0 +1,75 @@
+.empty-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--app-space-2);
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  background: transparent;
+}
+
+.number {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.c-name a {
+  font-weight: 500;
+}
+
+.actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.phone-label {
+  display: none;
+}
+
+// Below 720 px of room each category is a small card (the global .app-card-table pattern).
+@container (max-width: 719.98px) {
+  .category-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'name name'
+      'fields products'
+      'actions actions';
+  }
+
+  .c-name {
+    grid-area: name;
+  }
+
+  .c-fields {
+    grid-area: fields;
+    text-align: left;
+  }
+
+  .c-products {
+    grid-area: products;
+    text-align: right;
+  }
+
+  .c-fields,
+  .c-products {
+    color: var(--app-ink-muted);
+    font-size: var(--app-text-sm);
+  }
+
+  .phone-label {
+    display: inline;
+  }
+
+  .c-actions {
+    grid-area: actions;
+    margin-left: calc(-1 * var(--app-space-3));
+    text-align: left;
+  }
+}

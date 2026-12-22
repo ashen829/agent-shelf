@@ -1,6 +1,7 @@
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { MatAutocompleteHarness } from '@angular/material/autocomplete/testing';
 import { MatButtonHarness } from '@angular/material/button/testing';
 import { MatInputHarness } from '@angular/material/input/testing';
 import { Router } from '@angular/router';
@@ -39,6 +40,19 @@ describe('ProductForm', () => {
     if (id) {
       fixture.componentRef.setInput('id', id);
     }
+    // The category suggestions load as soon as the form is created.
+    http
+      .expectOne((r) => r.url === '/api/v1/categories')
+      .flush({
+        items: [
+          { id: 'c1', name: 'Pipes', fieldCount: 0, productCount: 2, version: 0 },
+          { id: 'c2', name: 'Fittings', fieldCount: 1, productCount: 0, version: 1 },
+        ],
+        page: 0,
+        size: 100,
+        totalItems: 2,
+        totalPages: 1,
+      });
     fixture.detectChanges();
     const loader = TestbedHarnessEnvironment.loader(fixture);
     const input = (name: string) =>
@@ -156,5 +170,34 @@ describe('ProductForm', () => {
       await loader.getHarness(MatButtonHarness.with({ text: 'Load the latest version' }))
     ).click();
     http.expectOne(`/api/v1/products/${SAVED.id}`).flush({ ...SAVED, version: 5 });
+  });
+  it('offers the supplier’s categories while typing and still accepts a new name', async () => {
+    const { loader, input, fixture } = await render();
+
+    const category = await loader.getHarness(
+      MatAutocompleteHarness.with({ selector: '[formControlName=category]' }),
+    );
+    await category.focus();
+    expect(await category.getOptions().then((o) => Promise.all(o.map((x) => x.getText())))).toEqual(
+      ['Pipes', 'Fittings'],
+    );
+
+    await category.enterText('fit');
+    expect(await category.getOptions().then((o) => Promise.all(o.map((x) => x.getText())))).toEqual(
+      ['Fittings'],
+    );
+
+    await category.clear();
+    await category.enterText('Valves');
+    await (await input('sku')).setValue('V-1');
+    await (await input('name')).setValue('Ball valve');
+    await (await input('price')).setValue('9');
+    await (await loader.getHarness(MatButtonHarness.with({ text: 'Add product' }))).click();
+    await fixture.whenStable();
+
+    const request = http.expectOne('/api/v1/products');
+    expect(request.request.body).toMatchObject({ category: 'Valves' });
+    request.flush(SAVED, { status: 201, statusText: 'Created' });
+    await vi.waitFor(() => expect(navigateByUrl).toHaveBeenCalledWith('/catalog'));
   });
 });

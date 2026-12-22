@@ -1,5 +1,7 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -7,7 +9,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import { ProductRequest, ProductResponse } from '../../../api/generated/models';
-import { ProductsApi } from '../../../api/generated/services';
+import { CategoriesApi, ProductsApi } from '../../../api/generated/services';
 import { AuthStore } from '../../../core/auth/auth-store';
 import { toProblem } from '../../../core/errors/problem';
 import { PRICE_PATTERN, trimZeros } from '../../../shared/money';
@@ -21,6 +23,7 @@ import { Panel } from '../../../shared/panel/panel';
   imports: [
     PageHeader,
     Panel,
+    MatAutocompleteModule,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
@@ -36,6 +39,7 @@ export class ProductForm {
   readonly id = input<string>();
 
   private readonly api = inject(ProductsApi);
+  private readonly categoriesApi = inject(CategoriesApi);
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
   private readonly auth = inject(AuthStore);
@@ -78,7 +82,18 @@ export class ProductForm {
     }),
   });
 
+  /** The supplier's category names, offered while typing. A new name creates a category. */
+  private readonly categoryNames = signal<readonly string[]>([]);
+  private readonly categoryText = toSignal(this.form.controls.category.valueChanges, {
+    initialValue: '',
+  });
+  protected readonly categoryOptions = computed(() => {
+    const typed = this.categoryText().trim().toLowerCase();
+    return this.categoryNames().filter((name) => name.toLowerCase().includes(typed));
+  });
+
   constructor() {
+    void this.loadCategories();
     effect(() => {
       const id = this.id();
       if (id) {
@@ -114,6 +129,16 @@ export class ProductForm {
       this.showProblem(e);
     } finally {
       this.saving.set(false);
+    }
+  }
+
+  private async loadCategories(): Promise<void> {
+    try {
+      const page = await this.categoriesApi.listCategories({ size: 100 });
+      this.categoryNames.set(page.items.map((c) => c.name));
+    } catch {
+      // The suggestions are a convenience: the supplier can still type any category name.
+      this.categoryNames.set([]);
     }
   }
 

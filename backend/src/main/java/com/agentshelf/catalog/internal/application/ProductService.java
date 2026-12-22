@@ -2,6 +2,7 @@ package com.agentshelf.catalog.internal.application;
 
 import com.agentshelf.catalog.ProductTextField;
 import com.agentshelf.catalog.SuggestedChangeResult;
+import com.agentshelf.catalog.internal.domain.Category;
 import com.agentshelf.catalog.internal.domain.Product;
 import com.agentshelf.catalog.internal.domain.ProductDetails;
 import com.agentshelf.catalog.internal.domain.ProductRuleViolation;
@@ -25,9 +26,11 @@ public class ProductService {
   static final String NOT_FOUND = "Product not found.";
 
   private final ProductRepository products;
+  private final CategoryResolver categories;
 
-  ProductService(ProductRepository products) {
+  ProductService(ProductRepository products, CategoryResolver categories) {
     this.products = products;
+    this.categories = categories;
   }
 
   @Transactional(readOnly = true)
@@ -38,7 +41,11 @@ public class ProductService {
   @Transactional
   public Product create(CurrentUser user, ProductDetails details) {
     requireFreeSku(user, details.sku(), null);
-    return save(new Product(user.supplierId(), details, Instant.now()));
+    Category category = categories.resolve(user.supplierId(), details.category());
+    Product product =
+        new Product(user.supplierId(), details.withCategory(nameOf(category)), Instant.now());
+    product.assignCategory(category);
+    return save(product);
   }
 
   /**
@@ -52,7 +59,9 @@ public class ProductService {
       throw new OptimisticLockingFailureException("Stale product version");
     }
     requireFreeSku(user, details.sku(), id);
-    product.update(details);
+    Category category = categories.resolve(user.supplierId(), details.category());
+    product.update(details.withCategory(nameOf(category)));
+    product.assignCategory(category);
     return save(product);
   }
 
@@ -91,9 +100,15 @@ public class ProductService {
     } catch (ProductRuleViolation e) {
       return SuggestedChangeResult.OUTDATED;
     }
-    product.update(details);
+    Category category = categories.resolve(supplierId, details.category());
+    product.update(details.withCategory(nameOf(category)));
+    product.assignCategory(category);
     save(product);
     return SuggestedChangeResult.APPLIED;
+  }
+
+  private static @Nullable String nameOf(@Nullable Category category) {
+    return category == null ? null : category.name();
   }
 
   private static @Nullable String current(Product product, ProductTextField field) {

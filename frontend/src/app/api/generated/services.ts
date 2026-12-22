@@ -3,6 +3,7 @@
 
 export { AgentAccessApi } from './services/agent-access-api';
 export { AuthApi } from './services/auth-api';
+export { CategoriesApi } from './services/categories-api';
 export { AiSuggestionsApi } from './services/ai-suggestions-api';
 export { ImportsApi } from './services/imports-api';
 export { InsightsApi } from './services/insights-api';

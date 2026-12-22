@@ -63,6 +63,7 @@ export class Shell {
       heading: 'Products',
       items: [
         { label: 'Catalog', path: '/catalog' },
+        { label: 'Categories', path: '/categories' },
         { label: 'AI suggestions', path: '/suggestions' },
         { label: 'Rules', path: '/rules' },
       ],

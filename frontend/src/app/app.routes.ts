@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth/auth-guards';
+import { unsavedChangesGuard } from './shared/unsaved-changes/unsaved-changes-guard';
 
 export const routes: Routes = [
   {
@@ -66,6 +67,33 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/catalog/imports/import-detail/import-detail').then(
             (m) => m.ImportDetail,
+          ),
+      },
+      {
+        path: 'categories',
+        title: 'Categories · AgentShelf',
+        loadComponent: () =>
+          import('./features/catalog/categories/category-list/category-list').then(
+            (m) => m.CategoryList,
+          ),
+      },
+      // Before 'categories/:id', so "new" is not read as a category ID.
+      {
+        path: 'categories/new',
+        title: 'New category · AgentShelf',
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./features/catalog/categories/category-form/category-form').then(
+            (m) => m.CategoryForm,
+          ),
+      },
+      {
+        path: 'categories/:id',
+        title: 'Edit category · AgentShelf',
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./features/catalog/categories/category-form/category-form').then(
+            (m) => m.CategoryForm,
           ),
       },
       {

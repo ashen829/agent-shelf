@@ -1,0 +1,71 @@
+{
+  "id": "vehicles",
+  "name": "Vehicles",
+  "description": "Cars, vans, motorbikes and other vehicles.",
+  "fields": [
+    {
+      "key": "make",
+      "label": "Make",
+      "type": "TEXT",
+      "required": true
+    },
+    {
+      "key": "model",
+      "label": "Model",
+      "type": "TEXT",
+      "required": true
+    },
+    {
+      "key": "year",
+      "label": "Year",
+      "type": "NUMBER",
+      "required": true
+    },
+    {
+      "key": "mileage",
+      "label": "Mileage",
+      "type": "NUMBER",
+      "required": false,
+      "unit": "km"
+    },
+    {
+      "key": "fuel_type",
+      "label": "Fuel type",
+      "type": "CHOICE",
+      "required": false,
+      "choices": [
+        "Petrol",
+        "Diesel",
+        "Hybrid",
+        "Electric",
+        "Other"
+      ]
+    },
+    {
+      "key": "transmission",
+      "label": "Transmission",
+      "type": "CHOICE",
+      "required": false,
+      "choices": [
+        "Manual",
+        "Automatic"
+      ]
+    },
+    {
+      "key": "color",
+      "label": "Colour",
+      "type": "TEXT",
+      "required": false
+    },
+    {
+      "key": "condition",
+      "label": "Condition",
+      "type": "CHOICE",
+      "required": false,
+      "choices": [
+        "New",
+        "Used"
+      ]
+    }
+  ]
+}

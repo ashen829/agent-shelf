@@ -1,0 +1,59 @@
+{
+  "id": "furniture",
+  "name": "Furniture",
+  "description": "Tables, chairs, beds, storage and office furniture.",
+  "fields": [
+    {
+      "key": "material",
+      "label": "Material",
+      "type": "TEXT",
+      "required": false
+    },
+    {
+      "key": "color",
+      "label": "Colour",
+      "type": "TEXT",
+      "required": false
+    },
+    {
+      "key": "width",
+      "label": "Width",
+      "type": "NUMBER",
+      "required": false,
+      "unit": "cm"
+    },
+    {
+      "key": "depth",
+      "label": "Depth",
+      "type": "NUMBER",
+      "required": false,
+      "unit": "cm"
+    },
+    {
+      "key": "height",
+      "label": "Height",
+      "type": "NUMBER",
+      "required": false,
+      "unit": "cm"
+    },
+    {
+      "key": "assembly_required",
+      "label": "Assembly required",
+      "type": "YES_NO",
+      "required": false
+    },
+    {
+      "key": "style",
+      "label": "Style",
+      "type": "CHOICE",
+      "required": false,
+      "choices": [
+        "Modern",
+        "Classic",
+        "Industrial",
+        "Rustic",
+        "Other"
+      ]
+    }
+  ]
+}

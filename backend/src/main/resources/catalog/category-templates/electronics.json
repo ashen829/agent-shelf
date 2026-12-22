@@ -1,0 +1,57 @@
+{
+  "id": "electronics",
+  "name": "Electronics",
+  "description": "Devices, appliances and accessories.",
+  "fields": [
+    {
+      "key": "brand",
+      "label": "Brand",
+      "type": "TEXT",
+      "required": true
+    },
+    {
+      "key": "model",
+      "label": "Model",
+      "type": "TEXT",
+      "required": false
+    },
+    {
+      "key": "warranty_months",
+      "label": "Warranty",
+      "type": "NUMBER",
+      "required": false,
+      "unit": "months"
+    },
+    {
+      "key": "color",
+      "label": "Colour",
+      "type": "TEXT",
+      "required": false
+    },
+    {
+      "key": "power",
+      "label": "Power",
+      "type": "NUMBER",
+      "required": false,
+      "unit": "W"
+    },
+    {
+      "key": "voltage",
+      "label": "Voltage",
+      "type": "NUMBER",
+      "required": false,
+      "unit": "V"
+    },
+    {
+      "key": "condition",
+      "label": "Condition",
+      "type": "CHOICE",
+      "required": false,
+      "choices": [
+        "New",
+        "Refurbished",
+        "Used"
+      ]
+    }
+  ]
+}
