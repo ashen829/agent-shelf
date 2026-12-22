@@ -1,7 +1,7 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { appTestProviders } from '../../../../testing/test-setup';
-import { ERRORS, JOB, PREVIEW } from '../import-test-data';
+import { ERRORS, JOB, NO_CATEGORIES, PREVIEW } from '../import-test-data';
 import { ImportDetail } from './import-detail';
 
 describe('ImportDetail', () => {
@@ -40,6 +40,11 @@ describe('ImportDetail', () => {
 
     http.expectOne(`/api/v1/imports/${JOB.id}`).flush(JOB);
     await vi.waitFor(() => http.expectOne(`/api/v1/imports/${JOB.id}/preview`).flush(PREVIEW));
+    // The mapping step's category fields section loads the supplier's categories.
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      http.expectOne((r) => r.url === '/api/v1/categories').flush(NO_CATEGORIES);
+    });
 
     await shows(fixture, () => expect(element.querySelector('app-import-mapping')).not.toBeNull());
   });

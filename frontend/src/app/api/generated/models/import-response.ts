@@ -17,4 +17,9 @@ export interface ImportResponse {
   rowsUpdated: number;
   startedAt?: (string | null);
   status: 'UPLOADED' | 'QUEUED' | 'RUNNING' | 'COMPLETED' | 'COMPLETED_WITH_ERRORS' | 'FAILED';
+
+  /**
+   * Field values left out: the row's category has no such field (ADR 0024)
+   */
+  valuesSkipped: number;
 }

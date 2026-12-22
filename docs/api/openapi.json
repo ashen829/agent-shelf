@@ -3399,6 +3399,33 @@
           }
         }
       },
+      "ColumnProfileDto" : {
+        "type" : "object",
+        "properties" : {
+          "choices" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "filled" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "header" : {
+            "type" : "string"
+          },
+          "index" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "suggestedType" : {
+            "type" : "string",
+            "enum" : [ "TEXT", "LONG_TEXT", "NUMBER", "YES_NO", "DATE", "CHOICE", "MULTI_CHOICE" ]
+          }
+        },
+        "required" : [ "choices", "filled", "header", "index", "suggestedType" ]
+      },
       "CreateAgentKeyRequest" : {
         "type" : "object",
         "properties" : {
@@ -3541,6 +3568,23 @@
           }
         },
         "required" : [ "enabled" ]
+      },
+      "FieldColumnDto" : {
+        "type" : "object",
+        "properties" : {
+          "column" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "0-based column index in the file",
+            "minimum" : 0
+          },
+          "key" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "column", "key" ]
       },
       "FlagCounts" : {
         "type" : "object",
@@ -3706,6 +3750,12 @@
       "ImportPreviewResponse" : {
         "type" : "object",
         "properties" : {
+          "columns" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ColumnProfileDto"
+            }
+          },
           "headers" : {
             "type" : "array",
             "items" : {
@@ -3726,7 +3776,7 @@
             "$ref" : "#/components/schemas/ColumnMappingDto"
           }
         },
-        "required" : [ "headers", "rowCount", "rows", "suggestedMapping" ]
+        "required" : [ "columns", "headers", "rowCount", "rows", "suggestedMapping" ]
       },
       "ImportResponse" : {
         "type" : "object",
@@ -3787,9 +3837,14 @@
           "status" : {
             "type" : "string",
             "enum" : [ "UPLOADED", "QUEUED", "RUNNING", "COMPLETED", "COMPLETED_WITH_ERRORS", "FAILED" ]
+          },
+          "valuesSkipped" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Field values left out: the row's category has no such field (ADR 0024)"
           }
         },
-        "required" : [ "completeCatalog", "createdAt", "fileName", "id", "productsArchived", "rowsCreated", "rowsFailed", "rowsProcessed", "rowsTotal", "rowsUnchanged", "rowsUpdated", "status" ]
+        "required" : [ "completeCatalog", "createdAt", "fileName", "id", "productsArchived", "rowsCreated", "rowsFailed", "rowsProcessed", "rowsTotal", "rowsUnchanged", "rowsUpdated", "status", "valuesSkipped" ]
       },
       "InsightsResponse" : {
         "type" : "object",
@@ -3945,6 +4000,21 @@
           }
         },
         "required" : [ "amount", "currency" ]
+      },
+      "NewFieldDto" : {
+        "type" : "object",
+        "properties" : {
+          "column" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "0-based column index in the file",
+            "minimum" : 0
+          },
+          "field" : {
+            "$ref" : "#/components/schemas/CategoryFieldDto"
+          }
+        },
+        "required" : [ "column", "field" ]
       },
       "OrderLineRequest" : {
         "type" : "object",
@@ -4678,6 +4748,12 @@
       "StartImportRequest" : {
         "type" : "object",
         "properties" : {
+          "category" : {
+            "type" : [ "string", "null" ],
+            "description" : "One category for every row (found or created by name), instead of a category column. Required for new fields.",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
           "completeCatalog" : {
             "type" : "boolean",
             "description" : "Archive active products whose SKU is not in the file"
@@ -4688,8 +4764,26 @@
             "example" : ".",
             "pattern" : "[.,]"
           },
+          "fields" : {
+            "type" : [ "array", "null" ],
+            "description" : "Columns that fill existing fields",
+            "items" : {
+              "$ref" : "#/components/schemas/FieldColumnDto"
+            },
+            "maxItems" : 50,
+            "minItems" : 0
+          },
           "mapping" : {
             "$ref" : "#/components/schemas/ColumnMappingDto"
+          },
+          "newFields" : {
+            "type" : [ "array", "null" ],
+            "description" : "Columns that become new fields of the category",
+            "items" : {
+              "$ref" : "#/components/schemas/NewFieldDto"
+            },
+            "maxItems" : 50,
+            "minItems" : 0
           }
         },
         "required" : [ "completeCatalog", "decimalSeparator", "mapping" ]

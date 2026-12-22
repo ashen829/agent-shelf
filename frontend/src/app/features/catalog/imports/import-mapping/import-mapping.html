@@ -37,6 +37,18 @@
       <p class="app-alert" role="alert">Each column can only be used for one field.</p>
     }
 
+    <section class="category-fields" aria-labelledby="category-fields-heading">
+      <h3 id="category-fields-heading">Category fields</h3>
+      <p class="hint">
+        Other columns can fill your categories’ fields, such as make or year, or become new fields.
+      </p>
+      <app-import-field-columns
+        [preview]="preview()"
+        [usedColumns]="usedColumns()"
+        [categoryColumn]="categoryColumn()"
+      />
+    </section>
+
     <fieldset class="option">
       <legend>Prices and numbers in this file use</legend>
       <mat-radio-group [formControl]="decimalSeparator" aria-label="Decimal separator">

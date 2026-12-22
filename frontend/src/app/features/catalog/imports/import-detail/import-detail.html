@@ -44,6 +44,13 @@
             <app-stat label="Archived (not in the file)" [value]="j.productsArchived" />
           }
         </div>
+        @if (j.valuesSkipped > 0) {
+          <p class="app-warning skipped">
+            {{ j.valuesSkipped }} field
+            {{ j.valuesSkipped === 1 ? 'value was' : 'values were' }} skipped: their row’s category
+            has no such field.
+          </p>
+        }
       }
 
       <div class="actions">

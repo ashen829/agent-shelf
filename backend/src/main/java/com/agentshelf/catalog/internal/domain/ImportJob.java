@@ -2,6 +2,7 @@ package com.agentshelf.catalog.internal.domain;
 
 import com.agentshelf.shared.DomainException;
 import com.agentshelf.shared.Ids;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -10,8 +11,15 @@ import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import org.hibernate.annotations.ColumnTransformer;
 import org.jspecify.annotations.Nullable;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.JsonNodeFactory;
 
 /** One CSV import of one supplier: the file's shape, the column mapping, progress and result. */
 @Entity
@@ -35,6 +43,14 @@ public class ImportJob {
   private @Nullable Integer columnPrice;
   private @Nullable Integer columnStockQty;
   private @Nullable Character decimalSeparator;
+  private @Nullable UUID targetCategoryId;
+
+  /** Which column fills which field key (ADR 0024), as stored JSON; cast to jsonb on write. */
+  @Column(name = "field_columns", columnDefinition = "jsonb")
+  @ColumnTransformer(write = "?::jsonb")
+  private String fieldColumnsJson = "[]";
+
+  private int valuesSkipped;
   private boolean completeCatalog;
 
   private int rowsProcessed;
@@ -65,6 +81,19 @@ public class ImportJob {
 
   /** The supplier matched the columns and pressed Import. */
   public void queue(ColumnMapping mapping, char decimalSeparator, boolean completeCatalog) {
+    queue(mapping, decimalSeparator, completeCatalog, null, List.of());
+  }
+
+  /**
+   * The supplier matched the columns, including field columns, and pressed Import. With a target
+   * category every row goes into it; the category column must then not be mapped.
+   */
+  public void queue(
+      ColumnMapping mapping,
+      char decimalSeparator,
+      boolean completeCatalog,
+      @Nullable UUID targetCategory,
+      List<FieldColumn> fields) {
     if (status != ImportStatus.UPLOADED) {
       throw new DomainException("This import has already been started.");
     }
@@ -77,6 +106,8 @@ public class ImportJob {
     this.columnStockQty = mapping.stockQty();
     this.decimalSeparator = decimalSeparator;
     this.completeCatalog = completeCatalog;
+    this.targetCategoryId = targetCategory;
+    this.fieldColumnsJson = fieldColumnsToJson(fields);
     this.status = ImportStatus.QUEUED;
   }
 
@@ -90,9 +121,16 @@ public class ImportJob {
     rowsUnchanged = 0;
     rowsFailed = 0;
     productsArchived = 0;
+    valuesSkipped = 0;
   }
 
   public void recordBatch(int processed, int created, int updated, int unchanged, int failed) {
+    recordBatch(processed, created, updated, unchanged, failed, 0);
+  }
+
+  public void recordBatch(
+      int processed, int created, int updated, int unchanged, int failed, int skipped) {
+    valuesSkipped += skipped;
     rowsProcessed += processed;
     rowsCreated += created;
     rowsUpdated += updated;
@@ -130,6 +168,30 @@ public class ImportJob {
         columnPrice,
         columnStockQty);
   }
+
+  public @Nullable UUID targetCategoryId() {
+    return targetCategoryId;
+  }
+
+  public List<FieldColumn> fieldColumns() {
+    JsonNode array = JSON.readTree(fieldColumnsJson);
+    List<FieldColumn> fields = new ArrayList<>();
+    array.forEach(item ->
+        fields.add(new FieldColumn(item.path("column").asInt(), item.path("key").asString())));
+    return List.copyOf(fields);
+  }
+
+  public int valuesSkipped() {
+    return valuesSkipped;
+  }
+
+  private static String fieldColumnsToJson(List<FieldColumn> fields) {
+    ArrayNode array = JsonNodeFactory.instance.arrayNode();
+    fields.forEach(f -> array.addObject().put("column", f.column()).put("key", f.key()));
+    return array.toString();
+  }
+
+  private static final JsonMapper JSON = JsonMapper.builder().build();
 
   public UUID id() {
     return id;

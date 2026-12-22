@@ -64,6 +64,9 @@ catalog/
   name in `category` (search and the agent tools read it) and points to the category by
   `category_id`. A composite foreign key `(supplier_id, category_id)` lets the database itself refuse
   another supplier's category.
+- Imports fill field values too (ADR 0024): `import_job.field_columns` says which column fills which
+  key, and the background run checks each row against its category's template. The preview
+  profiles every column of the stored file to suggest a type.
 - Field values (ADR 0020): `catalog.product.attributes`, a JSONB object checked by the server
   against the category's template. Exact-match filters use `@>` on a GIN index (`jsonb_path_ops`);
   ranges use `jsonb_path_exists` with bound variables. Hibernate gets these operators from
