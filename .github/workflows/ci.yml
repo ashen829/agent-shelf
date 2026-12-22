@@ -30,8 +30,17 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
-          cache-dependency-path: backend/pom.xml
+
+      # Maven downloads, with a fallback: when pom.xml changes the newest older cache is restored,
+      # so only the changed dependencies are fetched. Without it every pom change downloaded
+      # everything again, and Maven Central answered with 429 (too many requests).
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: maven-${{ runner.os }}-
 
       # Format, NullAway, module verification, unit and Testcontainers integration tests.
       - name: Build and verify
@@ -115,8 +124,17 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
-          cache-dependency-path: backend/pom.xml
+
+      # Maven downloads, with a fallback: when pom.xml changes the newest older cache is restored,
+      # so only the changed dependencies are fetched. Without it every pom change downloaded
+      # everything again, and Maven Central answered with 429 (too many requests).
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: maven-${{ runner.os }}-
 
       # The backend job runs all backend tests; here we only need the runnable jar.
       - name: Build backend jar
@@ -189,8 +207,17 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
-          cache-dependency-path: backend/pom.xml
+
+      # Maven downloads, with a fallback: when pom.xml changes the newest older cache is restored,
+      # so only the changed dependencies are fetched. Without it every pom change downloaded
+      # everything again, and Maven Central answered with 429 (too many requests).
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: maven-${{ runner.os }}-
 
       # CycloneDX SBOM of the resolved runtime dependencies, including transitive ones.
       - name: Generate SBOM
