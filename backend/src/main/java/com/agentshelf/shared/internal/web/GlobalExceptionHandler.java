@@ -18,6 +18,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.csrf.CsrfException;
@@ -101,7 +102,16 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
   @ExceptionHandler(DomainException.class)
   ProblemDetail businessRule(DomainException ex) {
-    return problem(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage());
+    ProblemDetail problem = problem(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage());
+    String field = ex.field();
+    if (field != null) {
+      // Same shape as validation errors, so forms show it under the field.
+      problem.setProperty(
+          "errors",
+          List.of(
+              Map.of("field", field, "message", ex.getMessage() == null ? "" : ex.getMessage())));
+    }
+    return problem;
   }
 
   @ExceptionHandler(Exception.class)
@@ -130,6 +140,24 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     body.setDetail("The request has invalid fields.");
     body.setProperty("errors", errors);
     return handleExceptionInternal(ex, body, headers, status, request);
+  }
+
+  /** A body without a declared length that turned out too large while it was read: 413. */
+  @Override
+  protected @Nullable ResponseEntity<Object> handleHttpMessageNotReadable(
+      HttpMessageNotReadableException ex,
+      HttpHeaders headers,
+      HttpStatusCode status,
+      WebRequest request) {
+    for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
+      if (cause instanceof RequestBodyLimitFilter.BodyTooLargeException) {
+        ProblemDetail body =
+            ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONTENT_TOO_LARGE, RequestBodyLimitFilter.DETAIL);
+        return handleExceptionInternal(ex, body, headers, HttpStatus.CONTENT_TOO_LARGE, request);
+      }
+    }
+    return super.handleHttpMessageNotReadable(ex, headers, status, request);
   }
 
   /** Unknown routes: a neutral message that doesn't describe how routing works. */

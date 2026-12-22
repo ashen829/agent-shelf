@@ -20,3 +20,8 @@ form {
 .app-form-actions {
   margin-top: 0;
 }
+
+.dropped {
+  margin: var(--app-space-2) 0 0;
+  padding-left: var(--app-space-5);
+}

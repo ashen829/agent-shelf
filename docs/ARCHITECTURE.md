@@ -64,6 +64,12 @@ catalog/
   name in `category` (search and the agent tools read it) and points to the category by
   `category_id`. A composite foreign key `(supplier_id, category_id)` lets the database itself refuse
   another supplier's category.
+- Field values (ADR 0020): `catalog.product.attributes`, a JSONB object checked by the server
+  against the category's template. Exact-match filters use `@>` on a GIN index (`jsonb_path_ops`);
+  ranges use `jsonb_path_exists` with bound variables. Hibernate gets these operators from
+  `CatalogSqlFunctions`, because only the operator form can use the index. The search text includes
+  short string values through the immutable SQL function `catalog.attribute_search_text`, so it is
+  always in step, bulk updates included.
 - Tenant isolation: `supplier_id` on every tenant table, enforced in every repository query.
   PostgreSQL row-level security can be added later as extra protection (decide in an ADR).
 
@@ -127,6 +133,9 @@ catalog/
 - The API contract is committed at `docs/api/openapi.json` and checked against the code in
   every build (`OpenApiContractIT`).
 - Validate every input. Lock CORS to the frontend origin and set security headers.
+- Request bodies are limited to 256 KB (`AGENTSHELF_MAX_REQUEST_BODY`): larger ones get `413`
+  before anything reads them, and bodies sent without a length are counted while read. File
+  uploads (multipart) keep their own limit.
 - Secrets come only from the environment. Never log secrets, API keys or personal data.
 - CI scans dependencies for known vulnerabilities.
 
