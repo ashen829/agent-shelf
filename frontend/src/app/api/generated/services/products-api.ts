@@ -24,6 +24,8 @@ import { ProductPage } from '../models/product-page';
 import { ProductResponse } from '../models/product-response';
 import { restoreProduct } from '../fn/products/restore-product';
 import { RestoreProduct$Params } from '../fn/products/restore-product';
+import { searchProducts } from '../fn/products/search-products';
+import { SearchProducts$Params } from '../fn/products/search-products';
 import { updateProduct } from '../fn/products/update-product';
 import { UpdateProduct$Params } from '../fn/products/update-product';
 
@@ -134,6 +136,39 @@ export class ProductsApi extends BaseService {
   listProductCategories(params?: ListProductCategories$Params, context?: HttpContext): Promise<CategoryPage> {
     const resp = this.listProductCategories$Response(params, context);
     return resp.then((r: StrictHttpResponse<CategoryPage>): CategoryPage => r.body);
+  }
+
+  /** Path part for operation `searchProducts()` */
+  static readonly SearchProductsPath = '/api/v1/products/search';
+
+  /**
+   * One page of products, with filters on the category's custom fields.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `searchProducts()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  searchProducts$Response(params: SearchProducts$Params, context?: HttpContext): Promise<StrictHttpResponse<ProductPage>> {
+    const obs = searchProducts(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * One page of products, with filters on the category's custom fields.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `searchProducts$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  searchProducts(params: SearchProducts$Params, context?: HttpContext): Promise<ProductPage> {
+    const resp = this.searchProducts$Response(params, context);
+    return resp.then((r: StrictHttpResponse<ProductPage>): ProductPage => r.body);
   }
 
   /** Path part for operation `getProduct()` */

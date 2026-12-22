@@ -1,0 +1,51 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--app-space-3) var(--app-space-4);
+
+  > mat-form-field {
+    flex: 1 1 180px;
+    max-width: 240px;
+  }
+}
+
+.range {
+  display: flex;
+  flex: 1 1 280px;
+  gap: var(--app-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  max-width: 360px;
+
+  legend {
+    margin-bottom: var(--app-space-1);
+    padding: 0;
+    color: var(--app-ink-muted);
+    font-size: var(--app-text-sm);
+  }
+
+  mat-form-field {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+.unit {
+  font-weight: 400;
+}
+
+.actions {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: var(--app-space-2);
+}
+
+@media (max-width: 599.98px) {
+  .filters > mat-form-field,
+  .range {
+    max-width: none;
+  }
+}

@@ -1,0 +1,67 @@
+<form class="filters" [formGroup]="form()" (ngSubmit)="submit()" novalidate>
+  @for (field of shown(); track field.key) {
+    @if (isRange(field)) {
+      <fieldset class="range">
+        <legend>
+          {{ field.label }}
+          @if (field.unit) {
+            <span class="unit">({{ field.unit }})</span>
+          }
+        </legend>
+        @for (bound of ['min', 'max']; track bound) {
+          @let control = form().controls[field.key + '.' + bound];
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ bound === 'min' ? 'From' : 'To' }}</mat-label>
+            @if (field.type === 'DATE') {
+              <input matInput [matDatepicker]="picker" [formControl]="control" autocomplete="off" />
+              <mat-datepicker-toggle matIconSuffix [for]="picker" />
+              <mat-datepicker #picker />
+            } @else {
+              <input matInput [formControl]="control" inputmode="decimal" autocomplete="off" />
+            }
+            @if (control.hasError('pattern')) {
+              <mat-error>Use a number like 12.5.</mat-error>
+            } @else if (control.hasError('matDatepickerParse')) {
+              <mat-error>Enter a real date.</mat-error>
+            }
+          </mat-form-field>
+        }
+      </fieldset>
+    } @else {
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>{{ field.label }}</mat-label>
+        @switch (field.type) {
+          @case ('YES_NO') {
+            <mat-select [formControl]="form().controls[field.key]">
+              <mat-option value="">Any</mat-option>
+              <mat-option value="true">Yes</mat-option>
+              <mat-option value="false">No</mat-option>
+            </mat-select>
+          }
+          @case ('CHOICE') {
+            <mat-select [formControl]="form().controls[field.key]" multiple>
+              @for (choice of field.choices ?? []; track choice) {
+                <mat-option [value]="choice">{{ choice }}</mat-option>
+              }
+            </mat-select>
+          }
+          @case ('MULTI_CHOICE') {
+            <mat-select [formControl]="form().controls[field.key]" multiple>
+              @for (choice of field.choices ?? []; track choice) {
+                <mat-option [value]="choice">{{ choice }}</mat-option>
+              }
+            </mat-select>
+          }
+          @default {
+            <input matInput [formControl]="form().controls[field.key]" autocomplete="off" />
+            <mat-hint>The whole value</mat-hint>
+          }
+        }
+      </mat-form-field>
+    }
+  }
+  <div class="actions">
+    <button mat-flat-button type="submit">Apply filters</button>
+    <button mat-button type="button" (click)="clear()">Clear field filters</button>
+  </div>
+</form>

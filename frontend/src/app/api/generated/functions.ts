@@ -71,6 +71,8 @@ export type { CreateProduct$Params as CreateProduct$Params } from './fn/products
 export { createProduct as createProduct } from './fn/products/create-product';
 export type { ListProductCategories$Params as ListProductCategories$Params } from './fn/products/list-product-categories';
 export { listProductCategories as listProductCategories } from './fn/products/list-product-categories';
+export type { SearchProducts$Params as SearchProducts$Params } from './fn/products/search-products';
+export { searchProducts as searchProducts } from './fn/products/search-products';
 export type { GetProduct$Params as GetProduct$Params } from './fn/products/get-product';
 export { getProduct as getProduct } from './fn/products/get-product';
 export type { UpdateProduct$Params as UpdateProduct$Params } from './fn/products/update-product';

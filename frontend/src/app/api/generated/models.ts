@@ -49,6 +49,7 @@ export type { ProblemDetail } from './models/problem-detail';
 export type { ProductPage } from './models/product-page';
 export type { ProductRequest } from './models/product-request';
 export type { ProductResponse } from './models/product-response';
+export type { ProductSearchRequest } from './models/product-search-request';
 export type { QuoteItemResponse } from './models/quote-item-response';
 export type { QuotePage } from './models/quote-page';
 export type { QuoteResponse } from './models/quote-response';
