@@ -27,6 +27,11 @@
    searches, searches with no results (demand gaps), activity and quotes per agent, and the
    approval rate. The Dashboard shows the last 7 days and links to the page.
 
+Planned after M6 (see `ROADMAP.md`, M7–M10): suppliers from any industry with custom fields,
+photos, videos and locations; one marketplace connector for every listed supplier, with OAuth
+so ChatGPT, claude.ai and other assistants can connect; and a public website for suppliers
+and buyers. Before the marketplace, the app goes to staging for pilot suppliers (M8).
+
 ## MCP tools
 | Tool | Input | Returns |
 |---|---|---|
