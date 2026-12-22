@@ -41,6 +41,11 @@ public record ProductDetails(
     require(stockQty >= 0, "stockQty", "Stock can't be negative.");
   }
 
+  /** The same details in the category the server resolved, written with its stored name. */
+  public ProductDetails withCategory(@Nullable String categoryName) {
+    return new ProductDetails(sku, name, description, categoryName, unit, price, stockQty);
+  }
+
   private static @Nullable String blankToNull(@Nullable String value) {
     return value == null || value.isBlank() ? null : value.strip();
   }

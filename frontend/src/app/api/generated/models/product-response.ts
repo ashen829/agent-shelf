@@ -4,6 +4,7 @@
 import { MoneyResponse } from '../models/money-response';
 export interface ProductResponse {
   category?: (string | null);
+  categoryId?: (string | null);
   description?: (string | null);
   id: string;
   name: string;

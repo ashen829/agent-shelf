@@ -1,0 +1,43 @@
+{
+  "id": "school-items",
+  "name": "School items",
+  "description": "Books, stationery, uniforms and classroom supplies.",
+  "fields": [
+    {
+      "key": "brand",
+      "label": "Brand",
+      "type": "TEXT",
+      "required": false
+    },
+    {
+      "key": "grade_level",
+      "label": "Grade level",
+      "type": "MULTI_CHOICE",
+      "required": false,
+      "choices": [
+        "Pre-school",
+        "Primary",
+        "Secondary",
+        "University"
+      ]
+    },
+    {
+      "key": "pack_quantity",
+      "label": "Items per pack",
+      "type": "NUMBER",
+      "required": false
+    },
+    {
+      "key": "color",
+      "label": "Colour",
+      "type": "TEXT",
+      "required": false
+    },
+    {
+      "key": "material",
+      "label": "Material",
+      "type": "TEXT",
+      "required": false
+    }
+  ]
+}

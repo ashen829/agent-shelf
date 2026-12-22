@@ -36,12 +36,18 @@ async function expectAllPagesAccessible(page: Page): Promise<void> {
   });
   const products = await (await page.request.get('/api/v1/products')).json();
   const id = products.items[0].id as string;
+  // Saving the product created its category "Pipes".
+  const categories = await (await page.request.get('/api/v1/categories')).json();
+  const categoryId = categories.items[0].id as string;
 
   const pages: [string, string][] = [
     ['/catalog', 'Catalog'],
     ['/catalog/new', 'Add product'],
     [`/catalog/${id}`, 'Edit product'],
     [`/catalog/${id}/prices`, 'Quantity prices'],
+    ['/categories', 'Categories'],
+    ['/categories/new', 'New category'],
+    [`/categories/${categoryId}`, 'Edit category'],
     ['/catalog/import', 'Import a price list'],
     ['/catalog/imports', 'Imports'],
     ['/suggestions', 'AI suggestions'],

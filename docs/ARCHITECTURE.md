@@ -12,7 +12,8 @@ One deployable backend, split into modules with boundaries enforced by Spring Mo
 | Module | Owns | Public API (used by other modules) |
 |---|---|---|
 | `identity` | Suppliers, users, login, roles, tenant context | Current supplier and user |
-| `catalog` | Products and import jobs | Product queries; `ProductsImported` event |
+| `catalog` | Products and import jobs; from M7 also categories with field templates and custom field values (ADR 0020) and location (ADR 0022) | Product queries; `ProductsImported` event |
+| `media` (M7, planned) | Product photos and video links, their processing and storage behind the `FileStorage` port (ADR 0021) | `MediaApi`: ready media of products |
 | `enrichment` | AI cleanup jobs and suggestions | `SuggestionsReady` event |
 | `rules` | Quantity price tiers, minimum order value, maximum discount, delivery areas, quote validity | `PriceCalculator` |
 | `quotes` | Quote requests and the approval workflow | `QuotesApi` (no events: the digest job polls, ADR 0014) |
@@ -22,7 +23,9 @@ One deployable backend, split into modules with boundaries enforced by Spring Mo
 | `shared` | Tiny shared kernel: `Money`, ID types, error types | Keep it small |
 
 Dependency direction (no cycles):
-- `agentgateway` uses `catalog`, `rules` and `quotes`.
+- `agentgateway` uses `catalog`, `rules` and `quotes`, and from M7 `media` (ADR 0023).
+- `media` uses `catalog` to check that a product belongs to the supplier. `catalog` never uses
+  `media`.
 - `quotes` uses `catalog` and `rules`.
 - `notifications` uses `quotes` and `identity` (a background job). `insights` listens to events to
   store them, and reads per-agent quote counts through `QuotesApi` to build its report (ADR 0015).
@@ -57,6 +60,10 @@ catalog/
 - Product search: a generated `search_text` column (lower-case SKU, name, category) with a
   `pg_trgm` trigram index, so "contains" searches stay fast as catalogs grow. The same search
   serves the dashboard and, from M4, AI agents (`CatalogApi.searchProducts`).
+- Categories (ADR 0020): `catalog.category` and `catalog.category_field`. A product keeps its category's
+  name in `category` (search and the agent tools read it) and points to the category by
+  `category_id`. A composite foreign key `(supplier_id, category_id)` lets the database itself refuse
+  another supplier's category.
 - Tenant isolation: `supplier_id` on every tenant table, enforced in every repository query.
   PostgreSQL row-level security can be added later as extra protection (decide in an ADR).
 

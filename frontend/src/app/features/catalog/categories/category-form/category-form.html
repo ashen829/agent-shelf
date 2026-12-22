@@ -1,0 +1,210 @@
+<a mat-button routerLink="/categories" class="app-back">← Categories</a>
+<app-page-header
+  [title]="editing() ? 'Edit category' : 'New category'"
+  [description]="
+    editing()
+      ? 'Changes to the fields apply to the products in this category once you save.'
+      : 'Describe what sets these products apart. Buyers’ agents can read and filter by these fields.'
+  "
+>
+  @if (editing()) {
+    <button
+      actions
+      mat-stroked-button
+      type="button"
+      [disabled]="deleting() || loading()"
+      (click)="remove()"
+    >
+      Delete category
+    </button>
+  }
+</app-page-header>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading category" />
+}
+
+@if (stale()) {
+  <div class="app-alert" role="alert">
+    <p>Someone else changed this category after you opened it. Your changes were not saved.</p>
+    <button mat-stroked-button type="button" (click)="reload()">Load the latest version</button>
+  </div>
+}
+@if (error(); as message) {
+  <p class="app-alert" role="alert">{{ message }}</p>
+}
+
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  @if (!editing() && templates().length > 0) {
+    <app-panel
+      heading="Start from a template"
+      description="Copies a ready-made set of fields. It is only a starting point: change anything afterwards."
+    >
+      <mat-form-field class="full">
+        <mat-label>Template</mat-label>
+        <mat-select (selectionChange)="useTemplate($event.value)">
+          @for (t of templates(); track t.id) {
+            <mat-option [value]="t.id">{{ t.name }}</mat-option>
+          }
+        </mat-select>
+        <mat-hint>Replaces the fields below</mat-hint>
+      </mat-form-field>
+    </app-panel>
+  }
+
+  <app-panel heading="Name">
+    <mat-form-field class="full">
+      <mat-label>Category name</mat-label>
+      <input matInput formControlName="name" autocomplete="off" />
+      <mat-hint>For example Vehicles or Pipes</mat-hint>
+      @if (form.controls.name.hasError('server')) {
+        <mat-error>{{ form.controls.name.getError('server') }}</mat-error>
+      } @else if (form.controls.name.hasError('required')) {
+        <mat-error>Enter a name.</mat-error>
+      } @else if (form.controls.name.hasError('maxlength')) {
+        <mat-error>Use at most 100 characters.</mat-error>
+      }
+    </mat-form-field>
+  </app-panel>
+
+  <app-panel
+    heading="Fields"
+    description="Up to 50. Products in this category fill them in, and agents can filter by them."
+  >
+    <button
+      actions
+      mat-stroked-button
+      type="button"
+      [disabled]="fields.length >= maxFields"
+      (click)="addField()"
+    >
+      Add field
+    </button>
+
+    @if (fields.hasError('duplicateKey')) {
+      <p class="app-alert" role="alert">
+        Two fields use the key “{{ fields.getError('duplicateKey') }}”. Every key must be different.
+      </p>
+    }
+
+    @if (fields.length === 0) {
+      <p class="no-fields">
+        No fields yet. A category without fields still groups products; add fields to describe them.
+      </p>
+    }
+
+    <ol class="field-list">
+      @for (row of fields.controls; track row; let i = $index; let last = $last) {
+        <li>
+          <fieldset class="field" [formGroup]="row">
+            <legend>Field {{ i + 1 }}: {{ row.controls.label.value || 'untitled' }}</legend>
+
+            <div class="app-form-row">
+              <mat-form-field>
+                <mat-label>Label</mat-label>
+                <input matInput formControlName="label" autocomplete="off" />
+                <mat-hint>What buyers see, for example Fuel type</mat-hint>
+                @if (row.controls.label.hasError('required')) {
+                  <mat-error>Enter a label.</mat-error>
+                } @else if (row.controls.label.hasError('maxlength')) {
+                  <mat-error>Use at most 100 characters.</mat-error>
+                }
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>Type</mat-label>
+                <mat-select formControlName="type">
+                  @for (t of fieldTypes; track t.value) {
+                    <mat-option [value]="t.value">{{ t.label }}</mat-option>
+                  }
+                </mat-select>
+                <mat-hint>{{ typeHint(row) }}</mat-hint>
+              </mat-form-field>
+            </div>
+
+            <div class="app-form-row">
+              <mat-form-field>
+                <mat-label>Key</mat-label>
+                <input matInput formControlName="key" autocomplete="off" />
+                <mat-hint>
+                  @if (row.controls.key.disabled) {
+                    Can’t change after saving
+                  } @else {
+                    Lower case, digits and _ . Can’t change after saving
+                  }
+                </mat-hint>
+                @if (row.controls.key.hasError('required')) {
+                  <mat-error>Enter a key.</mat-error>
+                } @else if (row.controls.key.hasError('pattern')) {
+                  <mat-error
+                    >Start with a lower-case letter, then use lower-case letters, digits or _ (up to
+                    40).</mat-error
+                  >
+                }
+              </mat-form-field>
+              @if (row.controls.type.value === 'NUMBER') {
+                <mat-form-field>
+                  <mat-label>Unit</mat-label>
+                  <input matInput formControlName="unit" autocomplete="off" />
+                  <mat-hint>Optional, for example km</mat-hint>
+                  @if (row.controls.unit.hasError('maxlength')) {
+                    <mat-error>Use at most 30 characters.</mat-error>
+                  }
+                </mat-form-field>
+              }
+            </div>
+
+            @if (hasChoices(row.controls.type.value)) {
+              <mat-form-field class="full">
+                <mat-label>Choices</mat-label>
+                <textarea matInput formControlName="choices" rows="4"></textarea>
+                <mat-hint>One choice per line, up to 100</mat-hint>
+              </mat-form-field>
+              @if (row.controls.choices.touched && row.hasError('choices')) {
+                <p class="field-error" role="alert">{{ row.getError('choices') }}</p>
+              }
+            }
+
+            <div class="field-foot">
+              <mat-checkbox formControlName="required">Required</mat-checkbox>
+              <div class="field-actions">
+                <button
+                  mat-button
+                  type="button"
+                  [disabled]="i === 0"
+                  [attr.aria-label]="'Move field ' + (i + 1) + ' up'"
+                  (click)="moveField(i, -1)"
+                >
+                  Move up
+                </button>
+                <button
+                  mat-button
+                  type="button"
+                  [disabled]="last"
+                  [attr.aria-label]="'Move field ' + (i + 1) + ' down'"
+                  (click)="moveField(i, 1)"
+                >
+                  Move down
+                </button>
+                <button
+                  mat-button
+                  type="button"
+                  [attr.aria-label]="'Remove field ' + (i + 1)"
+                  (click)="removeField(i)"
+                >
+                  Remove
+                </button>
+              </div>
+            </div>
+          </fieldset>
+        </li>
+      }
+    </ol>
+  </app-panel>
+
+  <div class="app-form-actions">
+    <button mat-flat-button type="submit" [disabled]="saving() || loading()">
+      {{ saving() ? 'Saving…' : editing() ? 'Save changes' : 'Create category' }}
+    </button>
+    <a mat-button routerLink="/categories">Cancel</a>
+  </div>
+</form>

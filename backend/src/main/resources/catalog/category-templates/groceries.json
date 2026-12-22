@@ -1,0 +1,56 @@
+{
+  "id": "groceries",
+  "name": "Groceries",
+  "description": "Food and everyday goods sold by the pack or by weight.",
+  "fields": [
+    {
+      "key": "brand",
+      "label": "Brand",
+      "type": "TEXT",
+      "required": false
+    },
+    {
+      "key": "pack_size",
+      "label": "Pack size",
+      "type": "TEXT",
+      "required": false
+    },
+    {
+      "key": "net_weight",
+      "label": "Net weight",
+      "type": "NUMBER",
+      "required": false,
+      "unit": "kg"
+    },
+    {
+      "key": "origin_country",
+      "label": "Country of origin",
+      "type": "TEXT",
+      "required": false
+    },
+    {
+      "key": "organic",
+      "label": "Organic",
+      "type": "YES_NO",
+      "required": false
+    },
+    {
+      "key": "shelf_life_days",
+      "label": "Shelf life",
+      "type": "NUMBER",
+      "required": false,
+      "unit": "days"
+    },
+    {
+      "key": "storage",
+      "label": "Storage",
+      "type": "CHOICE",
+      "required": false,
+      "choices": [
+        "Ambient",
+        "Chilled",
+        "Frozen"
+      ]
+    }
+  ]
+}

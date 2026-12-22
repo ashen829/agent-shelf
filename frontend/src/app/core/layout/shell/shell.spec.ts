@@ -48,7 +48,8 @@ describe('Shell', () => {
 
     const headings = [...page.querySelectorAll('nav .group-heading')].map((h) => h.textContent);
     expect(headings).toEqual(['Products', 'Buyers']);
-    expect(page.querySelectorAll('nav a')).toHaveLength(7);
+    expect(page.querySelectorAll('nav a')).toHaveLength(8);
+    expect(link(page, 'Categories')?.getAttribute('href')).toBe('/categories');
   });
 
   it('shows how many quotes wait, without changing the link’s name', async () => {
