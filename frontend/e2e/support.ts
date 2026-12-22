@@ -89,3 +89,13 @@ export async function createProduct(page: Page, product: Record<string, unknown>
   });
   expect(response.status()).toBe(201);
 }
+
+/** Creates a category through the API, like {@link createProduct}. */
+export async function createCategory(page: Page, category: Record<string, unknown>): Promise<void> {
+  const token = (await page.context().cookies()).find((c) => c.name === 'XSRF-TOKEN')?.value ?? '';
+  const response = await page.request.post('/api/v1/categories', {
+    data: category,
+    headers: { 'X-XSRF-TOKEN': token },
+  });
+  expect(response.status()).toBe(201);
+}

@@ -15,6 +15,7 @@ const PRODUCT: ProductResponse = {
   status: 'ACTIVE',
   version: 0,
   updatedAt: '2026-12-03T10:00:00Z',
+  attributes: {},
 };
 const TIERS_URL = `/api/v1/rules/products/${PRODUCT.id}/tiers`;
 const BASE = { amount: '185.5000', currency: 'LKR' };

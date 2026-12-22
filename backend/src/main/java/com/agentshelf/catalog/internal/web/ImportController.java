@@ -158,7 +158,8 @@ class ImportController {
             id,
             body.mapping().toDomain(),
             body.decimalSeparator().charAt(0),
-            body.completeCatalog()));
+            body.completeCatalog(),
+            body.fieldMapping()));
   }
 
   @Operation(operationId = "listImportErrors", summary = "Rows that could not be imported")

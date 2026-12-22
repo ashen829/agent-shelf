@@ -122,6 +122,13 @@ Each milestone starts with its ADRs and a slice plan. M8 puts the app on staging
 suppliers, and the marketplace (M9) starts only if they want public listing.
 
 ## M7: Flexible product data
+Progress (ADRs 0020–0024):
+- Slice 7a, categories with field templates and starter templates: done.
+- Slice 7b, field values on products, field filters and a request body limit: done.
+- Slice 7c, importing field values from price lists: done.
+- Next: photos (7d), location (7e), the MCP tools (7f), AI cleanup of field values (7g), demo
+  data and the load test (7h).
+
 Scope:
 - Categories with field templates. Suppliers can edit them, and starter templates cover common
   industries (vehicles, groceries, electronics, furniture, spare parts, school items, rooms and stays).

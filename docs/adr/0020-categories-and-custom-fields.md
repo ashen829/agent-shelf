@@ -113,3 +113,33 @@ Built in M7 slice 7a. Field values, their checks and filters come in 7b; what ch
 - **A schema name must be unique across the API.** Two nested page records both called `Item`
   produced one OpenAPI schema and a wrong generated client. Nested records now carry their page's
   name (`CategorySummaryItem`, `CategoryTemplateItem`), and the generated client is checked in CI.
+
+## Addendum: slice 7b (field values and filters)
+Built in M7 slice 7b; what the build settled:
+- **Values as the API shows them:** numbers are decimal text, like prices (`"45200.5"`), so no
+  client loses digits; text, dates and choices are strings, yes/no is a boolean, several choices a
+  list in template order. The API also accepts numbers as JSON numbers. A choice is stored as the
+  template writes it, whatever the case sent.
+- **Errors name the field:** a value that doesn't fit is a `422` whose `errors` list
+  `attributes.<key>`, so the form shows it under the input. `DomainException` can now name a field
+  for any module, like `ConflictException`.
+- **Editing without `attributes` keeps the values** that still fit the (possibly new) category, so
+  older clients and imports don't erase them; sending `attributes` replaces them all.
+- **Template rules that need stored values:** removing a field removes its values (and bumps the
+  products' versions); a type can't change and a choice can't be removed while products use them
+  (`422`, saying how many). Renaming a choice counts as removing it. Adding a required field is
+  allowed; products must fill it at their next save.
+- **Search text:** instead of a server-maintained column, the generated `search_text` adds
+  `catalog.attribute_search_text(attributes)`: every string value of up to 500 characters and every
+  item of a list, lower-cased. Long text stays out of the index. Being an immutable function of the
+  row, it can't drift from the values, also after bulk SQL updates.
+- **Filters go in a request body:** `POST /api/v1/products/search` takes the product list's query
+  plus `filters`, typed in the OpenAPI spec, with the same rules agents will get (ADR 0023): a
+  category is required, at most 10 filters, unknown keys answered with the list of valid ones.
+  Exact values use `@>` (indexed); ranges use `jsonb_path_exists` with the bounds as variables,
+  which compares safely even when another category uses the same key with another type. Text
+  matches the whole value, ignoring case.
+- **Request size:** request bodies over 256 KB get `413` (`AGENTSHELF_MAX_REQUEST_BODY`); uploads
+  keep the multipart limit.
+- **Dates on the dashboard** are read as the local day: the date picker's adapter reads a typed
+  `2025-03-31` as that day where the user is, not as midnight UTC.

@@ -3,6 +3,13 @@
 
 import { MoneyResponse } from '../models/money-response';
 export interface ProductResponse {
+
+  /**
+   * Custom field values by field key. Numbers are decimal text, like prices; several choices are a list.
+   */
+  attributes: {
+[key: string]: any;
+};
   category?: (string | null);
   categoryId?: (string | null);
   description?: (string | null);

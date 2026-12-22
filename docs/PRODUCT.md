@@ -15,6 +15,9 @@
 0. **Sign-up**: the supplier gets an email link and the account is created when it is opened.
    The form answers the same for every address, so it never reveals who has an account (ADR 0017).
 1. **Import**: CSV and Excel (.xlsx, first sheet) upload, a column-mapping screen, and an error report.
+   Other columns can fill a category's fields or become new fields of it (M7 slice 7c, ADR 0024):
+   every row goes into one category, or into the one in its category column. The screen suggests a
+   type for each column, and Excel date cells become dates.
 2. **AI cleanup**: Claude suggests fixes to names, units, categories, missing attributes and
    short descriptions, and flags duplicates and odd prices. The supplier approves or rejects
    each suggestion.
@@ -30,8 +33,13 @@
    carries a field template (type, label, unit, choices, required). Suppliers edit templates on the
    dashboard's Categories page, or copy one of seven starter templates (vehicles, groceries,
    electronics, furniture, spare parts, school items, rooms and stays). A category is also created
-   when a product, a price list or an approved AI suggestion names one that doesn't exist yet. The
-   values products give these fields, photos and locations follow in later M7 slices.
+   when a product, a price list or an approved AI suggestion names one that doesn't exist yet.
+8. **Field values** (M7, slice 7b, ADR 0020): a product fills in its category's fields on the
+   product form. The server checks every value against the template (type, limits, choices,
+   required fields). Search also finds short field values, and the product list filters by them
+   (`POST /api/v1/products/search`: exact values, any of several choices, number and date ranges).
+   Moving a product to another category drops the values that category has no field for, after
+   the supplier confirms. Photos and locations follow in later M7 slices.
 
 Planned after M6 (see `ROADMAP.md`, M7–M10): suppliers from any industry with custom fields,
 photos, videos and locations; one marketplace connector for every listed supplier, with OAuth
@@ -61,11 +69,12 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
 
 **catalog**
 - `product`: supplier_id, sku, name, description, category (the category's name), category_id,
-  unit, base_price, stock_qty, status
+  unit, base_price, stock_qty, status, attributes (JSONB: field key to value)
 - `category`: supplier_id, name (unique per supplier, ignoring case)
 - `category_field`: supplier_id, category_id, field_key, label, field_type (`TEXT`, `LONG_TEXT`,
   `NUMBER`, `YES_NO`, `DATE`, `CHOICE`, `MULTI_CHOICE`), unit, required, position, choices
-- `import_job`: supplier_id, file_name, status, rows_total, rows_failed, error_report
+- `import_job`: supplier_id, file_name, status, rows_total, rows_failed, error_report,
+  target_category_id, field_columns (JSONB: column to field key), values_skipped
 
 **enrichment**
 - `enrichment_job`: supplier_id, status, model, batch_id, products_total, products_failed,

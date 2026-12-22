@@ -119,4 +119,19 @@ class FieldDefinitionTest {
             () -> new FieldDefinition("a", "A", FieldType.TEXT, null, false, List.of("Red")))
         .isInstanceOf(DomainException.class);
   }
+
+  @Test
+  void dropsControlCharactersFromLabelsAndChoices() {
+    FieldDefinition field =
+        new FieldDefinition(
+            "fuel",
+            "Fuel\ttype\n",
+            FieldType.CHOICE,
+            null,
+            false,
+            List.of("Pet\u0000rol", "Diesel\r"));
+
+    assertThat(field.label()).isEqualTo("Fueltype");
+    assertThat(field.choices()).containsExactly("Petrol", "Diesel");
+  }
 }

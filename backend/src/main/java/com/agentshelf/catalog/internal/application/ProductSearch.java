@@ -1,16 +1,23 @@
 package com.agentshelf.catalog.internal.application;
 
+import com.agentshelf.catalog.internal.domain.Category;
 import com.agentshelf.catalog.internal.domain.Product;
+import com.agentshelf.catalog.internal.persistence.CatalogSqlFunctions;
 import com.agentshelf.catalog.internal.persistence.CategoryCount;
+import com.agentshelf.catalog.internal.persistence.CategoryRepository;
 import com.agentshelf.catalog.internal.persistence.ProductRepository;
 import com.agentshelf.shared.DomainException;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Predicate;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.domain.Specification;
@@ -28,9 +35,39 @@ public class ProductSearch {
   public static final int MAX_WORDS = 8;
 
   private final ProductRepository products;
+  private final CategoryRepository categories;
 
-  ProductSearch(ProductRepository products) {
+  ProductSearch(ProductRepository products, CategoryRepository categories) {
     this.products = products;
+    this.categories = categories;
+  }
+
+  /**
+   * Like {@link #search}, with untrusted filters on custom field values. They need a category,
+   * because field keys belong to its template, and are checked against it (ADR 0023).
+   */
+  @Transactional(readOnly = true)
+  public Page<Product> search(
+      UUID supplierId,
+      ProductQuery query,
+      Map<String, ? extends @Nullable Object> attributeFilters,
+      int page,
+      int size) {
+    if (attributeFilters.isEmpty()) {
+      return search(supplierId, query, page, size);
+    }
+    String categoryName = query.category();
+    if (categoryName == null || categoryName.isBlank()) {
+      throw new DomainException("Choose a category to filter by its fields.", "category");
+    }
+    Category category =
+        categories
+            .findByName(supplierId, categoryName.strip())
+            .orElseThrow(
+                () -> new DomainException("There is no category with this name.", "category"));
+    List<AttributeFilter> filters =
+        AttributeFilters.parse(category.name(), attributeFilters, category.fieldDefinitions());
+    return search(supplierId, query.withFilters(filters), page, size);
   }
 
   @Transactional(readOnly = true)
@@ -63,6 +100,37 @@ public class ProductSearch {
         .toList();
   }
 
+  private static Predicate attributeFilter(
+      CriteriaBuilder cb, Expression<String> attributes, AttributeFilter filter) {
+    return switch (filter) {
+      case AttributeFilter.ContainsAny any ->
+          cb.or(
+              any.json().stream()
+                  .map(json ->
+                      cb.isTrue(
+                          cb.function(
+                              CatalogSqlFunctions.CONTAIN,
+                              Boolean.class,
+                              attributes,
+                              cb.literal(json))))
+                  .toArray(Predicate[]::new));
+      case AttributeFilter.TextEquals text ->
+          cb.equal(
+              cb.lower(
+                  cb.function(
+                      CatalogSqlFunctions.TEXT, String.class, attributes, cb.literal(text.key()))),
+              text.value());
+      case AttributeFilter.Range range ->
+          cb.isTrue(
+              cb.function(
+                  CatalogSqlFunctions.MATCH,
+                  Boolean.class,
+                  attributes,
+                  cb.literal(range.path()),
+                  cb.literal(range.variables())));
+    };
+  }
+
   private static Specification<Product> specification(UUID supplierId, ProductQuery query) {
     return (root, criteria, cb) -> {
       List<Predicate> where = new ArrayList<>();
@@ -87,6 +155,10 @@ public class ProductSearch {
         where.add(cb.greaterThan(root.<Integer>get("stockQty"), 0));
       } else if (stock == StockFilter.OUT_OF_STOCK) {
         where.add(cb.equal(root.get("stockQty"), 0));
+      }
+      Expression<String> attributes = root.get("attributesJson");
+      for (AttributeFilter filter : query.filters()) {
+        where.add(attributeFilter(cb, attributes, filter));
       }
       return cb.and(where.toArray(Predicate[]::new));
     };

@@ -65,6 +65,33 @@ public interface ProductRepository
           + " where p.supplierId = :supplierId and p.categoryId = :categoryId")
   int renameCategory(UUID supplierId, UUID categoryId, String name, Instant now);
 
+  /** Products in a category that have a value for a field. */
+  @Query(
+      value =
+          "select count(*) from catalog.product where supplier_id = :supplierId"
+              + " and category_id = :categoryId and (attributes -> :key) is not null",
+      nativeQuery = true)
+  long countWithValue(UUID supplierId, UUID categoryId, String key);
+
+  /** Products in a category whose values contain this JSON object, such as {"fuel": "Diesel"}. */
+  @Query(
+      value =
+          "select count(*) from catalog.product where supplier_id = :supplierId"
+              + " and category_id = :categoryId and attributes @> cast(:json as jsonb)",
+      nativeQuery = true)
+  long countContaining(UUID supplierId, UUID categoryId, String json);
+
+  /** Removes a field's values from a category's products; bumps their version like other edits. */
+  @Modifying(clearAutomatically = true)
+  @Query(
+      value =
+          "update catalog.product set attributes = attributes - cast(:key as text),"
+              + " version = version + 1, updated_at = :now"
+              + " where supplier_id = :supplierId and category_id = :categoryId"
+              + " and (attributes -> :key) is not null",
+      nativeQuery = true)
+  int removeValues(UUID supplierId, UUID categoryId, String key, Instant now);
+
   /** Archives products in bulk; bumps the version so open edit forms see the change. */
   @Modifying(clearAutomatically = true)
   @Query(

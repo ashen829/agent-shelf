@@ -86,6 +86,58 @@ public final class TestXlsx {
     return zip(parts);
   }
 
+  /**
+   * A one-sheet workbook with number formats, for date cells. Cell style {@code s="1"} is Excel's
+   * built-in date (format 14), {@code s="2"} a custom "dd/mm/yyyy", {@code s="3"} a custom currency
+   * "#,##0.00" (not a date) and {@code s="4"} a time "h:mm" (not a date).
+   */
+  public static byte[] workbookWithFormats(String sheetData) {
+    Map<String, byte[]> parts = new LinkedHashMap<>();
+    parts.put(
+        "xl/worksheets/sheet1.xml",
+        utf8(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><worksheet xmlns=\"%s\"><sheetData>%s</sheetData></worksheet>"
+                .formatted(MAIN, sheetData)));
+    parts.put(
+        "xl/styles.xml",
+        utf8(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><styleSheet xmlns=\"%s\">".formatted(MAIN)
+                + "<numFmts count=\"3\">"
+                + "<numFmt numFmtId=\"164\" formatCode=\"dd/mm/yyyy\"/>"
+                + "<numFmt numFmtId=\"165\" formatCode=\"#,##0.00\"/>"
+                + "<numFmt numFmtId=\"166\" formatCode=\"h:mm\"/></numFmts>"
+                + "<cellXfs count=\"5\"><xf numFmtId=\"0\"/>"
+                + "<xf numFmtId=\"14\" applyNumberFormat=\"1\"/>"
+                + "<xf numFmtId=\"164\" applyNumberFormat=\"1\"/>"
+                + "<xf numFmtId=\"165\" applyNumberFormat=\"1\"/>"
+                + "<xf numFmtId=\"166\" applyNumberFormat=\"1\"/></cellXfs></styleSheet>"));
+    parts.put(
+        "[Content_Types].xml",
+        utf8(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+                + "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">"
+                + "<Default Extension=\"xml\" ContentType=\"application/xml\"/>"
+                + "<Override PartName=\"/xl/workbook.xml\" ContentType=\"application/"
+                + "vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>"
+                + "<Override PartName=\"/xl/styles.xml\" ContentType=\"application/"
+                + "vnd.openxmlformats-officedocument.spreadsheetml.styles+xml\"/></Types>"));
+    parts.put(
+        "xl/workbook.xml",
+        utf8(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><workbook xmlns=\"%s\" xmlns:r=\"%s\"><sheets><sheet name=\"Sheet1\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>"
+                .formatted(MAIN, OFFICE + "/relationships")));
+    parts.put(
+        "xl/_rels/workbook.xml.rels",
+        utf8(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+                + "<Relationship Id=\"rId1\" Target=\"worksheets/sheet1.xml\" Type=\"%s\"/>"
+                    .formatted(OFFICE + "/relationships/worksheet")
+                + "<Relationship Id=\"rId2\" Target=\"styles.xml\" Type=\"%s\"/>"
+                    .formatted(OFFICE + "/relationships/styles")
+                + "</Relationships>"));
+    return zip(parts);
+  }
+
   public static byte[] zip(Map<String, byte[]> entries) {
     ByteArrayOutputStream out = new ByteArrayOutputStream();
     try (ZipOutputStream zip = new ZipOutputStream(out)) {

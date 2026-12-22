@@ -14,8 +14,10 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import org.hibernate.annotations.ColumnTransformer;
 import org.jspecify.annotations.Nullable;
 
 /** A product one supplier sells. */
@@ -45,6 +47,11 @@ public class Product {
   /** Lower-case SKU, name and category, computed by PostgreSQL (V6). Only used for search. */
   @Column(insertable = false, updatable = false)
   private @Nullable String searchText;
+
+  /** Custom field values as stored JSON (see {@link ProductAttributes}); cast to jsonb on write. */
+  @Column(name = "attributes", columnDefinition = "jsonb")
+  @ColumnTransformer(write = "?::jsonb")
+  private String attributesJson = "{}";
 
   protected Product() {}
 
@@ -81,10 +88,27 @@ public class Product {
         && stockQty == details.stockQty();
   }
 
-  /** Puts the product in a category, or in none. The product keeps the category's name. */
+  /**
+   * Puts the product in a category, or in none. The product keeps the category's name, and keeps
+   * only the field values that still fit the category's template.
+   */
   public void assignCategory(@Nullable Category target) {
     categoryId = target == null ? null : target.id();
     category = target == null ? null : target.name();
+    List<FieldDefinition> template = target == null ? List.of() : target.fieldDefinitions();
+    setAttributes(attributes().retainFor(template));
+  }
+
+  public ProductAttributes attributes() {
+    return ProductAttributes.fromJson(attributesJson);
+  }
+
+  /** Replaces the field values. They must already be checked against the product's category. */
+  public void setAttributes(ProductAttributes values) {
+    String json = values.toJson();
+    if (!json.equals(attributesJson)) {
+      attributesJson = json;
+    }
   }
 
   public @Nullable UUID categoryId() {

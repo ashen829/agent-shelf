@@ -95,6 +95,20 @@ public final class BrowserClient {
     }
   }
 
+  /** A JSON POST without a Content-Length header: the body is sent in chunks. */
+  public HttpResponse<String> postChunked(String path, String json) {
+    HttpRequest.Builder request =
+        HttpRequest.newBuilder(URI.create(baseUrl + path))
+            .header("Content-Type", "application/json")
+            .POST(
+                HttpRequest.BodyPublishers.fromPublisher(
+                    HttpRequest.BodyPublishers.ofString(json)));
+    if (sendCsrfHeader) {
+      cookie("XSRF-TOKEN").ifPresent(token -> request.header("X-XSRF-TOKEN", token));
+    }
+    return send(request);
+  }
+
   public HttpResponse<String> put(String path, String json) {
     return write("PUT", path, json);
   }

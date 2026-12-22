@@ -22,6 +22,10 @@ public record FieldDefinition(
     List<String> choices) {
 
   public static final Pattern KEY = Pattern.compile("[a-z][a-z0-9_]{0,39}");
+
+  /** Control characters (line breaks, tabs, …): never part of a label or a choice. */
+  private static final Pattern CONTROL = Pattern.compile("\\p{Cntrl}");
+
   public static final int MAX_LABEL = 100;
   public static final int MAX_UNIT = 30;
   public static final int MAX_CHOICES = 100;
@@ -29,7 +33,7 @@ public record FieldDefinition(
 
   public FieldDefinition {
     key = key.strip();
-    label = label.strip();
+    label = CONTROL.matcher(label).replaceAll("").strip();
     unit = unit == null || unit.isBlank() ? null : unit.strip();
     choices = normalize(choices);
 
@@ -71,7 +75,7 @@ public record FieldDefinition(
   private static List<String> normalize(List<String> raw) {
     List<String> clean = new ArrayList<>();
     for (String choice : raw) {
-      String stripped = choice.strip();
+      String stripped = CONTROL.matcher(choice).replaceAll("").strip();
       if (stripped.isEmpty()) {
         throw new DomainException("A choice can't be empty.");
       }
