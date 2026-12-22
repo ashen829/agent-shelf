@@ -1,6 +1,8 @@
 <div class="grid" [formGroup]="group()">
   @for (field of fields(); track field.key) {
     @let control = group().controls[field.key];
+    <!-- Each branch has one root node, and the suffixes and hints sit outside the @switch, so the
+         form field can project them into their slots (NG8011). -->
     <mat-form-field [class.full]="field.type === 'LONG_TEXT' || field.type === 'MULTI_CHOICE'">
       <mat-label>{{ field.label }}</mat-label>
       @switch (field.type) {
@@ -20,9 +22,6 @@
             inputmode="decimal"
             autocomplete="off"
           />
-          @if (field.unit) {
-            <span matTextSuffix>{{ field.unit }}</span>
-          }
         }
         @case ('YES_NO') {
           <mat-select [formControlName]="field.key" [required]="!!field.required">
@@ -41,8 +40,6 @@
             [required]="!!field.required"
             autocomplete="off"
           />
-          <mat-datepicker-toggle matIconSuffix [for]="picker" />
-          <mat-datepicker #picker />
         }
         @case ('CHOICE') {
           <mat-select [formControlName]="field.key" [required]="!!field.required">
@@ -60,7 +57,6 @@
               <mat-option [value]="choice">{{ choice }}</mat-option>
             }
           </mat-select>
-          <mat-hint>Pick any</mat-hint>
         }
         @default {
           <input
@@ -70,6 +66,15 @@
             autocomplete="off"
           />
         }
+      }
+      @if (field.type === 'NUMBER' && field.unit) {
+        <span matTextSuffix>{{ field.unit }}</span>
+      }
+      @if (field.type === 'DATE') {
+        <mat-datepicker-toggle matIconSuffix [for]="picker" />
+      }
+      @if (field.type === 'MULTI_CHOICE') {
+        <mat-hint>Pick any</mat-hint>
       }
       @if (control.hasError('server')) {
         <mat-error>{{ control.getError('server') }}</mat-error>
@@ -83,5 +88,7 @@
         <mat-error>Enter a real date.</mat-error>
       }
     </mat-form-field>
+    <!-- Closed until opened: a picker per field keeps the reference simple. -->
+    <mat-datepicker #picker />
   }
 </div>

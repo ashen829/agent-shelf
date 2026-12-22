@@ -265,6 +265,20 @@ describe('ProductForm', () => {
     chooseCategory(fixture, 'Fittings');
     await answerTemplate(fixture, FITTINGS);
 
+    // Units and the date picker button sit in the form field's suffix slots, not in the input.
+    const element = fixture.nativeElement as HTMLElement;
+    const suffixes = [...element.querySelectorAll('.mat-mdc-form-field-text-suffix')].map((e) =>
+      e.textContent?.trim(),
+    );
+    expect(suffixes).toContain('m');
+    expect(
+      element.querySelector('.mat-mdc-form-field-icon-suffix mat-datepicker-toggle'),
+    ).not.toBeNull();
+    const hints = [...element.querySelectorAll('.mat-mdc-form-field-hint-wrapper')].map(
+      (e) => e.textContent ?? '',
+    );
+    expect(hints.some((hint) => hint.includes('Pick any'))).toBe(true);
+
     await (await input('sku')).setValue('ELB-20');
     await (await input('name')).setValue('Elbow');
     await (await input('price')).setValue('2');

@@ -14,10 +14,11 @@
             <mat-label>{{ bound === 'min' ? 'From' : 'To' }}</mat-label>
             @if (field.type === 'DATE') {
               <input matInput [matDatepicker]="picker" [formControl]="control" autocomplete="off" />
-              <mat-datepicker-toggle matIconSuffix [for]="picker" />
-              <mat-datepicker #picker />
             } @else {
               <input matInput [formControl]="control" inputmode="decimal" autocomplete="off" />
+            }
+            @if (field.type === 'DATE') {
+              <mat-datepicker-toggle matIconSuffix [for]="picker" />
             }
             @if (control.hasError('pattern')) {
               <mat-error>Use a number like 12.5.</mat-error>
@@ -25,6 +26,7 @@
               <mat-error>Enter a real date.</mat-error>
             }
           </mat-form-field>
+          <mat-datepicker #picker />
         }
       </fieldset>
     } @else {
@@ -54,8 +56,10 @@
           }
           @default {
             <input matInput [formControl]="form().controls[field.key]" autocomplete="off" />
-            <mat-hint>The whole value</mat-hint>
           }
+        }
+        @if (field.type === 'TEXT') {
+          <mat-hint>The whole value</mat-hint>
         }
       </mat-form-field>
     }
