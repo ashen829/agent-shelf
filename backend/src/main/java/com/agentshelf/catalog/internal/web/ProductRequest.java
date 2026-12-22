@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 /** Create or edit a product. The currency is always the supplier's own. */
@@ -27,6 +28,16 @@ record ProductRequest(
         @Schema(type = "string", example = "12.50")
         String price,
     @NotNull @Min(0) @Max(2_000_000_000) Integer stockQty,
+    @Schema(
+            nullable = true,
+            description =
+                "Custom field values by field key (ADR 0020): text, a number as decimal text such"
+                    + " as \"12.5\", true or false, a date like \"2025-03-31\", a choice, or a list"
+                    + " of choices. When adding, leave out for none. When editing, leave out to keep"
+                    + " the values that still fit the category; send them to replace all values.")
+        @Nullable
+        @Size(max = 50)
+        Map<String, @Nullable Object> attributes,
     @Schema(
             nullable = true,
             description = "Required when editing: the version you loaded, to detect lost updates")
