@@ -14,7 +14,15 @@ import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ListProducts$Params } from '../../../api/generated/fn/products/list-products';
 import { ProductResponse } from '../../../api/generated/models';
-import { ProductsApi, RulesApi } from '../../../api/generated/services';
+import { CategoriesApi, ProductsApi, RulesApi } from '../../../api/generated/services';
+import {
+  decodeFilters,
+  encodeFilters,
+  FieldFilters,
+  filterableFields,
+  filterCount,
+} from '../field-values/field-filters';
+import { FieldFiltersPanel } from '../field-values/field-filters-panel';
 import { toProblem } from '../../../core/errors/problem';
 import { ConfirmDialog, ConfirmDialogData } from '../../../shared/confirm-dialog/confirm-dialog';
 import { AiSuggestionsCard } from '../ai-suggestions/ai-suggestions-card';
@@ -51,6 +59,7 @@ export const SEARCH_DELAY_MS = 300;
     Panel,
     StatusChip,
     AiSuggestionsCard,
+    FieldFiltersPanel,
     MatButtonModule,
     MatButtonToggleModule,
     MatFormFieldModule,
@@ -67,6 +76,7 @@ export const SEARCH_DELAY_MS = 300;
 export class ProductList {
   private readonly api = inject(ProductsApi);
   private readonly rules = inject(RulesApi);
+  private readonly categoriesApi = inject(CategoriesApi);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
 
@@ -93,7 +103,19 @@ export class ProductList {
     const size = Number(this.query().get('size'));
     return PAGE_SIZES.includes(size) ? size : 20;
   });
-  protected readonly filtered = computed(() => !!(this.q() || this.category() || this.stock()));
+  /** Filters on the selected category's fields; they only apply with a category. */
+  protected readonly fieldFilters = computed<FieldFilters>(() =>
+    this.category() ? decodeFilters(this.query().get('filters')) : {},
+  );
+  protected readonly fieldFilterCount = computed(() => filterCount(this.fieldFilters()));
+  protected readonly filtered = computed(
+    () => !!(this.q() || this.category() || this.stock() || this.fieldFilterCount()),
+  );
+  /** Whether the field filters are open; they open by themselves when some apply. */
+  protected readonly showFieldFilters = signal(false);
+  protected readonly fieldFiltersOpen = computed(
+    () => this.showFieldFilters() || this.fieldFilterCount() > 0,
+  );
   /** What is in the search box right now (the URL follows after a short pause). */
   protected readonly searchText = signal(this.query().get('q') ?? '');
   protected readonly columns = ['sku', 'name', 'category', 'price', 'stockQty', 'actions'];
@@ -108,8 +130,27 @@ export class ProductList {
       sort: this.sort(),
       page: this.pageIndex(),
       size: this.pageSize(),
+      filters: this.fieldFilterCount() > 0 ? this.fieldFilters() : undefined,
     }),
-    loader: ({ params }) => this.api.listProducts(params),
+    loader: ({ params: { filters, ...list } }) =>
+      // Field filters need the search endpoint: a URL can't type them well (ADR 0020).
+      filters
+        ? this.api.searchProducts({ body: { ...list, filters } })
+        : this.api.listProducts(list),
+  });
+
+  /** The selected category's template, for its field filters. */
+  protected readonly categoryTemplate = resource({
+    params: () => this.category() || undefined,
+    loader: async ({ params: name }) => {
+      const page = await this.categoriesApi.listCategories({ size: 100 });
+      const match = page.items.find((c) => c.name === name);
+      return match ? this.categoriesApi.getCategory({ id: match.id }) : null;
+    },
+  });
+  protected readonly filterFields = computed(() => {
+    const template = this.categoryTemplate.hasValue() ? this.categoryTemplate.value() : null;
+    return template ? filterableFields(template.fields) : [];
   });
 
   /** Which products on this page have quantity prices (a small marker next to the name). */
@@ -146,7 +187,17 @@ export class ProductList {
   }
 
   protected filterCategory(category: string): void {
-    this.update({ category: category || null, page: null });
+    // Field filters belong to one category's template: a new category starts without them.
+    this.showFieldFilters.set(false);
+    this.update({ category: category || null, filters: null, page: null });
+  }
+
+  protected toggleFieldFilters(): void {
+    this.showFieldFilters.set(!this.fieldFiltersOpen());
+  }
+
+  protected applyFieldFilters(filters: FieldFilters): void {
+    this.update({ filters: encodeFilters(filters), page: null });
   }
 
   protected filterStock(stock: Stock | ''): void {
@@ -167,7 +218,8 @@ export class ProductList {
   protected clearFilters(): void {
     clearTimeout(this.searchTimer);
     this.searchText.set('');
-    this.update({ q: null, category: null, stock: null, page: null });
+    this.showFieldFilters.set(false);
+    this.update({ q: null, category: null, stock: null, filters: null, page: null });
   }
 
   /** Changes the URL; the list follows. Null removes a parameter. */

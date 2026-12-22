@@ -14,7 +14,7 @@ Goal: a production-grade, scalable and maintainable product, built one milestone
 - `docs/adr/`: architecture decision records.
 
 ## Current milestone
-M6: Insights, hardening and launch. Update this line when a milestone is finished.
+M7: Flexible product data. Update this line when a milestone is finished.
 
 ## Golden rules
 - Enforce every business rule on the server. Never trust values from an AI agent or the browser.
@@ -26,6 +26,28 @@ M6: Insights, hardening and launch. Update this line when a milestone is finishe
   Each module keeps a test proving one supplier can't read another supplier's data.
 - MCP tools never call an LLM. Imports and AI cleanup run as background jobs, never inside
   an HTTP request.
+
+## Quality bar (applies to every change, without being asked)
+This is a real product for paying customers, not a prototype. No shortcuts and no "vibe coding".
+- Structured work: plan, then build in small slices, then test, then document. Follow
+  industry-standard patterns and best practices; if unsure, pick the well-known standard
+  approach and say why.
+- UI: clean, calm, professional, like mature B2B products (for example Stripe or Linear dashboards).
+  Use the design system from ADR 0019 and existing components. No flashy "AI-generated" look:
+  no gradients for decoration, glowing effects, emoji icons, oversized hero cards or needless
+  animation. Every screen handles loading, empty, error and long-content states, works on
+  small screens, and meets WCAG 2.2 AA.
+- Tests cover everything: domain logic, every API endpoint and MCP tool (happy path, validation
+  errors, auth failures, tenant isolation), and critical UI flows end to end. A bug fix comes
+  with a test that would have caught it.
+- Security by default: follow the OWASP Top 10 and the OWASP API Security Top 10. Authenticate
+  and authorize every endpoint, validate every input, limit sizes and rates, never log secrets
+  or personal data, keep dependencies patched. Uploaded files (images, videos, documents) are
+  checked for type and size and are never executed or served from the app's own origin.
+  Call out security risks in every plan.
+- Docs: at the end of every slice, update the affected docs (`ROADMAP.md`, `ARCHITECTURE.md`,
+  `PRODUCT.md`, ADRs, OpenAPI, Commands) so they match the code. Docs stay short, structured
+  and current; remove what is no longer true.
 
 ## Engineering rules
 - Modular monolith with Spring Modulith. Modules talk only through another module's public API
@@ -114,6 +136,8 @@ Fill these in during M0 and keep them current.
   then `infra/loadtest/seed.sh` (local databases only: adds 20 test suppliers and 100 agent keys),
   then `docker compose -f infra/docker-compose.yml -f infra/loadtest/compose.yml run --rm k6 run search.js`
   (fails unless p95 < 300 ms at 50 calls per second). `mixed.js` covers all read tools.
+- Request bodies over 256 KB get `413` (M7); change with `AGENTSHELF_MAX_REQUEST_BODY` (file uploads
+  keep their own limit).
 - Format backend code: `cd backend && ./mvnw spotless:apply`
 - Full backend check: `cd backend && ./mvnw clean verify` (format, NullAway, module verification,
   unit tests and Testcontainers integration tests)

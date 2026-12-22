@@ -1,0 +1,94 @@
+<div class="grid" [formGroup]="group()">
+  @for (field of fields(); track field.key) {
+    @let control = group().controls[field.key];
+    <!-- Each branch has one root node, and the suffixes and hints sit outside the @switch, so the
+         form field can project them into their slots (NG8011). -->
+    <mat-form-field [class.full]="field.type === 'LONG_TEXT' || field.type === 'MULTI_CHOICE'">
+      <mat-label>{{ field.label }}</mat-label>
+      @switch (field.type) {
+        @case ('LONG_TEXT') {
+          <textarea
+            matInput
+            [formControlName]="field.key"
+            [required]="!!field.required"
+            rows="3"
+          ></textarea>
+        }
+        @case ('NUMBER') {
+          <input
+            matInput
+            [formControlName]="field.key"
+            [required]="!!field.required"
+            inputmode="decimal"
+            autocomplete="off"
+          />
+        }
+        @case ('YES_NO') {
+          <mat-select [formControlName]="field.key" [required]="!!field.required">
+            @if (!field.required) {
+              <mat-option [value]="null">Not set</mat-option>
+            }
+            <mat-option [value]="true">Yes</mat-option>
+            <mat-option [value]="false">No</mat-option>
+          </mat-select>
+        }
+        @case ('DATE') {
+          <input
+            matInput
+            [matDatepicker]="picker"
+            [formControlName]="field.key"
+            [required]="!!field.required"
+            autocomplete="off"
+          />
+        }
+        @case ('CHOICE') {
+          <mat-select [formControlName]="field.key" [required]="!!field.required">
+            @if (!field.required) {
+              <mat-option [value]="null">Not set</mat-option>
+            }
+            @for (choice of field.choices ?? []; track choice) {
+              <mat-option [value]="choice">{{ choice }}</mat-option>
+            }
+          </mat-select>
+        }
+        @case ('MULTI_CHOICE') {
+          <mat-select [formControlName]="field.key" [required]="!!field.required" multiple>
+            @for (choice of field.choices ?? []; track choice) {
+              <mat-option [value]="choice">{{ choice }}</mat-option>
+            }
+          </mat-select>
+        }
+        @default {
+          <input
+            matInput
+            [formControlName]="field.key"
+            [required]="!!field.required"
+            autocomplete="off"
+          />
+        }
+      }
+      @if (field.type === 'NUMBER' && field.unit) {
+        <span matTextSuffix>{{ field.unit }}</span>
+      }
+      @if (field.type === 'DATE') {
+        <mat-datepicker-toggle matIconSuffix [for]="picker" />
+      }
+      @if (field.type === 'MULTI_CHOICE') {
+        <mat-hint>Pick any</mat-hint>
+      }
+      @if (control.hasError('server')) {
+        <mat-error>{{ control.getError('server') }}</mat-error>
+      } @else if (control.hasError('required')) {
+        <mat-error>{{ field.label }} is required.</mat-error>
+      } @else if (control.hasError('maxlength')) {
+        <mat-error>Use at most {{ field.type === 'TEXT' ? 500 : 5000 }} characters.</mat-error>
+      } @else if (control.hasError('pattern')) {
+        <mat-error>Use a number like 12.5, with at most 6 decimals.</mat-error>
+      } @else if (control.hasError('matDatepickerParse')) {
+        <mat-error>Enter a real date.</mat-error>
+      }
+    </mat-form-field>
+    <!-- Closed until opened: a picker per field keeps the reference simple. -->
+    <mat-datepicker #picker />
+  }
+</div>

@@ -35,7 +35,14 @@ export type FieldKey = (typeof FIELDS)[number]['key'];
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
-/** The label suppliers know for an API field name, for example "stockQty" -> "Stock". */
+/**
+ * The label suppliers know for an API field name, for example "stockQty" -> "Stock". A category
+ * field ("attributes.fuel_type") shows its key in words, "Fuel type"; the message names it too.
+ */
 export function fieldLabel(field: string | null | undefined): string {
+  if (field?.startsWith('attributes.')) {
+    const words = field.slice('attributes.'.length).replace(/_/g, ' ');
+    return words.charAt(0).toUpperCase() + words.slice(1);
+  }
   return FIELDS.find((f) => f.key === field)?.label ?? '—';
 }

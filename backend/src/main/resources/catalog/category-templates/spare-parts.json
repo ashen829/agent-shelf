@@ -1,0 +1,43 @@
+{
+  "id": "spare-parts",
+  "name": "Spare parts",
+  "description": "Parts for vehicles and machines, found by part number and the models they fit.",
+  "fields": [
+    {
+      "key": "part_number",
+      "label": "Part number",
+      "type": "TEXT",
+      "required": true
+    },
+    {
+      "key": "brand",
+      "label": "Brand",
+      "type": "TEXT",
+      "required": false
+    },
+    {
+      "key": "compatible_models",
+      "label": "Compatible models",
+      "type": "LONG_TEXT",
+      "required": false
+    },
+    {
+      "key": "condition",
+      "label": "Condition",
+      "type": "CHOICE",
+      "required": false,
+      "choices": [
+        "New",
+        "Reconditioned",
+        "Used"
+      ]
+    },
+    {
+      "key": "warranty_months",
+      "label": "Warranty",
+      "type": "NUMBER",
+      "required": false,
+      "unit": "months"
+    }
+  ]
+}

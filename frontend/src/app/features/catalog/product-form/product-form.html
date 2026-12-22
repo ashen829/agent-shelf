@@ -66,8 +66,18 @@
     <div class="app-form-row">
       <mat-form-field>
         <mat-label>Category</mat-label>
-        <input matInput formControlName="category" autocomplete="off" />
-        <mat-hint>Optional, for example Pipes</mat-hint>
+        <input
+          matInput
+          formControlName="category"
+          autocomplete="off"
+          [matAutocomplete]="categoryList"
+        />
+        <mat-autocomplete #categoryList="matAutocomplete">
+          @for (name of categoryOptions(); track name) {
+            <mat-option [value]="name">{{ name }}</mat-option>
+          }
+        </mat-autocomplete>
+        <mat-hint>Optional. Pick one of yours, or type a new name to create it</mat-hint>
       </mat-form-field>
       <mat-form-field>
         <mat-label>Unit</mat-label>
@@ -76,6 +86,38 @@
       </mat-form-field>
     </div>
   </app-panel>
+
+  @if (dropped().length > 0) {
+    <div class="app-warning" role="status">
+      <p>
+        {{ form.controls.category.value.trim() || 'No category' }} has no field for these values.
+        Saving removes them:
+      </p>
+      <ul class="dropped">
+        @for (d of dropped(); track d.key) {
+          <li>{{ d.label }}: {{ d.value }}</li>
+        }
+      </ul>
+    </div>
+  }
+
+  @if (matchedCategory(); as category) {
+    @if (template.isLoading()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Loading the category’s fields" />
+    } @else if (template.error()) {
+      <p class="app-alert" role="alert">
+        The fields of {{ category.name }} could not be loaded. Saving keeps the product’s current
+        values.
+      </p>
+    } @else if (fields().length > 0) {
+      <app-panel
+        [heading]="category.name + ' details'"
+        description="Fields of this category. Buyers’ agents can read and filter by them."
+      >
+        <app-field-inputs [fields]="fields()" [group]="form.controls.attributes" />
+      </app-panel>
+    }
+  }
 
   <app-panel
     heading="Price and stock"

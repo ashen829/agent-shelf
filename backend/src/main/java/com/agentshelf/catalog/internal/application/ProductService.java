@@ -2,7 +2,10 @@ package com.agentshelf.catalog.internal.application;
 
 import com.agentshelf.catalog.ProductTextField;
 import com.agentshelf.catalog.SuggestedChangeResult;
+import com.agentshelf.catalog.internal.domain.Category;
+import com.agentshelf.catalog.internal.domain.FieldDefinition;
 import com.agentshelf.catalog.internal.domain.Product;
+import com.agentshelf.catalog.internal.domain.ProductAttributes;
 import com.agentshelf.catalog.internal.domain.ProductDetails;
 import com.agentshelf.catalog.internal.domain.ProductRuleViolation;
 import com.agentshelf.catalog.internal.persistence.ProductRepository;
@@ -10,6 +13,8 @@ import com.agentshelf.identity.CurrentUser;
 import com.agentshelf.shared.ConflictException;
 import com.agentshelf.shared.NotFoundException;
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -25,9 +30,11 @@ public class ProductService {
   static final String NOT_FOUND = "Product not found.";
 
   private final ProductRepository products;
+  private final CategoryResolver categories;
 
-  ProductService(ProductRepository products) {
+  ProductService(ProductRepository products, CategoryResolver categories) {
     this.products = products;
+    this.categories = categories;
   }
 
   @Transactional(readOnly = true)
@@ -35,24 +42,50 @@ public class ProductService {
     return find(user, id);
   }
 
+  /**
+   * Adds a product. {@code attributes} are its custom field values, checked against the category's
+   * template; required fields must have a value.
+   */
   @Transactional
-  public Product create(CurrentUser user, ProductDetails details) {
+  public Product create(
+      CurrentUser user,
+      ProductDetails details,
+      Map<String, ? extends @Nullable Object> attributes) {
     requireFreeSku(user, details.sku(), null);
-    return save(new Product(user.supplierId(), details, Instant.now()));
+    Category category = categories.resolve(user.supplierId(), details.category());
+    Product product =
+        new Product(user.supplierId(), details.withCategory(nameOf(category)), Instant.now());
+    product.assignCategory(category);
+    product.setAttributes(ProductAttributes.check(attributes, templateOf(category), true));
+    return save(product);
   }
 
   /**
    * Replaces the product's fields. {@code expectedVersion} is the version the user edited; if
    * someone saved in between, nothing changes and the caller gets a conflict.
    */
+  /**
+   * Edits a product. With {@code attributes} null the product keeps the values that still fit its
+   * (possibly new) category; otherwise they replace all values, and required fields must be filled.
+   */
   @Transactional
-  public Product update(CurrentUser user, UUID id, long expectedVersion, ProductDetails details) {
+  public Product update(
+      CurrentUser user,
+      UUID id,
+      long expectedVersion,
+      ProductDetails details,
+      @Nullable Map<String, ? extends @Nullable Object> attributes) {
     Product product = find(user, id);
     if (product.version() != expectedVersion) {
       throw new OptimisticLockingFailureException("Stale product version");
     }
     requireFreeSku(user, details.sku(), id);
-    product.update(details);
+    Category category = categories.resolve(user.supplierId(), details.category());
+    product.update(details.withCategory(nameOf(category)));
+    product.assignCategory(category);
+    if (attributes != null) {
+      product.setAttributes(ProductAttributes.check(attributes, templateOf(category), true));
+    }
     return save(product);
   }
 
@@ -91,9 +124,19 @@ public class ProductService {
     } catch (ProductRuleViolation e) {
       return SuggestedChangeResult.OUTDATED;
     }
-    product.update(details);
+    Category category = categories.resolve(supplierId, details.category());
+    product.update(details.withCategory(nameOf(category)));
+    product.assignCategory(category);
     save(product);
     return SuggestedChangeResult.APPLIED;
+  }
+
+  private static List<FieldDefinition> templateOf(@Nullable Category category) {
+    return category == null ? List.of() : category.fieldDefinitions();
+  }
+
+  private static @Nullable String nameOf(@Nullable Category category) {
+    return category == null ? null : category.name();
   }
 
   private static @Nullable String current(Product product, ProductTextField field) {

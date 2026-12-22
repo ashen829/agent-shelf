@@ -1,0 +1,98 @@
+<div class="intro">
+  @if (perRow()) {
+    <p>
+      Each row goes into the category in its Category column. Columns can fill fields those
+      categories have; a value is skipped when its row’s category has no such field.
+    </p>
+  } @else {
+    <mat-form-field class="category">
+      <mat-label>Category for every row (optional)</mat-label>
+      <input matInput [formControl]="categoryName" [matAutocomplete]="names" autocomplete="off" />
+      <mat-autocomplete #names="matAutocomplete">
+        @for (name of nameOptions(); track name) {
+          <mat-option [value]="name">{{ name }}</mat-option>
+        }
+      </mat-autocomplete>
+      <mat-hint>
+        @if (newCategory()) {
+          A new category: it is created when the import starts
+        } @else {
+          Pick one of yours or type a new name. Or choose a Category column above.
+        }
+      </mat-hint>
+      @if (categoryName.hasError('maxlength')) {
+        <mat-error>Use at most 100 characters.</mat-error>
+      }
+    </mat-form-field>
+  }
+</div>
+
+@if (rows().length === 0) {
+  <p class="muted">Every column of the file is already matched to a product field.</p>
+} @else if (perRow() || typedName() !== '') {
+  <ul class="columns">
+    @for (column of rows(); track column.index) {
+      @let form = forms[column.index];
+      @if (form) {
+        <li class="column" [formGroup]="form">
+          <div class="head">
+            <span class="header">{{ column.header || 'Column ' + (column.index + 1) }}</span>
+            @if (example(column.index); as value) {
+              <span class="example" [attr.title]="value">For example: {{ value }}</span>
+            }
+          </div>
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>Use for</mat-label>
+            <mat-select formControlName="target" (selectionChange)="bump()">
+              <mat-option value="skip">Don’t import</mat-option>
+              @for (field of fields(); track field.key) {
+                <mat-option [value]="'field:' + field.key">{{ field.label }}</mat-option>
+              }
+              @if (canAddFields()) {
+                <mat-option value="new">New field…</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          @if (targetOf(column.index) === 'new') {
+            <div class="new-field">
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>Field label</mat-label>
+                <input matInput formControlName="label" autocomplete="off" />
+                @if (form.controls.label.hasError('required')) {
+                  <mat-error>Enter a label.</mat-error>
+                } @else if (form.controls.label.hasError('maxlength')) {
+                  <mat-error>Use at most 100 characters.</mat-error>
+                }
+              </mat-form-field>
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>Type</mat-label>
+                <mat-select formControlName="type" (selectionChange)="bump()">
+                  @for (type of typesFor(column); track type) {
+                    <mat-option [value]="type">{{ typeLabel(type) }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              @if (form.controls.type.value === 'NUMBER') {
+                <mat-form-field subscriptSizing="dynamic">
+                  <mat-label>Unit (optional)</mat-label>
+                  <input matInput formControlName="unit" autocomplete="off" />
+                </mat-form-field>
+              }
+              <mat-checkbox formControlName="required">Required</mat-checkbox>
+              @if (form.controls.type.value === 'CHOICE') {
+                <p class="choices">Choices from the file: {{ column.choices.join(', ') }}</p>
+              }
+            </div>
+          }
+        </li>
+      }
+    }
+  </ul>
+}
+
+<div aria-live="polite">
+  @for (warning of warnings(); track warning) {
+    <p class="app-warning">{{ warning }}</p>
+  }
+</div>

@@ -1,10 +1,16 @@
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { HttpTestingController } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HarnessLoader } from '@angular/cdk/testing';
+import { MatAutocompleteHarness } from '@angular/material/autocomplete/testing';
+import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldHarness } from '@angular/material/form-field/testing';
+import { MatSelectHarness } from '@angular/material/select/testing';
+import { of } from 'rxjs';
 import { MatButtonHarness } from '@angular/material/button/testing';
 import { MatInputHarness } from '@angular/material/input/testing';
 import { Router } from '@angular/router';
-import { ProductResponse } from '../../../api/generated/models';
+import { CategoryResponse, ProductResponse } from '../../../api/generated/models';
 import { appTestProviders, problem } from '../../../testing/test-setup';
 import { ProductForm } from './product-form';
 
@@ -20,6 +26,30 @@ const SAVED: ProductResponse = {
   status: 'ACTIVE',
   version: 3,
   updatedAt: '2026-11-09T10:00:00Z',
+  attributes: {},
+};
+
+const PIPES: CategoryResponse = {
+  id: 'c1',
+  name: 'Pipes',
+  fields: [{ key: 'size', label: 'Size', type: 'TEXT' }],
+  version: 0,
+  updatedAt: '2026-12-01T10:00:00Z',
+};
+
+const FITTINGS: CategoryResponse = {
+  id: 'c2',
+  name: 'Fittings',
+  fields: [
+    { key: 'size', label: 'Size', type: 'TEXT', required: true },
+    { key: 'length', label: 'Length', type: 'NUMBER', unit: 'm' },
+    { key: 'threaded', label: 'Threaded', type: 'YES_NO' },
+    { key: 'made', label: 'Made on', type: 'DATE' },
+    { key: 'material', label: 'Material', type: 'CHOICE', choices: ['PVC', 'Brass'] },
+    { key: 'uses', label: 'Uses', type: 'MULTI_CHOICE', choices: ['Water', 'Gas'] },
+  ],
+  version: 2,
+  updatedAt: '2026-12-01T10:00:00Z',
 };
 
 describe('ProductForm', () => {
@@ -39,11 +69,34 @@ describe('ProductForm', () => {
     if (id) {
       fixture.componentRef.setInput('id', id);
     }
+    // The category suggestions load as soon as the form is created.
+    http
+      .expectOne((r) => r.url === '/api/v1/categories')
+      .flush({
+        items: [
+          { id: 'c1', name: 'Pipes', fieldCount: 0, productCount: 2, version: 0 },
+          { id: 'c2', name: 'Fittings', fieldCount: 1, productCount: 0, version: 1 },
+        ],
+        page: 0,
+        size: 100,
+        totalItems: 2,
+        totalPages: 1,
+      });
     fixture.detectChanges();
     const loader = TestbedHarnessEnvironment.loader(fixture);
     const input = (name: string) =>
       loader.getHarness(MatInputHarness.with({ selector: `[formControlName=${name}]` }));
     return { fixture, loader, input, element: fixture.nativeElement as HTMLElement };
+  }
+
+  /** Answers the form's request for a category's template. */
+  async function answerTemplate(
+    fixture: { whenStable(): Promise<unknown> },
+    template: CategoryResponse = PIPES,
+  ) {
+    const request = await vi.waitFor(() => http.expectOne(`/api/v1/categories/${template.id}`));
+    request.flush(template);
+    await fixture.whenStable();
   }
 
   it('adds a product with trimmed text and empty optional fields as null', async () => {
@@ -65,6 +118,7 @@ describe('ProductForm', () => {
       unit: null,
       price: '0.0125',
       stockQty: 120,
+      attributes: {},
     });
     request.flush(SAVED, { status: 201, statusText: 'Created' });
     await vi.waitFor(() => expect(navigateByUrl).toHaveBeenCalledWith('/catalog'));
@@ -106,7 +160,7 @@ describe('ProductForm', () => {
     const { loader, input, fixture } = await render(SAVED.id);
 
     http.expectOne(`/api/v1/products/${SAVED.id}`).flush(SAVED);
-    await fixture.whenStable();
+    await answerTemplate(fixture);
     expect(await (await input('price')).getValue()).toBe('4.50');
 
     await (await input('price')).setValue('4.75');
@@ -126,7 +180,7 @@ describe('ProductForm', () => {
 
     const editing = await render(SAVED.id);
     http.expectOne(`/api/v1/products/${SAVED.id}`).flush(SAVED);
-    await editing.fixture.whenStable();
+    await answerTemplate(editing.fixture);
     editing.fixture.detectChanges();
 
     const link = editing.element.querySelector('a[href$="/prices"]') as HTMLAnchorElement;
@@ -137,7 +191,7 @@ describe('ProductForm', () => {
   it('explains a lost update and offers to load the latest version', async () => {
     const { loader, element, fixture } = await render(SAVED.id);
     http.expectOne(`/api/v1/products/${SAVED.id}`).flush(SAVED);
-    await fixture.whenStable();
+    await answerTemplate(fixture);
 
     await (await loader.getHarness(MatButtonHarness.with({ text: 'Save changes' }))).click();
     const { body, options } = problem(
@@ -156,5 +210,206 @@ describe('ProductForm', () => {
       await loader.getHarness(MatButtonHarness.with({ text: 'Load the latest version' }))
     ).click();
     http.expectOne(`/api/v1/products/${SAVED.id}`).flush({ ...SAVED, version: 5 });
+  });
+  it('offers the supplier’s categories while typing and still accepts a new name', async () => {
+    const { loader, input, fixture } = await render();
+
+    const category = await loader.getHarness(
+      MatAutocompleteHarness.with({ selector: '[formControlName=category]' }),
+    );
+    await category.focus();
+    expect(await category.getOptions().then((o) => Promise.all(o.map((x) => x.getText())))).toEqual(
+      ['Pipes', 'Fittings'],
+    );
+
+    await category.enterText('fit');
+    expect(await category.getOptions().then((o) => Promise.all(o.map((x) => x.getText())))).toEqual(
+      ['Fittings'],
+    );
+
+    await category.clear();
+    await category.enterText('Valves');
+    await (await input('sku')).setValue('V-1');
+    await (await input('name')).setValue('Ball valve');
+    await (await input('price')).setValue('9');
+    await (await loader.getHarness(MatButtonHarness.with({ text: 'Add product' }))).click();
+    await fixture.whenStable();
+
+    const request = http.expectOne('/api/v1/products');
+    expect(request.request.body).toMatchObject({ category: 'Valves' });
+    request.flush(SAVED, { status: 201, statusText: 'Created' });
+    await vi.waitFor(() => expect(navigateByUrl).toHaveBeenCalledWith('/catalog'));
+  });
+  async function field(loader: HarnessLoader, label: string) {
+    return loader.getHarness(MatFormFieldHarness.with({ floatingLabelText: label }));
+  }
+
+  /**
+   * Types a category name without a harness: harnesses wait for the page to settle, and the page
+   * waits for the template request this test answers next.
+   */
+  function chooseCategory(fixture: ComponentFixture<ProductForm>, name: string) {
+    const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+      'input[formControlName=category]',
+    );
+    if (!input) {
+      throw new Error('No category input');
+    }
+    input.value = name;
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  }
+
+  it('shows the category’s fields and sends their values', async () => {
+    const { loader, input, fixture } = await render();
+    chooseCategory(fixture, 'Fittings');
+    await answerTemplate(fixture, FITTINGS);
+
+    // Units and the date picker button sit in the form field's suffix slots, not in the input.
+    const element = fixture.nativeElement as HTMLElement;
+    const suffixes = [...element.querySelectorAll('.mat-mdc-form-field-text-suffix')].map((e) =>
+      e.textContent?.trim(),
+    );
+    expect(suffixes).toContain('m');
+    expect(
+      element.querySelector('.mat-mdc-form-field-icon-suffix mat-datepicker-toggle'),
+    ).not.toBeNull();
+    const hints = [...element.querySelectorAll('.mat-mdc-form-field-hint-wrapper')].map(
+      (e) => e.textContent ?? '',
+    );
+    expect(hints.some((hint) => hint.includes('Pick any'))).toBe(true);
+
+    await (await input('sku')).setValue('ELB-20');
+    await (await input('name')).setValue('Elbow');
+    await (await input('price')).setValue('2');
+    await (
+      (await (await field(loader, 'Size')).getControl(MatInputHarness)) as MatInputHarness
+    ).setValue(' 20 mm ');
+    await (
+      (await (await field(loader, 'Length')).getControl(MatInputHarness)) as MatInputHarness
+    ).setValue('2.5');
+    await (
+      (await (await field(loader, 'Made on')).getControl(MatInputHarness)) as MatInputHarness
+    ).setValue('2025-03-31');
+    const threaded = (await (
+      await field(loader, 'Threaded')
+    ).getControl(MatSelectHarness)) as MatSelectHarness;
+    await threaded.open();
+    await threaded.clickOptions({ text: 'Yes' });
+    const material = (await (
+      await field(loader, 'Material')
+    ).getControl(MatSelectHarness)) as MatSelectHarness;
+    await material.open();
+    await material.clickOptions({ text: 'Brass' });
+    const uses = (await (
+      await field(loader, 'Uses')
+    ).getControl(MatSelectHarness)) as MatSelectHarness;
+    await uses.open();
+    await uses.clickOptions({ text: 'Gas' });
+    await uses.clickOptions({ text: 'Water' });
+    await uses.close();
+    await (await loader.getHarness(MatButtonHarness.with({ text: 'Add product' }))).click();
+
+    const request = http.expectOne('/api/v1/products');
+    expect(request.request.body.category).toBe('Fittings');
+    expect(request.request.body.attributes).toEqual({
+      size: '20 mm',
+      length: '2.5',
+      threaded: true,
+      made: '2025-03-31',
+      material: 'Brass',
+      uses: ['Water', 'Gas'],
+    });
+    request.flush(SAVED, { status: 201, statusText: 'Created' });
+    await vi.waitFor(() => expect(navigateByUrl).toHaveBeenCalledWith('/catalog'));
+  });
+
+  it('asks for required fields and checks numbers before sending', async () => {
+    const { loader, input, element, fixture } = await render();
+    chooseCategory(fixture, 'Fittings');
+    await answerTemplate(fixture, FITTINGS);
+    await (await input('sku')).setValue('ELB-20');
+    await (await input('name')).setValue('Elbow');
+    await (await input('price')).setValue('2');
+    await (
+      (await (await field(loader, 'Length')).getControl(MatInputHarness)) as MatInputHarness
+    ).setValue('2.1234567');
+
+    await (await loader.getHarness(MatButtonHarness.with({ text: 'Add product' }))).click();
+    await fixture.whenStable();
+
+    http.expectNone('/api/v1/products');
+    expect(element.textContent).toContain('Size is required.');
+    expect(element.textContent).toContain('at most 6 decimals');
+  });
+
+  it('shows a value the server refused under its field', async () => {
+    const { loader, input, element, fixture } = await render();
+    chooseCategory(fixture, 'Fittings');
+    await answerTemplate(fixture, FITTINGS);
+    await (await input('sku')).setValue('ELB-20');
+    await (await input('name')).setValue('Elbow');
+    await (await input('price')).setValue('2');
+    await (
+      (await (await field(loader, 'Size')).getControl(MatInputHarness)) as MatInputHarness
+    ).setValue('20');
+    await (await loader.getHarness(MatButtonHarness.with({ text: 'Add product' }))).click();
+
+    const { body, options } = problem(422, 'Size must be at most 500 characters.', [
+      { field: 'attributes.size', message: 'Size must be at most 500 characters.' },
+    ]);
+    http.expectOne('/api/v1/products').flush(body, options);
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(element.querySelector('mat-error')?.textContent).toContain('at most 500 characters');
+    });
+    expect(element.querySelector('.app-alert')).toBeNull();
+  });
+
+  it('lists the values another category would drop and asks before saving', async () => {
+    const { loader, element, fixture } = await render(SAVED.id);
+    http
+      .expectOne(`/api/v1/products/${SAVED.id}`)
+      .flush({ ...SAVED, attributes: { colour: 'Grey', size: '20 mm' } });
+    await answerTemplate(fixture);
+    const open = vi.spyOn(TestBed.inject(MatDialog), 'open');
+
+    chooseCategory(fixture, 'Fittings');
+    await answerTemplate(fixture, { ...FITTINGS, fields: [FITTINGS.fields[1]] });
+    fixture.detectChanges();
+    const warning = element.querySelector('.app-warning')?.textContent ?? '';
+    // In the form's order (size was a field), then by key for values no template named.
+    expect(warning.indexOf('Size: 20 mm')).toBeLessThan(warning.indexOf('colour: Grey'));
+
+    open.mockReturnValue({ afterClosed: () => of(false) } as never);
+    await (await loader.getHarness(MatButtonHarness.with({ text: 'Save changes' }))).click();
+    await fixture.whenStable();
+    http.expectNone(`/api/v1/products/${SAVED.id}`);
+
+    open.mockReturnValue({ afterClosed: () => of(true) } as never);
+    await (await loader.getHarness(MatButtonHarness.with({ text: 'Save changes' }))).click();
+    const request = await vi.waitFor(() => http.expectOne(`/api/v1/products/${SAVED.id}`));
+    expect(request.request.body.category).toBe('Fittings');
+    expect(request.request.body.attributes).toEqual({});
+    request.flush({ ...SAVED, category: 'Fittings' });
+  });
+
+  it('keeps the saved values when the category’s fields cannot be loaded', async () => {
+    const { loader, element, fixture } = await render(SAVED.id);
+    http
+      .expectOne(`/api/v1/products/${SAVED.id}`)
+      .flush({ ...SAVED, attributes: { size: '20 mm' } });
+    const { body, options } = problem(500, 'Failed.');
+    (await vi.waitFor(() => http.expectOne('/api/v1/categories/c1'))).flush(body, options);
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(element.querySelector('[role=alert]')?.textContent).toContain('could not be loaded');
+    });
+
+    await (await loader.getHarness(MatButtonHarness.with({ text: 'Save changes' }))).click();
+
+    const request = http.expectOne(`/api/v1/products/${SAVED.id}`);
+    expect(request.request.body.attributes).toBeUndefined();
+    request.flush(SAVED);
   });
 });

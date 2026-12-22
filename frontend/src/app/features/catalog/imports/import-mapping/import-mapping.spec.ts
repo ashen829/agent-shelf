@@ -35,6 +35,15 @@ describe('ImportMapping', () => {
     const started: ImportResponse[] = [];
     fixture.componentInstance.started.subscribe((j) => started.push(j));
     fixture.detectChanges();
+    // The category fields section loads the supplier's categories.
+    (await vi.waitFor(() => http.expectOne((r) => r.url === '/api/v1/categories'))).flush({
+      items: [],
+      page: 0,
+      size: 100,
+      totalItems: 0,
+      totalPages: 0,
+    });
+    await fixture.whenStable();
     const loader = TestbedHarnessEnvironment.loader(fixture);
     return { fixture, loader, started, element: fixture.nativeElement as HTMLElement };
   }
@@ -89,6 +98,9 @@ describe('ImportMapping', () => {
       },
       decimalSeparator: '.',
       completeCatalog: false,
+      category: null,
+      fields: [],
+      newFields: [],
     });
     request.flush({ ...JOB, status: 'QUEUED' }, { status: 202, statusText: 'Accepted' });
     await vi.waitFor(() => expect(started.map((j) => j.status)).toEqual(['QUEUED']));
