@@ -136,6 +136,8 @@ Fill these in during M0 and keep them current.
   then `infra/loadtest/seed.sh` (local databases only: adds 20 test suppliers and 100 agent keys),
   then `docker compose -f infra/docker-compose.yml -f infra/loadtest/compose.yml run --rm k6 run search.js`
   (fails unless p95 < 300 ms at 50 calls per second). `mixed.js` covers all read tools.
+- Request bodies over 256 KB get `413` (M7); change with `AGENTSHELF_MAX_REQUEST_BODY` (file uploads
+  keep their own limit).
 - Format backend code: `cd backend && ./mvnw spotless:apply`
 - Full backend check: `cd backend && ./mvnw clean verify` (format, NullAway, module verification,
   unit tests and Testcontainers integration tests)

@@ -87,6 +87,38 @@
     </div>
   </app-panel>
 
+  @if (dropped().length > 0) {
+    <div class="app-warning" role="status">
+      <p>
+        {{ form.controls.category.value.trim() || 'No category' }} has no field for these values.
+        Saving removes them:
+      </p>
+      <ul class="dropped">
+        @for (d of dropped(); track d.key) {
+          <li>{{ d.label }}: {{ d.value }}</li>
+        }
+      </ul>
+    </div>
+  }
+
+  @if (matchedCategory(); as category) {
+    @if (template.isLoading()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Loading the category’s fields" />
+    } @else if (template.error()) {
+      <p class="app-alert" role="alert">
+        The fields of {{ category.name }} could not be loaded. Saving keeps the product’s current
+        values.
+      </p>
+    } @else if (fields().length > 0) {
+      <app-panel
+        [heading]="category.name + ' details'"
+        description="Fields of this category. Buyers’ agents can read and filter by them."
+      >
+        <app-field-inputs [fields]="fields()" [group]="form.controls.attributes" />
+      </app-panel>
+    }
+  }
+
   <app-panel
     heading="Price and stock"
     description="The price for one unit. Add cheaper prices for larger orders under Quantity prices."

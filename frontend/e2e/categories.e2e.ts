@@ -38,6 +38,11 @@ test('a supplier builds a category from a template, uses it on a product and ren
   await page.getByLabel('Name').fill('City hatchback');
   await page.getByLabel('Category').fill('veh');
   await page.getByRole('option', { name: 'Vehicles' }).click();
+  // The Vehicles template asks for make, model and year (slice 7b).
+  await expect(page.getByRole('heading', { name: 'Vehicles details' })).toBeVisible();
+  await page.getByLabel('Make').fill('Toyota');
+  await page.getByLabel('Model').fill('Yaris');
+  await page.getByLabel('Year').fill('2019');
   await page.getByLabel('Price').fill('4500000');
   await page.getByLabel('Stock').fill('2');
   await page.getByRole('button', { name: 'Add product' }).click();

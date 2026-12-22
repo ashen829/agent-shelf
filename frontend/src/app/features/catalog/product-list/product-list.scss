@@ -34,6 +34,18 @@
   flex: none;
 }
 
+.field-filters {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--app-space-3);
+  margin: 0 0 var(--app-space-4);
+}
+
+.field-filters-panel {
+  align-self: stretch;
+}
+
 .empty-actions {
   display: flex;
   justify-content: center;

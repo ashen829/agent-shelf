@@ -19,6 +19,8 @@ record ImportResponse(
     int rowsUnchanged,
     int rowsFailed,
     int productsArchived,
+    @Schema(description = "Field values left out: the row's category has no such field (ADR 0024)")
+        int valuesSkipped,
     boolean completeCatalog,
     @Schema(nullable = true) @Nullable String failureMessage,
     Instant createdAt,
@@ -37,6 +39,7 @@ record ImportResponse(
         job.rowsUnchanged(),
         job.rowsFailed(),
         job.productsArchived(),
+        job.valuesSkipped(),
         job.completeCatalog(),
         job.failureMessage(),
         job.createdAt(),

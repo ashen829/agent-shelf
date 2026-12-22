@@ -2024,6 +2024,65 @@
         "tags" : [ "Products" ]
       }
     },
+    "/api/v1/products/search" : {
+      "post" : {
+        "operationId" : "searchProducts",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProductSearchRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductPage"
+                }
+              }
+            },
+            "description" : "A page of products"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid page, size, sort or filter shape"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unknown category or field, or a value that doesn't fit the field"
+          }
+        },
+        "summary" : "One page of products, with filters on the category's custom fields",
+        "tags" : [ "Products" ]
+      }
+    },
     "/api/v1/products/{id}" : {
       "delete" : {
         "operationId" : "archiveProduct",
@@ -3340,6 +3399,33 @@
           }
         }
       },
+      "ColumnProfileDto" : {
+        "type" : "object",
+        "properties" : {
+          "choices" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "filled" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "header" : {
+            "type" : "string"
+          },
+          "index" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "suggestedType" : {
+            "type" : "string",
+            "enum" : [ "TEXT", "LONG_TEXT", "NUMBER", "YES_NO", "DATE", "CHOICE", "MULTI_CHOICE" ]
+          }
+        },
+        "required" : [ "choices", "filled", "header", "index", "suggestedType" ]
+      },
       "CreateAgentKeyRequest" : {
         "type" : "object",
         "properties" : {
@@ -3482,6 +3568,23 @@
           }
         },
         "required" : [ "enabled" ]
+      },
+      "FieldColumnDto" : {
+        "type" : "object",
+        "properties" : {
+          "column" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "0-based column index in the file",
+            "minimum" : 0
+          },
+          "key" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "column", "key" ]
       },
       "FlagCounts" : {
         "type" : "object",
@@ -3647,6 +3750,12 @@
       "ImportPreviewResponse" : {
         "type" : "object",
         "properties" : {
+          "columns" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ColumnProfileDto"
+            }
+          },
           "headers" : {
             "type" : "array",
             "items" : {
@@ -3667,7 +3776,7 @@
             "$ref" : "#/components/schemas/ColumnMappingDto"
           }
         },
-        "required" : [ "headers", "rowCount", "rows", "suggestedMapping" ]
+        "required" : [ "columns", "headers", "rowCount", "rows", "suggestedMapping" ]
       },
       "ImportResponse" : {
         "type" : "object",
@@ -3728,9 +3837,14 @@
           "status" : {
             "type" : "string",
             "enum" : [ "UPLOADED", "QUEUED", "RUNNING", "COMPLETED", "COMPLETED_WITH_ERRORS", "FAILED" ]
+          },
+          "valuesSkipped" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Field values left out: the row's category has no such field (ADR 0024)"
           }
         },
-        "required" : [ "completeCatalog", "createdAt", "fileName", "id", "productsArchived", "rowsCreated", "rowsFailed", "rowsProcessed", "rowsTotal", "rowsUnchanged", "rowsUpdated", "status" ]
+        "required" : [ "completeCatalog", "createdAt", "fileName", "id", "productsArchived", "rowsCreated", "rowsFailed", "rowsProcessed", "rowsTotal", "rowsUnchanged", "rowsUpdated", "status", "valuesSkipped" ]
       },
       "InsightsResponse" : {
         "type" : "object",
@@ -3886,6 +4000,21 @@
           }
         },
         "required" : [ "amount", "currency" ]
+      },
+      "NewFieldDto" : {
+        "type" : "object",
+        "properties" : {
+          "column" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "0-based column index in the file",
+            "minimum" : 0
+          },
+          "field" : {
+            "$ref" : "#/components/schemas/CategoryFieldDto"
+          }
+        },
+        "required" : [ "column", "field" ]
       },
       "OrderLineRequest" : {
         "type" : "object",
@@ -4136,6 +4265,11 @@
       "ProductRequest" : {
         "type" : "object",
         "properties" : {
+          "attributes" : {
+            "type" : [ "object", "null" ],
+            "additionalProperties" : { },
+            "description" : "Custom field values by field key (ADR 0020): text, a number as decimal text such as \"12.5\", true or false, a date like \"2025-03-31\", a choice, or a list of choices. When adding, leave out for none. When editing, leave out to keep the values that still fit the category; send them to replace all values."
+          },
           "category" : {
             "type" : [ "string", "null" ],
             "maxLength" : 100,
@@ -4184,6 +4318,11 @@
       "ProductResponse" : {
         "type" : "object",
         "properties" : {
+          "attributes" : {
+            "type" : "object",
+            "additionalProperties" : { },
+            "description" : "Custom field values by field key. Numbers are decimal text, like prices; several choices are a list."
+          },
           "category" : {
             "type" : [ "string", "null" ]
           },
@@ -4227,7 +4366,56 @@
             "format" : "int64"
           }
         },
-        "required" : [ "id", "name", "price", "sku", "status", "stockQty", "updatedAt", "version" ]
+        "required" : [ "attributes", "id", "name", "price", "sku", "status", "stockQty", "updatedAt", "version" ]
+      },
+      "ProductSearchRequest" : {
+        "type" : "object",
+        "properties" : {
+          "category" : {
+            "type" : [ "string", "null" ],
+            "description" : "Exact category name; required with filters",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "filters" : {
+            "type" : [ "object", "null" ],
+            "additionalProperties" : { },
+            "description" : "Filters on the category's fields, by field key: a value (exact; text ignoring case), a list (any of these choices), or {\"min\": …, \"max\": …} for numbers and dates. At most 10."
+          },
+          "page" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "default" : 0,
+            "minimum" : 0
+          },
+          "q" : {
+            "type" : [ "string", "null" ],
+            "description" : "Words that must all appear in the SKU, name, category or field values",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "size" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          },
+          "sort" : {
+            "type" : [ "string", "null" ],
+            "default" : "NAME",
+            "enum" : [ "NAME", "NAME_DESC", "SKU", "UPDATED_DESC", "PRICE", "PRICE_DESC" ]
+          },
+          "status" : {
+            "type" : [ "string", "null" ],
+            "default" : "ACTIVE",
+            "enum" : [ "ACTIVE", "ARCHIVED" ]
+          },
+          "stock" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "IN_STOCK", "OUT_OF_STOCK" ]
+          }
+        }
       },
       "QuoteItemResponse" : {
         "type" : "object",
@@ -4560,6 +4748,12 @@
       "StartImportRequest" : {
         "type" : "object",
         "properties" : {
+          "category" : {
+            "type" : [ "string", "null" ],
+            "description" : "One category for every row (found or created by name), instead of a category column. Required for new fields.",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
           "completeCatalog" : {
             "type" : "boolean",
             "description" : "Archive active products whose SKU is not in the file"
@@ -4570,8 +4764,26 @@
             "example" : ".",
             "pattern" : "[.,]"
           },
+          "fields" : {
+            "type" : [ "array", "null" ],
+            "description" : "Columns that fill existing fields",
+            "items" : {
+              "$ref" : "#/components/schemas/FieldColumnDto"
+            },
+            "maxItems" : 50,
+            "minItems" : 0
+          },
           "mapping" : {
             "$ref" : "#/components/schemas/ColumnMappingDto"
+          },
+          "newFields" : {
+            "type" : [ "array", "null" ],
+            "description" : "Columns that become new fields of the category",
+            "items" : {
+              "$ref" : "#/components/schemas/NewFieldDto"
+            },
+            "maxItems" : 50,
+            "minItems" : 0
           }
         },
         "required" : [ "completeCatalog", "decimalSeparator", "mapping" ]

@@ -23,6 +23,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
+import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
@@ -103,6 +104,44 @@ class ProductController {
   }
 
   @Operation(
+      operationId = "searchProducts",
+      summary = "One page of products, with filters on the category's custom fields")
+  @ApiResponse(responseCode = "200", description = "A page of products")
+  @ApiResponse(
+      responseCode = "400",
+      description = "Invalid page, size, sort or filter shape",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @ApiResponse(
+      responseCode = "422",
+      description = "Unknown category or field, or a value that doesn't fit the field",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @PostMapping("/search")
+  ProductPage search(@Valid @RequestBody ProductSearchRequest body) {
+    ProductQuery query =
+        new ProductQuery(
+            body.status() == null ? ProductStatus.ACTIVE : body.status(),
+            body.q(),
+            body.category(),
+            body.stock(),
+            null,
+            body.sort() == null ? ProductSort.NAME : body.sort());
+    Map<String, @Nullable Object> filters = body.filters();
+    return ProductPage.from(
+        search.search(
+            user().supplierId(),
+            query,
+            filters == null ? Map.of() : filters,
+            body.page() == null ? 0 : body.page(),
+            body.size() == null ? 20 : body.size()));
+  }
+
+  @Operation(
       operationId = "listProductCategories",
       summary = "Categories of active products, with how many products each has")
   @ApiResponse(responseCode = "200", description = "A page of categories, by name")
@@ -146,7 +185,9 @@ class ProductController {
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
   ProductResponse create(@Valid @RequestBody ProductRequest body) {
-    return ProductResponse.from(products.create(user(), details(body)));
+    Map<String, @Nullable Object> attributes = body.attributes();
+    return ProductResponse.from(
+        products.create(user(), details(body), attributes == null ? Map.of() : attributes));
   }
 
   @Operation(operationId = "updateProduct", summary = "Edit a product")
@@ -178,7 +219,8 @@ class ProductController {
     if (version == null) {
       throw new DomainException("Send the version you loaded when editing a product.");
     }
-    return ProductResponse.from(products.update(user(), id, version, details(body)));
+    return ProductResponse.from(
+        products.update(user(), id, version, details(body), body.attributes()));
   }
 
   @Operation(

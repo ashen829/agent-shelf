@@ -10,10 +10,11 @@ public class ProductRuleViolation extends DomainException {
   private final String field;
 
   public ProductRuleViolation(String field, String message) {
-    super(message);
+    super(message, field);
     this.field = field;
   }
 
+  @Override
   public String field() {
     return field;
   }

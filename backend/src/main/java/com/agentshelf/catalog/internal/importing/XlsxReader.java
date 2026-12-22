@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Stream;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipFile;
@@ -20,7 +21,9 @@ import org.apache.commons.compress.utils.SeekableInMemoryByteChannel;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVPrinter;
 import org.dhatim.fastexcel.reader.Cell;
+import org.dhatim.fastexcel.reader.CellType;
 import org.dhatim.fastexcel.reader.ReadableWorkbook;
+import org.dhatim.fastexcel.reader.ReadingOptions;
 import org.dhatim.fastexcel.reader.Row;
 import org.jspecify.annotations.Nullable;
 
@@ -71,7 +74,9 @@ public final class XlsxReader {
     CsvReader.checkSize(content);
     checkUnpackedSize(content);
     ByteArrayOutputStream out = new ByteArrayOutputStream(content.length * 2);
-    try (ReadableWorkbook workbook = new ReadableWorkbook(new ByteArrayInputStream(content));
+    try (ReadableWorkbook workbook =
+            new ReadableWorkbook(
+                new ByteArrayInputStream(content), new ReadingOptions(hasStyles(content), false));
         Stream<Row> rows = workbook.getFirstSheet().openStream();
         CSVPrinter csv =
             new CSVPrinter(
@@ -138,11 +143,51 @@ public final class XlsxReader {
     if (cell == null) {
       return "";
     }
+    if (cell.getType() == CellType.NUMBER
+        && isDateFormat(cell.getDataFormatId(), cell.getDataFormatString())) {
+      return isoDate(cell);
+    }
     return switch (cell.getType()) {
       case EMPTY -> "";
       case ERROR -> cell.getRawValue() == null ? "" : cell.getRawValue();
       default -> text(cell.getValue());
     };
+  }
+
+  /**
+   * A cell Excel shows as a date (ADR 0024): one of Excel's built-in date formats, or a custom
+   * format with day or year parts. Time-only formats stay numbers.
+   */
+  static boolean isDateFormat(@Nullable Integer formatId, @Nullable String format) {
+    if (formatId != null
+        && ((formatId >= 14 && formatId <= 17)
+            || formatId == 22
+            || (formatId >= 27 && formatId <= 36)
+            || (formatId >= 50 && formatId <= 58))) {
+      return true;
+    }
+    if (format == null) {
+      return false;
+    }
+    // Quoted text, [colour] or [$-locale] parts and escaped characters are not date parts.
+    String parts =
+        format
+            .replaceAll("\"[^\"]*\"", "")
+            .replaceAll("\\[[^\\]]*\\]", "")
+            .replaceAll("\\\\.", "")
+            .toLowerCase(Locale.ROOT);
+    return (parts.contains("y") || parts.contains("d"))
+        && !parts.contains("0")
+        && !parts.contains("#");
+  }
+
+  private static String isoDate(Cell cell) {
+    try {
+      return cell.asDate().toLocalDate().toString();
+    } catch (RuntimeException e) {
+      // Not a date after all (for example a serial number out of range): keep the number.
+      return text(cell.getValue());
+    }
   }
 
   private static String text(@Nullable Object value) {
@@ -158,6 +203,19 @@ public final class XlsxReader {
   static String number(BigDecimal value) {
     BigDecimal rounded = value.round(EXCEL_PRECISION).stripTrailingZeros();
     return rounded.signum() == 0 ? "0" : rounded.toPlainString();
+  }
+
+  /**
+   * Whether the workbook has a styles part. Number formats (and so date cells, ADR 0024) can only
+   * be read when it does; workbooks written by some tools have none, and still import as before.
+   */
+  static boolean hasStyles(byte[] content) {
+    try (ZipFile zip =
+        ZipFile.builder().setSeekableByteChannel(new SeekableInMemoryByteChannel(content)).get()) {
+      return zip.getEntry("xl/styles.xml") != null;
+    } catch (IOException e) {
+      return false;
+    }
   }
 
   /** Unpacks every entry once, counting bytes, and stops as soon as a limit is passed. */

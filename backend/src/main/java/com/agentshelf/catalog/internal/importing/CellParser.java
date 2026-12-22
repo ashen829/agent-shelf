@@ -44,6 +44,14 @@ public final class CellParser {
     return Integer.parseInt(value);
   }
 
+  /**
+   * A number cell as plain decimal text ("1.234,5" with ',' becomes "1234.5"); not checked here.
+   * Used for custom number fields, which then apply their own rules.
+   */
+  static String number(String raw, char decimalSeparator) {
+    return normalize(raw, decimalSeparator);
+  }
+
   private static String normalize(String raw, char decimalSeparator) {
     String value = SPACES.matcher(raw).replaceAll("");
     char thousands = decimalSeparator == ',' ? '.' : ',';

@@ -41,6 +41,7 @@ const PIPE: ProductResponse = {
   status: 'ACTIVE',
   version: 0,
   updatedAt: '2026-12-05T10:00:00Z',
+  attributes: {},
 };
 
 function money(amount: string) {

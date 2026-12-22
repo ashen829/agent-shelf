@@ -68,6 +68,32 @@
   </mat-button-toggle-group>
 </div>
 
+@if (filterFields().length > 0) {
+  <div class="field-filters">
+    <button
+      mat-stroked-button
+      type="button"
+      aria-controls="field-filters-panel"
+      [attr.aria-expanded]="fieldFiltersOpen()"
+      (click)="toggleFieldFilters()"
+    >
+      {{ fieldFiltersOpen() ? 'Hide' : 'More' }} filters for {{ category() }}
+      @if (fieldFilterCount() > 0) {
+        ({{ fieldFilterCount() }} on)
+      }
+    </button>
+    @if (fieldFiltersOpen()) {
+      <app-panel id="field-filters-panel" class="field-filters-panel">
+        <app-field-filters-panel
+          [fields]="filterFields()"
+          [value]="fieldFilters()"
+          (apply)="applyFieldFilters($event)"
+        />
+      </app-panel>
+    }
+  </div>
+}
+
 @if (products.isLoading()) {
   <mat-progress-bar mode="indeterminate" aria-label="Loading products" />
 }
