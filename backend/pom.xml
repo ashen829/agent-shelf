@@ -33,12 +33,6 @@
          Maven would pick it, which breaks the MCP server at startup. We never use the SDK's
          schema generation: the cleanup schema is written by hand (ADR 0006). -->
     <victools.version>5.0.0</victools.version>
-    <!-- Overrides Spring Boot's 1.62.0 (GHSA-ccrj-gw8r-854m, fixed in 1.67.0). The Anthropic SDK
-         brings opentelemetry-api. Remove once Spring Boot manages a fixed version. -->
-    <opentelemetry.version>1.68.0</opentelemetry.version>
-    <!-- Overrides Spring Boot's Tomcat 11.0.27 (GHSA-hjgg-fgrg-v37h, critical, fixed in 11.0.29).
-         Remove once Spring Boot manages a fixed version. -->
-    <tomcat.version>11.0.29</tomcat.version>
   </properties>
 
   <dependencyManagement>
