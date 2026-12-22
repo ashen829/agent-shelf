@@ -30,8 +30,13 @@
    carries a field template (type, label, unit, choices, required). Suppliers edit templates on the
    dashboard's Categories page, or copy one of seven starter templates (vehicles, groceries,
    electronics, furniture, spare parts, school items, rooms and stays). A category is also created
-   when a product, a price list or an approved AI suggestion names one that doesn't exist yet. The
-   values products give these fields, photos and locations follow in later M7 slices.
+   when a product, a price list or an approved AI suggestion names one that doesn't exist yet.
+8. **Field values** (M7, slice 7b, ADR 0020): a product fills in its category's fields on the
+   product form. The server checks every value against the template (type, limits, choices,
+   required fields). Search also finds short field values, and the product list filters by them
+   (`POST /api/v1/products/search`: exact values, any of several choices, number and date ranges).
+   Moving a product to another category drops the values that category has no field for, after
+   the supplier confirms. Importing field values, photos and locations follow in later M7 slices.
 
 ## MCP tools
 | Tool | Input | Returns |
@@ -56,7 +61,7 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
 
 **catalog**
 - `product`: supplier_id, sku, name, description, category (the category's name), category_id,
-  unit, base_price, stock_qty, status
+  unit, base_price, stock_qty, status, attributes (JSONB: field key to value)
 - `category`: supplier_id, name (unique per supplier, ignoring case)
 - `category_field`: supplier_id, category_id, field_key, label, field_type (`TEXT`, `LONG_TEXT`,
   `NUMBER`, `YES_NO`, `DATE`, `CHOICE`, `MULTI_CHOICE`), unit, required, position, choices
