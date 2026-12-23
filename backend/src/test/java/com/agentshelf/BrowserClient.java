@@ -113,6 +113,10 @@ public final class BrowserClient {
     return write("PUT", path, json);
   }
 
+  public HttpResponse<String> patch(String path, String json) {
+    return write("PATCH", path, json);
+  }
+
   public HttpResponse<String> delete(String path) {
     return write("DELETE", path, null);
   }
