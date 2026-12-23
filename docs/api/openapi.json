@@ -1118,8 +1118,8 @@
           "required" : false,
           "schema" : {
             "type" : [ "number", "null" ],
-            "maximum" : 1.0,
-            "minimum" : 0.0
+            "maximum" : 1,
+            "minimum" : 0
           }
         }, {
           "in" : "query",
