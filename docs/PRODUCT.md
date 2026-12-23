@@ -39,7 +39,15 @@
    required fields). Search also finds short field values, and the product list filters by them
    (`POST /api/v1/products/search`: exact values, any of several choices, number and date ranges).
    Moving a product to another category drops the values that category has no field for, after
-   the supplier confirms. Photos and locations follow in later M7 slices.
+   the supplier confirms. Locations follow in a later M7 slice.
+9. **Product photos** (M7, slice 7d, ADR 0021; off unless `AGENTSHELF_MEDIA_ENABLED=true`): the
+   product edit page takes JPEG, PNG and WebP photos (drop or pick several at once). The server
+   checks the real file type, refuses images over 40 megapixels, then in a background job turns
+   them upright, re-encodes them without metadata (no GPS location) and makes a 2000 px version
+   and a 400 px thumbnail. Suppliers add alt text, reorder and delete photos. Limits: 10 MB a
+   file, 20 photos a product, 2 GB a supplier, 30 uploads a minute. Photos are served from the
+   storage's own origin under unguessable links, never from the app's origin. Video links follow
+   in slice 7d.2.
 
 Planned after M6 (see `ROADMAP.md`, M7–M10): suppliers from any industry with custom fields,
 photos, videos and locations; one marketplace connector for every listed supplier, with OAuth
@@ -112,6 +120,13 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
 **identity** (sign-up)
 - `pending_signup`: email, company_name, currency, password_hash, token_hash, expires_at (a sign-up
   waiting for its email link; deleted when used or after 24 hours)
+
+**media** (M7)
+- `media_item`: supplier_id, product_id, kind (`PHOTO`), status (`UPLOADED`, `READY`, `REJECTED`,
+  `DELETED`), rejection_reason, content_type, original_key, large_key, thumbnail_key,
+  original_bytes, stored_bytes, width, height, sha256, alt_text, position. The original is kept
+  privately until processed; deleted and rejected rows are cleaned up by a job.
+- `upload_window`: supplier_id, window_start, uploads (the per-minute upload limit)
 
 **insights**
 - `agent_event`: supplier_id, buyer_agent_id, agent_name, tool, query, category, result_count, outcome (`OK`,

@@ -87,3 +87,17 @@ storage costs predictable. The architecture already plans file storage behind a 
 - Photos are public by link. Suppliers are told, and links can't be guessed.
 - Storage costs grow with photos. Quotas, size limits and the clean-up job keep them bounded.
 - TwelveMonkeys can read WebP but not write it, so processed images are JPEG or PNG.
+
+## Settled while building slice 7d (2026-12-23)
+- No conditional beans: the storage bean is chosen from the bound `MediaProperties`. With photos
+  off it is a stub that refuses every call, and the endpoints answer 404.
+- The upload counter commits in its own transaction, so refused uploads still count against the
+  limit of 30 a minute.
+- Width and height are stored after the EXIF rotation. An image with transparency (PNG or WebP)
+  becomes PNG; everything else becomes JPEG at quality 0.85.
+- S3 object metadata can't set `X-Content-Type-Options: nosniff`. The public bucket's CDN or proxy
+  adds it in M8, together with HTTPS.
+- The dashboard's Content Security Policy allows images from one more origin, the storage's,
+  given to the frontend container as `MEDIA_ORIGIN`.
+- Local development and CI use SeaweedFS 4.59 (`--profile media`); production uses any
+  S3-compatible service.

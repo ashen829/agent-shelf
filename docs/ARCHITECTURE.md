@@ -13,7 +13,7 @@ One deployable backend, split into modules with boundaries enforced by Spring Mo
 |---|---|---|
 | `identity` | Suppliers, users, login, roles, tenant context | Current supplier and user |
 | `catalog` | Products and import jobs; from M7 also categories with field templates and custom field values (ADR 0020) and location (ADR 0022) | Product queries; `ProductsImported` event |
-| `media` (M7, planned) | Product photos and video links, their processing and storage behind the `FileStorage` port (ADR 0021) | `MediaApi`: ready media of products |
+| `media` (M7) | Product photos (video links later), their processing and storage behind the `FileStorage` port (ADR 0021) | none yet; `MediaApi` (ready media of products) comes with the MCP tools in slice 7f |
 | `enrichment` | AI cleanup jobs and suggestions | `SuggestionsReady` event |
 | `rules` | Quantity price tiers, minimum order value, maximum discount, delivery areas, quote validity | `PriceCalculator` |
 | `quotes` | Quote requests and the approval workflow | `QuotesApi` (no events: the digest job polls, ADR 0014) |

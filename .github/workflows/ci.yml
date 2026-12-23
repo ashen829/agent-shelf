@@ -159,6 +159,10 @@ jobs:
         working-directory: frontend
         run: npx playwright install --with-deps chromium
 
+      # Photo storage for the photo tests (ADR 0021): the same SeaweedFS as local development.
+      - name: Start photo storage
+        run: docker compose -f infra/docker-compose.yml --profile media up -d --wait seaweedfs
+
       - name: Run Playwright
         working-directory: frontend
         run: npx playwright test

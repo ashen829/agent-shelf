@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import zlib from 'node:zlib';
 
 /** Test-only password for accounts created by these tests in a throwaway database. */
 export const PASSWORD = 'e2e only password 123';
@@ -98,4 +99,34 @@ export async function createCategory(page: Page, category: Record<string, unknow
     headers: { 'X-XSRF-TOKEN': token },
   });
   expect(response.status()).toBe(201);
+}
+
+/**
+ * A real PNG of one colour, made here so the tests need no image files: the server checks and
+ * re-encodes every photo, so it must be a valid image.
+ */
+export function png(width: number, height: number, rgb: [number, number, number]): Buffer {
+  const row = Buffer.alloc(1 + width * 3);
+  for (let x = 0; x < width; x++) {
+    row.set(rgb, 1 + x * 3);
+  }
+  const raw = Buffer.concat(Array.from({ length: height }, () => row));
+  const chunk = (type: string, data: Buffer) => {
+    const name = Buffer.from(type, 'ascii');
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(zlib.crc32(Buffer.concat([name, data])));
+    return Buffer.concat([length, name, data, crc]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.set([8, 2, 0, 0, 0], 8);
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', header),
+    chunk('IDAT', zlib.deflateSync(raw)),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
 }

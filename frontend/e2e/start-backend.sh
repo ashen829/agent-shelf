@@ -33,4 +33,12 @@ export AGENTSHELF_EMAIL=smtp
 export SPRING_MAIL_HOST="${E2E_MAIL_HOST:-localhost}"
 export SPRING_MAIL_PORT="${E2E_MAIL_PORT:-1025}"
 export AGENTSHELF_APP_URL="${AGENTSHELF_APP_URL:-http://localhost:4200}"
+# Product photos in the local SeaweedFS (`docker compose -f infra/docker-compose.yml --profile media
+# up -d --wait`). These keys only work with that local service.
+export AGENTSHELF_MEDIA_ENABLED="${AGENTSHELF_MEDIA_ENABLED:-true}"
+export AGENTSHELF_MEDIA_S3_ENDPOINT="${AGENTSHELF_MEDIA_S3_ENDPOINT:-http://localhost:8333}"
+export AGENTSHELF_MEDIA_S3_ACCESS_KEY="${AGENTSHELF_MEDIA_S3_ACCESS_KEY:-local-access-key}"
+export AGENTSHELF_MEDIA_S3_SECRET_KEY="${AGENTSHELF_MEDIA_S3_SECRET_KEY:-local-secret-key}"
+export AGENTSHELF_MEDIA_S3_CREATE_BUCKETS="${AGENTSHELF_MEDIA_S3_CREATE_BUCKETS:-true}"
+export AGENTSHELF_MEDIA_PUBLIC_URL="${AGENTSHELF_MEDIA_PUBLIC_URL:-http://localhost:8333/agentshelf-public}"
 exec "$JAVA" -jar "$JAR" --spring.profiles.active=local,e2e

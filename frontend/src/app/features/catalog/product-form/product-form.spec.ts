@@ -83,6 +83,16 @@ describe('ProductForm', () => {
         totalPages: 1,
       });
     fixture.detectChanges();
+    if (id) {
+      // The edit page's photo panel asks whether photos are on; here they are off.
+      http.expectOne('/api/v1/photo-settings').flush({
+        enabled: false,
+        maxFileBytes: 0,
+        maxPhotosPerProduct: 0,
+        quotaBytes: 0,
+        usedBytes: 0,
+      });
+    }
     const loader = TestbedHarnessEnvironment.loader(fixture);
     const input = (name: string) =>
       loader.getHarness(MatInputHarness.with({ selector: `[formControlName=${name}]` }));

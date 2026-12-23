@@ -76,8 +76,9 @@ services:
       - ./seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
       - seaweedfs-data:/data
     healthcheck:
-      # Healthy once the S3 port answers (anonymous requests get 403, which still means it is up).
-      test: ["CMD-SHELL", "wget -S -O /dev/null http://localhost:8333/ 2>&1 | grep -q 'HTTP/'"]
+      # Healthy once the S3 port answers at all (anonymous requests get 403, which still means it
+      # is up). 127.0.0.1, not localhost: in this image localhost is IPv6, which SeaweedFS skips.
+      test: ["CMD", "curl", "-s", "-o", "/dev/null", "http://127.0.0.1:8333/"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -94,6 +95,9 @@ services:
   frontend:
     profiles: [app]
     build: ../frontend
+    environment:
+      # Photos load straight from storage, so the page's security policy must allow its origin.
+      MEDIA_ORIGIN: ${MEDIA_ORIGIN:-http://localhost:8333}
     ports:
       - "${APP_PORT:-8088}:8080"
     depends_on:

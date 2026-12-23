@@ -22,6 +22,7 @@ import { PRICE_PATTERN, trimZeros } from '../../../shared/money';
 import { firstValueFrom } from 'rxjs';
 import { ConfirmDialog, ConfirmDialogData } from '../../../shared/confirm-dialog/confirm-dialog';
 import { FieldInputs } from '../field-values/field-inputs';
+import { ProductPhotos } from '../product-photos/product-photos';
 import {
   buildControls,
   collect,
@@ -38,6 +39,7 @@ import { Panel } from '../../../shared/panel/panel';
   selector: 'app-product-form',
   imports: [
     FieldInputs,
+    ProductPhotos,
     PageHeader,
     Panel,
     MatAutocompleteModule,

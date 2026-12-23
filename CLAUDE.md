@@ -136,6 +136,13 @@ Fill these in during M0 and keep them current.
   then `infra/loadtest/seed.sh` (local databases only: adds 20 test suppliers and 100 agent keys),
   then `docker compose -f infra/docker-compose.yml -f infra/loadtest/compose.yml run --rm k6 run search.js`
   (fails unless p95 < 300 ms at 50 calls per second). `mixed.js` covers all read tools.
+- Product photos (M7, off by default; ADR 0021): start the local S3 storage with
+  `docker compose -f infra/docker-compose.yml --profile media up -d --wait` (SeaweedFS on port
+  8333), then start the backend with `AGENTSHELF_MEDIA_ENABLED=true AGENTSHELF_MEDIA_S3_ENDPOINT=http://localhost:8333
+  AGENTSHELF_MEDIA_S3_ACCESS_KEY=local-access-key AGENTSHELF_MEDIA_S3_SECRET_KEY=local-secret-key
+  AGENTSHELF_MEDIA_S3_CREATE_BUCKETS=true AGENTSHELF_MEDIA_PUBLIC_URL=http://localhost:8333/agentshelf-public`.
+  The Docker stack and the e2e backend do this already. Other settings: `AGENTSHELF_MEDIA_*` in
+  `application.yml` (quota, upload rate, buckets). The keys above work only with local SeaweedFS.
 - Request bodies over 256 KB get `413` (M7); change with `AGENTSHELF_MAX_REQUEST_BODY` (file uploads
   keep their own limit).
 - Format backend code: `cd backend && ./mvnw spotless:apply`
@@ -157,8 +164,8 @@ Fill these in during M0 and keep them current.
 - CI (`.github/workflows/ci.yml`) runs the backend check, the frontend check and the dependency
   scan on every push to `main` and every pull request. Actions are pinned to commit SHAs; Dependabot updates them.
 
-- End-to-end tests (Playwright, real backend and database): start PostgreSQL and Mailpit
-  (`docker compose -f infra/docker-compose.yml --profile mail up -d --wait`), build the backend
+- End-to-end tests (Playwright, real backend and database): start PostgreSQL, Mailpit and SeaweedFS
+  (`docker compose -f infra/docker-compose.yml --profile mail --profile media up -d --wait`), build the backend
   jar once (`cd backend && ./mvnw -DskipTests package`), then `cd frontend && npm run e2e`.
   Playwright starts the backend (profile `e2e`: a fake AI model, no Claude key needed) and the dev
   server, or reuses running ones, so stop a backend you started yourself first. First time only:

@@ -154,3 +154,8 @@
     <a mat-button routerLink="/catalog">Cancel</a>
   </div>
 </form>
+
+<!-- Outside the form: Enter in an alt text box must not submit the product. -->
+@if (id(); as productId) {
+  <app-product-photos class="photos" [productId]="productId" />
+}
