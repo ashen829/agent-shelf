@@ -39,7 +39,7 @@
    required fields). Search also finds short field values, and the product list filters by them
    (`POST /api/v1/products/search`: exact values, any of several choices, number and date ranges).
    Moving a product to another category drops the values that category has no field for, after
-   the supplier confirms. Locations follow in a later M7 slice.
+   the supplier confirms.
 9. **Product photos** (M7, slice 7d, ADR 0021; off unless `AGENTSHELF_MEDIA_ENABLED=true`): the
    product edit page takes JPEG, PNG and WebP photos (drop or pick several at once). The server
    checks the real file type, refuses images over 40 megapixels, then in a background job turns
@@ -54,6 +54,12 @@
     many photos at once, each to the product its file is named after (`CHAIR-1.jpg`, and
     `CHAIR-1_2.jpg` or `CHAIR-1 (2).jpg` for more); the server does the matching. The list shows
     each product's first photo.
+11. **Product location** (M7, slice 7e, ADR 0022): a product can have one location, a place name
+    and coordinates (pasted from a map app as "latitude, longitude", kept to 6 decimals). The form
+    says buyers' agents see it, so it is a business address. Price lists can fill it from a name
+    column with latitude and longitude columns, or one "lat, lng" column; leaving the location
+    columns out keeps the products' locations. Distance search for agents comes with the MCP tools
+    (slice 7f).
 
 Planned after M6 (see `ROADMAP.md`, M7–M10): suppliers from any industry with custom fields,
 photos, videos and locations; one marketplace connector for every listed supplier, with OAuth
@@ -83,12 +89,14 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
 
 **catalog**
 - `product`: supplier_id, sku, name, description, category (the category's name), category_id,
-  unit, base_price, stock_qty, status, attributes (JSONB: field key to value)
+  unit, base_price, stock_qty, status, attributes (JSONB: field key to value), location_name,
+  latitude, longitude (all three or none), location (PostGIS point generated from them, GiST index)
 - `category`: supplier_id, name (unique per supplier, ignoring case)
 - `category_field`: supplier_id, category_id, field_key, label, field_type (`TEXT`, `LONG_TEXT`,
   `NUMBER`, `YES_NO`, `DATE`, `CHOICE`, `MULTI_CHOICE`), unit, required, position, choices
 - `import_job`: supplier_id, file_name, status, rows_total, rows_failed, error_report,
-  target_category_id, field_columns (JSONB: column to field key), values_skipped
+  target_category_id, field_columns (JSONB: column to field key), values_skipped, and the columns
+  of the location name, latitude, longitude or coordinates
 
 **enrichment**
 - `enrichment_job`: supplier_id, status, model, batch_id, products_total, products_failed,

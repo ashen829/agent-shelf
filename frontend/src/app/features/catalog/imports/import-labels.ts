@@ -29,7 +29,20 @@ export const FIELDS = [
   { key: 'unit', label: 'Unit', required: false },
   { key: 'category', label: 'Category', required: false },
   { key: 'description', label: 'Description', required: false },
+  // A location (ADR 0022): a name, and latitude and longitude or one "lat, lng" column.
+  { key: 'locationName', label: 'Location name', required: false },
+  { key: 'latitude', label: 'Latitude', required: false },
+  { key: 'longitude', label: 'Longitude', required: false },
+  { key: 'coordinates', label: 'Coordinates (lat, lng)', required: false },
 ] as const;
+
+/** Labels for the location parts that import errors name. */
+const LOCATION_LABELS: Record<string, string> = {
+  'location.name': 'Location name',
+  'location.latitude': 'Latitude',
+  'location.longitude': 'Longitude',
+  'location.coordinates': 'Coordinates',
+};
 
 export type FieldKey = (typeof FIELDS)[number]['key'];
 
@@ -43,6 +56,9 @@ export function fieldLabel(field: string | null | undefined): string {
   if (field?.startsWith('attributes.')) {
     const words = field.slice('attributes.'.length).replace(/_/g, ' ');
     return words.charAt(0).toUpperCase() + words.slice(1);
+  }
+  if (field && field in LOCATION_LABELS) {
+    return LOCATION_LABELS[field];
   }
   return FIELDS.find((f) => f.key === field)?.label ?? '—';
 }

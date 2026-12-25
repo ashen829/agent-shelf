@@ -183,6 +183,90 @@ describe('ProductForm', () => {
     await vi.waitFor(() => expect(navigateByUrl).toHaveBeenCalledWith('/catalog'));
   });
 
+  describe('location', () => {
+    const KANDY = { name: 'Peradeniya Road, Kandy', latitude: 7.290572, longitude: 80.633728 };
+
+    function locationInput(loader: HarnessLoader, name: 'name' | 'coordinates') {
+      return loader.getHarness(
+        MatInputHarness.with({ selector: `[formGroupName=location] [formControlName=${name}]` }),
+      );
+    }
+
+    async function fillRequired(input: (name: string) => Promise<MatInputHarness>) {
+      await (await input('sku')).setValue('BIKE-1');
+      await (await input('name')).setValue('Mountain bike');
+      await (await input('price')).setValue('10');
+    }
+
+    it('sends a place name with pasted coordinates', async () => {
+      const { loader, input } = await render();
+      await fillRequired(input);
+
+      await (await locationInput(loader, 'name')).setValue(' Peradeniya Road, Kandy ');
+      await (await locationInput(loader, 'coordinates')).setValue('7.290572, 80.633728');
+      await (await loader.getHarness(MatButtonHarness.with({ text: 'Add product' }))).click();
+
+      const request = http.expectOne('/api/v1/products');
+      expect(request.request.body.location).toEqual(KANDY);
+      request.flush(SAVED, { status: 201, statusText: 'Created' });
+    });
+
+    it('shows a loaded location and removes it when both inputs are cleared', async () => {
+      const { loader, fixture } = await render(SAVED.id);
+      http.expectOne(`/api/v1/products/${SAVED.id}`).flush({ ...SAVED, location: KANDY });
+      await answerTemplate(fixture);
+
+      const coordinates = await locationInput(loader, 'coordinates');
+      expect(await coordinates.getValue()).toBe('7.290572, 80.633728');
+      await coordinates.setValue('');
+      await (await locationInput(loader, 'name')).setValue('');
+      await (await loader.getHarness(MatButtonHarness.with({ text: 'Save changes' }))).click();
+
+      const request = http.expectOne(`/api/v1/products/${SAVED.id}`);
+      expect(request.request.body.location).toBeUndefined();
+      request.flush({ ...SAVED, version: 4 });
+    });
+
+    it('asks for both parts and readable coordinates before sending anything', async () => {
+      const { loader, input, element, fixture } = await render();
+      await fillRequired(input);
+      const save = await loader.getHarness(MatButtonHarness.with({ text: 'Add product' }));
+
+      await (await locationInput(loader, 'name')).setValue('Kandy');
+      await save.click();
+      await fixture.whenStable();
+      expect(element.querySelector('.location-missing')?.textContent).toContain(
+        'Add the coordinates',
+      );
+
+      await (await locationInput(loader, 'coordinates')).setValue('151.2093, -33.8688');
+      await save.click();
+      await fixture.whenStable();
+      expect(element.textContent).toContain('These look swapped');
+      http.expectNone('/api/v1/products');
+    });
+
+    it('puts a server error about latitude under the coordinates', async () => {
+      const { loader, input, element, fixture } = await render();
+      await fillRequired(input);
+      await (await locationInput(loader, 'name')).setValue('Kandy');
+      await (await locationInput(loader, 'coordinates')).setValue('7.29, 80.63');
+      await (await loader.getHarness(MatButtonHarness.with({ text: 'Add product' }))).click();
+
+      const { body, options } = problem(422, 'Latitude must be between -90 and 90.', [
+        { field: 'location.latitude', message: 'Latitude must be between -90 and 90.' },
+      ]);
+      http.expectOne('/api/v1/products').flush(body, options);
+
+      await vi.waitFor(async () => {
+        await fixture.whenStable();
+        const coordinates = element.querySelector('[formControlName=coordinates]');
+        const errorText = coordinates?.closest('mat-form-field')?.querySelector('mat-error');
+        expect(errorText?.textContent).toContain('Latitude must be between');
+      });
+    });
+  });
+
   it('links to the quantity prices only when editing', async () => {
     const adding = await render();
     expect(adding.element.querySelector('a[href$="/prices"]')).toBeNull();
