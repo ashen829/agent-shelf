@@ -18,6 +18,9 @@
     "description" : "Supplier sign-up, login and the current account",
     "name" : "Auth"
   }, {
+    "description" : "The signed-in supplier's product photos (ADR 0021)",
+    "name" : "Photos"
+  }, {
     "description" : "The supplier's business rules: quantity prices and order rules",
     "name" : "Rules"
   }, {
@@ -1799,6 +1802,142 @@
         "tags" : [ "Insights" ]
       }
     },
+    "/api/v1/photo-settings" : {
+      "get" : {
+        "operationId" : "getPhotoSettings",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PhotoSettingsResponse"
+                }
+              }
+            },
+            "description" : "The settings"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          }
+        },
+        "summary" : "Whether photos are on, the limits, and the storage the supplier uses",
+        "tags" : [ "Photos" ]
+      }
+    },
+    "/api/v1/photos/{id}" : {
+      "delete" : {
+        "operationId" : "deletePhoto",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Deleted"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such photo for this supplier"
+          }
+        },
+        "summary" : "Delete a photo (its files follow shortly)",
+        "tags" : [ "Photos" ]
+      },
+      "patch" : {
+        "operationId" : "updatePhoto",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PhotoUpdateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PhotoResponse"
+                }
+              }
+            },
+            "description" : "Saved"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such photo for this supplier"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Someone else changed this photo first"
+          }
+        },
+        "summary" : "Change a photo's alt text",
+        "tags" : [ "Photos" ]
+      }
+    },
     "/api/v1/products" : {
       "get" : {
         "operationId" : "listProducts",
@@ -2292,6 +2431,235 @@
         },
         "summary" : "Make an archived product active again",
         "tags" : [ "Products" ]
+      }
+    },
+    "/api/v1/products/{productId}/photos" : {
+      "get" : {
+        "operationId" : "listPhotos",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PhotoPage"
+                }
+              }
+            },
+            "description" : "A page of photos"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such product for this supplier, or photos are switched off"
+          }
+        },
+        "summary" : "One page of a product's photos, in order",
+        "tags" : [ "Photos" ]
+      },
+      "post" : {
+        "operationId" : "uploadPhoto",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PhotoResponse"
+                }
+              }
+            },
+            "description" : "Stored; processing follows (status UPLOADED)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such product for this supplier, or photos are switched off"
+          },
+          "413" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "File larger than 10 MB"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a JPEG, PNG or WebP image, or a photo or storage limit is reached"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many uploads in a minute"
+          }
+        },
+        "summary" : "Add a photo: stored privately and processed in the background",
+        "tags" : [ "Photos" ]
+      }
+    },
+    "/api/v1/products/{productId}/photos/order" : {
+      "put" : {
+        "operationId" : "orderPhotos",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PhotoOrderRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PhotoPage"
+                }
+              }
+            },
+            "description" : "The photos in their new order"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such product for this supplier, or photos are switched off"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The photos changed since they were loaded"
+          }
+        },
+        "summary" : "Put a product's photos in a new order",
+        "tags" : [ "Photos" ]
       }
     },
     "/api/v1/quotes" : {
@@ -4120,6 +4488,140 @@
           }
         },
         "required" : [ "acceptable", "deliversThere", "expiresAt", "lines", "meetsMinimum", "subtotal" ]
+      },
+      "PhotoOrderRequest" : {
+        "type" : "object",
+        "properties" : {
+          "ids" : {
+            "type" : "array",
+            "description" : "Every photo of the product, in the new order",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            },
+            "maxItems" : 100,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "ids" ]
+      },
+      "PhotoPage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PhotoResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ]
+      },
+      "PhotoResponse" : {
+        "type" : "object",
+        "properties" : {
+          "altText" : {
+            "type" : [ "string", "null" ]
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "height" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "largeUrl" : {
+            "type" : [ "string", "null" ],
+            "description" : "At most 2,000 pixels on the longest side"
+          },
+          "position" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rejectionReason" : {
+            "type" : [ "string", "null" ],
+            "description" : "Why the photo was refused (REJECTED only)"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "UPLOADED", "READY", "REJECTED", "DELETED" ]
+          },
+          "thumbnailUrl" : {
+            "type" : [ "string", "null" ],
+            "description" : "At most 400 pixels on the longest side"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "width" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "createdAt", "id", "position", "status", "version" ]
+      },
+      "PhotoSettingsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "maxFileBytes" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "maxPhotosPerProduct" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "quotaBytes" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "usedBytes" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "enabled", "maxFileBytes", "maxPhotosPerProduct", "quotaBytes", "usedBytes" ]
+      },
+      "PhotoUpdateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "altText" : {
+            "type" : [ "string", "null" ],
+            "description" : "Describes the photo for people who can't see it",
+            "maxLength" : 250,
+            "minLength" : 0
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "version" ]
       },
       "PreviewRequest" : {
         "type" : "object",

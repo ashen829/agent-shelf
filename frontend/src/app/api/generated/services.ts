@@ -7,6 +7,7 @@ export { CategoriesApi } from './services/categories-api';
 export { AiSuggestionsApi } from './services/ai-suggestions-api';
 export { ImportsApi } from './services/imports-api';
 export { InsightsApi } from './services/insights-api';
+export { PhotosApi } from './services/photos-api';
 export { ProductsApi } from './services/products-api';
 export { QuotesApi } from './services/quotes-api';
 export { RulesApi } from './services/rules-api';

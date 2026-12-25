@@ -65,6 +65,18 @@ export type { StartImport$Params as StartImport$Params } from './fn/imports/star
 export { startImport as startImport } from './fn/imports/start-import';
 export type { GetInsights$Params as GetInsights$Params } from './fn/insights/get-insights';
 export { getInsights as getInsights } from './fn/insights/get-insights';
+export type { GetPhotoSettings$Params as GetPhotoSettings$Params } from './fn/photos/get-photo-settings';
+export { getPhotoSettings as getPhotoSettings } from './fn/photos/get-photo-settings';
+export type { DeletePhoto$Params as DeletePhoto$Params } from './fn/photos/delete-photo';
+export { deletePhoto as deletePhoto } from './fn/photos/delete-photo';
+export type { UpdatePhoto$Params as UpdatePhoto$Params } from './fn/photos/update-photo';
+export { updatePhoto as updatePhoto } from './fn/photos/update-photo';
+export type { ListPhotos$Params as ListPhotos$Params } from './fn/photos/list-photos';
+export { listPhotos as listPhotos } from './fn/photos/list-photos';
+export type { UploadPhoto$Params as UploadPhoto$Params } from './fn/photos/upload-photo';
+export { uploadPhoto as uploadPhoto } from './fn/photos/upload-photo';
+export type { OrderPhotos$Params as OrderPhotos$Params } from './fn/photos/order-photos';
+export { orderPhotos as orderPhotos } from './fn/photos/order-photos';
 export type { ListProducts$Params as ListProducts$Params } from './fn/products/list-products';
 export { listProducts as listProducts } from './fn/products/list-products';
 export type { CreateProduct$Params as CreateProduct$Params } from './fn/products/create-product';

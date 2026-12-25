@@ -1,0 +1,13 @@
+{
+  "identities": [
+    {
+      "name": "agentshelf-local",
+      "credentials": [{ "accessKey": "local-access-key", "secretKey": "local-secret-key" }],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    },
+    {
+      "name": "anonymous",
+      "actions": ["Read:agentshelf-public"]
+    }
+  ]
+}

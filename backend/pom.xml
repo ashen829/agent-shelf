@@ -26,6 +26,8 @@
     <springdoc.version>3.3.0</springdoc.version>
     <db-scheduler.version>17.3.0</db-scheduler.version>
     <commons-csv.version>1.14.1</commons-csv.version>
+    <aws-sdk.version>2.61.6</aws-sdk.version>
+    <twelvemonkeys.version>3.15.3</twelvemonkeys.version>
     <fastexcel-reader.version>0.20.4</fastexcel-reader.version>
     <anthropic-java.version>3.24.0</anthropic-java.version>
     <spring-ai.version>2.1.1</spring-ai.version>
@@ -37,6 +39,13 @@
 
   <dependencyManagement>
     <dependencies>
+      <dependency>
+        <groupId>software.amazon.awssdk</groupId>
+        <artifactId>bom</artifactId>
+        <version>${aws-sdk.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
       <dependency>
         <groupId>org.springframework.modulith</groupId>
         <artifactId>spring-modulith-bom</artifactId>
@@ -112,6 +121,38 @@
       <groupId>org.dhatim</groupId>
       <artifactId>fastexcel-reader</artifactId>
       <version>${fastexcel-reader.version}</version>
+    </dependency>
+    <!-- Product photos in S3-compatible storage (ADR 0021). Only the lightweight HTTP client:
+         the default Apache and Netty clients are left out. -->
+    <dependency>
+      <groupId>software.amazon.awssdk</groupId>
+      <artifactId>s3</artifactId>
+      <exclusions>
+        <exclusion>
+          <groupId>software.amazon.awssdk</groupId>
+          <artifactId>apache-client</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>software.amazon.awssdk</groupId>
+          <artifactId>netty-nio-client</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>software.amazon.awssdk</groupId>
+      <artifactId>url-connection-client</artifactId>
+    </dependency>
+    <!-- Safer and broader image reading for photo processing (ADR 0021): JPEG (also CMYK) and
+         WebP, which Java's own ImageIO can't read. -->
+    <dependency>
+      <groupId>com.twelvemonkeys.imageio</groupId>
+      <artifactId>imageio-jpeg</artifactId>
+      <version>${twelvemonkeys.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>com.twelvemonkeys.imageio</groupId>
+      <artifactId>imageio-webp</artifactId>
+      <version>${twelvemonkeys.version}</version>
     </dependency>
     <!-- Claude Message Batches API for AI cleanup suggestions (ADR 0006). -->
     <dependency>

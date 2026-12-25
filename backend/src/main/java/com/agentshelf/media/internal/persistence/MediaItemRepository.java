@@ -1,0 +1,44 @@
+package com.agentshelf.media.internal.persistence;
+
+import com.agentshelf.media.internal.domain.MediaItem;
+import com.agentshelf.media.internal.domain.MediaStatus;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.domain.Limit;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+
+/** Every query is scoped by supplier: another supplier's photo is simply not found. */
+public interface MediaItemRepository extends JpaRepository<MediaItem, UUID> {
+
+  Optional<MediaItem> findByIdAndSupplierId(UUID id, UUID supplierId);
+
+  @Query(
+      "select m from MediaItem m where m.supplierId = :supplierId and m.productId = :productId"
+          + " and m.status <> com.agentshelf.media.internal.domain.MediaStatus.DELETED"
+          + " order by m.position, m.id")
+  Page<MediaItem> findShown(UUID supplierId, UUID productId, Pageable page);
+
+  @Query(
+      "select m from MediaItem m where m.supplierId = :supplierId and m.productId = :productId"
+          + " and m.status <> com.agentshelf.media.internal.domain.MediaStatus.DELETED"
+          + " order by m.position, m.id")
+  List<MediaItem> findAllShown(UUID supplierId, UUID productId);
+
+  @Query(
+      "select coalesce(max(m.position), -1) from MediaItem m where m.supplierId = :supplierId"
+          + " and m.productId = :productId")
+  int lastPosition(UUID supplierId, UUID productId);
+
+  /** Storage the supplier uses, deleted photos included until their files are gone. */
+  @Query("select coalesce(sum(m.storedBytes), 0) from MediaItem m where m.supplierId = :supplierId")
+  long storedBytes(UUID supplierId);
+
+  /** Work for the clean-up job: items in a status, last changed before a time, oldest first. */
+  List<MediaItem> findByStatusAndUpdatedAtBeforeOrderByUpdatedAt(
+      MediaStatus status, Instant before, Limit limit);
+}

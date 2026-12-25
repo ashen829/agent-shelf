@@ -126,8 +126,11 @@ Progress (ADRs 0020–0024):
 - Slice 7a, categories with field templates and starter templates: done.
 - Slice 7b, field values on products, field filters and a request body limit: done.
 - Slice 7c, importing field values from price lists: done.
-- Next: photos (7d), location (7e), the MCP tools (7f), AI cleanup of field values (7g), demo
-  data and the load test (7h).
+- Slice 7d, product photos (upload, background processing, alt text, order, delete), behind
+  `AGENTSHELF_MEDIA_ENABLED`: done.
+- Next: video links, bulk photo upload by SKU and thumbnails in the product list (7d.2),
+  location (7e), the MCP tools (7f), AI cleanup of field values (7g), demo data and the load
+  test (7h).
 
 Scope:
 - Categories with field templates. Suppliers can edit them, and starter templates cover common

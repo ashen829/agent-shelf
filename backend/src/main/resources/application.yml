@@ -84,6 +84,22 @@ agentshelf:
     digest-interval: ${AGENTSHELF_EMAIL_DIGEST_INTERVAL:PT5M}
   # Where the dashboard is reached, for links in emails.
   app-url: ${AGENTSHELF_APP_URL:http://localhost:4200}
+  media:
+    # Product photos (ADR 0021). Off unless switched on with storage configured.
+    enabled: ${AGENTSHELF_MEDIA_ENABLED:false}
+    # Where processed photos are served from: the public bucket or a CDN, on its own origin.
+    public-base-url: ${AGENTSHELF_MEDIA_PUBLIC_URL:}
+    quota: ${AGENTSHELF_MEDIA_QUOTA:2GB}
+    uploads-per-minute: ${AGENTSHELF_MEDIA_UPLOADS_PER_MINUTE:30}
+    s3:
+      endpoint: ${AGENTSHELF_MEDIA_S3_ENDPOINT:}
+      region: ${AGENTSHELF_MEDIA_S3_REGION:us-east-1}
+      access-key: ${AGENTSHELF_MEDIA_S3_ACCESS_KEY:}
+      secret-key: ${AGENTSHELF_MEDIA_S3_SECRET_KEY:}
+      private-bucket: ${AGENTSHELF_MEDIA_PRIVATE_BUCKET:agentshelf-private}
+      public-bucket: ${AGENTSHELF_MEDIA_PUBLIC_BUCKET:agentshelf-public}
+      # Local development and tests only: real buckets are set up ahead of time (M8).
+      create-buckets: ${AGENTSHELF_MEDIA_S3_CREATE_BUCKETS:false}
   enrichment:
     enabled: ${AGENTSHELF_ENRICHMENT_ENABLED:false}
     claude-key: ${AGENTSHELF_CLAUDE_KEY:}

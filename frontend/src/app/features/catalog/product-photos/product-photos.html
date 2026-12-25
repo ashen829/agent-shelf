@@ -1,0 +1,143 @@
+@if (settings()?.enabled) {
+  <app-panel
+    heading="Photos"
+    [landmark]="true"
+    [description]="
+      'JPEG, PNG or WebP, up to ' +
+      settings()!.maxPhotosPerProduct +
+      ' photos. The first one is shown first to buyers. ' +
+      usage() +
+      '.'
+    "
+  >
+    <div actions>
+      <input
+        #picker
+        type="file"
+        class="visually-hidden"
+        [accept]="accepted"
+        multiple
+        tabindex="-1"
+        aria-hidden="true"
+        (change)="onPick($event)"
+      />
+      <button mat-stroked-button type="button" [disabled]="full()" (click)="picker.click()">
+        Add photos
+      </button>
+    </div>
+
+    @if (loading()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Loading photos" />
+    }
+    @if (error(); as message) {
+      <p class="app-alert" role="alert">{{ message }}</p>
+    }
+
+    <div
+      class="drop"
+      [class.dragging]="dragging()"
+      (dragover)="onDragOver($event)"
+      (dragleave)="dragging.set(false)"
+      (drop)="onDrop($event)"
+    >
+      @if (photos().length === 0 && pending().length === 0 && !loading()) {
+        <p class="empty">No photos yet. Drop photos here or use Add photos.</p>
+      } @else {
+        <ol class="grid" aria-label="Photos, in the order buyers see them">
+          @for (
+            photo of photos();
+            track photo.id;
+            let i = $index;
+            let first = $first;
+            let last = $last
+          ) {
+            <li class="photo">
+              <div class="frame">
+                @switch (photo.status) {
+                  @case ('READY') {
+                    <img [src]="photo.thumbnailUrl" [alt]="alt(photo, i)" loading="lazy" />
+                  }
+                  @case ('UPLOADED') {
+                    <div class="placeholder" role="status">
+                      <app-status-chip tone="waiting">Processing</app-status-chip>
+                    </div>
+                  }
+                  @default {
+                    <div class="placeholder">
+                      <app-status-chip tone="danger">Not accepted</app-status-chip>
+                      <p class="reason">{{ photo.rejectionReason }}</p>
+                    </div>
+                  }
+                }
+              </div>
+              @if (photo.status === 'READY') {
+                <mat-form-field class="alt" subscriptSizing="dynamic">
+                  <mat-label>Alt text, photo {{ i + 1 }}</mat-label>
+                  <input
+                    matInput
+                    maxlength="250"
+                    autocomplete="off"
+                    [ngModel]="draft(photo)"
+                    (ngModelChange)="setDraft(photo, $event)"
+                    (keydown.enter)="saveAlt(photo)"
+                  />
+                  <mat-hint>What the photo shows, for people who can’t see it</mat-hint>
+                </mat-form-field>
+              }
+              <div class="actions">
+                @if (changed(photo)) {
+                  <button mat-button type="button" (click)="saveAlt(photo)">Save alt text</button>
+                }
+                <button
+                  mat-button
+                  type="button"
+                  [disabled]="first"
+                  [attr.aria-label]="'Move photo ' + (i + 1) + ' earlier'"
+                  (click)="move(i, -1)"
+                >
+                  Earlier
+                </button>
+                <button
+                  mat-button
+                  type="button"
+                  [disabled]="last"
+                  [attr.aria-label]="'Move photo ' + (i + 1) + ' later'"
+                  (click)="move(i, 1)"
+                >
+                  Later
+                </button>
+                <button
+                  mat-button
+                  type="button"
+                  [attr.aria-label]="'Delete photo ' + (i + 1)"
+                  (click)="remove(photo, i)"
+                >
+                  Delete
+                </button>
+              </div>
+            </li>
+          }
+        </ol>
+      }
+
+      @if (pending().length > 0) {
+        <ul class="pending" aria-live="polite">
+          @for (upload of pending(); track upload.id) {
+            <li>
+              @if (upload.error) {
+                <span class="failed">{{ upload.error }}</span>
+                <button mat-button type="button" (click)="dismiss(upload)">Dismiss</button>
+              } @else {
+                <span>Uploading {{ upload.name }}…</span>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+    @if (full()) {
+      <p class="limit">This product has the most photos it can have. Delete one to add another.</p>
+    }
+  </app-panel>
+}
