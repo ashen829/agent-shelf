@@ -4,6 +4,9 @@
 >
   <ng-container actions>
     <a mat-button routerLink="/catalog/imports">Imports</a>
+    @if (photosOn()) {
+      <button mat-button type="button" (click)="addPhotosBySku()">Add photos by SKU</button>
+    }
     <a mat-stroked-button routerLink="/catalog/import">Import price list</a>
     <a mat-flat-button routerLink="/catalog/new">Add product</a>
   </ng-container>
@@ -143,6 +146,19 @@
             }}
             products
           </caption>
+          <ng-container matColumnDef="photo">
+            <th mat-header-cell *matHeaderCellDef scope="col" role="columnheader">
+              <span class="visually-hidden">Photo</span>
+            </th>
+            <td mat-cell *matCellDef="let p" role="cell" class="c-photo">
+              <!-- Decorative: the SKU and name next to it say what the product is. -->
+              @if (covers().get(p.id); as url) {
+                <img class="cover" [src]="url" alt="" loading="lazy" width="40" height="40" />
+              } @else {
+                <span class="cover none" aria-hidden="true"></span>
+              }
+            </td>
+          </ng-container>
           <ng-container matColumnDef="sku">
             <th mat-header-cell *matHeaderCellDef scope="col" role="columnheader">SKU</th>
             <td mat-cell *matCellDef="let p" role="cell" class="c-sku" data-label="SKU">
@@ -216,10 +232,15 @@
               }
             </td>
           </ng-container>
-          <tr mat-header-row *matHeaderRowDef="columns" role="row" class="app-card-table-head"></tr>
+          <tr
+            mat-header-row
+            *matHeaderRowDef="columns()"
+            role="row"
+            class="app-card-table-head"
+          ></tr>
           <tr
             mat-row
-            *matRowDef="let row; columns: columns"
+            *matRowDef="let row; columns: columns()"
             role="row"
             class="product-row app-card-table-row"
           ></tr>

@@ -14,7 +14,8 @@ import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ListProducts$Params } from '../../../api/generated/fn/products/list-products';
 import { ProductResponse } from '../../../api/generated/models';
-import { CategoriesApi, ProductsApi, RulesApi } from '../../../api/generated/services';
+import { CategoriesApi, PhotosApi, ProductsApi, RulesApi } from '../../../api/generated/services';
+import { BulkPhotosData, BulkPhotosDialog } from '../bulk-photos/bulk-photos-dialog';
 import {
   decodeFilters,
   encodeFilters,
@@ -77,6 +78,7 @@ export class ProductList {
   private readonly api = inject(ProductsApi);
   private readonly rules = inject(RulesApi);
   private readonly categoriesApi = inject(CategoriesApi);
+  private readonly photosApi = inject(PhotosApi);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
 
@@ -118,7 +120,15 @@ export class ProductList {
   );
   /** What is in the search box right now (the URL follows after a short pause). */
   protected readonly searchText = signal(this.query().get('q') ?? '');
-  protected readonly columns = ['sku', 'name', 'category', 'price', 'stockQty', 'actions'];
+  protected readonly columns = computed(() => [
+    ...(this.photosOn() ? ['photo'] : []),
+    'sku',
+    'name',
+    'category',
+    'price',
+    'stockQty',
+    'actions',
+  ]);
   protected readonly formatPrice = formatPrice;
 
   protected readonly products = resource({
@@ -165,12 +175,59 @@ export class ProductList {
     () => new Set(this.tiered.hasValue() ? this.tiered.value().productIds : []),
   );
 
+  /** Whether photos are switched on: the photo column and bulk upload show only then. */
+  protected readonly photoSettings = resource({
+    loader: () => this.photosApi.getPhotoSettings(),
+  });
+  protected readonly photosOn = computed(
+    () => this.photoSettings.hasValue() && this.photoSettings.value().enabled,
+  );
+
+  /** The first photo of each product on this page. */
+  private readonly coverList = resource({
+    params: () => {
+      const items = this.products.hasValue() ? this.products.value().items : [];
+      return this.photosOn() && items.length > 0
+        ? { productIds: items.map((p) => p.id) }
+        : undefined;
+    },
+    loader: ({ params }) => this.photosApi.listCovers(params),
+  });
+  protected readonly covers = computed(
+    () =>
+      new Map(
+        (this.coverList.hasValue() ? this.coverList.value().items : []).map((c) => [
+          c.productId,
+          c.thumbnailUrl,
+        ]),
+      ),
+  );
+
   protected readonly categories = resource({
     loader: () => this.api.listProductCategories({ size: 500 }),
   });
 
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.searchTimer));
+  }
+
+  protected async addPhotosBySku(): Promise<void> {
+    const settings = this.photoSettings.value();
+    if (!settings) {
+      return;
+    }
+    const added = await firstValueFrom(
+      this.dialog
+        .open<BulkPhotosDialog, BulkPhotosData, boolean>(BulkPhotosDialog, {
+          data: { maxFileBytes: settings.maxFileBytes },
+          width: '640px',
+          maxWidth: 'calc(100vw - 32px)',
+        })
+        .afterClosed(),
+    );
+    if (added) {
+      this.coverList.reload();
+    }
   }
 
   protected onSearchInput(value: string): void {

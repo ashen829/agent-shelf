@@ -35,7 +35,7 @@ async function choose(page: Page, select: string, option: string): Promise<void>
 }
 
 function skuCells(page: Page) {
-  return page.getByRole('row').locator('td:first-child');
+  return page.getByRole('row').locator('td[data-label="SKU"]');
 }
 
 test('search, filter and sort the catalog; the URL keeps it', async ({ page }) => {

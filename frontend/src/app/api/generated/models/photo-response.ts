@@ -6,6 +6,7 @@ export interface PhotoResponse {
   createdAt: string;
   height?: (number | null);
   id: string;
+  kind: 'PHOTO' | 'VIDEO';
 
   /**
    * At most 2,000 pixels on the longest side
@@ -24,5 +25,15 @@ export interface PhotoResponse {
    */
   thumbnailUrl?: (string | null);
   version: number;
+
+  /**
+   * VIDEO only
+   */
+  videoProvider?: ('YOUTUBE' | 'VIMEO' | null);
+
+  /**
+   * VIDEO only: the link to the video, rebuilt by the server
+   */
+  videoUrl?: (string | null);
   width?: (number | null);
 }

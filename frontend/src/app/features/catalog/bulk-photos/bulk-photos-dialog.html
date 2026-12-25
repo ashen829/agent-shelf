@@ -1,0 +1,63 @@
+<h2 mat-dialog-title>Add photos by SKU</h2>
+<mat-dialog-content>
+  <p class="help">
+    Name each file after its product’s SKU, like <code>CHAIR-1.jpg</code>. For more photos of one
+    product, add a number: <code>CHAIR-1_2.jpg</code>. JPEG, PNG or WebP, up to {{ maxSize }} each.
+  </p>
+
+  <div
+    class="drop"
+    [class.dragging]="dragging()"
+    (dragover)="onDragOver($event)"
+    (dragleave)="dragging.set(false)"
+    (drop)="onDrop($event)"
+  >
+    <input
+      #picker
+      type="file"
+      class="visually-hidden"
+      [accept]="accepted"
+      multiple
+      tabindex="-1"
+      aria-hidden="true"
+      (change)="onPick($event)"
+    />
+    <span>Drop photos here, or</span>
+    <button mat-stroked-button type="button" (click)="picker.click()">Choose photos</button>
+  </div>
+
+  @if (rows().length > 0) {
+    <div class="progress" role="status">
+      @if (waitingFor() > 0) {
+        Upload limit reached. Carrying on in {{ waitingFor() }} s.
+      } @else if (running()) {
+        Uploading {{ done() + 1 }} of {{ rows().length }}…
+      } @else {
+        {{ added() }} added{{ failed() > 0 ? ', ' + failed() + ' not added' : '' }}.
+        @if (added() > 0) {
+          Photos are processed in the background and show up in a minute.
+        }
+      }
+    </div>
+    <mat-progress-bar
+      mode="determinate"
+      [value]="(done() / rows().length) * 100"
+      aria-label="Upload progress"
+    />
+
+    <ul class="rows" aria-label="Files">
+      @for (row of rows(); track row.id) {
+        <li [class]="row.state">
+          <span class="name">{{ row.file.name }}</span>
+          <span class="note">{{ row.note }}</span>
+        </li>
+      }
+    </ul>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  @if (running()) {
+    <button mat-button type="button" (click)="stop()">Stop</button>
+  }
+  <button mat-flat-button type="button" [disabled]="running()" (click)="close()">Done</button>
+</mat-dialog-actions>

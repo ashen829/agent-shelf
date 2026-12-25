@@ -9,10 +9,15 @@ import { BaseService } from '../base-service';
 import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
+import { addVideo } from '../fn/photos/add-video';
+import { AddVideo$Params } from '../fn/photos/add-video';
+import { CoverList } from '../models/cover-list';
 import { deletePhoto } from '../fn/photos/delete-photo';
 import { DeletePhoto$Params } from '../fn/photos/delete-photo';
 import { getPhotoSettings } from '../fn/photos/get-photo-settings';
 import { GetPhotoSettings$Params } from '../fn/photos/get-photo-settings';
+import { listCovers } from '../fn/photos/list-covers';
+import { ListCovers$Params } from '../fn/photos/list-covers';
 import { listPhotos } from '../fn/photos/list-photos';
 import { ListPhotos$Params } from '../fn/photos/list-photos';
 import { orderPhotos } from '../fn/photos/order-photos';
@@ -20,10 +25,13 @@ import { OrderPhotos$Params } from '../fn/photos/order-photos';
 import { PhotoPage } from '../models/photo-page';
 import { PhotoResponse } from '../models/photo-response';
 import { PhotoSettingsResponse } from '../models/photo-settings-response';
+import { SkuPhotoResponse } from '../models/sku-photo-response';
 import { updatePhoto } from '../fn/photos/update-photo';
 import { UpdatePhoto$Params } from '../fn/photos/update-photo';
 import { uploadPhoto } from '../fn/photos/upload-photo';
 import { UploadPhoto$Params } from '../fn/photos/upload-photo';
+import { uploadPhotoBySku } from '../fn/photos/upload-photo-by-sku';
+import { UploadPhotoBySku$Params } from '../fn/photos/upload-photo-by-sku';
 
 
 /**
@@ -66,6 +74,72 @@ export class PhotosApi extends BaseService {
   getPhotoSettings(params?: GetPhotoSettings$Params, context?: HttpContext): Promise<PhotoSettingsResponse> {
     const resp = this.getPhotoSettings$Response(params, context);
     return resp.then((r: StrictHttpResponse<PhotoSettingsResponse>): PhotoSettingsResponse => r.body);
+  }
+
+  /** Path part for operation `uploadPhotoBySku()` */
+  static readonly UploadPhotoBySkuPath = '/api/v1/photos';
+
+  /**
+   * Add a photo to the product its file is named after: SKU.jpg, SKU_2.jpg or SKU (2).jpg.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `uploadPhotoBySku()` instead.
+   *
+   * This method sends `multipart/form-data` and handles request body of type `multipart/form-data`.
+   */
+  uploadPhotoBySku$Response(params?: UploadPhotoBySku$Params, context?: HttpContext): Promise<StrictHttpResponse<SkuPhotoResponse>> {
+    const obs = uploadPhotoBySku(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Add a photo to the product its file is named after: SKU.jpg, SKU_2.jpg or SKU (2).jpg.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `uploadPhotoBySku$Response()` instead.
+   *
+   * This method sends `multipart/form-data` and handles request body of type `multipart/form-data`.
+   */
+  uploadPhotoBySku(params?: UploadPhotoBySku$Params, context?: HttpContext): Promise<SkuPhotoResponse> {
+    const resp = this.uploadPhotoBySku$Response(params, context);
+    return resp.then((r: StrictHttpResponse<SkuPhotoResponse>): SkuPhotoResponse => r.body);
+  }
+
+  /** Path part for operation `listCovers()` */
+  static readonly ListCoversPath = '/api/v1/photos/covers';
+
+  /**
+   * The first ready photo of each of these products (at most 100).
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `listCovers()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  listCovers$Response(params: ListCovers$Params, context?: HttpContext): Promise<StrictHttpResponse<CoverList>> {
+    const obs = listCovers(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * The first ready photo of each of these products (at most 100).
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `listCovers$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  listCovers(params: ListCovers$Params, context?: HttpContext): Promise<CoverList> {
+    const resp = this.listCovers$Response(params, context);
+    return resp.then((r: StrictHttpResponse<CoverList>): CoverList => r.body);
   }
 
   /** Path part for operation `deletePhoto()` */
@@ -231,6 +305,39 @@ export class PhotosApi extends BaseService {
   orderPhotos(params: OrderPhotos$Params, context?: HttpContext): Promise<PhotoPage> {
     const resp = this.orderPhotos$Response(params, context);
     return resp.then((r: StrictHttpResponse<PhotoPage>): PhotoPage => r.body);
+  }
+
+  /** Path part for operation `addVideo()` */
+  static readonly AddVideoPath = '/api/v1/products/{productId}/videos';
+
+  /**
+   * Add a link to a YouTube or Vimeo video.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `addVideo()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  addVideo$Response(params: AddVideo$Params, context?: HttpContext): Promise<StrictHttpResponse<PhotoResponse>> {
+    const obs = addVideo(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Add a link to a YouTube or Vimeo video.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `addVideo$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  addVideo(params: AddVideo$Params, context?: HttpContext): Promise<PhotoResponse> {
+    const resp = this.addVideo$Response(params, context);
+    return resp.then((r: StrictHttpResponse<PhotoResponse>): PhotoResponse => r.body);
   }
 
 }

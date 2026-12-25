@@ -28,8 +28,8 @@ interface PendingUpload {
 }
 
 /**
- * A product's photos (ADR 0021): add, see them processed, describe, reorder and delete. Hidden while
- * photos are switched off.
+ * A product's photos and video links (ADR 0021): add, see photos processed, describe, reorder and
+ * delete. Hidden while photos are switched off.
  */
 @Component({
   selector: 'app-product-photos',
@@ -60,6 +60,9 @@ export class ProductPhotos {
   protected readonly dragging = signal(false);
   /** Alt text being edited, by photo ID. */
   protected readonly drafts = signal<Record<string, string>>({});
+  protected readonly videoUrl = signal('');
+  protected readonly videoError = signal<string | null>(null);
+  protected readonly addingVideo = signal(false);
   private nextUpload = 0;
   private pollTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -81,7 +84,35 @@ export class ProductPhotos {
   }
 
   protected alt(photo: PhotoResponse, index: number): string {
-    return photo.altText || `Photo ${index + 1}`;
+    return photo.altText || `${this.label(photo)} ${index + 1}`;
+  }
+
+  /** "Photo" or "Video", for labels. */
+  protected label(item: PhotoResponse): string {
+    return item.kind === 'VIDEO' ? 'Video' : 'Photo';
+  }
+
+  protected provider(item: PhotoResponse): string {
+    return item.videoProvider === 'VIMEO' ? 'Vimeo' : 'YouTube';
+  }
+
+  protected async addVideo(): Promise<void> {
+    const url = this.videoUrl().trim();
+    if (!url) {
+      this.videoError.set('Paste a link to a YouTube or Vimeo video.');
+      return;
+    }
+    this.videoError.set(null);
+    this.addingVideo.set(true);
+    try {
+      const added = await this.api.addVideo({ productId: this.productId(), body: { url } });
+      this.photos.update((list) => [...list, added]);
+      this.videoUrl.set('');
+    } catch (e) {
+      this.videoError.set(toProblem(e).detail);
+    } finally {
+      this.addingVideo.set(false);
+    }
   }
 
   protected onPick(event: Event): void {
@@ -156,10 +187,11 @@ export class ProductPhotos {
   }
 
   protected async remove(photo: PhotoResponse, index: number): Promise<void> {
+    const kind = this.label(photo).toLowerCase();
     const data: ConfirmDialogData = {
-      title: 'Delete this photo?',
+      title: `Delete this ${kind}?`,
       message: `${this.alt(photo, index)} is removed from the product. Buyers’ agents stop seeing it.`,
-      confirm: 'Delete photo',
+      confirm: `Delete ${kind}`,
     };
     const confirmed = await firstValueFrom(
       this.dialog
@@ -191,7 +223,7 @@ export class ProductPhotos {
       const error = tooBig
         ? `${file.name} is larger than ${formatBytes(settings.maxFileBytes)}.`
         : noRoom
-          ? `A product can have at most ${settings.maxPhotosPerProduct} photos.`
+          ? `A product can have at most ${settings.maxPhotosPerProduct} photos and videos.`
           : null;
       this.pending.update((list) => [...list, { id, name: file.name, error }]);
       if (error) {

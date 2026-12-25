@@ -4,10 +4,14 @@ import com.agentshelf.identity.CurrentUser;
 import com.agentshelf.identity.IdentityApi;
 import com.agentshelf.media.internal.application.PhotoService;
 import com.agentshelf.media.internal.storage.MediaProperties;
+import com.agentshelf.media.internal.web.PhotoDtos.CoverList;
+import com.agentshelf.media.internal.web.PhotoDtos.CoverResponse;
 import com.agentshelf.media.internal.web.PhotoDtos.PhotoOrderRequest;
 import com.agentshelf.media.internal.web.PhotoDtos.PhotoPage;
 import com.agentshelf.media.internal.web.PhotoDtos.PhotoSettingsResponse;
 import com.agentshelf.media.internal.web.PhotoDtos.PhotoUpdateRequest;
+import com.agentshelf.media.internal.web.PhotoDtos.SkuPhotoResponse;
+import com.agentshelf.media.internal.web.PhotoDtos.VideoRequest;
 import com.agentshelf.shared.ProblemResponses;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -17,10 +21,13 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.Size;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -126,6 +133,98 @@ class PhotoController {
   PhotoResponse upload(@PathVariable UUID productId, @RequestPart("file") MultipartFile file) {
     // The file name and the browser's content type are never used: the bytes decide.
     return response(photos.upload(user(), productId, bytes(file)));
+  }
+
+  @Operation(
+      operationId = "uploadPhotoBySku",
+      summary =
+          "Add a photo to the product its file is named after: SKU.jpg, SKU_2.jpg or SKU (2).jpg")
+  @ApiResponse(responseCode = "202", description = "Stored for the matched product")
+  @ApiResponse(
+      responseCode = "404",
+      description = "Photos are switched off",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @ApiResponse(
+      responseCode = "413",
+      description = "File larger than 10 MB",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @ApiResponse(
+      responseCode = "422",
+      description =
+          "No product has the SKU, not a JPEG, PNG or WebP image, or a photo or storage limit is"
+              + " reached",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @ApiResponse(
+      responseCode = "429",
+      description = "Too many uploads in a minute",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @PostMapping(path = "/photos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  SkuPhotoResponse uploadBySku(@RequestPart("file") MultipartFile file) {
+    // Only the file's name is used, to find the product; the bytes decide the type.
+    PhotoService.Matched matched =
+        photos.uploadBySku(user(), file.getOriginalFilename(), bytes(file));
+    return new SkuPhotoResponse(matched.productId(), matched.sku(), response(matched.item()));
+  }
+
+  @Operation(operationId = "addVideo", summary = "Add a link to a YouTube or Vimeo video")
+  @ApiResponse(responseCode = "201", description = "Added, shown at once")
+  @ApiResponse(
+      responseCode = "404",
+      description = "No such product for this supplier, or photos are switched off",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @ApiResponse(
+      responseCode = "422",
+      description =
+          "Not a YouTube or Vimeo video link, already on the product, or the limit is reached",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @PostMapping("/products/{productId}/videos")
+  @ResponseStatus(HttpStatus.CREATED)
+  PhotoResponse addVideo(@PathVariable UUID productId, @Valid @RequestBody VideoRequest body) {
+    return response(photos.addVideo(user(), productId, body.url()));
+  }
+
+  @Operation(
+      operationId = "listCovers",
+      summary = "The first ready photo of each of these products (at most 100)")
+  @ApiResponse(responseCode = "200", description = "Covers; products without a photo are left out")
+  @ApiResponse(
+      responseCode = "404",
+      description = "Photos are switched off",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @GetMapping("/photos/covers")
+  CoverList covers(@RequestParam @NotEmpty @Size(max = 100) List<UUID> productIds) {
+    return new CoverList(
+        photos.covers(user(), productIds).stream()
+            .flatMap(item -> {
+              String key = item.thumbnailKey();
+              String url = key == null ? null : properties.publicUrl(key);
+              return url == null
+                  ? Stream.<CoverResponse>empty()
+                  : Stream.of(new CoverResponse(item.productId(), url, item.altText()));
+            })
+            .toList());
   }
 
   @Operation(operationId = "orderPhotos", summary = "Put a product's photos in a new order")

@@ -11,6 +11,7 @@ import com.agentshelf.catalog.internal.persistence.ProductRepository;
 import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -101,6 +102,14 @@ public class CatalogApi {
     return products.findBySupplierIdAndIdIn(supplierId, ids).stream()
         .map(CatalogApi::snapshot)
         .toList();
+  }
+
+  /** The supplier's product with this SKU (ignoring case), whatever its status; empty if none. */
+  @Transactional(readOnly = true)
+  public Optional<ProductSnapshot> productBySku(UUID supplierId, String sku) {
+    return products.findBySkus(supplierId, List.of(sku.toLowerCase(Locale.ROOT))).stream()
+        .findFirst()
+        .map(CatalogApi::snapshot);
   }
 
   /**

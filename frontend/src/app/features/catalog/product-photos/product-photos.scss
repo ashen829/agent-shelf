@@ -97,6 +97,28 @@
   }
 }
 
+.video {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--app-space-2) var(--app-space-3);
+  margin-top: var(--app-space-4);
+
+  .video-url {
+    flex: 1 1 320px;
+  }
+
+  button {
+    margin-top: var(--app-space-2);
+  }
+}
+
+.video-error {
+  margin: var(--app-space-2) 0 0;
+  color: var(--app-danger);
+  font-size: var(--app-text-sm);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .drop {
     transition: none;

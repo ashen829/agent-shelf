@@ -67,6 +67,10 @@ export type { GetInsights$Params as GetInsights$Params } from './fn/insights/get
 export { getInsights as getInsights } from './fn/insights/get-insights';
 export type { GetPhotoSettings$Params as GetPhotoSettings$Params } from './fn/photos/get-photo-settings';
 export { getPhotoSettings as getPhotoSettings } from './fn/photos/get-photo-settings';
+export type { UploadPhotoBySku$Params as UploadPhotoBySku$Params } from './fn/photos/upload-photo-by-sku';
+export { uploadPhotoBySku as uploadPhotoBySku } from './fn/photos/upload-photo-by-sku';
+export type { ListCovers$Params as ListCovers$Params } from './fn/photos/list-covers';
+export { listCovers as listCovers } from './fn/photos/list-covers';
 export type { DeletePhoto$Params as DeletePhoto$Params } from './fn/photos/delete-photo';
 export { deletePhoto as deletePhoto } from './fn/photos/delete-photo';
 export type { UpdatePhoto$Params as UpdatePhoto$Params } from './fn/photos/update-photo';
@@ -77,6 +81,8 @@ export type { UploadPhoto$Params as UploadPhoto$Params } from './fn/photos/uploa
 export { uploadPhoto as uploadPhoto } from './fn/photos/upload-photo';
 export type { OrderPhotos$Params as OrderPhotos$Params } from './fn/photos/order-photos';
 export { orderPhotos as orderPhotos } from './fn/photos/order-photos';
+export type { AddVideo$Params as AddVideo$Params } from './fn/photos/add-video';
+export { addVideo as addVideo } from './fn/photos/add-video';
 export type { ListProducts$Params as ListProducts$Params } from './fn/products/list-products';
 export { listProducts as listProducts } from './fn/products/list-products';
 export type { CreateProduct$Params as CreateProduct$Params } from './fn/products/create-product';
