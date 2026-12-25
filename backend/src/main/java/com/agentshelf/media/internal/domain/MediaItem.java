@@ -12,10 +12,14 @@ import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
-/** One product photo (ADR 0021): what is known about it, and the keys of its stored files. */
+/**
+ * One product photo or video link (ADR 0021). For a photo: what is known about it, and the keys of
+ * its stored files. For a video: only the checked link; nothing is stored.
+ */
 @Entity
 @Table(schema = "media", name = "media_item")
 public class MediaItem {
@@ -26,13 +30,15 @@ public class MediaItem {
   @Id private UUID id;
   private UUID supplierId;
   private UUID productId;
-  private String kind;
+
+  @Enumerated(EnumType.STRING)
+  private MediaKind kind;
 
   @Enumerated(EnumType.STRING)
   private MediaStatus status;
 
   private @Nullable String rejectionReason;
-  private String contentType;
+  private @Nullable String contentType;
   private @Nullable String originalKey;
   private @Nullable String largeKey;
   private @Nullable String thumbnailKey;
@@ -40,7 +46,13 @@ public class MediaItem {
   private long storedBytes;
   private @Nullable Integer width;
   private @Nullable Integer height;
-  private String sha256;
+  private @Nullable String sha256;
+
+  @Enumerated(EnumType.STRING)
+  private VideoLink.@Nullable Provider videoProvider;
+
+  private @Nullable String videoId;
+
   private @Nullable String altText;
   private int position;
   private Instant createdAt;
@@ -62,13 +74,27 @@ public class MediaItem {
     this.id = Ids.newId();
     this.supplierId = supplierId;
     this.productId = productId;
-    this.kind = "PHOTO";
+    this.kind = MediaKind.PHOTO;
     this.status = MediaStatus.UPLOADED;
     this.contentType = format.contentType();
     this.originalKey = originalKey;
     this.originalBytes = originalBytes;
     this.storedBytes = originalBytes;
     this.sha256 = sha256;
+    this.position = position;
+    this.createdAt = now;
+    this.updatedAt = now;
+  }
+
+  /** A link to a video: shown at once, nothing to store or process. */
+  public MediaItem(UUID supplierId, UUID productId, VideoLink video, int position, Instant now) {
+    this.id = Ids.newId();
+    this.supplierId = supplierId;
+    this.productId = productId;
+    this.kind = MediaKind.VIDEO;
+    this.status = MediaStatus.READY;
+    this.videoProvider = video.provider();
+    this.videoId = video.videoId();
     this.position = position;
     this.createdAt = now;
     this.updatedAt = now;
@@ -100,7 +126,7 @@ public class MediaItem {
 
   public void describe(@Nullable String text) {
     if (status == MediaStatus.DELETED) {
-      throw new DomainException("This photo was deleted.");
+      throw new DomainException("This item was deleted.");
     }
     String clean = text == null ? null : text.replaceAll("\\p{Cntrl}", " ").strip();
     if (clean != null && clean.length() > MAX_ALT_TEXT) {
@@ -155,6 +181,19 @@ public class MediaItem {
     return productId;
   }
 
+  public MediaKind kind() {
+    return kind;
+  }
+
+  /** The video this item links to; empty for a photo. */
+  public Optional<VideoLink> video() {
+    VideoLink.Provider provider = videoProvider;
+    String id = videoId;
+    return provider == null || id == null
+        ? Optional.empty()
+        : Optional.of(new VideoLink(provider, id));
+  }
+
   public MediaStatus status() {
     return status;
   }
@@ -163,7 +202,7 @@ public class MediaItem {
     return rejectionReason;
   }
 
-  public String contentType() {
+  public @Nullable String contentType() {
     return contentType;
   }
 

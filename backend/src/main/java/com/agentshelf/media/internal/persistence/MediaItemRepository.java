@@ -3,6 +3,7 @@ package com.agentshelf.media.internal.persistence;
 import com.agentshelf.media.internal.domain.MediaItem;
 import com.agentshelf.media.internal.domain.MediaStatus;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -33,6 +34,16 @@ public interface MediaItemRepository extends JpaRepository<MediaItem, UUID> {
       "select coalesce(max(m.position), -1) from MediaItem m where m.supplierId = :supplierId"
           + " and m.productId = :productId")
   int lastPosition(UUID supplierId, UUID productId);
+
+  /** The first ready photo of each product, by position: the products' covers. */
+  @Query(
+      nativeQuery = true,
+      value =
+          "select distinct on (product_id) * from media.media_item"
+              + " where supplier_id = :supplierId and product_id in (:productIds)"
+              + " and status <> 'DELETED' and status = 'READY' and kind = 'PHOTO'"
+              + " order by product_id, position, id")
+  List<MediaItem> findCovers(UUID supplierId, Collection<UUID> productIds);
 
   /** Storage the supplier uses, deleted photos included until their files are gone. */
   @Query("select coalesce(sum(m.storedBytes), 0) from MediaItem m where m.supplierId = :supplierId")

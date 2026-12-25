@@ -38,6 +38,19 @@ final class PhotoDtos {
           String altText,
       @NotNull Long version) {}
 
+  record VideoRequest(
+      @Schema(description = "A link to a YouTube or Vimeo video") @NotNull @Size(max = 500)
+          String url) {}
+
+  /** A photo uploaded by SKU, and the product its file name matched. */
+  record SkuPhotoResponse(UUID productId, String sku, PhotoResponse photo) {}
+
+  /** A product's first ready photo, for lists. */
+  record CoverResponse(
+      UUID productId, String thumbnailUrl, @Schema(nullable = true) @Nullable String altText) {}
+
+  record CoverList(List<CoverResponse> items) {}
+
   record PhotoSettingsResponse(
       boolean enabled,
       long maxFileBytes,
