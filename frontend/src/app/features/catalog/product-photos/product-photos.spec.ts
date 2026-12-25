@@ -18,17 +18,32 @@ const SETTINGS: PhotoSettingsResponse = {
 function photo(id: string, overrides: Partial<PhotoResponse> = {}): PhotoResponse {
   return {
     id,
+    kind: 'PHOTO',
     status: 'READY',
     largeUrl: `https://media.test/${id}/large.jpg`,
     thumbnailUrl: `https://media.test/${id}/thumbnail.jpg`,
     width: 800,
     height: 600,
     altText: null,
+    videoProvider: null,
+    videoUrl: null,
     position: 0,
     version: 1,
     createdAt: '2026-12-23T10:00:00Z',
     ...overrides,
   };
+}
+
+function video(id: string): PhotoResponse {
+  return photo(id, {
+    kind: 'VIDEO',
+    largeUrl: null,
+    thumbnailUrl: null,
+    width: null,
+    height: null,
+    videoProvider: 'YOUTUBE',
+    videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+  });
 }
 
 function page(items: PhotoResponse[]) {
@@ -89,7 +104,7 @@ describe('ProductPhotos', () => {
     const images = [...element.querySelectorAll('img')];
     expect(images.map((i) => i.getAttribute('alt'))).toEqual(['Front', 'Photo 2']);
     expect(images[0].getAttribute('src')).toBe('https://media.test/a/thumbnail.jpg');
-    expect(element.textContent).toContain('up to 3 photos');
+    expect(element.textContent).toContain('up to 3 together');
     expect(element.textContent).toContain('5 MB of 2 GB used');
     expect(button(element, 'Move photo 1 earlier').disabled).toBe(true);
     expect(button(element, 'Move photo 2 later').disabled).toBe(true);
@@ -97,7 +112,7 @@ describe('ProductPhotos', () => {
 
   it('explains an empty product and a rejected photo', async () => {
     const empty = await render([]);
-    expect(empty.element.textContent).toContain('No photos yet');
+    expect(empty.element.textContent).toContain('No photos or videos yet');
     empty.fixture.destroy();
 
     const rejected = await render([
@@ -170,7 +185,7 @@ describe('ProductPhotos', () => {
     const { element } = await render([photo('a'), photo('b'), photo('c')]);
 
     expect(button(element, 'Add photos').disabled).toBe(true);
-    expect(element.textContent).toContain('the most photos it can have');
+    expect(element.textContent).toContain('the most photos and videos it can have');
   });
 
   it('saves alt text with the photo’s version', async () => {
@@ -233,6 +248,54 @@ describe('ProductPhotos', () => {
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(element.querySelectorAll('img')).toHaveLength(1);
+    });
+  });
+
+  it('shows a video as a link that opens on its site', async () => {
+    const { element } = await render([video('v')]);
+
+    const link = element.querySelector('a[target=_blank]') as HTMLAnchorElement;
+    expect(link.href).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    expect(link.rel).toBe('noopener noreferrer');
+    expect(link.textContent).toContain('Watch on YouTube');
+    expect(button(element, 'Delete video 1')).toBeTruthy();
+    expect(element.textContent).toContain('Description');
+  });
+
+  it('adds a video link and shows why a link was refused', async () => {
+    const { fixture, element } = await render([]);
+    const input = element.querySelector('input[name=videoUrl]') as HTMLInputElement;
+
+    button(element, 'Add video').click();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('#video-error')?.textContent).toContain('Paste a link');
+    });
+
+    input.value = 'https://evil.test/x';
+    input.dispatchEvent(new Event('input'));
+    button(element, 'Add video').click();
+    const refused = await vi.waitFor(() => http.expectOne(`/api/v1/products/${PRODUCT}/videos`));
+    expect(refused.request.body).toEqual({ url: 'https://evil.test/x' });
+    const { body, options } = problem(422, 'Paste a link to a YouTube or Vimeo video.');
+    refused.flush(body, options);
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('#video-error')?.textContent).toContain('YouTube or Vimeo');
+      expect(input.getAttribute('aria-invalid')).toBe('true');
+    });
+
+    input.value = ' https://youtu.be/dQw4w9WgXcQ ';
+    input.dispatchEvent(new Event('input'));
+    button(element, 'Add video').click();
+    const added = await vi.waitFor(() => http.expectOne(`/api/v1/products/${PRODUCT}/videos`));
+    expect(added.request.body).toEqual({ url: 'https://youtu.be/dQw4w9WgXcQ' });
+    added.flush(video('v'), { status: 201, statusText: 'Created' });
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Watch on YouTube');
+      expect(input.value).toBe('');
+      expect(element.querySelector('#video-error')).toBeNull();
     });
   });
 

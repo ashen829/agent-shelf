@@ -129,6 +129,21 @@
       'actions actions';
   }
 
+  // With photos on, the photo sits left of the name and SKU.
+  .product-row:has(.c-photo) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'photo name price'
+      'photo sku stock'
+      'category category category'
+      'actions actions actions';
+  }
+
+  .c-photo {
+    grid-area: photo;
+    width: auto;
+  }
+
   .c-name {
     grid-area: name;
     font-weight: 500;
@@ -169,4 +184,18 @@
   .bulk {
     margin: var(--app-space-1) 0 0;
   }
+}
+
+.c-photo {
+  width: 56px;
+}
+
+.cover {
+  display: block;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--app-line);
+  border-radius: calc(var(--app-radius) / 2);
+  object-fit: cover;
+  background: var(--mat-sys-surface-container-low);
 }

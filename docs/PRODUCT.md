@@ -46,8 +46,14 @@
    them upright, re-encodes them without metadata (no GPS location) and makes a 2000 px version
    and a 400 px thumbnail. Suppliers add alt text, reorder and delete photos. Limits: 10 MB a
    file, 20 photos a product, 2 GB a supplier, 30 uploads a minute. Photos are served from the
-   storage's own origin under unguessable links, never from the app's origin. Video links follow
-   in slice 7d.2.
+   storage's own origin under unguessable links, never from the app's origin.
+10. **Video links and bulk photos** (M7, slice 7d.2, ADR 0021): a product also takes links to
+    YouTube or Vimeo videos. The server accepts only exact hosts and link shapes, keeps the video
+    ID and rebuilds the link itself; it never fetches it. Videos count toward the 20 items and are
+    ordered, described and deleted like photos. On the product list, "Add photos by SKU" uploads
+    many photos at once, each to the product its file is named after (`CHAIR-1.jpg`, and
+    `CHAIR-1_2.jpg` or `CHAIR-1 (2).jpg` for more); the server does the matching. The list shows
+    each product's first photo.
 
 Planned after M6 (see `ROADMAP.md`, M7–M10): suppliers from any industry with custom fields,
 photos, videos and locations; one marketplace connector for every listed supplier, with OAuth
@@ -122,10 +128,12 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
   waiting for its email link; deleted when used or after 24 hours)
 
 **media** (M7)
-- `media_item`: supplier_id, product_id, kind (`PHOTO`), status (`UPLOADED`, `READY`, `REJECTED`,
+- `media_item`: supplier_id, product_id, kind (`PHOTO`, `VIDEO`), status (`UPLOADED`, `READY`, `REJECTED`,
   `DELETED`), rejection_reason, content_type, original_key, large_key, thumbnail_key,
-  original_bytes, stored_bytes, width, height, sha256, alt_text, position. The original is kept
-  privately until processed; deleted and rejected rows are cleaned up by a job.
+  original_bytes, stored_bytes, width, height, sha256, alt_text, position, video_provider
+  (`YOUTUBE`, `VIMEO`), video_id. A photo has the file columns; a video has only its provider and
+  ID. The original is kept privately until processed; deleted and rejected rows are cleaned up by
+  a job.
 - `upload_window`: supplier_id, window_start, uploads (the per-minute upload limit)
 
 **insights**

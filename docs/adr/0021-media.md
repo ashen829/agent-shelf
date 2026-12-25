@@ -101,3 +101,18 @@ storage costs predictable. The architecture already plans file storage behind a 
   given to the frontend container as `MEDIA_ORIGIN`.
 - Local development and CI use SeaweedFS 4.59 (`--profile media`); production uses any
   S3-compatible service.
+
+## Settled while building slice 7d.2 (2026-12-25)
+- Video links live in `media_item` with kind `VIDEO`: one list, one order and one limit (20
+  photos and videos together) per product. Accepted: `youtube.com/watch?v=`, `/shorts/`,
+  `/embed/`, `/live/`, `youtu.be/`, `youtube-nocookie.com/embed/`, `vimeo.com/<number>[/<hash>]`
+  and `player.vimeo.com/video/<number>[?h=<hash>]`, over http or https, with no user info or
+  port. The server keeps only the provider and the checked ID and rebuilds the link; the
+  dashboard shows it as a link, not an embedded player, so the CSP needs no frame sources.
+- Upload by SKU uses the multipart file name, only to find the product: the exact name (without
+  folders and extension) first, then without a `_n` or ` (n)` suffix. A dash is never a suffix,
+  because many SKUs contain one. A file that matches no product counts toward the upload limit.
+- The dashboard uploads bulk photos one at a time and waits out `429` using `Retry-After`, so the
+  30-a-minute limit stays as it is.
+- Product covers come from one query (`DISTINCT ON (product_id)`) for the products on the page;
+  `catalog` still never calls `media`.

@@ -1,0 +1,73 @@
+:host {
+  display: block;
+  max-width: 640px;
+}
+
+.help {
+  margin: 0 0 var(--app-space-3);
+  color: var(--app-ink-muted);
+}
+
+code {
+  font-size: 0.95em;
+}
+
+.drop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--app-space-3);
+  padding: var(--app-space-5) var(--app-space-4);
+  border: 1px dashed var(--app-line);
+  border-radius: var(--app-radius);
+  color: var(--app-ink-muted);
+
+  &.dragging {
+    border-color: var(--mat-sys-primary);
+  }
+}
+
+.progress {
+  margin: var(--app-space-4) 0 var(--app-space-2);
+}
+
+.rows {
+  max-height: 280px;
+  margin: var(--app-space-3) 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius);
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--app-space-1) var(--app-space-3);
+    padding: var(--app-space-2) var(--app-space-3);
+    font-size: var(--app-text-sm);
+
+    & + li {
+      border-top: 1px solid var(--app-line);
+    }
+  }
+
+  .name {
+    overflow-wrap: anywhere;
+  }
+
+  .note {
+    color: var(--app-ink-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .failed .note {
+    color: var(--app-danger);
+  }
+
+  .added .note {
+    color: var(--app-success);
+  }
+}

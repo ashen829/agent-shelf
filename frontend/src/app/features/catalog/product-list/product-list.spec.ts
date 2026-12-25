@@ -14,7 +14,7 @@ import { MatSelectHarness } from '@angular/material/select/testing';
 import { of } from 'rxjs';
 import { provideApiConfiguration } from '../../../api/generated/api-configuration';
 import { CategoryFieldDto, ProductPage, ProductResponse } from '../../../api/generated/models';
-import { RulesApi } from '../../../api/generated/services';
+import { PhotosApi, RulesApi } from '../../../api/generated/services';
 import { ProductList, SEARCH_DELAY_MS } from './product-list';
 
 const PIPE: ProductResponse = {
@@ -50,6 +50,23 @@ describe('ProductList', () => {
           provide: RulesApi,
           useValue: { listProductsWithTiers: async () => ({ productIds: tiered }) },
         },
+        // Photos are their own feature (tested on their own): stubbed here, off unless a test says.
+        {
+          provide: PhotosApi,
+          useValue: {
+            getPhotoSettings: async () => ({
+              enabled: photosOn,
+              maxFileBytes: 10 * 1024 * 1024,
+              maxPhotosPerProduct: 20,
+              quotaBytes: 0,
+              usedBytes: 0,
+            }),
+            listCovers: async ({ productIds }: { productIds: string[] }) => {
+              coverRequests.push(productIds);
+              return { items: covers };
+            },
+          },
+        },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -59,7 +76,14 @@ describe('ProductList', () => {
     vi.useRealTimers();
     http.verify();
     tiered = [];
+    photosOn = false;
+    covers = [];
+    coverRequests = [];
   });
+
+  let photosOn = false;
+  let covers: { productId: string; thumbnailUrl: string; altText: string | null }[] = [];
+  let coverRequests: string[][] = [];
 
   function expectList(): TestRequest {
     return http.expectOne((r) => r.url === '/api/v1/products' && r.method === 'GET');
@@ -104,6 +128,58 @@ describe('ProductList', () => {
     expect(row?.textContent).toContain('PVC-20');
     expect(row?.textContent).toContain('$0.0125');
     expect(row?.textContent).toContain('/ m');
+  });
+
+  it('shows no photo column or bulk upload while photos are off', async () => {
+    const { element, settle } = await render();
+    expectList().flush(page([PIPE]));
+    await settle();
+
+    expect(element.querySelector('td.c-photo')).toBeNull();
+    expect(element.textContent).not.toContain('Add photos by SKU');
+    expect(coverRequests).toEqual([]);
+  });
+
+  it('shows each product’s first photo, asking once for the whole page', async () => {
+    photosOn = true;
+    const other = { ...PIPE, id: 'other', sku: 'PVC-25' };
+    covers = [{ productId: PIPE.id, thumbnailUrl: 'https://media.test/t.jpg', altText: null }];
+    const { element, settle } = await render();
+    expectList().flush(page([PIPE, other]));
+
+    await vi.waitFor(async () => {
+      await settle();
+      expect(element.querySelectorAll('td.c-photo')).toHaveLength(2);
+      expect(element.querySelector('img.cover')?.getAttribute('src')).toBe(
+        'https://media.test/t.jpg',
+      );
+    });
+    expect(element.querySelector('img.cover')?.getAttribute('alt')).toBe('');
+    expect(element.querySelectorAll('span.cover.none')).toHaveLength(1);
+    expect(coverRequests).toEqual([[PIPE.id, 'other']]);
+  });
+
+  it('opens bulk upload by SKU and reloads the photos after something was added', async () => {
+    photosOn = true;
+    const { element, settle } = await render();
+    expectList().flush(page([PIPE]));
+    await vi.waitFor(async () => {
+      await settle();
+      expect(element.textContent).toContain('Add photos by SKU');
+    });
+    const open = vi
+      .spyOn(TestBed.inject(MatDialog), 'open')
+      .mockReturnValue({ afterClosed: () => of(true) } as never);
+
+    [...element.querySelectorAll('button')]
+      .find((b) => b.textContent?.trim() === 'Add photos by SKU')!
+      .click();
+
+    expect(open).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ data: { maxFileBytes: 10 * 1024 * 1024 } }),
+    );
+    await vi.waitFor(() => expect(coverRequests).toHaveLength(2));
   });
 
   /** Answers the requests for a category's template: the list of categories, then the category. */
