@@ -25,6 +25,24 @@ class HeaderMatcherTest {
   }
 
   @Test
+  void suggestsALocationOnlyInAShapeTheImportAccepts() {
+    ColumnMapping pair =
+        HeaderMatcher.suggest(List.of("SKU", "Name", "Price", "City", "Lat", "Lng", "GPS"));
+    assertThat(pair.locationName()).isEqualTo(3);
+    assertThat(pair.latitude()).isEqualTo(4);
+    assertThat(pair.longitude()).isEqualTo(5);
+    assertThat(pair.coordinates()).isNull();
+
+    ColumnMapping one = HeaderMatcher.suggest(List.of("SKU", "Name", "Price", "Location", "GPS"));
+    assertThat(one.locationName()).isEqualTo(3);
+    assertThat(one.coordinates()).isEqualTo(4);
+
+    // A place name alone, or one coordinate, can't make a location: suggest nothing.
+    ColumnMapping cityOnly = HeaderMatcher.suggest(List.of("SKU", "Name", "Price", "City", "Lat"));
+    assertThat(cityOnly.hasLocation()).isFalse();
+  }
+
+  @Test
   void usesEachColumnOnlyOnce() {
     ColumnMapping m = HeaderMatcher.suggest(List.of("SKU", "Item", "Price"));
 
