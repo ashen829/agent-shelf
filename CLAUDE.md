@@ -79,7 +79,7 @@ This is a real product for paying customers, not a prototype. No shortcuts and n
 ## Tech stack
 - Backend: Java 25 LTS (use 21 if a dependency requires it), Spring Boot 4.x,
   Spring Modulith 2.x, Spring AI 2.x (MCP server, Streamable HTTP), Maven
-- Database: PostgreSQL with Flyway. Docker Compose for local development.
+- Database: PostgreSQL with PostGIS (ADR 0022) and Flyway. Docker Compose for local development.
 - Frontend: Angular (latest stable), standalone components, signals, strict TypeScript,
   ESLint, Prettier
 - Observability: Actuator health checks, Micrometer metrics, OpenTelemetry tracing,

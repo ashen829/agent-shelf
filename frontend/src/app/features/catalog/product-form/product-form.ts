@@ -1,6 +1,13 @@
 import { Component, computed, effect, inject, input, resource, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -23,6 +30,7 @@ import { firstValueFrom } from 'rxjs';
 import { ConfirmDialog, ConfirmDialogData } from '../../../shared/confirm-dialog/confirm-dialog';
 import { FieldInputs } from '../field-values/field-inputs';
 import { ProductPhotos } from '../product-photos/product-photos';
+import { formatCoordinates, parseCoordinates } from '../location/coordinates';
 import {
   buildControls,
   collect,
@@ -100,6 +108,14 @@ export class ProductForm {
       nonNullable: true,
       validators: [Validators.required, Validators.min(0), Validators.pattern(/^\d+$/)],
     }),
+    /** Where the product is (ADR 0022): a place name and coordinates, both or neither. */
+    location: new FormGroup(
+      {
+        name: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(200)] }),
+        coordinates: new FormControl('', { nonNullable: true, validators: [coordinatesValidator] }),
+      },
+      { validators: [completeLocation] },
+    ),
     /** The category's custom fields (ADR 0020): rebuilt when the category changes. */
     attributes: new FormGroup<Record<string, FormControl<FieldControlValue>>>({}),
   });
@@ -273,6 +289,10 @@ export class ProductForm {
       unit: product.unit ?? '',
       price: trimZeros(product.price.amount),
       stockQty: product.stockQty,
+      location: {
+        name: product.location?.name ?? '',
+        coordinates: product.location ? formatCoordinates(product.location) : '',
+      },
     });
   }
 
@@ -286,11 +306,18 @@ export class ProductForm {
       unit: v.unit.trim() || null,
       price: v.price.trim(),
       stockQty: Number(v.stockQty),
+      location: location(v.location.name, v.location.coordinates),
       // Only when the fields shown are the real template: otherwise the saved values are kept.
       attributes: this.templateKnown()
         ? collect(this.fields(), this.form.controls.attributes)
         : undefined,
     };
+  }
+
+  /** Whether the location lacks this part while the other is filled in, after a save attempt. */
+  protected locationMissing(part: 'name' | 'coordinates'): boolean {
+    const group = this.form.controls.location;
+    return group.getError('missing') === part && group.controls[part].touched;
   }
 
   /** Field errors go under their inputs; a lost update gets its own message. */
@@ -302,7 +329,12 @@ export class ProductForm {
     }
     let unmatched = false;
     for (const { field, message } of problem.fieldErrors) {
-      const control = this.form.get(field);
+      // Latitude and longitude are one input here.
+      const control = this.form.get(
+        field === 'location.latitude' || field === 'location.longitude'
+          ? 'location.coordinates'
+          : field,
+      );
       if (control) {
         control.setErrors({ ...control.errors, server: message });
         control.markAsTouched();
@@ -314,4 +346,37 @@ export class ProductForm {
       this.error.set(problem.detail);
     }
   }
+}
+
+/**
+ * A location to save, or none when both inputs are empty: the edit then removes it. The validators
+ * ran before.
+ */
+function location(name: string, coordinates: string): ProductRequest['location'] {
+  const parsed = parseCoordinates(coordinates);
+  if (!name.trim() || 'error' in parsed) {
+    return undefined;
+  }
+  return { name: name.trim(), ...parsed };
+}
+
+function coordinatesValidator(control: AbstractControl<string>): ValidationErrors | null {
+  if (!control.value.trim()) {
+    return null;
+  }
+  const parsed = parseCoordinates(control.value);
+  return 'error' in parsed ? { coordinates: parsed.error } : null;
+}
+
+/** A location needs both a name and coordinates; with neither the product has none. */
+function completeLocation(group: AbstractControl): ValidationErrors | null {
+  const name = (group.get('name')?.value as string).trim();
+  const coordinates = (group.get('coordinates')?.value as string).trim();
+  if (name && !coordinates) {
+    return { missing: 'coordinates' };
+  }
+  if (!name && coordinates) {
+    return { missing: 'name' };
+  }
+  return null;
 }

@@ -3,7 +3,15 @@
 
 export interface ColumnMappingDto {
   category?: (number | null);
+
+  /**
+   * One column with "latitude, longitude"
+   */
+  coordinates?: (number | null);
   description?: (number | null);
+  latitude?: (number | null);
+  locationName?: (number | null);
+  longitude?: (number | null);
   name?: (number | null);
   price?: (number | null);
   sku?: (number | null);

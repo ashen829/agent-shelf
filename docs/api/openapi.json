@@ -3947,7 +3947,24 @@
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
+          "coordinates" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "description" : "One column with \"latitude, longitude\""
+          },
           "description" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "latitude" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "locationName" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "longitude" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
@@ -4983,6 +5000,30 @@
           }
         }
       },
+      "ProductLocation" : {
+        "type" : "object",
+        "properties" : {
+          "latitude" : {
+            "type" : "number",
+            "example" : 7.290572,
+            "maximum" : 90,
+            "minimum" : -90
+          },
+          "longitude" : {
+            "type" : "number",
+            "example" : 80.633728,
+            "maximum" : 180,
+            "minimum" : -180
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "A place name buyers read, like \"Peradeniya Road, Kandy\"",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "latitude", "longitude", "name" ]
+      },
       "ProductPage" : {
         "type" : "object",
         "properties" : {
@@ -5028,6 +5069,11 @@
             "type" : [ "string", "null" ],
             "maxLength" : 2000,
             "minLength" : 0
+          },
+          "location" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/ProductLocation",
+            "description" : "Where the product is. Replaced on every save: leave out or send null for none."
           },
           "name" : {
             "type" : "string",
@@ -5085,6 +5131,10 @@
           "id" : {
             "type" : "string",
             "format" : "uuid"
+          },
+          "location" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/ProductLocation"
           },
           "name" : {
             "type" : "string"

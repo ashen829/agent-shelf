@@ -56,6 +56,7 @@ export type { PreviewResponse } from './models/preview-response';
 export type { PreviewRow } from './models/preview-row';
 export type { PriceQuoteResponse } from './models/price-quote-response';
 export type { ProblemDetail } from './models/problem-detail';
+export type { ProductLocation } from './models/product-location';
 export type { ProductPage } from './models/product-page';
 export type { ProductRequest } from './models/product-request';
 export type { ProductResponse } from './models/product-response';

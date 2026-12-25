@@ -147,6 +147,62 @@
     </div>
   </app-panel>
 
+  <app-panel
+    heading="Location"
+    [landmark]="true"
+    description="Optional. Buyers’ agents see it, so they can find products near them: use a shop, warehouse or business address, never a home address."
+  >
+    <div class="app-form-row" formGroupName="location">
+      <mat-form-field>
+        <mat-label>Place name</mat-label>
+        <input
+          matInput
+          formControlName="name"
+          autocomplete="off"
+          [attr.aria-invalid]="locationMissing('name') ? true : null"
+        />
+        <mat-hint>A town or street, like Peradeniya Road, Kandy</mat-hint>
+        @if (form.controls.location.controls.name.hasError('server')) {
+          <mat-error>{{ form.controls.location.controls.name.getError('server') }}</mat-error>
+        } @else if (form.controls.location.controls.name.hasError('maxlength')) {
+          <mat-error>Use at most 200 characters.</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Coordinates</mat-label>
+        <input
+          matInput
+          formControlName="coordinates"
+          inputmode="decimal"
+          autocomplete="off"
+          [attr.aria-invalid]="locationMissing('coordinates') ? true : null"
+        />
+        <mat-hint>
+          Latitude, longitude. In Google Maps, right-click the place and click the numbers to copy
+          them.
+        </mat-hint>
+        @if (form.controls.location.controls.coordinates.hasError('server')) {
+          <mat-error>
+            {{ form.controls.location.controls.coordinates.getError('server') }}
+          </mat-error>
+        } @else if (form.controls.location.controls.coordinates.hasError('coordinates')) {
+          <mat-error>
+            {{ form.controls.location.controls.coordinates.getError('coordinates') }}
+          </mat-error>
+        }
+      </mat-form-field>
+    </div>
+    @if (locationMissing('name') || locationMissing('coordinates')) {
+      <p class="location-missing" role="alert">
+        {{
+          locationMissing('name')
+            ? 'Give the location a name, or clear the coordinates.'
+            : 'Add the coordinates, or clear the place name.'
+        }}
+      </p>
+    }
+  </app-panel>
+
   <div class="app-form-actions">
     <button mat-flat-button type="submit" [disabled]="saving() || loading()">
       {{ saving() ? 'Saving…' : editing() ? 'Save changes' : 'Add product' }}

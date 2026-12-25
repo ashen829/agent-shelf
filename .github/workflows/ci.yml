@@ -92,7 +92,8 @@ jobs:
     services:
       postgres:
         # Keep in sync with infra/docker-compose.yml.
-        image: postgres:18.7-alpine
+        # Same image as infra/docker-compose.yml (ADR 0022).
+        image: imresamu/postgis:18-3.6-alpine@sha256:10a1b2f0af51c34166a8530e2fcb4b3335415f34ec95c8d3a3bb8e06031b2ae8
         env:
           POSTGRES_DB: agentshelf
           POSTGRES_USER: agentshelf

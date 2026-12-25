@@ -14,7 +14,7 @@ test('a supplier adds, edits, archives and restores a product', async ({ page })
   // Add
   await page.getByRole('link', { name: 'Add product' }).first().click();
   await page.getByLabel('SKU').fill('SCREW-4X40');
-  await page.getByLabel('Name').fill('Wood screw 4 x 40 mm');
+  await page.getByLabel('Name', { exact: true }).fill('Wood screw 4 x 40 mm');
   await page.getByLabel('Unit').fill('pcs');
   await page.getByLabel('Price').fill('0.0125');
   await page.getByLabel('Stock').fill('5000');
@@ -50,7 +50,7 @@ test('a duplicate SKU is shown under the SKU field', async ({ page }) => {
   for (const name of ['First pipe', 'Second pipe']) {
     await page.goto('/catalog/new');
     await page.getByLabel('SKU').fill('PVC-20');
-    await page.getByLabel('Name').fill(name);
+    await page.getByLabel('Name', { exact: true }).fill(name);
     await page.getByLabel('Price').fill('4.50');
     await page.getByRole('button', { name: 'Add product' }).click();
   }

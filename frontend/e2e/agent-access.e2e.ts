@@ -32,7 +32,7 @@ test('agent access: create a key, see it once, use it on the MCP server, then re
   await expectAccessible(page);
 
   // 2. Create a key: it is shown once, in full.
-  await page.getByLabel('Name').fill('Acme buyer');
+  await page.getByLabel('Name', { exact: true }).fill('Acme buyer');
   await page.getByRole('button', { name: 'Create key' }).click();
   const created = page.getByRole('group', { name: 'Key for Acme buyer' });
   await expect(created).toBeVisible();

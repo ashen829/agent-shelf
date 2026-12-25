@@ -44,6 +44,12 @@ public class Product {
   private Instant updatedAt;
   @Version private @Nullable Long version;
 
+  /** Where the product is (ADR 0022); all three set, or none. */
+  private @Nullable String locationName;
+
+  private @Nullable BigDecimal latitude;
+  private @Nullable BigDecimal longitude;
+
   /** Lower-case SKU, name and category, computed by PostgreSQL (V6). Only used for search. */
   @Column(insertable = false, updatable = false)
   private @Nullable String searchText;
@@ -109,6 +115,23 @@ public class Product {
     if (!json.equals(attributesJson)) {
       attributesJson = json;
     }
+  }
+
+  public @Nullable ProductLocation location() {
+    String name = locationName;
+    BigDecimal lat = latitude;
+    BigDecimal lng = longitude;
+    return name == null || lat == null || lng == null ? null : new ProductLocation(name, lat, lng);
+  }
+
+  /** Sets the product's location, or removes it. */
+  public void setLocation(@Nullable ProductLocation location) {
+    if (Objects.equals(location, location())) {
+      return;
+    }
+    locationName = location == null ? null : location.name();
+    latitude = location == null ? null : location.latitude();
+    longitude = location == null ? null : location.longitude();
   }
 
   public @Nullable UUID categoryId() {
