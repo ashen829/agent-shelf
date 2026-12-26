@@ -129,7 +129,8 @@ Progress (ADRs 0020–0024):
 - Slice 7d, product photos (upload, background processing, alt text, order, delete), behind
   `AGENTSHELF_MEDIA_ENABLED`: done.
 - Slice 7d.2, video links, bulk photo upload by SKU and thumbnails in the product list: done.
-- Next: location (7e), the MCP tools (7f), AI cleanup of field values (7g), demo data and the load
+- Slice 7e, product location (PostGIS, product form and price list columns): done.
+- Next: the MCP tools with distance search (7f), AI cleanup of field values (7g), demo data and the load
   test (7h).
 
 Scope:

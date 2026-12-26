@@ -30,3 +30,9 @@ form {
   display: block;
   margin-top: var(--app-space-4);
 }
+
+.location-missing {
+  margin: var(--app-space-1) 0 0;
+  color: var(--app-danger);
+  font-size: var(--app-text-sm);
+}

@@ -12,8 +12,8 @@ of use and privacy questions.
 
 ## Decision
 - **PostGIS**, the standard geography extension for PostgreSQL:
-  - The database image becomes `postgis/postgis:18-3.6-alpine`: the same PostgreSQL 18, with
-    PostGIS 3.6. Local development, CI and Testcontainers all use it.
+  - The database image becomes PostgreSQL 18 with PostGIS 3.6. Local development, CI and
+    Testcontainers all use it (see "Settled while building slice 7e" for which image).
   - A migration runs `CREATE EXTENSION IF NOT EXISTS postgis`.
 - **One optional location per product:**
   - `location_name` (up to 200 characters, for example "Peradeniya Road, Kandy");
@@ -51,3 +51,21 @@ of use and privacy questions.
   must pick a service that offers PostGIS.
 - One location per product covers most cases. Products available at several places would need a
   separate table later.
+
+## Settled while building slice 7e (2026-12-25)
+- The image is `imresamu/postgis:18-3.6-alpine`, pinned by digest. The official
+  `postgis/postgis` image is amd64 only, so it runs under slow emulation on Apple Silicon. This one
+  is built from the same Dockerfiles for amd64 and arm64 by a maintainer of the official images,
+  and uses the same Alpine base as the former `postgres:18.7-alpine`, so existing local data
+  volumes keep working. Dependabot updates the digest; `TestDatabaseImageTest` fails until the
+  integration tests use the same image as Compose and CI.
+- PostGIS is created in the `public` schema by migration V27. Production needs a role allowed to
+  create it; the hosting ADR (M8) checks this.
+- PostgreSQL accepts the generated `GEOGRAPHY` column (`ST_SetSRID(ST_MakePoint(lng, lat),
+  4326)::geography`), and an integration test checks `ST_DWithin` and `ST_Distance` on it.
+- A location is a name and coordinates together. Coordinates over 6 decimals are rounded; `0, 0`
+  is refused as a likely mistake; a pair whose first number can't be a latitude but whose second
+  can is reported as swapped.
+- An edit replaces the location: leaving it out removes it. Imports change locations only when
+  location columns are chosen; a row with all location cells empty has none.
+

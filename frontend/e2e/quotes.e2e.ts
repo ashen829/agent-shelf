@@ -32,7 +32,7 @@ test('quotes: an agent asks for a quote over MCP and the supplier reads it in th
 
   // Create an agent key.
   await page.getByRole('link', { name: 'Agent access', exact: true }).click();
-  await page.getByLabel('Name').fill('Acme buyer');
+  await page.getByLabel('Name', { exact: true }).fill('Acme buyer');
   await page.getByRole('button', { name: 'Create key' }).click();
   const created = page.getByRole('group', { name: 'Key for Acme buyer' });
   const key = await created.getByLabel('Agent key').inputValue();
@@ -144,7 +144,7 @@ test('quotes: the supplier rejects a quote with a reason and the agent sees it',
     stockQty: 100,
   });
   await page.getByRole('link', { name: 'Agent access', exact: true }).click();
-  await page.getByLabel('Name').fill('Acme buyer');
+  await page.getByLabel('Name', { exact: true }).fill('Acme buyer');
   await page.getByRole('button', { name: 'Create key' }).click();
   const key = await page
     .getByRole('group', { name: 'Key for Acme buyer' })

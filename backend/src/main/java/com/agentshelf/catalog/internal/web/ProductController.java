@@ -6,6 +6,7 @@ import com.agentshelf.catalog.internal.application.ProductService;
 import com.agentshelf.catalog.internal.application.ProductSort;
 import com.agentshelf.catalog.internal.application.StockFilter;
 import com.agentshelf.catalog.internal.domain.ProductDetails;
+import com.agentshelf.catalog.internal.domain.ProductLocation;
 import com.agentshelf.catalog.internal.domain.ProductStatus;
 import com.agentshelf.identity.CurrentUser;
 import com.agentshelf.identity.IdentityApi;
@@ -187,7 +188,8 @@ class ProductController {
   ProductResponse create(@Valid @RequestBody ProductRequest body) {
     Map<String, @Nullable Object> attributes = body.attributes();
     return ProductResponse.from(
-        products.create(user(), details(body), attributes == null ? Map.of() : attributes));
+        products.create(
+            user(), details(body), attributes == null ? Map.of() : attributes, location(body)));
   }
 
   @Operation(operationId = "updateProduct", summary = "Edit a product")
@@ -220,7 +222,7 @@ class ProductController {
       throw new DomainException("Send the version you loaded when editing a product.");
     }
     return ProductResponse.from(
-        products.update(user(), id, version, details(body), body.attributes()));
+        products.update(user(), id, version, details(body), body.attributes(), location(body)));
   }
 
   @Operation(
@@ -256,6 +258,13 @@ class ProductController {
 
   private CurrentUser user() {
     return identity.currentUser();
+  }
+
+  private static @Nullable ProductLocation location(ProductRequest body) {
+    LocationDto location = body.location();
+    return location == null
+        ? null
+        : new ProductLocation(location.name(), location.latitude(), location.longitude());
   }
 
   private ProductDetails details(ProductRequest body) {

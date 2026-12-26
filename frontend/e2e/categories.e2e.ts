@@ -35,7 +35,7 @@ test('a supplier builds a category from a template, uses it on a product and ren
   // A product picks the category from the suggestions.
   await page.goto('/catalog/new');
   await page.getByLabel('SKU').fill('CAR-1');
-  await page.getByLabel('Name').fill('City hatchback');
+  await page.getByLabel('Name', { exact: true }).fill('City hatchback');
   await page.getByLabel('Category').fill('veh');
   await page.getByRole('option', { name: 'Vehicles' }).click();
   // The Vehicles template asks for make, model and year (slice 7b).

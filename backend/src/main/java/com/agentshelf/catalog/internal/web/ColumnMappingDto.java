@@ -12,14 +12,40 @@ record ColumnMappingDto(
     @Schema(nullable = true) @Nullable Integer category,
     @Schema(nullable = true) @Nullable Integer unit,
     @Schema(nullable = true) @Nullable Integer price,
-    @Schema(nullable = true) @Nullable Integer stockQty) {
+    @Schema(nullable = true) @Nullable Integer stockQty,
+    @Schema(nullable = true) @Nullable Integer locationName,
+    @Schema(nullable = true) @Nullable Integer latitude,
+    @Schema(nullable = true) @Nullable Integer longitude,
+    @Schema(nullable = true, description = "One column with \"latitude, longitude\"")
+        @Nullable Integer coordinates) {
 
   static ColumnMappingDto from(ColumnMapping m) {
     return new ColumnMappingDto(
-        m.sku(), m.name(), m.description(), m.category(), m.unit(), m.price(), m.stockQty());
+        m.sku(),
+        m.name(),
+        m.description(),
+        m.category(),
+        m.unit(),
+        m.price(),
+        m.stockQty(),
+        m.locationName(),
+        m.latitude(),
+        m.longitude(),
+        m.coordinates());
   }
 
   ColumnMapping toDomain() {
-    return new ColumnMapping(sku, name, description, category, unit, price, stockQty);
+    return new ColumnMapping(
+        sku,
+        name,
+        description,
+        category,
+        unit,
+        price,
+        stockQty,
+        locationName,
+        latitude,
+        longitude,
+        coordinates);
   }
 }

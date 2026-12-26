@@ -21,6 +21,7 @@ record ProductResponse(
                     + " choices are a list.")
         Map<String, Object> attributes,
     @Schema(nullable = true) @Nullable String unit,
+    @Schema(nullable = true) @Nullable LocationDto location,
     MoneyResponse price,
     int stockQty,
     ProductStatus status,
@@ -37,6 +38,7 @@ record ProductResponse(
         p.categoryId(),
         p.attributes().toApi(),
         p.unit(),
+        LocationDto.from(p.location()),
         MoneyResponse.from(p.price()),
         p.stockQty(),
         p.status(),

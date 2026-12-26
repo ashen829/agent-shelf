@@ -3,6 +3,7 @@ package com.agentshelf.catalog;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.agentshelf.TestDatabase;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -16,7 +17,6 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
-import org.testcontainers.utility.DockerImageName;
 
 /**
  * Migration V22 on messy existing data: categories written in several ways become one category per
@@ -24,8 +24,7 @@ import org.testcontainers.utility.DockerImageName;
  */
 class CategoryMigrationIT {
 
-  private static final PostgreSQLContainer POSTGRES =
-      new PostgreSQLContainer(DockerImageName.parse("postgres:18.7-alpine"));
+  private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(TestDatabase.image());
 
   private static final UUID SUPPLIER_ONE = UUID.randomUUID();
   private static final UUID SUPPLIER_TWO = UUID.randomUUID();

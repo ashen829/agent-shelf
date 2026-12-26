@@ -18,12 +18,39 @@ public record ColumnMapping(
     @Nullable Integer category,
     @Nullable Integer unit,
     @Nullable Integer price,
-    @Nullable Integer stockQty) {
+    @Nullable Integer stockQty,
+    @Nullable Integer locationName,
+    @Nullable Integer latitude,
+    @Nullable Integer longitude,
+    @Nullable Integer coordinates) {
+
+  /** A mapping of the built-in fields only, with no location columns. */
+  public ColumnMapping(
+      @Nullable Integer sku,
+      @Nullable Integer name,
+      @Nullable Integer description,
+      @Nullable Integer category,
+      @Nullable Integer unit,
+      @Nullable Integer price,
+      @Nullable Integer stockQty) {
+    this(sku, name, description, category, unit, price, stockQty, null, null, null, null);
+  }
 
   /** SKU, name and price are needed; columns must exist and each be used once. */
   public void validate(int columnCount) {
     if (sku == null || name == null || price == null) {
       throw new DomainException("Choose the columns for SKU, name and price.");
+    }
+    if (hasLocation()) {
+      boolean pair = latitude != null && longitude != null;
+      if (locationName == null || (pair == (coordinates != null))) {
+        throw new DomainException(
+            "For locations, choose a location name column and either latitude and longitude"
+                + " columns or one coordinates column.");
+      }
+      if (!pair && (latitude != null || longitude != null)) {
+        throw new DomainException("Choose both a latitude and a longitude column.");
+      }
     }
     Set<Integer> seen = new HashSet<>();
     for (Integer column : columns()) {
@@ -36,10 +63,28 @@ public record ColumnMapping(
     }
   }
 
+  /** Whether any location column is chosen: then the file sets every row's location. */
+  public boolean hasLocation() {
+    return locationName != null || latitude != null || longitude != null || coordinates != null;
+  }
+
   /** The columns the built-in fields use. */
   public List<Integer> columns() {
     List<Integer> columns = new ArrayList<>();
-    for (Integer c : new Integer[] {sku, name, description, category, unit, price, stockQty}) {
+    for (Integer c :
+        new @Nullable Integer[] {
+          sku,
+          name,
+          description,
+          category,
+          unit,
+          price,
+          stockQty,
+          locationName,
+          latitude,
+          longitude,
+          coordinates
+        }) {
       if (c != null) {
         columns.add(c);
       }

@@ -10,12 +10,14 @@ import com.agentshelf.catalog.internal.domain.ImportJob;
 import com.agentshelf.catalog.internal.domain.Product;
 import com.agentshelf.catalog.internal.domain.ProductAttributes;
 import com.agentshelf.catalog.internal.domain.ProductDetails;
+import com.agentshelf.catalog.internal.domain.ProductLocation;
 import com.agentshelf.catalog.internal.domain.ProductRuleViolation;
 import com.agentshelf.catalog.internal.persistence.CategoryRepository;
 import com.agentshelf.catalog.internal.persistence.ImportErrorRepository;
 import com.agentshelf.catalog.internal.persistence.ProductRepository;
 import com.agentshelf.shared.CurrencyCode;
 import com.agentshelf.shared.Money;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -25,6 +27,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
@@ -103,22 +106,29 @@ public class ProductImporter {
             product == null ? ProductAttributes.EMPTY : product.attributes().retainFor(template);
         RowValues values =
             values(row, fields, template, current, product == null, job.decimalSeparator());
+        ProductLocation location =
+            mapping.hasLocation()
+                ? location(row, mapping, job.decimalSeparator())
+                : product == null ? null : product.location();
         if (product == null) {
           Product added = new Product(job.supplierId(), details, Instant.now());
           added.assignCategory(category);
           added.setAttributes(values.values());
+          added.setLocation(location);
           products.save(added);
           existing.put(key, added);
           created++;
         } else if (product.isActive()
             && product.hasDetails(details)
             && Objects.equals(product.categoryId(), category == null ? null : category.id())
-            && product.attributes().equals(values.values())) {
+            && product.attributes().equals(values.values())
+            && Objects.equals(product.location(), location)) {
           unchanged++;
         } else {
           product.update(details);
           product.assignCategory(category);
           product.setAttributes(values.values());
+          product.setLocation(location);
           product.restore();
           updated++;
         }
@@ -132,6 +142,50 @@ public class ProductImporter {
     errors.saveAll(failures);
     return new BatchResult(created, updated, unchanged, failures.size(), skipped);
   }
+
+  /**
+   * The row's location: a name and coordinates, from latitude and longitude columns or one "lat,
+   * lng" column. A row with all of them empty has no location; a row with only some is an error.
+   */
+  private static @Nullable ProductLocation location(
+      CsvReader.Row row, ColumnMapping mapping, char decimalSeparator) {
+    String name = cell(row, mapping.locationName()).strip();
+    String coordinates = cell(row, mapping.coordinates()).strip();
+    String latitude = cell(row, mapping.latitude()).strip();
+    String longitude = cell(row, mapping.longitude()).strip();
+    if (name.isEmpty() && coordinates.isEmpty() && latitude.isEmpty() && longitude.isEmpty()) {
+      return null;
+    }
+    BigDecimal lat;
+    BigDecimal lng;
+    if (mapping.coordinates() != null) {
+      if (coordinates.isEmpty()) {
+        throw new ProductRuleViolation("location.coordinates", "Coordinates are missing.");
+      }
+      BigDecimal[] pair = ProductLocation.parseCoordinates(coordinates, "location.coordinates");
+      lat = pair[0];
+      lng = pair[1];
+    } else {
+      lat = coordinate(latitude, decimalSeparator, "location.latitude", "Latitude");
+      lng = coordinate(longitude, decimalSeparator, "location.longitude", "Longitude");
+    }
+    return new ProductLocation(name, lat, lng);
+  }
+
+  private static BigDecimal coordinate(
+      String text, char decimalSeparator, String field, String label) {
+    String number = CellParser.number(text, decimalSeparator);
+    if (!COORDINATE.matcher(number).matches()) {
+      throw new ProductRuleViolation(
+          field,
+          text.isEmpty()
+              ? label + " is missing."
+              : label + " " + CellParser.shorten(text) + " is not a number like 7.290572.");
+    }
+    return new BigDecimal(number);
+  }
+
+  private static final Pattern COORDINATE = Pattern.compile("-?\\d{1,3}(\\.\\d{1,15})?");
 
   private @Nullable Category targetCategory(ImportJob job) {
     UUID id = job.targetCategoryId();

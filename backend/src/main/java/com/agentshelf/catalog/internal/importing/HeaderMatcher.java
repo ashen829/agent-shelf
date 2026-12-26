@@ -46,18 +46,53 @@ public final class HeaderMatcher {
           "qtyinstock",
           "stocklevel");
 
+  private static final List<String> LOCATION_NAME =
+      List.of("location", "locationname", "place", "address", "city", "town");
+  private static final List<String> LATITUDE = List.of("latitude", "lat");
+  private static final List<String> LONGITUDE = List.of("longitude", "lng", "lon", "long");
+  private static final List<String> COORDINATES =
+      List.of("coordinates", "coords", "latlng", "latlong", "gps", "geo");
+
   private HeaderMatcher() {}
 
   public static ColumnMapping suggest(List<String> headers) {
     Set<Integer> used = new HashSet<>();
+    Integer sku = find(headers, SKU, used);
+    Integer name = find(headers, NAME, used);
+    Integer description = find(headers, DESCRIPTION, used);
+    Integer category = find(headers, CATEGORY, used);
+    Integer unit = find(headers, UNIT, used);
+    Integer price = find(headers, PRICE, used);
+    Integer stock = find(headers, STOCK, used);
+    Integer latitude = find(headers, LATITUDE, used);
+    Integer longitude = find(headers, LONGITUDE, used);
+    Integer coordinates = find(headers, COORDINATES, used);
+    // Suggest a location only in a shape the import accepts; the supplier can still change it.
+    boolean pair = latitude != null && longitude != null;
+    if (pair) {
+      coordinates = null;
+    } else {
+      latitude = null;
+      longitude = null;
+    }
+    Integer locationName = pair || coordinates != null ? find(headers, LOCATION_NAME, used) : null;
+    if (locationName == null) {
+      latitude = null;
+      longitude = null;
+      coordinates = null;
+    }
     return new ColumnMapping(
-        find(headers, SKU, used),
-        find(headers, NAME, used),
-        find(headers, DESCRIPTION, used),
-        find(headers, CATEGORY, used),
-        find(headers, UNIT, used),
-        find(headers, PRICE, used),
-        find(headers, STOCK, used));
+        sku,
+        name,
+        description,
+        category,
+        unit,
+        price,
+        stock,
+        locationName,
+        latitude,
+        longitude,
+        coordinates);
   }
 
   /** Exact names first (in order of preference), so "Item code" wins over "Item". */

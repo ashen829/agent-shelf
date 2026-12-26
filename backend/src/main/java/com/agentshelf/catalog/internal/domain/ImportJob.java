@@ -42,6 +42,10 @@ public class ImportJob {
   private @Nullable Integer columnUnit;
   private @Nullable Integer columnPrice;
   private @Nullable Integer columnStockQty;
+  private @Nullable Integer columnLocationName;
+  private @Nullable Integer columnLatitude;
+  private @Nullable Integer columnLongitude;
+  private @Nullable Integer columnCoordinates;
   private @Nullable Character decimalSeparator;
   private @Nullable UUID targetCategoryId;
 
@@ -104,6 +108,10 @@ public class ImportJob {
     this.columnUnit = mapping.unit();
     this.columnPrice = mapping.price();
     this.columnStockQty = mapping.stockQty();
+    this.columnLocationName = mapping.locationName();
+    this.columnLatitude = mapping.latitude();
+    this.columnLongitude = mapping.longitude();
+    this.columnCoordinates = mapping.coordinates();
     this.decimalSeparator = decimalSeparator;
     this.completeCatalog = completeCatalog;
     this.targetCategoryId = targetCategory;
@@ -166,7 +174,11 @@ public class ImportJob {
         columnCategory,
         columnUnit,
         columnPrice,
-        columnStockQty);
+        columnStockQty,
+        columnLocationName,
+        columnLatitude,
+        columnLongitude,
+        columnCoordinates);
   }
 
   public @Nullable UUID targetCategoryId() {

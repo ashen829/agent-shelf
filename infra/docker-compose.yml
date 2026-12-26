@@ -7,7 +7,9 @@ name: agentshelf
 services:
   postgres:
     # Keep in sync with .github/workflows/ci.yml and TestcontainersConfiguration (PostgreSQL 18).
-    image: postgres:18.7-alpine
+    # PostgreSQL 18 with PostGIS 3.6 (ADR 0022). The official postgis/postgis image is amd64 only;
+    # this one is built from the same Dockerfiles for amd64 and arm64. Pinned by digest.
+    image: imresamu/postgis:18-3.6-alpine@sha256:10a1b2f0af51c34166a8530e2fcb4b3335415f34ec95c8d3a3bb8e06031b2ae8
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-agentshelf}
       POSTGRES_USER: ${POSTGRES_USER:-agentshelf}

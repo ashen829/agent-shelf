@@ -45,7 +45,7 @@ test('a supplier fills in a category’s fields and filters the catalog by them'
   // Add a car with its fields.
   await page.goto('/catalog/new');
   await page.getByLabel('SKU').fill('CAR-1');
-  await page.getByLabel('Name').fill('Diesel estate');
+  await page.getByLabel('Name', { exact: true }).fill('Diesel estate');
   await page.getByLabel('Category').fill('Vehicles');
   await page.getByRole('option', { name: 'Vehicles' }).click();
   await expect(page.getByRole('heading', { name: 'Vehicles details' })).toBeVisible();

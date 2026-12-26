@@ -7,6 +7,7 @@ import com.agentshelf.catalog.internal.domain.FieldDefinition;
 import com.agentshelf.catalog.internal.domain.Product;
 import com.agentshelf.catalog.internal.domain.ProductAttributes;
 import com.agentshelf.catalog.internal.domain.ProductDetails;
+import com.agentshelf.catalog.internal.domain.ProductLocation;
 import com.agentshelf.catalog.internal.domain.ProductRuleViolation;
 import com.agentshelf.catalog.internal.persistence.ProductRepository;
 import com.agentshelf.identity.CurrentUser;
@@ -50,13 +51,15 @@ public class ProductService {
   public Product create(
       CurrentUser user,
       ProductDetails details,
-      Map<String, ? extends @Nullable Object> attributes) {
+      Map<String, ? extends @Nullable Object> attributes,
+      @Nullable ProductLocation location) {
     requireFreeSku(user, details.sku(), null);
     Category category = categories.resolve(user.supplierId(), details.category());
     Product product =
         new Product(user.supplierId(), details.withCategory(nameOf(category)), Instant.now());
     product.assignCategory(category);
     product.setAttributes(ProductAttributes.check(attributes, templateOf(category), true));
+    product.setLocation(location);
     return save(product);
   }
 
@@ -67,6 +70,7 @@ public class ProductService {
   /**
    * Edits a product. With {@code attributes} null the product keeps the values that still fit its
    * (possibly new) category; otherwise they replace all values, and required fields must be filled.
+   * The location is replaced: null removes it.
    */
   @Transactional
   public Product update(
@@ -74,7 +78,8 @@ public class ProductService {
       UUID id,
       long expectedVersion,
       ProductDetails details,
-      @Nullable Map<String, ? extends @Nullable Object> attributes) {
+      @Nullable Map<String, ? extends @Nullable Object> attributes,
+      @Nullable ProductLocation location) {
     Product product = find(user, id);
     if (product.version() != expectedVersion) {
       throw new OptimisticLockingFailureException("Stale product version");
@@ -86,6 +91,7 @@ public class ProductService {
     if (attributes != null) {
       product.setAttributes(ProductAttributes.check(attributes, templateOf(category), true));
     }
+    product.setLocation(location);
     return save(product);
   }
 

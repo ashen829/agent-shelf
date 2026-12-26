@@ -32,7 +32,7 @@ test('insights: searches, demand gaps, agent activity and the approval rate', as
   await expectAccessible(page);
 
   await page.getByRole('link', { name: 'Agent access', exact: true }).click();
-  await page.getByLabel('Name').fill('Acme buyer');
+  await page.getByLabel('Name', { exact: true }).fill('Acme buyer');
   await page.getByRole('button', { name: 'Create key' }).click();
   const key = await page
     .getByRole('group', { name: 'Key for Acme buyer' })

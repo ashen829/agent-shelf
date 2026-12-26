@@ -50,7 +50,8 @@ catalog/
   Publication Registry stores events in the database so none are lost after a crash.
 
 ## Data
-- PostgreSQL. Each module owns its tables in its own schema (for example `catalog.product`).
+- PostgreSQL 18 with PostGIS 3.6 for product locations (ADR 0022). Each module owns its tables in
+  its own schema (for example `catalog.product`).
 - No cross-module joins and no foreign keys across modules. Reference by ID.
 - UUID primary keys (time-ordered). Every table has `created_at`, `updated_at` and `version`.
 - Flyway migrations. Never edit a migration that has already run.

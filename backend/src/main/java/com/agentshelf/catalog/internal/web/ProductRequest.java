@@ -1,6 +1,7 @@
 package com.agentshelf.catalog.internal.web;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -38,6 +39,13 @@ record ProductRequest(
         @Nullable
         @Size(max = 50)
         Map<String, @Nullable Object> attributes,
+    @Schema(
+            nullable = true,
+            description =
+                "Where the product is. Replaced on every save: leave out or send null for none.")
+        @Nullable
+        @Valid
+        LocationDto location,
     @Schema(
             nullable = true,
             description = "Required when editing: the version you loaded, to detect lost updates")
