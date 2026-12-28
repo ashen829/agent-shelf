@@ -9,6 +9,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -51,6 +52,25 @@ public final class FieldValues {
       case DATE -> date(field, raw);
       case CHOICE -> choice(field, raw);
       case MULTI_CHOICE -> choices(field, raw);
+    };
+  }
+
+  /**
+   * As {@link #convert}, from one line of text: several choices are separated by ";". {@link
+   * #toText} writes the same form.
+   */
+  public static @Nullable Object fromText(FieldDefinition field, String text) {
+    return convert(field, field.type() == FieldType.MULTI_CHOICE ? List.of(text.split(";")) : text);
+  }
+
+  /** A stored value as one line of text: "45000.5", "yes", "ABS; Airbags". */
+  public static String toText(Object stored) {
+    return switch (stored) {
+      case BigDecimal number -> plain(number);
+      case Boolean yes -> yes ? "yes" : "no";
+      case Collection<?> items ->
+          items.stream().map(String::valueOf).collect(Collectors.joining("; "));
+      default -> stored.toString();
     };
   }
 

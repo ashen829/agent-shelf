@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 class FlagRulesTest {
 
   private static ProductSnapshot snapshot(UUID id, String sku, String name) {
-    return new ProductSnapshot(id, 0, sku, name, null, null, null);
+    return new ProductSnapshot(id, 0, sku, name, null, null, null, List.of());
   }
 
   private static ProductPrice price(

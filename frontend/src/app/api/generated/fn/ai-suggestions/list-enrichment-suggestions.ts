@@ -12,7 +12,7 @@ import { SuggestionPage } from '../../models/suggestion-page';
 export interface ListEnrichmentSuggestions$Params {
   id: string;
   status?: ('PENDING' | 'APPROVED' | 'REJECTED' | 'OUTDATED' | null);
-  field?: ('NAME' | 'CATEGORY' | 'UNIT' | 'DESCRIPTION' | null);
+  field?: ('NAME' | 'CATEGORY' | 'UNIT' | 'DESCRIPTION' | 'ATTRIBUTE' | null);
   minConfidence?: (number | null);
   page?: number;
   size?: number;

@@ -136,13 +136,20 @@ public class SuggestionReviewService {
 
   private void apply(ProductSuggestion suggestion) {
     suggestion.requirePendingForApproval();
+    String attributeKey = suggestion.attributeKey();
     SuggestedChangeResult result =
-        catalog.applySuggestedChange(
-            suggestion.supplierId(),
-            suggestion.productId(),
-            ProductTextField.valueOf(suggestion.field().name()),
-            suggestion.oldValue(),
-            suggestion.newValue());
+        attributeKey != null
+            ? catalog.fillEmptyField(
+                suggestion.supplierId(),
+                suggestion.productId(),
+                attributeKey,
+                suggestion.newValue())
+            : catalog.applySuggestedChange(
+                suggestion.supplierId(),
+                suggestion.productId(),
+                ProductTextField.valueOf(suggestion.field().name()),
+                suggestion.oldValue(),
+                suggestion.newValue());
     if (result == SuggestedChangeResult.APPLIED) {
       suggestion.approved();
     } else {

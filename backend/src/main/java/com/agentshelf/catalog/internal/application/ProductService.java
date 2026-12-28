@@ -4,6 +4,7 @@ import com.agentshelf.catalog.ProductTextField;
 import com.agentshelf.catalog.SuggestedChangeResult;
 import com.agentshelf.catalog.internal.domain.Category;
 import com.agentshelf.catalog.internal.domain.FieldDefinition;
+import com.agentshelf.catalog.internal.domain.FieldValues;
 import com.agentshelf.catalog.internal.domain.Product;
 import com.agentshelf.catalog.internal.domain.ProductAttributes;
 import com.agentshelf.catalog.internal.domain.ProductDetails;
@@ -14,6 +15,7 @@ import com.agentshelf.identity.CurrentUser;
 import com.agentshelf.shared.ConflictException;
 import com.agentshelf.shared.NotFoundException;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -32,10 +34,13 @@ public class ProductService {
 
   private final ProductRepository products;
   private final CategoryResolver categories;
+  private final CategoryService categoryService;
 
-  ProductService(ProductRepository products, CategoryResolver categories) {
+  ProductService(
+      ProductRepository products, CategoryResolver categories, CategoryService categoryService) {
     this.products = products;
     this.categories = categories;
+    this.categoryService = categoryService;
   }
 
   @Transactional(readOnly = true)
@@ -64,13 +69,10 @@ public class ProductService {
   }
 
   /**
-   * Replaces the product's fields. {@code expectedVersion} is the version the user edited; if
-   * someone saved in between, nothing changes and the caller gets a conflict.
-   */
-  /**
-   * Edits a product. With {@code attributes} null the product keeps the values that still fit its
-   * (possibly new) category; otherwise they replace all values, and required fields must be filled.
-   * The location is replaced: null removes it.
+   * Edits a product. {@code expectedVersion} is the version the user edited; if someone saved in
+   * between, nothing changes and the caller gets a conflict. With {@code attributes} null the
+   * product keeps the values that still fit its (possibly new) category; otherwise they replace all
+   * values, and required fields must be filled. The location is replaced: null removes it.
    */
   @Transactional
   public Product update(
@@ -133,6 +135,40 @@ public class ProductService {
     Category category = categories.resolve(supplierId, details.category());
     product.update(details.withCategory(nameOf(category)));
     product.assignCategory(category);
+    save(product);
+    return SuggestedChangeResult.APPLIED;
+  }
+
+  /**
+   * Fills one empty custom field of one active product. If the field has a value by now, no longer
+   * exists in the product's category, or the value doesn't fit it, nothing changes and the result
+   * is {@code OUTDATED}. Other required fields may still be empty: this is not the supplier saving
+   * the whole form.
+   */
+  @Transactional
+  public SuggestedChangeResult fillEmptyField(
+      UUID supplierId, UUID productId, String key, String text) {
+    Product product = products.findByIdAndSupplierId(productId, supplierId).orElse(null);
+    if (product == null || !product.isActive() || product.attributes().get(key) != null) {
+      return SuggestedChangeResult.OUTDATED;
+    }
+    List<FieldDefinition> template = categoryService.fields(supplierId, product.categoryId());
+    FieldDefinition field =
+        template.stream().filter(f -> f.key().equals(key)).findFirst().orElse(null);
+    if (field == null) {
+      return SuggestedChangeResult.OUTDATED;
+    }
+    try {
+      Object value = FieldValues.fromText(field, text);
+      if (value == null) {
+        return SuggestedChangeResult.OUTDATED;
+      }
+      Map<String, Object> values = new HashMap<>(product.attributes().toApi());
+      values.put(key, value);
+      product.setAttributes(ProductAttributes.check(values, template, false));
+    } catch (ProductRuleViolation e) {
+      return SuggestedChangeResult.OUTDATED;
+    }
     save(product);
     return SuggestedChangeResult.APPLIED;
   }

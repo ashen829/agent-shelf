@@ -41,6 +41,8 @@ function suggestion(over: Partial<SuggestionResponse>): SuggestionResponse {
     productSku: 'PVC-20',
     productName: 'PVC PIPE 20MM',
     field: 'NAME',
+    attributeKey: null,
+    attributeLabel: null,
     oldValue: 'PVC PIPE 20MM',
     newValue: 'PVC pipe 20 mm',
     reason: 'Fixed the letter case.',
@@ -138,6 +140,23 @@ describe('SuggestionsReview', () => {
     expect(element.textContent).toMatch(/To review\s+\(3\)/);
     expect(element.textContent).toMatch(/Approved\s+\(4\)/);
     expect(element.textContent).toMatch(/Not applied\s+\(2\)/);
+  });
+
+  it("names a custom field by the supplier's own label", async () => {
+    const { element } = await renderList([
+      suggestion({
+        field: 'ATTRIBUTE',
+        attributeKey: 'mileage',
+        attributeLabel: 'Mileage (km)',
+        oldValue: null,
+        newValue: '45000',
+      }),
+    ]);
+
+    const change = element.querySelector('.change');
+    expect(change?.querySelector('.field')?.textContent).toBe('Mileage (km)');
+    expect(change?.textContent).toContain('45000');
+    expect(element.querySelector('[aria-label="Approve mileage (km) of PVC-20"]')).not.toBeNull();
   });
 
   it('asks only for the to-review suggestions at first', async () => {

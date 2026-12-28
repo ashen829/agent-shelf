@@ -24,6 +24,7 @@ export const FIELD_LABELS: Record<Field, string> = {
   CATEGORY: 'Category',
   UNIT: 'Unit',
   DESCRIPTION: 'Description',
+  ATTRIBUTE: 'Custom fields',
 };
 
 const TABS: readonly {
@@ -168,8 +169,13 @@ export class SuggestionsReview {
     return `${Math.round(confidence * 100)}%`;
   }
 
+  /** The changed field: "Name", or a custom field's own label such as "Mileage (km)". */
+  protected fieldName(s: SuggestionResponse): string {
+    return s.attributeLabel ?? FIELD_LABELS[s.field];
+  }
+
   protected describe(s: SuggestionResponse): string {
-    return `${FIELD_LABELS[s.field].toLowerCase()} of ${s.productSku ?? 'a deleted product'}`;
+    return `${this.fieldName(s).toLowerCase()} of ${s.productSku ?? 'a deleted product'}`;
   }
 
   protected async approve(s: SuggestionResponse): Promise<void> {

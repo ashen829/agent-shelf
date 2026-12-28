@@ -1,7 +1,9 @@
 package com.agentshelf.enrichment.internal.model;
 
+import com.agentshelf.catalog.EmptyField;
 import com.agentshelf.catalog.ProductSnapshot;
 import com.agentshelf.enrichment.internal.domain.ProposedChange;
+import com.agentshelf.enrichment.internal.domain.SuggestionRules;
 import com.agentshelf.enrichment.internal.domain.TokenUsage;
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.core.JsonValue;
@@ -40,8 +42,16 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public class ClaudeBatchEnrichmentModel implements ProductEnrichmentModel, AutoCloseable {
 
-  /** Room for adaptive thinking at low effort plus a few short changes. */
-  static final long MAX_TOKENS = 4096;
+  /**
+   * Room for adaptive thinking at low effort, a few short changes and {@link #MAX_FIELDS} values.
+   */
+  static final long MAX_TOKENS = 8192;
+
+  /** Most empty custom fields sent for one product, in template order. */
+  static final int MAX_FIELDS = 30;
+
+  /** Most characters of custom fields sent for one product: long choice lists cost tokens. */
+  static final int MAX_FIELDS_LENGTH = 8_000;
 
   private static final Logger log = LoggerFactory.getLogger(ClaudeBatchEnrichmentModel.class);
 
@@ -124,9 +134,44 @@ public class ClaudeBatchEnrichmentModel implements ProductEnrichmentModel, AutoC
     fields.put("description", product.description());
     return "The supplier's categories: "
         + categoryList
+        + "\n\nEmpty custom fields: "
+        + emptyFields(product)
         + "\n\n<product>\n"
         + escapeTags(json.writeValueAsString(fields))
         + "\n</product>";
+  }
+
+  /**
+   * The empty custom fields as a JSON array, cut at the limits above. A later run gets the rest.
+   */
+  private String emptyFields(ProductSnapshot product) {
+    List<String> fields = new ArrayList<>();
+    int length = 0;
+    for (EmptyField field : product.emptyFields()) {
+      if (!SuggestionRules.canSuggest(field)) {
+        continue;
+      }
+      Map<String, Object> described = new LinkedHashMap<>();
+      described.put("key", field.key());
+      described.put("label", field.label());
+      described.put("type", field.type());
+      String unit = field.unit();
+      if (unit != null) {
+        described.put("unit", unit);
+      }
+      if (!field.choices().isEmpty()) {
+        described.put("choices", field.choices());
+      }
+      String text = escapeTags(json.writeValueAsString(described));
+      if (fields.size() == MAX_FIELDS) {
+        break;
+      }
+      if (length + text.length() <= MAX_FIELDS_LENGTH) {
+        fields.add(text);
+        length += text.length();
+      }
+    }
+    return "[" + String.join(",", fields) + "]";
   }
 
   /** In JSON, {@code <} and {@code >} only occur inside strings, where these escapes are valid. */
@@ -181,8 +226,10 @@ public class ClaudeBatchEnrichmentModel implements ProductEnrichmentModel, AutoC
             .map(block -> block.asText().text())
             .collect(Collectors.joining());
     try {
-      JsonNode changes = json.readTree(text).path("changes");
-      if (!changes.isArray()) {
+      JsonNode answer = json.readTree(text);
+      JsonNode changes = answer.path("changes");
+      JsonNode customFields = answer.path("customFields");
+      if (!changes.isArray() || !customFields.isArray()) {
         return Optional.empty();
       }
       List<ProposedChange> result = new ArrayList<>();
@@ -196,6 +243,17 @@ public class ClaudeBatchEnrichmentModel implements ProductEnrichmentModel, AutoC
                 change.path("value").asString(""),
                 change.path("reason").asString(""),
                 change.path("confidence").asDouble()));
+      }
+      for (JsonNode field : customFields) {
+        if (!field.path("confidence").isNumber()) {
+          return Optional.empty();
+        }
+        result.add(
+            ProposedChange.forCustomField(
+                field.path("key").asString(""),
+                field.path("value").asString(""),
+                field.path("reason").asString(""),
+                field.path("confidence").asDouble()));
       }
       return Optional.of(List.copyOf(result));
     } catch (JacksonException e) {

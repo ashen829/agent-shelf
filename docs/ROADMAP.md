@@ -132,7 +132,8 @@ Progress (ADRs 0020–0024):
 - Slice 7d.2, video links, bulk photo upload by SKU and thumbnails in the product list: done.
 - Slice 7e, product location (PostGIS, product form and price list columns): done.
 - Slice 7f, MCP tools with categories, field filters, distance search, media links and location: done.
-- Next: AI cleanup of field values (7g), demo data and the load test (7h).
+- Slice 7g, AI suggestions for empty custom fields: done.
+- Next: demo data and the load test (7h).
 
 Scope:
 - Categories with field templates. Suppliers can edit them, and starter templates cover common

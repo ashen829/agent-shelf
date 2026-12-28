@@ -6,7 +6,7 @@ export interface ApproveAllRequest {
   /**
    * Only this field
    */
-  field?: ('NAME' | 'CATEGORY' | 'UNIT' | 'DESCRIPTION' | null);
+  field?: ('NAME' | 'CATEGORY' | 'UNIT' | 'DESCRIPTION' | 'ATTRIBUTE' | null);
 
   /**
    * Only suggestions at least this sure, 0 to 1

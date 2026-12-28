@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.agentshelf.BrowserClient;
 import com.agentshelf.Eventually;
 import com.agentshelf.TestcontainersConfiguration;
+import com.agentshelf.catalog.EmptyField;
 import com.agentshelf.catalog.ProductSnapshot;
 import com.agentshelf.enrichment.FakeEnrichmentModel;
 import com.agentshelf.enrichment.internal.application.EnrichmentRunner;
@@ -283,5 +284,113 @@ class SuggestionReviewIT {
                 .get("/api/v1/enrichment/jobs/" + jobId + "/suggestions?status=NOPE")
                 .statusCode())
         .isEqualTo(400);
+  }
+
+  private static final String VEHICLES =
+      """
+      {"name": "Vehicles", "fields": [
+        {"key": "year", "label": "Year", "type": "NUMBER", "required": true, "choices": []},
+        {"key": "mileage", "label": "Mileage", "type": "NUMBER", "unit": "km", "required": false,
+         "choices": []},
+        {"key": "features", "label": "Features", "type": "MULTI_CHOICE", "required": false,
+         "choices": ["ABS", "Airbags"]}]}
+      """;
+
+  private String addCar(String attributes) {
+    assertThat(supplier.post("/api/v1/categories", VEHICLES).statusCode()).isEqualTo(201);
+    HttpResponse<String> created =
+        supplier.post(
+            "/api/v1/products",
+            """
+            {"sku": "CAR-1", "name": "Corolla 2015, 45000 km, ABS, airbags", "category": "Vehicles",
+             "unit": "pcs", "price": "10", "stockQty": 1, "attributes": %s}
+            """
+                .formatted(attributes));
+    assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+    return json(created).path("id").asString();
+  }
+
+  private static ProposedChange custom(String key, String value) {
+    return ProposedChange.forCustomField(key, value, "It is in the name.", 0.9);
+  }
+
+  private String customSuggestionId(String jobId, String key) {
+    for (JsonNode s : suggestions(jobId, "?field=ATTRIBUTE").path("items")) {
+      if (s.path("attributeKey").asString().equals(key)) {
+        return s.path("id").asString();
+      }
+    }
+    throw new AssertionError("No suggestion for field " + key);
+  }
+
+  @Test
+  void approvingACustomFieldValueFillsOnlyThatField() {
+    String car = addCar("{\"year\": 2015}");
+    String jobId =
+        runJob(p -> {
+          // Only the empty fields are offered to the model.
+          assertThat(p.emptyFields())
+              .extracting(EmptyField::key)
+              .containsExactly("mileage", "features");
+          return List.of(
+              custom("mileage", "45000"),
+              custom("features", "airbags;ABS"),
+              custom("year", "2015"),
+              name("Corolla 2015", 0.9));
+        });
+
+    JsonNode listed = suggestions(jobId, "?field=ATTRIBUTE");
+    assertThat(listed.path("totalItems").asInt()).isEqualTo(2);
+    assertThat(listed.path("items").get(0).path("attributeLabel").asString()).isEqualTo("Features");
+    assertThat(listed.path("items").get(1).path("attributeLabel").asString())
+        .isEqualTo("Mileage (km)");
+    assertThat(loadProduct(car).path("attributes").has("mileage")).isFalse();
+
+    assertThat(json(approve(customSuggestionId(jobId, "mileage"))).path("status").asString())
+        .isEqualTo("APPROVED");
+    JsonNode one = loadProduct(car).path("attributes");
+    assertThat(one.path("mileage").asString()).isEqualTo("45000");
+    assertThat(one.path("year").asString()).isEqualTo("2015");
+    assertThat(one.has("features")).isFalse();
+
+    HttpResponse<String> rest =
+        supplier.post(
+            "/api/v1/enrichment/jobs/" + jobId + "/suggestions/approve-all",
+            "{\"field\": \"ATTRIBUTE\"}");
+    assertThat(json(rest).path("approved").asInt()).isOne();
+    assertThat(loadProduct(car).path("attributes").path("features").toString())
+        .isEqualTo("[\"ABS\",\"Airbags\"]");
+  }
+
+  @Test
+  void aCustomFieldFilledSinceThenIsLeftAlone() {
+    String car = addCar("{\"year\": 2015}");
+    String jobId = runJob(p -> List.of(custom("mileage", "45000")));
+    JsonNode now = loadProduct(car);
+    HttpResponse<String> edited =
+        supplier.put(
+            "/api/v1/products/" + car,
+            """
+            {"sku": "CAR-1", "name": "Corolla", "category": "Vehicles", "price": "10",
+             "stockQty": 1, "version": %d, "attributes": {"year": 2015, "mileage": 46000}}
+            """
+                .formatted(now.path("version").asLong()));
+    assertThat(edited.statusCode()).as(edited.body()).isEqualTo(200);
+
+    assertThat(json(approve(customSuggestionId(jobId, "mileage"))).path("status").asString())
+        .isEqualTo("OUTDATED");
+    assertThat(loadProduct(car).path("attributes").path("mileage").asString()).isEqualTo("46000");
+  }
+
+  @Test
+  void aCustomFieldOfAnotherCategoryIsLeftAlone() {
+    String car = addCar("{\"year\": 2015}");
+    String jobId = runJob(p -> List.of(custom("mileage", "45000"), category("Scrap", 0.9)));
+    assertThat(json(approve(suggestionId(jobId, "CAR-1", "CATEGORY"))).path("status").asString())
+        .isEqualTo("APPROVED");
+
+    assertThat(json(approve(customSuggestionId(jobId, "mileage"))).path("status").asString())
+        .isEqualTo("OUTDATED");
+    assertThat(loadProduct(car).path("attributes").has("mileage")).isFalse();
   }
 }
