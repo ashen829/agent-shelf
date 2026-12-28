@@ -134,4 +134,19 @@ public interface ProductRepository
           """,
       nativeQuery = true)
   List<SimilarNamePair> similarNames(UUID supplierId, double minSimilarity, int maxPairs);
+
+  /** How far these products are from a point; products without a location are left out. */
+  @Query(
+      value =
+          """
+          select id as id,
+                 ST_Distance(location,
+                     cast(ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326) as geography)
+                 ) as metres
+          from catalog.product
+          where supplier_id = :supplierId and id in (:ids) and location is not null
+          """,
+      nativeQuery = true)
+  List<ProductDistance> distances(
+      UUID supplierId, Collection<UUID> ids, double latitude, double longitude);
 }

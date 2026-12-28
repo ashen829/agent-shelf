@@ -1,10 +1,12 @@
 package com.agentshelf.catalog.internal.application;
 
+import com.agentshelf.catalog.CatalogSearch;
 import com.agentshelf.catalog.internal.domain.Category;
 import com.agentshelf.catalog.internal.domain.Product;
 import com.agentshelf.catalog.internal.persistence.CatalogSqlFunctions;
 import com.agentshelf.catalog.internal.persistence.CategoryCount;
 import com.agentshelf.catalog.internal.persistence.CategoryRepository;
+import com.agentshelf.catalog.internal.persistence.ProductDistance;
 import com.agentshelf.catalog.internal.persistence.ProductRepository;
 import com.agentshelf.shared.DomainException;
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -13,6 +15,8 @@ import jakarta.persistence.criteria.Predicate;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -20,6 +24,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -72,8 +77,35 @@ public class ProductSearch {
 
   @Transactional(readOnly = true)
   public Page<Product> search(UUID supplierId, ProductQuery query, int page, int size) {
-    return products.findAll(
-        specification(supplierId, query), PageRequest.of(page, size, query.sort().sort()));
+    // Nearest first is set by the specification, because Sort can't order by an expression.
+    Sort order = query.nearestFirst() ? Sort.unsorted() : query.sort().sort();
+    return products.findAll(specification(supplierId, query), PageRequest.of(page, size, order));
+  }
+
+  /**
+   * A category's name as stored, found ignoring case; the given name when there is no such category
+   * (it then matches nothing), and null for none.
+   */
+  @Transactional(readOnly = true)
+  public @Nullable String categoryName(UUID supplierId, @Nullable String name) {
+    if (name == null || name.isBlank()) {
+      return null;
+    }
+    return categories.findByName(supplierId, name.strip()).map(Category::name).orElse(name.strip());
+  }
+
+  /**
+   * How far these products of the supplier are from a place, in km. Those without one are missing.
+   */
+  @Transactional(readOnly = true)
+  public Map<UUID, Double> distancesKm(
+      UUID supplierId, Collection<UUID> ids, CatalogSearch.Near near) {
+    Map<UUID, Double> km = new HashMap<>();
+    for (ProductDistance d :
+        products.distances(supplierId, ids, near.latitude(), near.longitude())) {
+      km.put(d.getId(), d.getMetres() / 1000);
+    }
+    return km;
   }
 
   @Transactional(readOnly = true)
@@ -159,6 +191,28 @@ public class ProductSearch {
       Expression<String> attributes = root.get("attributesJson");
       for (AttributeFilter filter : query.filters()) {
         where.add(attributeFilter(cb, attributes, filter));
+      }
+      CatalogSearch.Near near = query.near();
+      if (near != null) {
+        Expression<String> location = root.get("locationPoint");
+        Expression<Double> longitude = cb.literal(near.longitude());
+        Expression<Double> latitude = cb.literal(near.latitude());
+        where.add(
+            cb.isTrue(
+                cb.function(
+                    CatalogSqlFunctions.WITHIN,
+                    Boolean.class,
+                    location,
+                    longitude,
+                    latitude,
+                    cb.literal(near.radiusKm() * 1000))));
+        if (query.nearestFirst()) {
+          criteria.orderBy(
+              cb.asc(
+                  cb.function(
+                      CatalogSqlFunctions.DISTANCE, Double.class, location, longitude, latitude)),
+              cb.asc(root.get("id")));
+        }
       }
       return cb.and(where.toArray(Predicate[]::new));
     };

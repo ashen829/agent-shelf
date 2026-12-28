@@ -27,8 +27,9 @@
 5. **Approval inbox**: the supplier approves, edits or rejects quotes and gets an email digest of
    new ones (at most one every 5 minutes).
 6. **Insights** (`GET /api/v1/insights?days=30`, 1 to 90 days; the page offers 7, 30 and 90): top
-   searches, searches with no results (demand gaps), activity and quotes per agent, and the
-   approval rate. The Dashboard shows the last 7 days and links to the page.
+   searches, searches with no results (demand gaps), each with the category, field filters and
+   whether a place was used, activity and quotes per agent, and the approval rate.
+   The Dashboard shows the last 7 days and links to the page.
 7. **Categories** (M7, slice 7a, ADR 0020): every product can belong to a category, and a category
    carries a field template (type, label, unit, choices, required). Suppliers edit templates on the
    dashboard's Categories page, or copy one of seven starter templates (vehicles, groceries,
@@ -58,8 +59,7 @@
     and coordinates (pasted from a map app as "latitude, longitude", kept to 6 decimals). The form
     says buyers' agents see it, so it is a business address. Price lists can fill it from a name
     column with latitude and longitude columns, or one "lat, lng" column; leaving the location
-    columns out keeps the products' locations. Distance search for agents comes with the MCP tools
-    (slice 7f).
+    columns out keeps the products' locations. Agents search by distance (slice 7f).
 
 Planned after M6 (see `ROADMAP.md`, M7–M10): suppliers from any industry with custom fields,
 photos, videos and locations; one marketplace connector for every listed supplier, with OAuth
@@ -69,14 +69,19 @@ and buyers. Before the marketplace, the app goes to staging for pilot suppliers 
 ## MCP tools
 | Tool | Input | Returns |
 |---|---|---|
-| `search_products` | query, category?, maxPrice? (per unit), page, size | Products: id, name, unit, from-price, in stock |
-| `get_product` | productId | Full details and quantity prices (after the maximum discount) |
+| `list_categories` | page, size (up to 20) | Categories: name, number of products, and each field's key, label, type, unit and choices |
+| `search_products` | query?, category?, maxPrice? (per unit), filters? (by field key, needs a category), latitude, longitude and radiusKm? (1–500, together), page, size | Products: id, name, unit, from-price, in stock, thumbnail link, and the distance in km when searching near a place |
+| `get_product` | productId | Full details, quantity prices (after the maximum discount), field values, photo and video links, and location |
 | `get_price` | productId, quantity | Unit price and total after rules |
 | `check_stock` | productId, quantity | `available` and the quantity in stock |
 | `request_quote` | buyerRef, items (productId, quantity), deliveryArea, notes | quoteId and status `PENDING` |
 | `get_quote_status` | quoteId | Status. Once approved: the final lines, prices and total, the new valid-until date and the supplier's message. Once rejected: the reason |
 
 - Only `request_quote` writes data.
+- `search_products` needs a query, a category or a place. Near a place without a query, the nearest
+  products come first.
+- A wrong filter is refused with the category's valid fields or choices, so the agent can correct
+  itself. Long text values are cut at 2,000 characters and marked `truncated`.
 - Every call needs a buyer agent API key, which decides the supplier.
 - Every input is validated, and every call is logged.
 
@@ -145,7 +150,8 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
 - `upload_window`: supplier_id, window_start, uploads (the per-minute upload limit)
 
 **insights**
-- `agent_event`: supplier_id, buyer_agent_id, agent_name, tool, query, category, result_count, outcome (`OK`,
+- `agent_event`: supplier_id, buyer_agent_id, agent_name, tool, query, category, filters
+  (JSONB: field key to the value in words), near_place, result_count, outcome (`OK`,
   `REFUSED`, `NOT_FOUND`), duration_ms, created_at (one row per tool call; deleted after 90 days)
 
 Quote status flow: `PENDING` → `APPROVED`, `REJECTED` or `EXPIRED`.

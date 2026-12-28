@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
@@ -46,14 +47,31 @@ public class CategoryService {
 
   @Transactional(readOnly = true)
   public Page<CategorySummary> list(CurrentUser user, int page, int size) {
+    return list(user.supplierId(), page, size);
+  }
+
+  /** The fields of one of the supplier's categories; none without a category. */
+  @Transactional(readOnly = true)
+  public List<FieldDefinition> fields(UUID supplierId, @Nullable UUID categoryId) {
+    return categoryId == null
+        ? List.of()
+        : categories
+            .findByIdAndSupplierId(categoryId, supplierId)
+            .map(Category::fieldDefinitions)
+            .orElse(List.of());
+  }
+
+  /** As the dashboard's list, for a supplier the caller already knows. */
+  @Transactional(readOnly = true)
+  public Page<CategorySummary> list(UUID supplierId, int page, int size) {
     Page<Category> found =
         categories.findBySupplierId(
-            user.supplierId(), PageRequest.of(page, size, Sort.by("name").and(Sort.by("id"))));
+            supplierId, PageRequest.of(page, size, Sort.by("name").and(Sort.by("id"))));
     Map<UUID, Long> counts = new HashMap<>();
     if (found.hasContent()) {
       for (Object[] row :
           products.countActiveByCategory(
-              user.supplierId(), found.getContent().stream().map(Category::id).toList())) {
+              supplierId, found.getContent().stream().map(Category::id).toList())) {
         counts.put((UUID) row[0], (Long) row[1]);
       }
     }

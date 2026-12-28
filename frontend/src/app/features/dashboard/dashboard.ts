@@ -8,7 +8,7 @@ import {
   QuotesApi,
   RulesApi,
 } from '../../api/generated/services';
-import { QuoteResponse } from '../../api/generated/models';
+import { QuoteResponse, SearchTermsResponse } from '../../api/generated/models';
 import { AuthStore } from '../../core/auth/auth-store';
 import { EmptyState } from '../../shared/empty-state/empty-state';
 import { formatPrice } from '../../shared/money';
@@ -17,7 +17,12 @@ import { Panel } from '../../shared/panel/panel';
 import { Stat } from '../../shared/stat/stat';
 import { StatusChip } from '../../shared/status-chip/status-chip';
 import { relativeTime } from '../../shared/time';
-import { percentText } from '../insights/insights-page/insights-page';
+import { percentText, searchDetails } from '../insights/insights-page/insights-page';
+
+/** A search in one line, such as "pipe · In Fittings"; "Any product" when it had no words. */
+export function searchText(terms: SearchTermsResponse): string {
+  return [terms.query || 'Any product', searchDetails(terms)].filter(Boolean).join(' · ');
+}
 
 /** What the dashboard knows about the supplier's setup. `null`: not known (yet). */
 export interface SetupState {
@@ -76,6 +81,7 @@ export function setupSteps(state: SetupState): SetupStep[] {
   styleUrl: './dashboard.scss',
 })
 export class Dashboard {
+  protected readonly searchText = searchText;
   private readonly insightsApi = inject(InsightsApi);
   private readonly quotesApi = inject(QuotesApi);
   private readonly productsApi = inject(ProductsApi);

@@ -68,9 +68,11 @@
             </tr>
           </thead>
           <tbody>
-            @for (s of r.topSearches; track s.query) {
+            @for (s of r.topSearches; track $index) {
               <tr>
-                <td class="query">{{ s.query }}</td>
+                <td class="query">
+                  <ng-container *ngTemplateOutlet="terms; context: { $implicit: s.terms }" />
+                </td>
                 <td class="num">{{ s.times }}</td>
                 <td class="num">{{ s.averageResults }}</td>
                 <td>{{ formatDate(s.lastAt) }}</td>
@@ -108,9 +110,11 @@
             </tr>
           </thead>
           <tbody>
-            @for (s of r.missedSearches; track s.query) {
+            @for (s of r.missedSearches; track $index) {
               <tr>
-                <td class="query">{{ s.query }}</td>
+                <td class="query">
+                  <ng-container *ngTemplateOutlet="terms; context: { $implicit: s.terms }" />
+                </td>
                 <td class="num">{{ s.times }}</td>
                 <td>{{ formatDate(s.lastAt) }}</td>
               </tr>
@@ -159,3 +163,10 @@
     }
   </app-panel>
 }
+
+<ng-template #terms let-t>
+  <span class="words" [class.any]="!t.query">{{ t.query || 'Any product' }}</span>
+  @if (details(t); as text) {
+    <span class="details">{{ text }}</span>
+  }
+</ng-template>

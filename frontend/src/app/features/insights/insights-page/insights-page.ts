@@ -1,6 +1,8 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, inject, resource, signal } from '@angular/core';
 import { MatButtonToggleChange, MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { SearchTermsResponse } from '../../../api/generated/models';
 import { InsightsApi } from '../../../api/generated/services';
 import { toProblem } from '../../../core/errors/problem';
 
@@ -9,6 +11,15 @@ export const PERIODS: readonly number[] = [7, 30, 90];
 /** "–" when no quote has ended yet, so there is nothing to divide. */
 export function percentText(value: number | null | undefined): string {
   return value === null || value === undefined ? '–' : `${value}%`;
+}
+
+/** What a search was narrowed to, such as "In Vehicles · fuel: Diesel · near a place". */
+export function searchDetails(terms: SearchTermsResponse): string {
+  return [
+    ...(terms.category ? [`In ${terms.category}`] : []),
+    ...terms.filters.map((f) => `${f.key}: ${f.value}`),
+    ...(terms.nearPlace ? ['near a place'] : []),
+  ].join(' · ');
 }
 
 /**
@@ -20,7 +31,7 @@ import { Panel } from '../../../shared/panel/panel';
 
 @Component({
   selector: 'app-insights-page',
-  imports: [PageHeader, Panel, MatButtonToggleModule, MatProgressBarModule],
+  imports: [NgTemplateOutlet, PageHeader, Panel, MatButtonToggleModule, MatProgressBarModule],
   templateUrl: './insights-page.html',
   styleUrl: './insights-page.scss',
 })
@@ -34,6 +45,7 @@ export class InsightsPage {
   protected readonly periods = PERIODS;
   protected readonly days = signal(30);
   protected readonly percent = percentText;
+  protected readonly details = searchDetails;
 
   protected readonly report = resource({
     params: () => ({ days: this.days() }),

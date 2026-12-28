@@ -117,7 +117,7 @@ class QuoteToolsIT {
     assertThat(agent.listTools().tools())
         .extracting(McpSchema.Tool::name)
         .contains("request_quote", "get_quote_status")
-        .hasSize(6);
+        .hasSize(7);
     McpSchema.Tool tool =
         agent.listTools().tools().stream()
             .filter(t -> t.name().equals("request_quote"))

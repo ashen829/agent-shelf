@@ -3,12 +3,14 @@ package com.agentshelf.agentgateway.internal.mcp;
 import com.agentshelf.agentgateway.AgentToolCalled;
 import com.agentshelf.agentgateway.AgentToolCalled.Outcome;
 import com.agentshelf.agentgateway.internal.application.AgentNotFoundException;
+import com.agentshelf.agentgateway.internal.application.SearchRequest;
 import com.agentshelf.agentgateway.internal.application.SearchResult;
 import com.agentshelf.agentgateway.internal.security.AgentPrincipal;
 import com.agentshelf.shared.DomainException;
 import io.modelcontextprotocol.common.McpTransportContext;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import java.time.Instant;
+import java.util.Map;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -39,10 +41,15 @@ class ToolCalls {
   }
 
   CallToolResult answer(
+      McpTransportContext context, String tool, Function<AgentPrincipal, Object> read) {
+    return answer(context, tool, null, read);
+  }
+
+  /** As above for a search: what was asked for goes into the event, refused searches too. */
+  CallToolResult answer(
       McpTransportContext context,
       String tool,
-      @Nullable String query,
-      @Nullable String category,
+      @Nullable SearchRequest asked,
       Function<AgentPrincipal, Object> read) {
     AgentPrincipal agent = agent(context);
     long started = System.nanoTime();
@@ -64,8 +71,7 @@ class ToolCalls {
       outcome = Outcome.REFUSED;
       return refused(e);
     } finally {
-      record(
-          agent, tool, query, category, count, outcome, (System.nanoTime() - started) / 1_000_000);
+      record(agent, tool, asked, count, outcome, (System.nanoTime() - started) / 1_000_000);
     }
   }
 
@@ -76,8 +82,7 @@ class ToolCalls {
   private void record(
       AgentPrincipal agent,
       String tool,
-      @Nullable String query,
-      @Nullable String category,
+      @Nullable SearchRequest asked,
       @Nullable Integer count,
       Outcome outcome,
       long millis) {
@@ -94,8 +99,10 @@ class ToolCalls {
               agent.agentId(),
               agent.name(),
               tool,
-              query,
-              category,
+              asked == null ? null : asked.query(),
+              asked == null ? null : asked.category(),
+              asked == null ? Map.of() : asked.describedFilters(),
+              asked != null && asked.nearPlace(),
               count,
               outcome,
               millis,

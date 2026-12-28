@@ -186,7 +186,13 @@ describe('Dashboard', () => {
           quotes: 2,
           approvalPercent: 50,
         },
-        missedSearches: [{ query: 'drones', times: 3, lastAt: '2026-12-18T10:00:00Z' }],
+        missedSearches: [
+          {
+            terms: { query: 'drones', category: 'Toys', filters: [], nearPlace: false },
+            times: 3,
+            lastAt: '2026-12-18T10:00:00Z',
+          },
+        ],
       },
     });
 
@@ -194,7 +200,7 @@ describe('Dashboard', () => {
       d.textContent?.trim(),
     );
     expect(numbers).toEqual(['8', '3', '2', '50%']);
-    expect(page.querySelector('.missed')?.textContent).toContain('drones');
+    expect(page.querySelector('.missed')?.textContent).toContain('drones · In Toys');
     expect(page.querySelector('.missed')?.textContent).toContain('3 times');
     expect(page.querySelector('a[href="/insights"]')).not.toBeNull();
   });

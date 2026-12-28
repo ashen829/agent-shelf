@@ -52,6 +52,7 @@ test('insights: searches, demand gaps, agent activity and the approval rate', as
   const productId = /"id\\?":\\?"([0-9a-f-]{36})/.exec(found)?.[1] ?? '';
   expect(productId).not.toBe('');
   await callTool('search_products', { query: 'gold bars' });
+  await callTool('search_products', { category: 'Pipes', maxPrice: '1' });
   await callTool('request_quote', { buyerRef: 'PO-1', items: [{ productId, quantity: 2 }] });
 
   // The supplier approves the quote.
@@ -65,6 +66,7 @@ test('insights: searches, demand gaps, agent activity and the approval rate', as
   await page.getByRole('link', { name: 'Insights', exact: true }).click();
   await expect(page.getByRole('cell', { name: 'pvc pipe', exact: true })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'gold bars', exact: true })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Any product In Pipes' })).toBeVisible();
   await expect(page.getByRole('rowheader', { name: 'Acme buyer' })).toBeVisible();
   await expect(page.locator('.numbers div').nth(3)).toContainText('100%');
   await expectAccessible(page);

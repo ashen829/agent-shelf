@@ -4,6 +4,8 @@ import { InsightsResponse } from '../../../api/generated/models';
 import { appTestProviders, problem } from '../../../testing/test-setup';
 import { InsightsPage, percentText } from './insights-page';
 
+const words = (query: string) => ({ query, category: null, filters: [], nearPlace: false });
+
 const REPORT: InsightsResponse = {
   days: 30,
   since: '2026-11-05T10:00:00Z',
@@ -19,9 +21,26 @@ const REPORT: InsightsResponse = {
     approvalPercent: 50,
   },
   topSearches: [
-    { query: '<b>pvc</b> pipe', times: 5, averageResults: 3.5, lastAt: '2026-12-04T10:00:00Z' },
+    {
+      terms: words('<b>pvc</b> pipe'),
+      times: 5,
+      averageResults: 3.5,
+      lastAt: '2026-12-04T10:00:00Z',
+    },
   ],
-  missedSearches: [{ query: 'gold bars', times: 2, lastAt: '2026-12-03T10:00:00Z' }],
+  missedSearches: [
+    { terms: words('gold bars'), times: 2, lastAt: '2026-12-03T10:00:00Z' },
+    {
+      terms: {
+        query: null,
+        category: 'Vehicles',
+        filters: [{ key: 'fuel', value: '<i>Diesel</i>' }],
+        nearPlace: true,
+      },
+      times: 1,
+      lastAt: '2026-12-03T10:00:00Z',
+    },
+  ],
   agents: [
     {
       agentId: '0193a0b4-0000-7000-8000-0000000000b1',
@@ -90,8 +109,18 @@ describe('InsightsPage', () => {
   it('shows search text from agents as plain text', async () => {
     const page = await render();
 
-    expect(page.querySelector('.query')?.textContent).toBe('<b>pvc</b> pipe');
+    expect(page.querySelector('.query')?.textContent?.trim()).toBe('<b>pvc</b> pipe');
     expect(page.querySelector('.query b')).toBeNull();
+  });
+
+  it('shows the category, filters and place of a search, as plain text', async () => {
+    const page = await render();
+
+    const row = [...page.querySelectorAll('.query')].at(-1);
+    expect(row?.querySelector('.words')?.textContent).toBe('Any product');
+    expect(row?.querySelector('.details')?.textContent).toBe(
+      'In Vehicles · fuel: <i>Diesel</i> · near a place',
+    );
   });
 
   it('says so when there is nothing yet, and shows a dash for the approval rate', async () => {

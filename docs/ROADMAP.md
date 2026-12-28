@@ -119,7 +119,8 @@ Claude, ChatGPT or any other AI assistant to search every listed supplier and re
 The golden rules still hold: no payments, and every quote needs the supplier's approval.
 
 Each milestone starts with its ADRs and a slice plan. M8 puts the app on staging for pilot
-suppliers, and the marketplace (M9) starts only if they want public listing.
+suppliers. Changed 2026-12-29: the marketplace (M9) is built without waiting for the pilots; their
+feedback shapes it before launch instead of deciding whether it is built.
 
 ## M7: Flexible product data
 Progress (ADRs 0020–0024):
@@ -130,8 +131,8 @@ Progress (ADRs 0020–0024):
   `AGENTSHELF_MEDIA_ENABLED`: done.
 - Slice 7d.2, video links, bulk photo upload by SKU and thumbnails in the product list: done.
 - Slice 7e, product location (PostGIS, product form and price list columns): done.
-- Next: the MCP tools with distance search (7f), AI cleanup of field values (7g), demo data and the load
-  test (7h).
+- Slice 7f, MCP tools with categories, field filters, distance search, media links and location: done.
+- Next: AI cleanup of field values (7g), demo data and the load test (7h).
 
 Scope:
 - Categories with field templates. Suppliers can edit them, and starter templates cover common
@@ -165,8 +166,8 @@ Scope:
 - OpenTelemetry tracing (moved from the M0 follow-ups), with logs, metrics and traces collected
   in one place and alerts on errors and slow responses.
 - The load test runs against staging.
-- 3–5 pilot suppliers use the app on staging with their own products. Their feedback decides
-  whether and how M9 goes ahead.
+- 3–5 pilot suppliers use the app on staging with their own products. Their feedback shapes M9
+  before launch.
 - ADR: hosting, deployment and backups.
 
 Done when:
