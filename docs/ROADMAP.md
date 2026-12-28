@@ -213,7 +213,7 @@ Built without waiting for the pilots (owner's decision, 2026-12-29), switched of
 - 9h (done): limits per buyer, `report_listing`, reports in the console, insights.
 - 9i (done): security review, its fixes, and the load test with many buyers.
 - 9j (done): passwords are chosen after the emailed link, and can be reset (ADR 0030).
-- 9k: drafts of the legal texts for a lawyer.
+- 9k (done): drafts of the legal texts for a lawyer (`docs/legal/`). Not reviewed, not published.
 
 Done when:
 - Claude and ChatGPT add the connector with OAuth, search across at least three listed suppliers,
