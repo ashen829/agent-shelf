@@ -45,6 +45,9 @@ backup() {
   trap - EXIT
   touch "$DONE"
   log "Stored $name ($size bytes)"
+  if [ -n "${BACKUP_HEARTBEAT_URL:-}" ]; then
+    wget -q -T 10 -O /dev/null "$BACKUP_HEARTBEAT_URL" || log "The heartbeat address did not answer"
+  fi
   rclone delete --min-age "${KEEP_DAYS}d" "$STORE"
 }
 

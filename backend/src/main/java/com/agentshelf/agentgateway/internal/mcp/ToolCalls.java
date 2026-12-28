@@ -7,6 +7,8 @@ import com.agentshelf.agentgateway.internal.application.SearchRequest;
 import com.agentshelf.agentgateway.internal.application.SearchResult;
 import com.agentshelf.agentgateway.internal.security.AgentPrincipal;
 import com.agentshelf.shared.DomainException;
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
 import io.modelcontextprotocol.common.McpTransportContext;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import java.time.Instant;
@@ -24,7 +26,8 @@ import tools.jackson.databind.json.JsonMapper;
  * Runs one MCP tool call for every tool class: finds the agent, answers, and tells the rest of the
  * application what happened (a log line and an {@link AgentToolCalled} event). A refused input
  * becomes a tool error with the message once (the framework would repeat it); anything unexpected
- * is left to the framework, which reports it without internals.
+ * is left to the framework, which reports it without internals. Each call is one observation: a
+ * timer per tool and outcome, and a span (ADR 0026).
  */
 @ConditionalOnProperty(name = "agentshelf.agentgateway.enabled", havingValue = "true")
 @Component
@@ -34,10 +37,12 @@ class ToolCalls {
 
   private final JsonMapper json;
   private final ApplicationEventPublisher events;
+  private final ObservationRegistry observations;
 
-  ToolCalls(JsonMapper json, ApplicationEventPublisher events) {
+  ToolCalls(JsonMapper json, ApplicationEventPublisher events, ObservationRegistry observations) {
     this.json = json;
     this.events = events;
+    this.observations = observations;
   }
 
   CallToolResult answer(
@@ -55,7 +60,9 @@ class ToolCalls {
     long started = System.nanoTime();
     Outcome outcome = Outcome.OK;
     Integer count = null;
-    try {
+    Observation observation =
+        Observation.start("agentshelf.mcp.call", observations).lowCardinalityKeyValue("tool", tool);
+    try (Observation.Scope scope = observation.openScope()) {
       Object found = read.apply(agent);
       if (found instanceof SearchResult search) {
         count = (int) Math.min(search.totalProducts(), Integer.MAX_VALUE);
@@ -70,7 +77,12 @@ class ToolCalls {
     } catch (DomainException e) {
       outcome = Outcome.REFUSED;
       return refused(e);
+    } catch (RuntimeException e) {
+      outcome = Outcome.FAILED;
+      observation.error(e);
+      throw e;
     } finally {
+      observation.lowCardinalityKeyValue("outcome", outcome.name()).stop();
       record(agent, tool, asked, count, outcome, (System.nanoTime() - started) / 1_000_000);
     }
   }

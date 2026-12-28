@@ -1,0 +1,104 @@
+# Collects everything about one server and sends it to one place (ADR 0026): metrics and traces from
+# the backend, the logs of all containers, and the server's own memory, disk and CPU.
+extensions:
+  # Remembers how far each log file was read, so a restart neither loses nor repeats lines.
+  file_storage:
+    directory: /var/lib/otelcol
+
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+  filelog:
+    include: [/var/lib/docker/containers/*/*-json.log]
+    storage: file_storage
+    operators:
+      # Docker's own line format. The container name is in attrs.tag (see compose.yml).
+      - type: json_parser
+        timestamp:
+          parse_from: attributes.time
+          layout: "%Y-%m-%dT%H:%M:%S.%LZ"
+      # Only this stack's containers have a tag.
+      - type: filter
+        expr: attributes.attrs?.tag == nil
+      - type: move
+        from: attributes.log
+        to: body
+      - type: move
+        from: attributes.attrs.tag
+        to: resource["service.name"]
+      - type: retain
+        fields: [attributes.stream]
+      # The backend writes JSON: its level and trace ID make the log line findable from a trace.
+      - type: json_parser
+        if: body startsWith "{"
+        parse_to: attributes.json
+        on_error: send_quiet
+      - type: severity_parser
+        if: attributes.json?.log?.level != nil
+        parse_from: attributes.json.log.level
+      - type: trace_parser
+        if: attributes.json?.traceId != nil
+        trace_id:
+          parse_from: attributes.json.traceId
+        span_id:
+          parse_from: attributes.json.spanId
+      - type: remove
+        if: attributes.json != nil
+        field: attributes.json
+
+  hostmetrics:
+    collection_interval: 60s
+    root_path: /hostfs
+    scrapers:
+      cpu:
+      load:
+      memory:
+      filesystem:
+        # Real disks only: containers and snaps bring dozens of mounts of their own.
+        exclude_fs_types:
+          match_type: strict
+          fs_types: [overlay, squashfs, tmpfs, devtmpfs, erofs, iso9660]
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 200
+  resource/environment:
+    attributes:
+      - { key: service.namespace, value: "${env:ENVIRONMENT}", action: upsert }
+  resource/host:
+    attributes:
+      - { key: service.name, value: host, action: upsert }
+  batch:
+
+exporters:
+  otlphttp:
+    endpoint: ${env:TELEMETRY_ENDPOINT}
+    headers:
+      Authorization: ${env:TELEMETRY_AUTHORIZATION}
+
+service:
+  extensions: [file_storage]
+  telemetry:
+    metrics:
+      level: none
+  pipelines:
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, resource/environment, batch]
+      exporters: [otlphttp]
+    metrics/host:
+      receivers: [hostmetrics]
+      processors: [memory_limiter, resource/environment, resource/host, batch]
+      exporters: [otlphttp]
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, resource/environment, batch]
+      exporters: [otlphttp]
+    logs:
+      receivers: [filelog]
+      processors: [memory_limiter, resource/environment, batch]
+      exporters: [otlphttp]

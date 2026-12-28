@@ -11,6 +11,7 @@ import com.agentshelf.TestcontainersConfiguration;
 import com.agentshelf.enrichment.FakeEnrichmentModel;
 import com.agentshelf.enrichment.internal.application.EnrichmentRunner;
 import com.agentshelf.enrichment.internal.domain.TokenUsage;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.List;
@@ -37,6 +38,7 @@ class ProductFlagsIT {
 
   @LocalServerPort private int port;
   @Autowired private FakeEnrichmentModel model;
+  @Autowired private MeterRegistry meters;
   @Autowired private EnrichmentRunner runner;
   @Autowired private JdbcTemplate jdbc;
   private BrowserClient supplier;
@@ -183,6 +185,9 @@ class ProductFlagsIT {
                 .path("costAmount")
                 .asString())
         .isEqualTo("0.000210");
+    // Other tests may have counted tokens too; this job alone had this many.
+    assertThat(meters.get("agentshelf.ai.tokens").tag("type", "cache_read").counter().count())
+        .isGreaterThanOrEqualTo(5_000);
   }
 
   @Test

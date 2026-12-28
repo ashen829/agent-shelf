@@ -56,6 +56,22 @@ deployments from `main` only. For `production`, add yourself as a required revie
 
 Production: Actions → Deploy → Run workflow, with the full SHA of a commit that ran on staging.
 
+## 5. Monitoring
+Any provider that accepts OpenTelemetry (OTLP over HTTP) works. With Grafana Cloud:
+
+1. In the stack's OpenTelemetry page, create a token. Put the endpoint and the `Authorization` value
+   in `.env` as `TELEMETRY_ENDPOINT` and `TELEMETRY_AUTHORIZATION`, set `COMPOSE_PROFILES=telemetry`
+   and `TELEMETRY_ENABLED=true`, and deploy again.
+2. Load the alerts, again after every change to them:
+   `mimirtool rules load infra/observability/alerts.yml --address=... --id=... --key=...`
+   Then set who gets the notifications (a contact point) in Grafana.
+3. Create a check at a heartbeat service with a period of 6 hours and a grace time of 2 hours. Put its
+   address in `BACKUP_HEARTBEAT_URL`.
+4. Create an outside check of `https://<domain>/healthz` every minute.
+
+From an alert to the cause: open the traces of that time, then the logs with the same trace ID. A
+supplier who reports an error can tell you the request ID; search the logs for it.
+
 ## Daily use
 On the server, in `/opt/agentshelf`, first run `export IMAGE_TAG=$(cat .deployed)`.
 

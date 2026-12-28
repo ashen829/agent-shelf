@@ -8,7 +8,8 @@ x-service: &service
   security_opt: ["no-new-privileges:true"]
   logging:
     driver: json-file
-    options: { max-size: 20m, max-file: "5" }
+    # The tag puts the container's name in every line, for the collector.
+    options: { max-size: 20m, max-file: "5", tag: "{{.Name}}" }
 
 services:
   caddy:
@@ -73,6 +74,10 @@ services:
       AGENTSHELF_MEDIA_S3_SECRET_KEY: ${MEDIA_S3_SECRET_KEY:-}
       AGENTSHELF_MEDIA_PRIVATE_BUCKET: ${MEDIA_PRIVATE_BUCKET:-agentshelf-private}
       AGENTSHELF_MEDIA_PUBLIC_BUCKET: ${MEDIA_PUBLIC_BUCKET:-agentshelf-public}
+      # Metrics and traces (ADR 0026): on together with the collector below.
+      AGENTSHELF_ENVIRONMENT: ${ENVIRONMENT:?}
+      AGENTSHELF_OTLP_ENABLED: ${TELEMETRY_ENABLED:-false}
+      AGENTSHELF_OTLP_ENDPOINT: http://collector:4318
     cap_drop: [ALL]
     mem_limit: ${BACKEND_MEMORY:-1536m}
     # Longer than the app's graceful shutdown (30 seconds), so running requests can finish.
@@ -117,12 +122,35 @@ services:
       BACKUP_S3_SECRET_KEY: ${BACKUP_S3_SECRET_KEY:?}
       BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-6}
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-30}
+      BACKUP_HEARTBEAT_URL: ${BACKUP_HEARTBEAT_URL:-}
     init: true
     cap_drop: [ALL]
     networks: [web, data]
     depends_on:
       postgres:
         condition: service_healthy
+
+  # Only with COMPOSE_PROFILES=telemetry in .env. Root, because Docker's log files belong to root;
+  # it can only read them, has no extra rights and no open port.
+  collector:
+    <<: *service
+    profiles: [telemetry]
+    image: otel/opentelemetry-collector-contrib:0.142.0
+    command: ["--config=/etc/otelcol/collector.yaml"]
+    user: "0"
+    read_only: true
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:?}
+      TELEMETRY_ENDPOINT: ${TELEMETRY_ENDPOINT:-}
+      TELEMETRY_AUTHORIZATION: ${TELEMETRY_AUTHORIZATION:-}
+    volumes:
+      - ./collector:/etc/otelcol:ro
+      - collector-data:/var/lib/otelcol
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /:/hostfs:ro
+    cap_drop: [ALL]
+    mem_limit: 256m
+    networks: [web]
 
 networks:
   web:
@@ -133,3 +161,4 @@ networks:
 volumes:
   postgres-data:
   caddy-data:
+  collector-data:
