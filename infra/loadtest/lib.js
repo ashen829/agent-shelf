@@ -30,8 +30,41 @@ function pick(list) {
   return list[Math.floor(Math.random() * list.length)];
 }
 
-/** Arguments of one search_products call, a mix like agents send. */
+const MATERIAL_CHOICES = ['PVC', 'Copper', 'Brass', 'Steel', 'Galvanized', 'Stainless', 'Plastic', 'Aluminium', 'Rubber', 'Nylon'];
+const PLACES = [[6.9271, 79.8612], [7.2906, 80.6337], [6.0329, 80.2168], [9.6615, 80.0255]];
+
+/**
+ * Arguments of one search_products call, a mix like agents send, with the kind of search they make:
+ * 60% words, 25% a category with field filters, 15% near a place. Half of the last two have no
+ * words, so they match far more products (and "near" then sorts by distance).
+ */
 export function searchArguments() {
+  const roll = Math.random();
+  if (roll < 0.6) return { kind: 'words', args: wordArguments() };
+  const args = Math.random() < 0.5 ? { query: pick(ITEMS) } : {};
+  if (roll < 0.85) {
+    args.category = pick(CATEGORIES);
+    args.filters = fieldFilters();
+    return { kind: 'fields', args };
+  }
+  const [latitude, longitude] = pick(PLACES);
+  return { kind: 'near', args: { ...args, latitude, longitude, radiusKm: pick([10, 25, 50, 200]) } };
+}
+
+/** One or two filters: a choice, a number range, a yes/no or dates. */
+function fieldFilters() {
+  const low = Math.floor(Math.random() * 30);
+  const filters = [
+    { material: pick(MATERIAL_CHOICES) },
+    { material: [pick(MATERIAL_CHOICES), pick(MATERIAL_CHOICES)] },
+    { weight: { min: low, max: low + 10 } },
+    { certified: true },
+    { made_on: { min: '2025-01-01' } },
+  ];
+  return Math.random() < 0.5 ? pick(filters) : { grade: { min: 3 }, ...pick(filters) };
+}
+
+function wordArguments() {
   const roll = Math.random();
   let query;
   if (roll < 0.05) {

@@ -1,6 +1,7 @@
 # Load test of the MCP tools
 
-The M6 target: `search_products` handles **50 calls per second with p95 latency under 300 ms**.
+The target (M6, M7): `search_products` handles **50 calls per second with p95 latency under 300 ms**,
+over 100,000 products with custom fields.
 The test uses [k6](https://grafana.com/docs/k6/), run from its Docker image, against the
 one-command Docker stack (ADR 0018). The files are in `infra/loadtest/`.
 
@@ -29,11 +30,13 @@ same `up` command without them afterwards to go back to the defaults.
 
 ### The test data
 
-`seed.sh` loads 20 suppliers (`loadtest-01` to `loadtest-20`) with 2,000 products each (40,000 in
-all): hardware names written the messy way price lists are, about 2% archived and 4% without a
-category, quantity prices on about a third, and order rules with an 8% maximum discount that caps
-some of them. Each supplier gets 5 agent keys (100 keys). The keys are random; only their SHA-256
-hash is stored, as the app does.
+`seed.sh` loads 20 suppliers (`loadtest-01` to `loadtest-20`) with **100,000 products** in all: two
+with 23,000, the others with 3,000. Hardware names are written the messy way price lists are, about
+2% are archived and 4% have no category. The others have six custom fields (a choice, a text, two
+numbers, a yes/no and a date), and four in ten have a location around one of four cities. There are
+quantity prices on about a third, and order rules with an 8% maximum discount that caps some of
+them. Each supplier gets 5 agent keys (100 keys). The keys are random; only their SHA-256 hash is
+stored, as the app does.
 
 Running it again first removes the earlier run's suppliers and everything that belongs to them
 (products, rules, keys, rate counters, Insights events) and touches nothing else. It is for local
@@ -44,12 +47,33 @@ databases only: never point it at staging or production.
 k6 calls `POST /mcp` directly on the backend inside the Compose network, one JSON-RPC
 `tools/call` per request (the MCP transport is stateless, so there is no session to open). Keys
 are used round robin, so at 50 calls per second each key makes 30 a minute: the rate limiter is
-on the path, as it is for real agents. Queries are 1 to 3 words from the product vocabulary, 5%
-with words no product has, 15% with a category, 15% with a maximum price and 10% asking for
-page 2.
+on the path, as it is for real agents. The searches are a mix:
+
+- 60% words: 1 to 3 words from the product vocabulary, 5% of them words no product has, some with a
+  category, a maximum price or page 2.
+- 25% custom fields: a category with one or two field filters (choice, number range, yes/no, date).
+- 15% near a place, within 10 to 200 km.
+
+Half of the last two kinds have no words, so they match many more products, and "near" then sorts by
+distance. The summary shows each kind apart.
 
 ## Results
 
+### 100,000 products with custom fields (M7 slice 7h)
+2026-12-29, same laptop and backend size as below. A short run: 35 seconds measured after a
+15-second warm-up (`WARMUP=15s DURATION=35s`), 1,751 calls, no errors.
+
+| `search.js` at 50 calls/s | p50 | p95 | p99 |
+|---|---|---|---|
+| All searches (the target) | 8.5 ms | **28 ms** | 48 ms |
+| Words | 8.0 ms | 25 ms | 42 ms |
+| Custom field filters | 7.7 ms | 20 ms | 28 ms |
+| Near a place | 12.6 ms | 44 ms | 63 ms |
+
+**The target is met about ten times over**, so the JSONB filters (ADR 0020) and sorting by
+`ST_Distance` (ADR 0022) stay as they are.
+
+### 40,000 products without custom fields (M6)
 2026-12-17, on an Apple M4 laptop (10 cores, 24 GB) with Docker Desktop; backend capped at 2 CPUs
 and 1 GB; PostgreSQL 18 in the same Docker. Every result comes from the measured part of a run,
 after the warm-up.

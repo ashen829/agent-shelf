@@ -178,8 +178,14 @@ Quote status flow: `PENDING` → `APPROVED`, `REJECTED` or `EXPIRED`.
   type and choices, and a number or date must be written in the product's own text. Approving it
   only fills a field that is still empty.
 
-## Demo scenario (M6)
-1. A fake wholesaler with about 500 hardware products and deliberately messy names.
+## Demo data
+`node infra/demo/load.mjs` signs up four made-up suppliers (vehicles, groceries, rooms and hardware;
+750 products), creates their categories from the starter templates, imports messy price lists and
+adds photos. It uses only the public API, so every rule applies, and ends by checking that an agent
+finds products by a custom field and by distance. It prints the logins. Local and staging only.
+
+## Demo scenario
+1. A fake wholesaler with 500 hardware products and deliberately messy names (from the demo data).
 2. Import the CSV, then approve the AI cleanup.
 3. In Claude, ask: "Find 200 PVC pipes for delivery to my area, with the best bulk price."
 4. Claude searches, gets the tier price and sends a quote request.
