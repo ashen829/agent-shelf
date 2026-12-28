@@ -1,17 +1,21 @@
 package com.agentshelf.catalog;
 
+import com.agentshelf.catalog.internal.application.CategoryService;
 import com.agentshelf.catalog.internal.application.ProductQuery;
 import com.agentshelf.catalog.internal.application.ProductSearch;
 import com.agentshelf.catalog.internal.application.ProductService;
 import com.agentshelf.catalog.internal.application.ProductSort;
+import com.agentshelf.catalog.internal.domain.FieldDefinition;
 import com.agentshelf.catalog.internal.domain.Product;
+import com.agentshelf.catalog.internal.domain.ProductLocation;
 import com.agentshelf.catalog.internal.domain.ProductStatus;
 import com.agentshelf.catalog.internal.persistence.CategoryCount;
 import com.agentshelf.catalog.internal.persistence.ProductRepository;
-import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -31,45 +35,65 @@ public class CatalogApi {
   private final ProductSearch search;
   private final ProductRepository products;
   private final ProductService productService;
+  private final CategoryService categoryService;
 
-  CatalogApi(ProductSearch search, ProductRepository products, ProductService productService) {
+  CatalogApi(
+      ProductSearch search,
+      ProductRepository products,
+      ProductService productService,
+      CategoryService categoryService) {
     this.search = search;
     this.products = products;
     this.productService = productService;
-  }
-
-  /** Active products of one supplier whose SKU, name or category contain every word. */
-  public Page<ProductSummary> searchProducts(UUID supplierId, String text, int page, int size) {
-    return searchProducts(supplierId, text, null, page, size);
+    this.categoryService = categoryService;
   }
 
   /**
-   * Active products of one supplier whose SKU, name or category contain every word, and, if given,
-   * whose category is exactly {@code category}.
+   * Active products of one supplier that match {@code query}: by name, or nearest first when it has
+   * a place and no words.
+   *
+   * @throws com.agentshelf.shared.DomainException if a filter doesn't fit the category's fields
    */
+  @Transactional(readOnly = true)
   public Page<ProductSummary> searchProducts(
-      UUID supplierId, String text, @Nullable String category, int page, int size) {
-    return searchProducts(supplierId, text, category, null, page, size);
-  }
-
-  /**
-   * As above, and, if given, only products whose price for one unit is at most {@code maxPrice}.
-   */
-  public Page<ProductSummary> searchProducts(
-      UUID supplierId,
-      String text,
-      @Nullable String category,
-      @Nullable BigDecimal maxPrice,
-      int page,
-      int size) {
-    return search
-        .search(
+      UUID supplierId, CatalogSearch query, int page, int size) {
+    CatalogSearch.Near near = query.near();
+    boolean nearestFirst = near != null && (query.text() == null || query.text().isBlank());
+    Page<Product> found =
+        search.search(
             supplierId,
             new ProductQuery(
-                ProductStatus.ACTIVE, text, category, null, maxPrice, ProductSort.NAME),
+                    ProductStatus.ACTIVE,
+                    query.text(),
+                    search.categoryName(supplierId, query.category()),
+                    null,
+                    query.maxPrice(),
+                    ProductSort.NAME)
+                .near(near, nearestFirst),
+            query.filters(),
             page,
-            size)
-        .map(CatalogApi::summary);
+            size);
+    Map<UUID, Double> distances =
+        near == null || found.isEmpty()
+            ? Map.of()
+            : search.distancesKm(supplierId, found.map(Product::id).getContent(), near);
+    return found.map(p -> summary(p, distances.get(p.id())));
+  }
+
+  /** The supplier's categories by name, with their fields and how many active products each has. */
+  @Transactional(readOnly = true)
+  public Page<CategoryInfo> categories(UUID supplierId, int page, int size) {
+    return categoryService
+        .list(supplierId, page, size)
+        .map(c ->
+            new CategoryInfo(
+                c.category().name(),
+                c.productCount(),
+                c.category().fieldDefinitions().stream()
+                    .map(f ->
+                        new CategoryInfo.Field(
+                            f.key(), f.label(), f.type().name(), f.unit(), f.choices()))
+                    .toList()));
   }
 
   /** Up to {@code limit} active products of one supplier, by SKU: the input for AI cleanup. */
@@ -166,6 +190,18 @@ public class CatalogApi {
   }
 
   /**
+   * One of the supplier's active products with its field values and location; empty if archived or
+   * not theirs.
+   */
+  @Transactional(readOnly = true)
+  public Optional<ProductProfile> activeProductProfile(UUID supplierId, UUID productId) {
+    return products
+        .findByIdAndSupplierId(productId, supplierId)
+        .filter(Product::isActive)
+        .map(p -> new ProductProfile(details(p), fieldValues(supplierId, p), location(p)));
+  }
+
+  /**
    * These active products of the supplier in full. Archived, unknown or other suppliers' are
    * missing.
    */
@@ -190,6 +226,29 @@ public class CatalogApi {
         .toList();
   }
 
+  private List<ProductProfile.FieldValue> fieldValues(UUID supplierId, Product p) {
+    Map<String, Object> values = p.attributes().toApi();
+    List<ProductProfile.FieldValue> shown = new ArrayList<>();
+    if (values.isEmpty()) {
+      return shown;
+    }
+    for (FieldDefinition f : categoryService.fields(supplierId, p.categoryId())) {
+      Object value = values.get(f.key());
+      if (value != null) {
+        shown.add(
+            new ProductProfile.FieldValue(f.key(), f.label(), f.type().name(), f.unit(), value));
+      }
+    }
+    return shown;
+  }
+
+  private static ProductProfile.@Nullable Location location(Product p) {
+    ProductLocation at = p.location();
+    return at == null
+        ? null
+        : new ProductProfile.Location(at.name(), at.latitude(), at.longitude());
+  }
+
   private static ProductDetails details(Product p) {
     return new ProductDetails(
         p.id(),
@@ -207,8 +266,8 @@ public class CatalogApi {
         p.id(), p.version(), p.sku(), p.name(), p.description(), p.category(), p.unit());
   }
 
-  private static ProductSummary summary(Product p) {
+  private static ProductSummary summary(Product p, @Nullable Double distanceKm) {
     return new ProductSummary(
-        p.id(), p.sku(), p.name(), p.category(), p.unit(), p.price(), p.stockQty() > 0);
+        p.id(), p.sku(), p.name(), p.category(), p.unit(), p.price(), p.stockQty() > 0, distanceKm);
   }
 }

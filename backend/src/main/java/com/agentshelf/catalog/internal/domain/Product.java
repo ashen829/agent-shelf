@@ -54,6 +54,10 @@ public class Product {
   @Column(insertable = false, updatable = false)
   private @Nullable String searchText;
 
+  /** The point PostgreSQL computes from the coordinates (V27). Only used for distance search. */
+  @Column(name = "location", insertable = false, updatable = false, columnDefinition = "geography")
+  private @Nullable String locationPoint;
+
   /** Custom field values as stored JSON (see {@link ProductAttributes}); cast to jsonb on write. */
   @Column(name = "attributes", columnDefinition = "jsonb")
   @ColumnTransformer(write = "?::jsonb")

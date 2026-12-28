@@ -13,7 +13,7 @@ One deployable backend, split into modules with boundaries enforced by Spring Mo
 |---|---|---|
 | `identity` | Suppliers, users, login, roles, tenant context | Current supplier and user |
 | `catalog` | Products and import jobs; from M7 also categories with field templates and custom field values (ADR 0020) and location (ADR 0022) | Product queries; `ProductsImported` event |
-| `media` (M7) | Product photos and video links, the photos' processing and storage behind the `FileStorage` port (ADR 0021) | none yet; `MediaApi` (ready media of products) comes with the MCP tools in slice 7f |
+| `media` (M7) | Product photos and video links, the photos' processing and storage behind the `FileStorage` port (ADR 0021) | `MediaApi` (ready photos and videos of products) |
 | `enrichment` | AI cleanup jobs and suggestions | `SuggestionsReady` event |
 | `rules` | Quantity price tiers, minimum order value, maximum discount, delivery areas, quote validity | `PriceCalculator` |
 | `quotes` | Quote requests and the approval workflow | `QuotesApi` (no events: the digest job polls, ADR 0014) |
@@ -97,14 +97,18 @@ catalog/
 - Rate limit per key (60 a minute, 5,000 a day by default) counted in PostgreSQL with one atomic
   upsert per window, so limits hold across instances (ADR 0010). Over the limit: 429 with
   `Retry-After`.
-- Tools (`search_products`, `get_product`, `get_price`, `check_stock`) are thin adapters over the
-  `catalog`, `rules` and `quotes` public APIs. Prices come only from `PriceCalculator`, and an
+- Tools (`list_categories`, `search_products`, `get_product`, `get_price`, `check_stock`,
+  `request_quote`, `get_quote_status`) are thin adapters over the `catalog`, `media`, `rules` and
+  `quotes` public APIs. Prices come only from `PriceCalculator`, and an
   unknown, archived or other supplier's product all answer "Product not found.".
+- Field filters use the same check and query as the dashboard (`AttributeFilters`). Distance search
+  uses `ST_DWithin` on the GiST index and `ST_Distance` for the order (ADR 0022).
 - New agent protocols (ACP, UCP) are added later as new adapters in this module only.
   Core modules don't change.
 - Every tool call publishes an `AgentToolCalled` event (refused calls too). `insights` stores it
   on its own thread pool, so storing never slows or fails a call (ADR 0011). The query text is kept
-  at most 200 characters, and events are deleted after 90 days. The event carries the agent's name
+  at most 200 characters, field filters are kept in words, a place only as "near a place",
+  and events are deleted after 90 days. The event carries the agent's name
   at the time of the call, so the report keeps showing it after a key is renamed or revoked.
 
 ## AI provider

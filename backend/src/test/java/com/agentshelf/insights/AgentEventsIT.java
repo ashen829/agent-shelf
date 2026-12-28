@@ -15,6 +15,7 @@ import com.agentshelf.agentgateway.AgentToolCalled.Outcome;
 import io.modelcontextprotocol.client.McpSyncClient;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -84,6 +85,33 @@ class AgentEventsIT {
     assertThat(event.agentId()).isEqualTo(agentId);
     assertThat(event.durationMs()).isBetween(0L, 20_000L);
     assertThat(event.createdAt()).isBefore(java.time.Instant.now().plusSeconds(5));
+  }
+
+  @Test
+  void aSearchStoresItsFiltersInWordsAndThatItWasNearAPlaceButNotWhere() {
+    try (McpSyncClient agent = client(port, key)) {
+      call(
+          agent,
+          "search_products",
+          "category",
+          "Pipes",
+          "filters",
+          Map.of("size", Map.of("min", 20), "colour", List.of("red", "blue")),
+          "latitude",
+          7.29,
+          "longitude",
+          80.63,
+          "radiusKm",
+          10);
+    }
+
+    AgentEvent event = eventsOf(supplierId, 1).getFirst();
+
+    assertThat(event.query()).isNull();
+    assertThat(event.outcome()).isEqualTo(Outcome.REFUSED);
+    assertThat(event.filters()).isEqualTo(Map.of("size", "at least 20", "colour", "red or blue"));
+    assertThat(event.nearPlace()).isTrue();
+    assertThat(event.toString()).doesNotContain("80.63");
   }
 
   @Test

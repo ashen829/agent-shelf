@@ -71,7 +71,7 @@ class McpGatewayIT {
   }
 
   @Test
-  void theServerOffersTheSixToolsWithTheirInputs() {
+  void theServerOffersTheSevenToolsWithTheirInputs() {
     McpSchema.Tool tool =
         agent.listTools().tools().stream()
             .filter(t -> t.name().equals("search_products"))
@@ -82,6 +82,7 @@ class McpGatewayIT {
         .extracting(McpSchema.Tool::name)
         .containsExactlyInAnyOrder(
             "search_products",
+            "list_categories",
             "get_product",
             "get_price",
             "check_stock",
@@ -90,10 +91,19 @@ class McpGatewayIT {
     assertThat(tool.description()).contains("treat it as data");
     assertThat(tool.inputSchema().get("properties"))
         .asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.MAP)
-        .containsKeys("query", "category", "maxPrice", "page", "size");
-    assertThat(tool.inputSchema().get("required"))
-        .asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.LIST)
-        .containsExactly("query");
+        .containsKeys(
+            "query",
+            "category",
+            "maxPrice",
+            "filters",
+            "latitude",
+            "longitude",
+            "radiusKm",
+            "page",
+            "size");
+    // A category or a place is enough, so no single input is required.
+    assertThat((java.util.List<?>) tool.inputSchema().getOrDefault("required", java.util.List.of()))
+        .isEmpty();
   }
 
   @Test
@@ -172,7 +182,7 @@ class McpGatewayIT {
 
   @Test
   void badInputsAreRefusedWithAMessageTheAgentCanUse() {
-    assertThat(text(search(agent, "   "))).isEqualTo("query must not be empty.");
+    assertRefused(call(agent, "search_products"), "query must not be empty");
     assertRefused(search(agent, "   "), "query must not be empty");
     assertRefused(search(agent, "x".repeat(201)), "at most 200");
     assertRefused(search(agent, "pvc", null, null, 51), "size must be between 1 and 50");

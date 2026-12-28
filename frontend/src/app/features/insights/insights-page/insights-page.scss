@@ -85,6 +85,16 @@ table {
   .query {
     overflow-wrap: anywhere;
   }
+
+  .any,
+  .details {
+    color: var(--app-ink-muted);
+  }
+
+  .details {
+    display: block;
+    font-size: var(--app-text-sm);
+  }
 }
 
 @media (max-width: 599.98px) {

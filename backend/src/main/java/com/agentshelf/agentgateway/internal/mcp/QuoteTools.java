@@ -59,8 +59,6 @@ class QuoteTools {
     return calls.answer(
         context,
         "request_quote",
-        null,
-        null,
         agent -> quotes.request(agent, buyerRef, items, deliveryArea, notes));
   }
 
@@ -75,7 +73,6 @@ class QuoteTools {
       McpTransportContext context,
       @McpToolParam(description = "The quoteId that request_quote returned", required = true)
           String quoteId) {
-    return calls.answer(
-        context, "get_quote_status", null, null, agent -> quotes.status(agent, quoteId));
+    return calls.answer(context, "get_quote_status", agent -> quotes.status(agent, quoteId));
   }
 }

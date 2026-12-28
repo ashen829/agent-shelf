@@ -2,6 +2,7 @@ package com.agentshelf.insights;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -38,11 +39,21 @@ public record InsightsReport(
       long pending,
       @Nullable Integer approvalPercent) {}
 
-  /** One search, grouped ignoring case and extra spaces. {@code query} is its latest spelling. */
-  public record SearchStat(String query, long times, double averageResults, Instant lastAt) {}
+  /**
+   * What agents asked for, in their latest spelling. {@code query} and {@code category} are null
+   * when not given; {@code filters} are field keys with the value in words.
+   */
+  public record SearchTerms(
+      @Nullable String query,
+      @Nullable String category,
+      Map<String, String> filters,
+      boolean nearPlace) {}
+
+  /** One search, grouped ignoring case and extra spaces. */
+  public record SearchStat(SearchTerms terms, long times, double averageResults, Instant lastAt) {}
 
   /** A search that found nothing. */
-  public record MissedSearch(String query, long times, Instant lastAt) {}
+  public record MissedSearch(SearchTerms terms, long times, Instant lastAt) {}
 
   /** One agent's activity. {@code approvalPercent} as in {@link Totals}. */
   public record AgentStat(

@@ -121,9 +121,9 @@
           <div class="missed">
             <h3>Buyers looked for, but you don’t sell</h3>
             <ul>
-              @for (m of insights.missedSearches.slice(0, 5); track m.query) {
+              @for (m of insights.missedSearches.slice(0, 5); track $index) {
                 <li>
-                  <span class="query">{{ m.query }}</span>
+                  <span class="query">{{ searchText(m.terms) }}</span>
                   <span class="times numeric">{{
                     m.times === 1 ? 'once' : m.times + ' times'
                   }}</span>
