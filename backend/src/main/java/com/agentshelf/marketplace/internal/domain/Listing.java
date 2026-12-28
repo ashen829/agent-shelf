@@ -68,13 +68,7 @@ public class Listing {
    *     would become incomplete
    */
   public void edit(ListingProfile profile, Instant now) {
-    if (status == ListingStatus.IN_REVIEW) {
-      throw new DomainException(
-          "We are checking this listing. Withdraw it from review to change it.");
-    }
-    if (status == ListingStatus.SUSPENDED) {
-      throw new DomainException("This listing is suspended. Contact us to change it.");
-    }
+    requireEditable();
     if (isChecked()) {
       profile.requireComplete();
     }
@@ -82,6 +76,17 @@ public class Listing {
     if (isChecked()) {
       submittedAt = sameCompanyAsChecked() ? null : Objects.requireNonNullElse(submittedAt, now);
       staffMessage = null;
+    }
+  }
+
+  /** Staff check what they see: nothing changes under their hands, or after a suspension. */
+  public void requireEditable() {
+    if (status == ListingStatus.IN_REVIEW) {
+      throw new DomainException(
+          "We are checking this listing. Withdraw it from review to change it.");
+    }
+    if (status == ListingStatus.SUSPENDED) {
+      throw new DomainException("This listing is suspended. Contact us to change it.");
     }
   }
 

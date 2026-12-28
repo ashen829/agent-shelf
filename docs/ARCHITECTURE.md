@@ -30,7 +30,8 @@ Dependency direction (no cycles):
 - `quotes` uses `catalog` and `rules`.
 - `notifications` uses `quotes` and `identity` (a background job). `insights` listens to events to
   store them, and reads per-agent quote counts through `QuotesApi` to build its report (ADR 0015).
-- `marketplace` uses `catalog` and `rules` to show a supplier what buyers will see.
+- `marketplace` uses `catalog` and `rules` to show a supplier what buyers will see, and `media` for the
+  logo.
 - Every module may use `identity` for tenant context and `shared`.
 
 ## Inside a module

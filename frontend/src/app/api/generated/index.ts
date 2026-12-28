@@ -48,6 +48,7 @@ export type { ListingRequest } from './models/listing-request';
 export type { ListingResponse } from './models/listing-response';
 export type { ListingVersionRequest } from './models/listing-version-request';
 export type { LoginRequest } from './models/login-request';
+export type { LogoResponse } from './models/logo-response';
 export type { MissedSearchResponse } from './models/missed-search-response';
 export type { MoneyResponse } from './models/money-response';
 export type { NewFieldDto } from './models/new-field-dto';
@@ -175,6 +176,10 @@ export type { GetListing$Params as GetListing$Params } from './fn/listing/get-li
 export { getListing as getListing } from './fn/listing/get-listing';
 export type { SaveListing$Params as SaveListing$Params } from './fn/listing/save-listing';
 export { saveListing as saveListing } from './fn/listing/save-listing';
+export type { UploadLogo$Params as UploadLogo$Params } from './fn/listing/upload-logo';
+export { uploadLogo as uploadLogo } from './fn/listing/upload-logo';
+export type { DeleteLogo$Params as DeleteLogo$Params } from './fn/listing/delete-logo';
+export { deleteLogo as deleteLogo } from './fn/listing/delete-logo';
 export type { PutBackListing$Params as PutBackListing$Params } from './fn/listing/put-back-listing';
 export { putBackListing as putBackListing } from './fn/listing/put-back-listing';
 export type { SubmitListing$Params as SubmitListing$Params } from './fn/listing/submit-listing';

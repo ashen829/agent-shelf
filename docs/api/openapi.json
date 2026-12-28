@@ -1911,6 +1911,151 @@
         "tags" : [ "Listing" ]
       }
     },
+    "/api/v1/listing/logo" : {
+      "delete" : {
+        "operationId" : "deleteLogo",
+        "responses" : {
+          "204" : {
+            "description" : "Removed, or there was none"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not the account owner"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Images are switched off"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The listing can't be changed now"
+          }
+        },
+        "summary" : "Remove the logo",
+        "tags" : [ "Listing" ]
+      },
+      "post" : {
+        "operationId" : "uploadLogo",
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LogoResponse"
+                }
+              }
+            },
+            "description" : "Stored; the old logo stays until it is ready"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not the account owner"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Images are switched off"
+          },
+          "413" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "File larger than 10 MB"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a JPEG, PNG or WebP image, storage is full, or the listing can't be changed now"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many uploads in a minute"
+          }
+        },
+        "summary" : "Add or replace the logo: stored privately and processed in the background",
+        "tags" : [ "Listing" ]
+      }
+    },
     "/api/v1/listing/put-back" : {
       "post" : {
         "operationId" : "putBackListing",
@@ -5063,6 +5208,13 @@
           "locationsVisible" : {
             "type" : "boolean"
           },
+          "logo" : {
+            "$ref" : "#/components/schemas/LogoResponse"
+          },
+          "logosEnabled" : {
+            "type" : "boolean",
+            "description" : "Whether a logo can be uploaded"
+          },
           "name" : {
             "type" : "string"
           },
@@ -5109,7 +5261,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "changesInReview", "deliveryAreas", "enabled", "hasProducts", "hiddenFields", "locationsVisible", "name", "pricesVisible", "status", "stockVisible", "visibleFields" ]
+        "required" : [ "changesInReview", "deliveryAreas", "enabled", "hasProducts", "hiddenFields", "locationsVisible", "logo", "logosEnabled", "name", "pricesVisible", "status", "stockVisible", "visibleFields" ]
       },
       "ListingVersionRequest" : {
         "type" : "object",
@@ -5137,6 +5289,24 @@
           }
         },
         "required" : [ "email", "password" ]
+      },
+      "LogoResponse" : {
+        "type" : "object",
+        "properties" : {
+          "processing" : {
+            "type" : "boolean",
+            "description" : "A new logo is being processed; the old one stays until then"
+          },
+          "rejectionReason" : {
+            "type" : [ "string", "null" ],
+            "description" : "Why the last upload was refused"
+          },
+          "url" : {
+            "type" : [ "string", "null" ],
+            "description" : "At most 400 pixels on the longest side"
+          }
+        },
+        "required" : [ "processing" ]
       },
       "MissedSearchResponse" : {
         "type" : "object",
@@ -5354,7 +5524,7 @@
           },
           "kind" : {
             "type" : "string",
-            "enum" : [ "PHOTO", "VIDEO" ]
+            "enum" : [ "PHOTO", "VIDEO", "LOGO" ]
           },
           "largeUrl" : {
             "type" : [ "string", "null" ],

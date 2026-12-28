@@ -3,27 +3,18 @@ package com.agentshelf.media.internal.application;
 import com.agentshelf.catalog.CatalogApi;
 import com.agentshelf.catalog.ProductSnapshot;
 import com.agentshelf.identity.CurrentUser;
-import com.agentshelf.media.internal.domain.ImageFormat;
 import com.agentshelf.media.internal.domain.MediaItem;
+import com.agentshelf.media.internal.domain.MediaKind;
 import com.agentshelf.media.internal.domain.VideoLink;
 import com.agentshelf.media.internal.persistence.MediaItemRepository;
-import com.agentshelf.media.internal.persistence.UploadWindows;
-import com.agentshelf.media.internal.storage.FileStorage;
 import com.agentshelf.media.internal.storage.MediaProperties;
 import com.agentshelf.shared.ConflictException;
 import com.agentshelf.shared.DomainException;
 import com.agentshelf.shared.NotFoundException;
-import com.agentshelf.shared.TooManyRequestsException;
-import com.github.kagkarlsson.scheduler.Scheduler;
-import com.github.kagkarlsson.scheduler.task.helper.OneTimeTask;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -36,8 +27,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * A supplier's product photos (ADR 0021). Uploads are checked here (type by their bytes, size,
@@ -69,28 +58,16 @@ public class PhotoService {
       long usedBytes) {}
 
   private final MediaItemRepository items;
-  private final UploadWindows windows;
-  private final FileStorage storage;
+  private final Uploads uploads;
   private final MediaProperties properties;
   private final CatalogApi catalog;
-  private final Scheduler scheduler;
-  private final OneTimeTask<String> processPhotoTask;
 
   PhotoService(
-      MediaItemRepository items,
-      UploadWindows windows,
-      FileStorage storage,
-      MediaProperties properties,
-      CatalogApi catalog,
-      Scheduler scheduler,
-      OneTimeTask<String> processPhotoTask) {
+      MediaItemRepository items, Uploads uploads, MediaProperties properties, CatalogApi catalog) {
     this.items = items;
-    this.windows = windows;
-    this.storage = storage;
+    this.uploads = uploads;
     this.properties = properties;
     this.catalog = catalog;
-    this.scheduler = scheduler;
-    this.processPhotoTask = processPhotoTask;
   }
 
   @Transactional(readOnly = true)
@@ -116,7 +93,7 @@ public class PhotoService {
     requireEnabled();
     requireProduct(user, productId);
     Instant now = Instant.now();
-    countUpload(user, now);
+    uploads.count(user.supplierId(), now);
     return store(user, productId, content, now);
   }
 
@@ -128,7 +105,7 @@ public class PhotoService {
   public Matched uploadBySku(CurrentUser user, @Nullable String fileName, byte[] content) {
     requireEnabled();
     Instant now = Instant.now();
-    countUpload(user, now);
+    uploads.count(user.supplierId(), now);
     List<String> candidates = skuCandidates(fileName);
     if (candidates.isEmpty()) {
       throw new DomainException("Name the file after the product's SKU, like SKU.jpg.", "file");
@@ -180,55 +157,23 @@ public class PhotoService {
     return productIds.isEmpty() ? List.of() : items.findCovers(user.supplierId(), productIds);
   }
 
-  private void countUpload(CurrentUser user, Instant now) {
-    if (windows.count(user.supplierId(), now) > properties.uploadsPerMinute()) {
-      long wait =
-          ChronoUnit.SECONDS.between(now, now.truncatedTo(ChronoUnit.MINUTES).plusSeconds(60));
-      throw new TooManyRequestsException("Too many uploads at once. Try again in a minute.", wait);
-    }
-  }
-
   private MediaItem store(CurrentUser user, UUID productId, byte[] content, Instant now) {
-    if (content.length == 0) {
-      throw new DomainException("The file is empty.", "file");
-    }
-    if (content.length > MAX_FILE_BYTES) {
-      throw new DomainException("A photo can be at most 10 MB.", "file");
-    }
-    ImageFormat format =
-        ImageFormat.sniff(content)
-            .orElseThrow(
-                () -> new DomainException("This file is not a JPEG, PNG or WebP image.", "file"));
-    requireRoom(items.findAllShown(user.supplierId(), productId).size(), "file");
-    if (items.storedBytes(user.supplierId()) + content.length > properties.quota().toBytes()) {
-      throw new DomainException(
-          "Your photo storage is full. Delete photos you no longer need to make room.", "file");
-    }
-    String key = "originals/" + user.supplierId() + "/" + randomKey();
-    MediaItem item =
-        items.saveAndFlush(
-            new MediaItem(
-                user.supplierId(),
-                productId,
-                format,
-                key,
-                content.length,
-                sha256(content),
-                items.lastPosition(user.supplierId(), productId) + 1,
-                now));
-    // If storing fails the transaction rolls back, so no row points to a missing file.
-    storage.put(FileStorage.Area.PRIVATE, key, content, format.contentType());
-    scheduler.scheduleIfNotExists(
-        processPhotoTask.instance(item.id().toString(), item.id().toString()), now);
-    // The scheduler can only see the new task after commit: nudge it so it starts right away.
-    TransactionSynchronizationManager.registerSynchronization(
-        new TransactionSynchronization() {
-          @Override
-          public void afterCommit() {
-            scheduler.triggerCheckForDueExecutions();
-          }
+    return uploads.store(
+        user.supplierId(),
+        content,
+        now,
+        file -> {
+          requireRoom(items.findAllShown(user.supplierId(), productId).size(), "file");
+          return new MediaItem(
+              user.supplierId(),
+              productId,
+              file.format(),
+              file.key(),
+              file.bytes(),
+              file.sha256(),
+              items.lastPosition(user.supplierId(), productId) + 1,
+              now);
         });
-    return item;
   }
 
   /**
@@ -276,6 +221,8 @@ public class PhotoService {
     MediaItem item =
         items
             .findByIdAndSupplierId(id, user.supplierId())
+            // The logo has its own endpoints, with their own rules.
+            .filter(found -> found.kind() != MediaKind.LOGO)
             .orElseThrow(() -> new NotFoundException(NOT_FOUND));
     if (item.status() == com.agentshelf.media.internal.domain.MediaStatus.DELETED) {
       throw new NotFoundException(NOT_FOUND);
@@ -324,19 +271,6 @@ public class PhotoService {
   private void requireEnabled() {
     if (!properties.enabled()) {
       throw new NotFoundException(SWITCHED_OFF);
-    }
-  }
-
-  /** 128 random bits: storage keys can't be guessed from each other. */
-  static String randomKey() {
-    return UUID.randomUUID().toString().replace("-", "");
-  }
-
-  private static String sha256(byte[] content) {
-    try {
-      return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(content));
-    } catch (NoSuchAlgorithmException e) {
-      throw new IllegalStateException(e);
     }
   }
 }

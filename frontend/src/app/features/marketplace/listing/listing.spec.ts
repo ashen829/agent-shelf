@@ -34,6 +34,8 @@ const DRAFT: ListingResponse = {
   visibleFields: 3,
   hiddenFields: 2,
   version: 4,
+  logosEnabled: false,
+  logo: { url: null, processing: false, rejectionReason: null },
 };
 
 describe('Listing', () => {
@@ -139,6 +141,12 @@ describe('Listing', () => {
     expect(sent.body).toEqual({ version: 5 });
     expect(page.text()).toContain('We are checking your company.');
     expect(await (await page.input('name')).isDisabled()).toBe(true);
+  });
+
+  it('offers a logo only where images are switched on', async () => {
+    await render({ logosEnabled: true });
+
+    expect(fixture.nativeElement.querySelector('app-listing-logo')).not.toBeNull();
   });
 
   it('can’t be sent for review before it is saved or without products', async () => {
