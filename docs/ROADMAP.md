@@ -175,6 +175,7 @@ Scope:
 Progress:
 - Slice 8a, deployment files, encrypted backups, deploys from CI (ADR 0025): done and tested in CI,
   including a restore. Waits for a server: see `launch-checklist.md`.
+- Slice 8b, metrics, traces, logs and alerts (ADR 0026): done and tested in CI. Waits for a provider.
 
 Done when:
 - A push to `main` deploys to staging, and a restore from backup has been tested.
@@ -230,7 +231,7 @@ Done when:
 - ~~Email verification, so sign-up stops revealing registered emails~~: done in M6 slice 2b
   (ADR 0017).
 - ~~Self-host the Roboto and Material Symbols fonts~~: done in M6 slice 2a (ADR 0004).
-- OpenTelemetry tracing (request IDs and JSON logs are in place): moved to M8, with staging.
+- ~~OpenTelemetry tracing~~: done in M8 slice 8b (ADR 0026).
 
 ## Later (not now)
 ERP connectors (Odoo, SAP), ACP and UCP adapters, payments (AP2), semantic search,

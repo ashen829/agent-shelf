@@ -36,7 +36,9 @@ public record AgentToolCalled(
     /** An input was out of range or malformed. */
     REFUSED,
     /** The product asked for isn't one the agent may read. */
-    NOT_FOUND
+    NOT_FOUND,
+    /** Something broke on our side. */
+    FAILED
   }
 
   public static final int MAX_TEXT = 200;

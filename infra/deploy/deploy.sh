@@ -18,7 +18,8 @@ fi
 
 if compose "$tag" up --detach --remove-orphans --wait --wait-timeout "$wait" caddy; then
   compose "$tag" exec -T caddy caddy reload --config /etc/caddy/Caddyfile
-  compose "$tag" up --detach --no-deps backup
+  # Everything else: the backups, and the collector where it is switched on.
+  compose "$tag" up --detach --remove-orphans
   echo "$tag" > .deployed
   echo "Deployed $tag"
   exit 0

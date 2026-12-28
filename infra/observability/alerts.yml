@@ -1,0 +1,67 @@
+# Alerts in Prometheus format (ADR 0026). Loading them: docs/deployment.md. Tests: alerts.test.yml.
+# `job` is "<environment>/agentshelf" for the backend and "<environment>/host" for the server.
+groups:
+  - name: agentshelf
+    interval: 1m
+    rules:
+      - alert: BackendSilent
+        # A series of the last hour that stopped: the app, the server or the collector is down.
+        expr: |
+          max by (job) (last_over_time(jvm_threads_live[1h]))
+            unless max by (job) (last_over_time(jvm_threads_live[5m]))
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.job }} has sent no metrics for 5 minutes"
+
+      - alert: ServerErrors
+        expr: |
+          sum by (job) (rate(http_server_requests_milliseconds_count{status=~"5.."}[5m]))
+            / sum by (job) (rate(http_server_requests_milliseconds_count[5m])) > 0.02
+          and sum by (job) (increase(http_server_requests_milliseconds_count{status=~"5.."}[5m])) >= 3
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.job }}: {{ $value | humanizePercentage }} of requests fail"
+
+      - alert: SlowRequests
+        expr: |
+          1 - sum by (job) (rate(http_server_requests_milliseconds_bucket{le=~"1000(\\.0)?"}[10m]))
+            / sum by (job) (rate(http_server_requests_milliseconds_count[10m])) > 0.05
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.job }}: {{ $value | humanizePercentage }} of requests take over 1 second"
+
+      - alert: SlowAgentSearch
+        # The target: 95% of searches within 300 ms.
+        expr: |
+          1 - sum by (job) (rate(agentshelf_mcp_call_milliseconds_bucket{tool="search_products",le=~"300(\\.0)?"}[10m]))
+            / sum by (job) (rate(agentshelf_mcp_call_milliseconds_count{tool="search_products"}[10m])) > 0.05
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.job }}: {{ $value | humanizePercentage }} of agent searches take over 300 ms"
+
+      - alert: AgentCallsFail
+        expr: sum by (job, tool) (increase(agentshelf_mcp_call_milliseconds_count{outcome="FAILED"}[10m])) >= 1
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.job }}: the tool {{ $labels.tool }} broke for an agent"
+
+      - alert: JobsFail
+        expr: sum by (job, task) (increase(agentshelf_job_milliseconds_count{error!="none"}[30m])) >= 3
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.job }}: the background job {{ $labels.task }} keeps failing"
+
+      - alert: DiskAlmostFull
+        expr: |
+          max by (job) (
+            sum by (job, device, mountpoint) (system_filesystem_usage_bytes{state="used"})
+              / sum by (job, device, mountpoint) (system_filesystem_usage_bytes)
+          ) > 0.85
+        for: 10m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.job }}: the disk is {{ $value | humanizePercentage }} full"

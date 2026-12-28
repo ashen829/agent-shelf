@@ -37,6 +37,7 @@ fail() { echo "FAILED: $*" >&2; exit 1; }
 
 docker run --rm --entrypoint age-keygen local/agentshelf-backup:test > key.txt 2> /dev/null
 cat > .env <<EOF
+ENVIRONMENT=test
 APP_DOMAIN=localhost
 ACME_EMAIL=nobody@example.com
 HTTP_PORT=28580
@@ -57,9 +58,13 @@ MEDIA_ORIGIN=http://localhost:28533/agentshelf-public
 MEDIA_S3_ENDPOINT=http://seaweedfs:8333
 MEDIA_S3_ACCESS_KEY=local-access-key
 MEDIA_S3_SECRET_KEY=local-secret-key
+COMPOSE_PROFILES=telemetry
+TELEMETRY_ENABLED=true
+TELEMETRY_ENDPOINT=http://telemetry:4318
+TELEMETRY_AUTHORIZATION=Basic $(printf 'test:test' | base64)
 EOF
 
-docker compose up --detach --wait seaweedfs mailpit
+docker compose up --detach --wait seaweedfs mailpit telemetry
 for bucket in agentshelf-backups agentshelf-private agentshelf-public; do
   echo "s3.bucket.create -name $bucket"
 done | docker compose exec -T seaweedfs weed shell > /dev/null
@@ -107,6 +112,28 @@ NODE_TLS_REJECT_UNAUTHORIZED=0 NODE_NO_WARNINGS=1 DEMO_BASE_URL=$site \
   DEMO_MAILPIT_URL=http://localhost:28525 DEMO_PHOTOS=1 node "$here/../../demo/load.mjs" > demo.log 2>&1 ||
   { cat demo.log; fail "the demo data did not load"; }
 ok "sign-up, import, photos and agent search work"
+
+# Every metric an alert uses must arrive under exactly that name, or the alert can never fire.
+needed=$(sed 's/#.*//' "$here/../../observability/alerts.yml" |
+  grep -oE '\b(jvm|http|agentshelf|system)_[a-z_]+' | sort -u)
+for _ in $(seq 40); do
+  curl --silent http://localhost:28464/metrics > metrics.txt || true
+  missing=$(for name in $needed; do grep -q "^${name}[{ ]" metrics.txt || echo "$name"; done)
+  [ -z "$missing" ] && break
+  sleep 1
+done
+[ -z "$missing" ] || { grep -oE '^[a-z_]+' metrics.txt | sort -u; fail "metrics missing: $missing"; }
+grep -q 'job="test/agentshelf"' metrics.txt || fail "metrics do not name the environment"
+grep '^agentshelf_job_milliseconds_count{' metrics.txt | grep -q 'error="none"' || fail "job results changed their name"
+ok "every metric that an alert uses arrives ($(wc -w <<< "$needed" | tr -d ' '))"
+
+# Give the quiet services something to log.
+docker compose exec -T postgres psql -U agentshelf -qc 'SELECT pg_reload_conf()' > /dev/null
+docker compose exec -T caddy caddy reload --force --config /etc/caddy/Caddyfile > /dev/null 2>&1
+sleep 6 # the trace and log batches of the last calls
+docker compose cp telemetry:/data/received.json received.json > /dev/null 2>&1
+node "$here/telemetry.mjs" received.json || fail "traces or logs are wrong"
+ok "traces and logs arrive, belong together and hold no personal data or keys"
 
 # Nothing may write between the backup and the comparison.
 docker compose stop backend > /dev/null 2>&1

@@ -11,12 +11,14 @@ import com.agentshelf.enrichment.internal.domain.ProductFlag;
 import com.agentshelf.enrichment.internal.domain.ProductSuggestion;
 import com.agentshelf.enrichment.internal.domain.ProposedChange;
 import com.agentshelf.enrichment.internal.domain.SuggestionRules;
+import com.agentshelf.enrichment.internal.domain.TokenUsage;
 import com.agentshelf.enrichment.internal.model.EnrichmentProperties;
 import com.agentshelf.enrichment.internal.model.ProductEnrichmentModel;
 import com.agentshelf.enrichment.internal.model.ProductEnrichmentModel.BatchOutcome;
 import com.agentshelf.enrichment.internal.persistence.EnrichmentJobRepository;
 import com.agentshelf.enrichment.internal.persistence.ProductFlagRepository;
 import com.agentshelf.enrichment.internal.persistence.ProductSuggestionRepository;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
@@ -70,6 +72,7 @@ public class EnrichmentRunner {
   private final ObjectProvider<ProductEnrichmentModel> model;
   private final EnrichmentProperties properties;
   private final TransactionTemplate tx;
+  private final MeterRegistry meters;
 
   EnrichmentRunner(
       EnrichmentJobRepository jobs,
@@ -78,7 +81,8 @@ public class EnrichmentRunner {
       CatalogApi catalog,
       ObjectProvider<ProductEnrichmentModel> model,
       EnrichmentProperties properties,
-      TransactionTemplate tx) {
+      TransactionTemplate tx,
+      MeterRegistry meters) {
     this.jobs = jobs;
     this.suggestions = suggestions;
     this.flags = flags;
@@ -86,6 +90,7 @@ public class EnrichmentRunner {
     this.model = model;
     this.properties = properties;
     this.tx = tx;
+    this.meters = meters;
   }
 
   /**
@@ -152,7 +157,19 @@ public class EnrichmentRunner {
       return Instant.now().plus(properties.checkEvery());
     }
     tx.executeWithoutResult(status -> save(job.id(), outcome.get()));
+    count(outcome.get().usage());
     return null;
+  }
+
+  /** What the AI provider bills, for the dashboards and the spending alert (ADR 0026). */
+  private void count(TokenUsage usage) {
+    Map.of(
+            "input", usage.inputTokens(),
+            "output", usage.outputTokens(),
+            "cache_read", usage.cacheReadTokens(),
+            "cache_write", usage.cacheWriteTokens())
+        .forEach((type, tokens) ->
+            meters.counter("agentshelf.ai.tokens", "type", type).increment(tokens));
   }
 
   private void save(UUID jobId, BatchOutcome outcome) {

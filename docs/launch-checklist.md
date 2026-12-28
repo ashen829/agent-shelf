@@ -11,6 +11,8 @@ filled in later. Never put a secret in this file or anywhere else in the reposit
 | SMTP service | Sign-up links and quote emails | `SMTP_*`, `EMAIL_FROM` |
 | S3-compatible storage: two buckets for photos, one private bucket for backups with keys of its own | Photos, database backups | `MEDIA_S3_*`, `BACKUP_S3_*` |
 | A backup key pair; the private key in your password manager, never on the server | Database backups | `BACKUP_AGE_RECIPIENT` (public key) |
+| An OpenTelemetry provider, for example a Grafana Cloud account | Metrics, traces, logs, alerts | `TELEMETRY_*`, `docs/deployment.md`, step 5 |
+| A heartbeat check, for example healthchecks.io | A warning when backups stop | `BACKUP_HEARTBEAT_URL` |
 | GitHub environments `staging` and `production` | Deploys from CI | `docs/deployment.md`, step 4 |
 | Claude API key | AI cleanup | `AGENTSHELF_CLAUDE_KEY` |
 | 3–5 pilot suppliers | M8 "Done when" | – |

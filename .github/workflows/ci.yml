@@ -203,6 +203,11 @@ jobs:
           POSTGRES_PASSWORD: ci-only-password
         run: docker compose -f infra/docker-compose.yml --profile app config --quiet
 
+      - name: Test the alert rules
+        run: >-
+          docker run --rm --volume "$PWD/infra/observability:/rules:ro" --workdir /rules
+          --entrypoint promtool prom/prometheus:v3.17.0 test rules alerts.test.yml
+
       # The real deployment over HTTPS, a backup and a restore (ADR 0025).
       - name: Test the deployment
         run: infra/deploy/test/test.sh

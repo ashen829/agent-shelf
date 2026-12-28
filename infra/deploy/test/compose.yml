@@ -12,6 +12,21 @@ services:
       timeout: 3s
       retries: 30
 
+  telemetry:
+    image: otel/opentelemetry-collector-contrib:0.142.0
+    command: ["--config=/etc/telemetry.yaml"]
+    user: "0"
+    volumes:
+      - ./test/telemetry.yaml:/etc/telemetry.yaml:ro
+    ports:
+      - "28464:9464"
+    networks: [web]
+
+  # Metrics every few seconds instead of every minute, so the test need not wait.
+  backend:
+    environment:
+      MANAGEMENT_OTLP_METRICS_EXPORT_STEP: 5s
+
   mailpit:
     image: axllent/mailpit:v1.35
     ports:

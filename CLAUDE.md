@@ -92,7 +92,8 @@ This is a real product for paying customers, not a prototype. No shortcuts and n
 ```text
 backend/            Spring Boot app, modules under com.agentshelf.<module>
 frontend/           Angular dashboard
-infra/              docker-compose.yml, deploy/ (servers), backup/, loadtest/, demo/
+infra/              docker-compose.yml, deploy/ (servers), backup/,
+                    observability/ (alerts), loadtest/, demo/
 docs/               ROADMAP.md, ARCHITECTURE.md, PRODUCT.md, adr/
 .github/workflows/  CI pipelines
 ```
@@ -140,6 +141,9 @@ Fill these in during M0 and keep them current.
   `docker build -t local/agentshelf-backend:test backend`, the same for `frontend` and for
   `local/agentshelf-backup:test infra/backup`, then `infra/deploy/test/test.sh`. It starts the real
   stack over HTTPS, restores a backup and rolls back a broken version. Servers: `docs/deployment.md`.
+- Test the alert rules (M8, ADR 0026): `docker run --rm -v "$PWD/infra/observability:/r:ro" -w /r
+  --entrypoint promtool prom/prometheus:v3.17.0 test rules alerts.test.yml`. Metrics and traces are
+  sent to a collector with `AGENTSHELF_OTLP_ENABLED=true` and `AGENTSHELF_OTLP_ENDPOINT`.
 - Demo data (M7): start the Docker stack, then `node infra/demo/load.mjs` (Node 22.22+). It signs up
   four made-up suppliers with 750 products, custom fields and photos, and prints the logins. Settings
   are at the top of the file; staging needs `DEMO_STAGING=yes`. Never production.

@@ -149,9 +149,12 @@ catalog/
 
 ## Observability
 - Health: `/actuator/health` with liveness and readiness probes.
-- Metrics (Micrometer): HTTP latency, job durations, MCP calls per tool, AI token usage.
-- Tracing: OpenTelemetry, with the request ID in every log line.
+- Metrics (Micrometer): HTTP latency, job durations, MCP calls per tool and outcome, AI tokens.
+- Tracing: OpenTelemetry, one trace per request and per background job. Trace and request ID are in
+  every log line.
 - Logs: structured JSON in `prod`, readable text in `local`.
+- On a server, a collector sends all of it to one OTLP provider; alert rules are in
+  `infra/observability/` (ADR 0026).
 
 ## Frontend (Angular)
 ```text
