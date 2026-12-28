@@ -6,13 +6,14 @@ import { BuyerStore } from '../../../core/buyer/buyer-store';
 import { toProblem } from '../../../core/errors/problem';
 import { PageHeader } from '../../../shared/page-header/page-header';
 import { Panel } from '../../../shared/panel/panel';
+import { BuyerConnections } from '../buyer-connections/buyer-connections';
 import { BuyerFields } from '../buyer-fields';
 import { profileControls, showFieldErrors } from '../buyer-form';
 
 /** Who the buyer is, as suppliers see it on a quote. The guard has loaded the account already. */
 @Component({
   selector: 'app-buyer-account',
-  imports: [BuyerFields, MatButtonModule, PageHeader, Panel, ReactiveFormsModule],
+  imports: [BuyerConnections, BuyerFields, MatButtonModule, PageHeader, Panel, ReactiveFormsModule],
   templateUrl: './buyer-account.html',
   styleUrl: './buyer-account.scss',
 })

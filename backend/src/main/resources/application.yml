@@ -81,6 +81,12 @@ agentshelf:
   marketplace:
     # Public listings and the marketplace for buyers (ADR 0027). Off: suppliers can't be listed.
     enabled: ${AGENTSHELF_MARKETPLACE_ENABLED:false}
+  connect:
+    # Hosts whose assistants buyers may connect (ADR 0028). An assistant is described by a document
+    # at an address on one of these hosts; no other address is ever fetched.
+    client-hosts: ${AGENTSHELF_OAUTH_CLIENT_HOSTS:claude.ai,chatgpt.com}
+    # Documents one network address may make us fetch in 10 minutes. Known assistants need none.
+    client-fetches-per-ip: ${AGENTSHELF_OAUTH_CLIENT_FETCHES_PER_IP:20}
   email:
     # log: only write a log line. smtp: send through the SMTP server in SPRING_MAIL_HOST,
     # SPRING_MAIL_PORT, SPRING_MAIL_USERNAME and SPRING_MAIL_PASSWORD (ADR 0014).

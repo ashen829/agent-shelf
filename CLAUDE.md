@@ -156,6 +156,9 @@ Fill these in during M0 and keep them current.
   `application.yml` (quota, upload rate, buckets). The keys above work only with local SeaweedFS.
 - Marketplace (M9, unfinished, off by default): start the backend with `AGENTSHELF_MARKETPLACE_ENABLED=true`
   to see the Marketplace page. The e2e backend does this already.
+- Connect an assistant (M9, ADR 0028): with the marketplace on, assistants sign buyers in with OAuth at
+  `/oauth2/authorize`. `AGENTSHELF_OAUTH_CLIENT_HOSTS` (default `claude.ai,chatgpt.com`) lists the hosts whose
+  assistants may connect. Hosted assistants need a public HTTPS address, so they can't reach localhost.
 - Staff console (M9, ADR 0029): start the backend with `AGENTSHELF_ADMIN_EMAIL=<address>` and Mailpit, open
   the invitation at http://localhost:8025, choose a password, then log in at http://localhost:4200/admin.
   Only the first admin is invited this way; admins invite the others.

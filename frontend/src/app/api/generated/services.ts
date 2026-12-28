@@ -7,6 +7,7 @@ export { ListingReviewsApi } from './services/listing-reviews-api';
 export { AgentAccessApi } from './services/agent-access-api';
 export { AuthApi } from './services/auth-api';
 export { BuyersApi } from './services/buyers-api';
+export { ConnectionsApi } from './services/connections-api';
 export { CategoriesApi } from './services/categories-api';
 export { AiSuggestionsApi } from './services/ai-suggestions-api';
 export { ImportsApi } from './services/imports-api';

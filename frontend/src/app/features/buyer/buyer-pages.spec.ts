@@ -2,13 +2,22 @@ import { Location } from '@angular/common';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router, UrlTree } from '@angular/router';
-import { BuyerResponse } from '../../api/generated/models';
+import { of } from 'rxjs';
+import {
+  BuyerResponse,
+  ConnectionRequestResponse,
+  ConnectionResponse,
+} from '../../api/generated/models';
 import { AuthStore } from '../../core/auth/auth-store';
 import { buyerGuard } from '../../core/buyer/buyer-guard';
 import { BuyerStore } from '../../core/buyer/buyer-store';
+import { LeaveApp } from '../../shared/leave-app';
 import { appTestProviders, problem } from '../../testing/test-setup';
 import { BuyerAccount } from './buyer-account/buyer-account';
+import { BuyerConnect } from './buyer-connect/buyer-connect';
+import { BuyerConnections } from './buyer-connections/buyer-connections';
 import { BuyerLogin } from './buyer-login/buyer-login';
 import { BuyerSignup } from './buyer-signup/buyer-signup';
 import { BuyerVerify } from './buyer-verify/buyer-verify';
@@ -163,7 +172,15 @@ describe('BuyerAccount', () => {
     const loaded = TestBed.inject(BuyerStore).refresh();
     http.expectOne('/api/v1/buyer/me').flush(BUYER);
     await loaded;
-    await render(BuyerAccount);
+    fixture = TestBed.createComponent(BuyerAccount);
+    page = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+    await vi.waitFor(() =>
+      http
+        .expectOne('/api/v1/buyer/connections?page=0&size=20')
+        .flush({ items: [], page: 0, size: 20, totalItems: 0, totalPages: 0 }),
+    );
+    await fixture.whenStable();
   });
 
   it('saves changed details with their version', async () => {
@@ -211,5 +228,137 @@ describe('buyerGuard', () => {
     http.expectOne('/api/v1/buyer/me').flush(body, options);
 
     expect(String(await result)).toBe('/buyer/login?returnUrl=%2Fbuyer%2Faccount');
+  });
+});
+
+describe('BuyerLogin for an assistant', () => {
+  it('hands the request back to the server after the login', async () => {
+    setUp();
+    const to = vi.spyOn(TestBed.inject(LeaveApp), 'to').mockReturnValue();
+    fixture = TestBed.createComponent(BuyerLogin);
+    page = fixture.nativeElement as HTMLElement;
+    fixture.componentRef.setInput('returnUrl', '/oauth2/authorize?client_id=x');
+    await fixture.whenStable();
+    expect(page.textContent).toContain('Your assistant wants to connect');
+    type('[type=email]', BUYER.email);
+    type('[type=password]', 'a long buyer password');
+    submit();
+    http.expectOne('/api/v1/buyer/auth/login').flush(BUYER);
+
+    await vi.waitFor(() => expect(to).toHaveBeenCalledWith('/oauth2/authorize?client_id=x'));
+  });
+});
+
+describe('BuyerConnect', () => {
+  const URL = '/api/v1/buyer/connection-requests/s1';
+  let to: ReturnType<typeof vi.spyOn>;
+
+  async function open(more: Partial<ConnectionRequestResponse> = {}): Promise<void> {
+    setUp();
+    to = vi.spyOn(TestBed.inject(LeaveApp), 'to').mockReturnValue();
+    fixture = TestBed.createComponent(BuyerConnect);
+    page = fixture.nativeElement as HTMLElement;
+    fixture.componentRef.setInput('state', 's1');
+    fixture.detectChanges();
+    http.expectOne(URL).flush({
+      assistant: 'Claude',
+      assistantHost: 'claude.ai',
+      redirectHost: 'claude.ai',
+      onThisComputer: false,
+      scopes: ['catalog.read', 'quotes.write'],
+      ...more,
+    });
+    await vi.waitFor(() => http.expectOne('/api/v1/buyer/me').flush(BUYER));
+    await shows('Connect Claude?');
+  }
+
+  const press = (label: string) =>
+    [...page.querySelectorAll('button')].find((b) => b.textContent!.trim() === label)!.click();
+
+  it('says who asks for what, and sends the buyer back after the answer', async () => {
+    await open();
+    expect(page.textContent).toContain('Hotel Blue (nadia@hotel.example)');
+    expect(page.textContent).toContain('Ask suppliers for quotes in your name');
+    expect(page.querySelector('[role=note]')).toBeNull();
+
+    press('Allow');
+    const call = http.expectOne(URL + '/decision');
+    expect(call.request.body).toEqual({ allow: true });
+    call.flush({ redirectTo: 'https://claude.ai/callback?code=x' });
+    await vi.waitFor(() => expect(to).toHaveBeenCalledWith('https://claude.ai/callback?code=x'));
+  });
+
+  it('warns about a program on this computer, and can refuse', async () => {
+    await open({ onThisComputer: true, redirectHost: 'localhost' });
+    expect(page.querySelector('[role=note]')!.textContent).toContain('your own computer');
+
+    press('Don’t allow');
+    const call = http.expectOne(URL + '/decision');
+    expect(call.request.body).toEqual({ allow: false });
+    const { body, options } = problem(404, 'This request is no longer valid.');
+    call.flush(body, options);
+    await shows('no longer valid');
+    expect(to).not.toHaveBeenCalled();
+  });
+
+  it('explains a request the server refused', async () => {
+    setUp();
+    await render(BuyerConnect);
+    await shows('We can’t connect this assistant');
+  });
+});
+
+describe('BuyerConnections', () => {
+  const LIST = '/api/v1/buyer/connections?page=0&size=20';
+  const connected = (items: ConnectionResponse[]) =>
+    http
+      .expectOne(LIST)
+      .flush({ items, page: 0, size: 20, totalItems: items.length, totalPages: 1 });
+
+  async function open(): Promise<void> {
+    setUp();
+    fixture = TestBed.createComponent(BuyerConnections);
+    page = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+    await Promise.resolve();
+  }
+
+  it('lists the assistants and ends one after asking', async () => {
+    await open();
+    connected([
+      {
+        id: 'c1',
+        assistant: 'Claude',
+        assistantHost: 'claude.ai',
+        scopes: ['catalog.read'],
+        connectedAt: new Date().toISOString(),
+        lastUsedAt: null,
+      },
+    ]);
+    await shows('not used yet');
+    vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({
+      afterClosed: () => of(true),
+    } as never);
+    page.querySelector<HTMLButtonElement>('[aria-label="Disconnect Claude"]')!.click();
+    await vi.waitFor(() => {
+      const call = http.expectOne('/api/v1/buyer/connections/c1');
+      expect(call.request.method).toBe('DELETE');
+      call.flush(null, { status: 204, statusText: 'No Content' });
+    });
+    await vi.waitFor(() => connected([]));
+    await shows('No assistant is connected yet');
+  });
+
+  it('offers to try again when loading fails', async () => {
+    await open();
+    const { body, options } = problem(500, 'Something went wrong.');
+    http.expectOne(LIST).flush(body, options);
+    await shows('Something went wrong.');
+    page.querySelector<HTMLButtonElement>('.app-alert button')!.click();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      connected([]);
+    });
+    await shows('No assistant is connected yet');
   });
 });
