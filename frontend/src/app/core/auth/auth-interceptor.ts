@@ -16,11 +16,11 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
         error.status === 401 &&
         !request.context.get(EXPECTS_UNAUTHENTICATED)
       ) {
-        const staff = request.url.includes('/api/v1/admin/');
-        if (!staff) {
+        const login = loginPage(request.url);
+        if (login === '/login') {
           store.clear();
         }
-        void router.navigate([staff ? '/admin/login' : '/login'], {
+        void router.navigate([login], {
           queryParams: { returnUrl: router.url },
         });
       }
@@ -28,3 +28,11 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
     }),
   );
 };
+
+/** Staff and buyers have a login of their own. */
+function loginPage(url: string): string {
+  if (url.includes('/api/v1/admin/')) {
+    return '/admin/login';
+  }
+  return url.includes('/api/v1/buyer/') ? '/buyer/login' : '/login';
+}

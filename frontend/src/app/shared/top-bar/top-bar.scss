@@ -1,6 +1,5 @@
 :host {
   display: block;
-  min-height: 100%;
 }
 
 .topbar {
@@ -22,7 +21,7 @@
   text-decoration: none;
 }
 
-.staff {
+.area {
   padding: 2px var(--app-space-2);
   border-radius: 999px;
   background: var(--app-neutral-bg);
@@ -75,13 +74,6 @@
   white-space: nowrap;
 }
 
-.content {
-  max-width: var(--app-content-width);
-  margin: 0 auto;
-  padding: var(--app-space-6);
-  box-sizing: border-box;
-}
-
 @media (max-width: 719.98px) {
   .email {
     display: none;
@@ -92,9 +84,5 @@
     order: 1;
     flex-basis: 100%;
     padding-bottom: var(--app-space-2);
-  }
-
-  .content {
-    padding: var(--app-space-5) var(--app-space-4) var(--app-space-6);
   }
 }

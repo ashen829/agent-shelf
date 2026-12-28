@@ -23,6 +23,12 @@ export function adminReturnUrl(value: string | null | undefined): string {
   return page ? url : '/admin/listings';
 }
 
+/** The same for buyers: only their own pages, never their login. */
+export function buyerReturnUrl(value: string | null | undefined): string {
+  const url = safeReturnUrl(value);
+  return /^\/buyer\/account(?=$|[/?#])/.test(url) ? url : '/buyer/account';
+}
+
 function hasControlCharacter(value: string): boolean {
   for (let i = 0; i < value.length; i++) {
     const code = value.charCodeAt(i);

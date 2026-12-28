@@ -197,6 +197,18 @@ dd {
   margin: 0 0 var(--app-space-2) calc(-1 * var(--app-space-3));
 }
 
+// The page below the bar of a small area (staff, buyers).
+.app-area-page {
+  max-width: var(--app-content-width);
+  margin: 0 auto;
+  padding: var(--app-space-6);
+  box-sizing: border-box;
+
+  @media (max-width: 719.98px) {
+    padding: var(--app-space-5) var(--app-space-4) var(--app-space-6);
+  }
+}
+
 // A form laid out in panels: fields in rows that wrap on narrow screens.
 .app-form-row {
   display: flex;

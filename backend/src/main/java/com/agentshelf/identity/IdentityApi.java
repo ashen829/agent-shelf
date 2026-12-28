@@ -1,16 +1,20 @@
 package com.agentshelf.identity;
 
 import com.agentshelf.identity.internal.domain.AdminStatus;
+import com.agentshelf.identity.internal.domain.Buyer;
 import com.agentshelf.identity.internal.persistence.AdminActions;
 import com.agentshelf.identity.internal.persistence.AppUserRepository;
+import com.agentshelf.identity.internal.persistence.BuyerRepository;
 import com.agentshelf.identity.internal.persistence.PlatformAdminRepository;
 import com.agentshelf.identity.internal.persistence.SupplierRepository;
 import com.agentshelf.identity.internal.security.AdminSessionUser;
+import com.agentshelf.identity.internal.security.BuyerSessionUser;
 import com.agentshelf.identity.internal.security.SessionUser;
 import com.agentshelf.shared.CurrencyCode;
 import com.agentshelf.shared.Ids;
 import com.agentshelf.shared.UnauthenticatedException;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
@@ -27,16 +31,19 @@ public class IdentityApi {
   private final SupplierRepository suppliers;
   private final AppUserRepository users;
   private final PlatformAdminRepository admins;
+  private final BuyerRepository buyers;
   private final AdminActions actions;
 
   IdentityApi(
       SupplierRepository suppliers,
       AppUserRepository users,
       PlatformAdminRepository admins,
+      BuyerRepository buyers,
       AdminActions actions) {
     this.suppliers = suppliers;
     this.users = users;
     this.admins = admins;
+    this.buyers = buyers;
     this.actions = actions;
   }
 
@@ -68,6 +75,37 @@ public class IdentityApi {
       return new CurrentAdmin(admin.adminId(), admin.email());
     }
     throw new UnauthenticatedException("Authentication required.");
+  }
+
+  /**
+   * The buyer making the current request in the browser.
+   *
+   * @throws UnauthenticatedException if no active buyer is signed in
+   */
+  @Transactional(readOnly = true)
+  public CurrentBuyer currentBuyer() {
+    Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+    if (authentication != null
+        && authentication.getPrincipal() instanceof BuyerSessionUser session) {
+      return activeBuyer(session.buyerId())
+          .orElseThrow(() -> new UnauthenticatedException("Authentication required."));
+    }
+    throw new UnauthenticatedException("Authentication required.");
+  }
+
+  /** The buyer with this ID, unless staff suspended them. */
+  @Transactional(readOnly = true)
+  public Optional<CurrentBuyer> activeBuyer(UUID buyerId) {
+    return buyers
+        .findById(buyerId)
+        .filter(Buyer::isActive)
+        .map(b ->
+            new CurrentBuyer(
+                b.id(),
+                b.profile().companyName(),
+                b.profile().contactName(),
+                b.profile().country(),
+                b.email()));
   }
 
   /**
