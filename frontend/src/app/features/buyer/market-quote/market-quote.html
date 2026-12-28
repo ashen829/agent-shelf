@@ -1,0 +1,117 @@
+<a class="app-back" mat-button routerLink="/buyer/quotes">← Quotes</a>
+@if (quote.isLoading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading the quote" />
+}
+@if (error(); as message) {
+  <app-page-header title="Quote" />
+  <p class="app-alert" role="alert">{{ message }}</p>
+} @else if (quote.hasValue()) {
+  @let q = quote.value();
+  <app-page-header [title]="q.supplier?.name ?? 'Quote'" [description]="'Reference ' + q.reference">
+    <app-status-chip actions [tone]="tone(q.status)">{{ labels[q.status] }}</app-status-chip>
+  </app-page-header>
+
+  <app-panel>
+    <p class="meaning">
+      @switch (q.status) {
+        @case ('PENDING') {
+          @if (q.subtotal) {
+            The supplier hasn’t answered yet. The prices can still change.
+          } @else {
+            The supplier hasn’t answered yet, and gives the prices with the answer.
+          }
+        }
+        @case ('APPROVED') {
+          These quantities and prices are the supplier’s offer until {{ date(q.expiresAt) }}.
+          Nothing is ordered yet: to order, write to the supplier.
+        }
+        @case ('REJECTED') {
+          The supplier can’t offer this.
+        }
+        @case ('EXPIRED') {
+          The supplier didn’t answer in time. You can ask again.
+        }
+      }
+    </p>
+    @if (q.supplierEmail; as email) {
+      <p>
+        <a [href]="'mailto:' + email">{{ email }}</a>
+      </p>
+    }
+    @if (q.supplierMessage) {
+      <p class="message"><strong>From the supplier:</strong> {{ q.supplierMessage }}</p>
+    }
+    <dl>
+      <div>
+        <dt>Asked</dt>
+        <dd>{{ date(q.createdAt) }}</dd>
+      </div>
+      @if (q.decidedAt) {
+        <div>
+          <dt>Answered</dt>
+          <dd>{{ date(q.decidedAt) }}</dd>
+        </div>
+      }
+      <div>
+        <dt>Delivery area</dt>
+        <dd>{{ q.deliveryArea || 'Not given' }}</dd>
+      </div>
+    </dl>
+  </app-panel>
+
+  <app-panel [flush]="true" class="lines">
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Products, table">
+      <table>
+        <caption class="visually-hidden">
+          Products in this quote
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Product</th>
+            <th scope="col" class="number">Quantity</th>
+            <th scope="col" class="number wide">Unit price</th>
+            <th scope="col" class="number">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (line of q.lines; track line.productId) {
+            <tr>
+              <th scope="row">
+                {{ line.name }}<br /><span class="sku">{{ line.sku }}</span>
+                @if (line.unitPrice; as price) {
+                  <span class="sku narrow"
+                    >{{ formatPrice(price.amount, price.currency) }} each</span
+                  >
+                }
+              </th>
+              <td class="number">{{ line.quantity }}</td>
+              <td class="number wide">
+                {{
+                  line.unitPrice
+                    ? formatPrice(line.unitPrice.amount, line.unitPrice.currency)
+                    : 'By quote'
+                }}
+              </td>
+              <td class="number">
+                {{
+                  line.lineTotal
+                    ? formatPrice(line.lineTotal.amount, line.lineTotal.currency)
+                    : 'By quote'
+                }}
+              </td>
+            </tr>
+          }
+        </tbody>
+        @if (q.subtotal; as total) {
+          <tfoot>
+            <tr>
+              <th scope="row" colspan="2">Total</th>
+              <td class="wide"></td>
+              <td class="number">{{ formatPrice(total.amount, total.currency) }}</td>
+            </tr>
+          </tfoot>
+        }
+      </table>
+    </div>
+  </app-panel>
+}

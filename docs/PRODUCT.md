@@ -86,6 +86,12 @@
 16. **Public website** (M10, ADR 0031) at `/`: pages for suppliers and buyers, step-by-step setup for Claude,
     ChatGPT and Claude Code, how results are ordered and suppliers are checked, and contact. It says "free
     during the pilot"; the later price is open.
+17. **Buying on the website** (M10, ADR 0032; off with the marketplace) at `/buyer`: a signed-in buyer searches
+    every listed supplier by words and category, opens a product, checks the price of a quantity where the
+    supplier shows prices, collects up to 50 products and asks each supplier for a quote in one go. What a
+    supplier can't take stays in the request with the reason. "Quotes" lists what the buyer asked for here and
+    through assistants. A product can be reported to staff. Searching by place and by custom fields works
+    only through an assistant.
 
 Planned after M6 (see `ROADMAP.md`, M7–M10): suppliers from any industry with custom fields,
 photos, videos and locations; one marketplace connector for every listed supplier, with OAuth

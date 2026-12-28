@@ -1,0 +1,58 @@
+<app-page-header
+  title="Quotes"
+  description="What you asked suppliers for, here or through an assistant, and what they answered."
+/>
+@if (quotes.isLoading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading quotes" />
+}
+@if (error(); as message) {
+  <div class="app-alert" role="alert">
+    <p>{{ message }}</p>
+    <button mat-stroked-button type="button" (click)="quotes.reload()">Try again</button>
+  </div>
+} @else if (quotes.hasValue()) {
+  @let page = quotes.value();
+  @if (page.totalItems === 0) {
+    <section class="app-empty">
+      <h2>No quotes yet</h2>
+      <p>Find products, add them to your request and ask the suppliers for a quote.</p>
+      <a mat-flat-button routerLink="/buyer/search">Find products</a>
+    </section>
+  } @else {
+    <app-panel [flush]="true">
+      <ul class="quotes">
+        @for (q of page.items; track q.id) {
+          <li>
+            <div class="what">
+              <a [routerLink]="['/buyer/quotes', q.id]"
+                >{{ q.supplierName ?? 'A supplier' }}: {{ q.reference }}</a
+              >
+              <p>
+                {{ q.itemCount }} {{ q.itemCount === 1 ? 'product' : 'products' }} · asked
+                {{ time(q.createdAt) }}
+              </p>
+            </div>
+            <span class="total">
+              @if (q.subtotal; as total) {
+                {{ formatPrice(total.amount, total.currency) }}
+              } @else {
+                Price by quote
+              }
+            </span>
+            <app-status-chip [tone]="tone(q.status)">{{ labels[q.status] }}</app-status-chip>
+          </li>
+        }
+      </ul>
+      @if (page.totalPages > 1) {
+        <mat-paginator
+          [length]="page.totalItems"
+          [pageIndex]="page.page"
+          [pageSize]="page.size"
+          [hidePageSize]="true"
+          (page)="changePage($event)"
+          aria-label="Quote pages"
+        />
+      }
+    </app-panel>
+  }
+}

@@ -22,6 +22,9 @@ public interface QuoteRepository extends JpaRepository<Quote, UUID> {
   /** For a marketplace buyer, who asks many suppliers. Index: primary key. */
   Optional<Quote> findByIdAndBuyerAgentId(UUID id, UUID buyerAgentId);
 
+  /** Index quote_agent_created_ix. */
+  Page<Quote> findByBuyerAgentIdOrderByCreatedAtDescIdDesc(UUID buyerAgentId, Pageable pageable);
+
   /** Index quote_supplier_created_ix. */
   Optional<Quote> findByIdAndSupplierId(UUID id, UUID supplierId);
 

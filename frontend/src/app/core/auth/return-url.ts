@@ -26,7 +26,8 @@ export function adminReturnUrl(value: string | null | undefined): string {
 /** The same for buyers: only their own pages, never their login. */
 export function buyerReturnUrl(value: string | null | undefined): string {
   const url = safeReturnUrl(value);
-  return /^\/buyer\/(account|connect)(?=$|[/?#])/.test(url) || isOAuthRequest(url)
+  return /^\/buyer\/(account|connect|search|products|request|quotes)(?=$|[/?#])/.test(url) ||
+    isOAuthRequest(url)
     ? url
     : '/buyer/account';
 }

@@ -14,12 +14,14 @@ import com.agentshelf.quotes.RequestedItem;
 import com.agentshelf.shared.DomainException;
 import com.agentshelf.shared.NotFoundException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 
 /**
@@ -121,6 +123,29 @@ public class MarketplaceQuoteService {
     } catch (NotFoundException e) {
       throw new QuoteNotFoundException();
     }
+  }
+
+  /** This buyer's quotes, newest first, through whatever they were asked. */
+  public QuoteList list(BuyerAssistant agent, int page, int size) {
+    Page<QuoteView> found = quotes.quotesOfBuyer(agent.buyer().buyerId(), page, size);
+    Map<UUID, Optional<ListedSupplier>> suppliers = new HashMap<>();
+    List<QuoteList.Entry> entries =
+        found.stream()
+            .map(q -> {
+              Optional<ListedSupplier> supplier =
+                  suppliers.computeIfAbsent(q.supplierId(), marketplace::onceListed);
+              return new QuoteList.Entry(
+                  AgentQuoteService.result(q, supplier.map(s -> seller(q, s)).orElse(null)),
+                  q.itemCount(),
+                  supplier.map(ListedSupplier::name).orElse(null));
+            })
+            .toList();
+    return new QuoteList(
+        entries,
+        found.getNumber(),
+        found.getSize(),
+        found.getTotalElements(),
+        found.getTotalPages());
   }
 
   private Optional<ListedSupplier> supplierOf(@Nullable String productId) {

@@ -236,7 +236,7 @@ Scope:
 
 Slices (built ahead of M8's pilots, like M9):
 - 10a (done): the public website with setup guides (ADR 0031).
-- 10b: signed-in buyers search and request quotes on the website.
+- 10b (done): signed-in buyers search and request quotes on the website (ADR 0032).
 - 10c: accepting the terms, with the version that was accepted.
 - 10d: production settings, and the material for the connector directories and the demo video.
 
