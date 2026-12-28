@@ -5,11 +5,13 @@ filled in later. Never put a secret in this file or anywhere else in the reposit
 
 | Needed | For | Where it goes |
 |---|---|---|
-| Hosting account | Staging (M8), production (M10) | Chosen in the hosting ADR (M8) |
-| Domain name, and DNS access | HTTPS, email links, the public MCP address | `AGENTSHELF_APP_URL` |
-| A second domain or bucket address for media | Photos on their own origin (ADR 0021) | `AGENTSHELF_MEDIA_PUBLIC_URL` |
-| SMTP service | Sign-up links and quote emails | `SPRING_MAIL_*`, `AGENTSHELF_EMAIL_FROM` |
-| S3-compatible storage and its keys | Photos, database backups | `AGENTSHELF_MEDIA_S3_*` |
+| A Linux server (Ubuntu LTS, 2 CPUs, 4 GB) at any provider | Staging (M8), production (M10) | `docs/deployment.md` |
+| Domain name, and DNS access | HTTPS, email links, the public MCP address | `APP_DOMAIN` in the server's `.env` |
+| A second domain or bucket address for media | Photos on their own origin (ADR 0021) | `MEDIA_ORIGIN` |
+| SMTP service | Sign-up links and quote emails | `SMTP_*`, `EMAIL_FROM` |
+| S3-compatible storage: two buckets for photos, one private bucket for backups with keys of its own | Photos, database backups | `MEDIA_S3_*`, `BACKUP_S3_*` |
+| A backup key pair; the private key in your password manager, never on the server | Database backups | `BACKUP_AGE_RECIPIENT` (public key) |
+| GitHub environments `staging` and `production` | Deploys from CI | `docs/deployment.md`, step 4 |
 | Claude API key | AI cleanup | `AGENTSHELF_CLAUDE_KEY` |
 | 3–5 pilot suppliers | M8 "Done when" | – |
 | Lawyer's review of the terms, supplier agreement and privacy notice | M9, before launch | – |

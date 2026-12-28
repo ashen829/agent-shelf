@@ -1,0 +1,72 @@
+name: Deploy
+
+# Puts one published version on a server (ADR 0025, docs/deployment.md). CI calls it for staging
+# after every green push to main; production is started by hand with the SHA that ran on staging.
+on:
+  workflow_call:
+    inputs:
+      environment:
+        type: string
+        required: true
+      image-tag:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Which server
+        type: choice
+        options: [staging, production]
+        required: true
+      image-tag:
+        description: Full commit SHA of a green build on main
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ inputs.environment }}
+    # One deploy to a server at a time, and never stopped half way.
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    env:
+      TAG: ${{ inputs.image-tag }}
+      HOST: ${{ vars.DEPLOY_HOST }}
+      APP_URL: ${{ vars.APP_URL }}
+    steps:
+      - name: Check the version
+        run: |
+          [[ $TAG =~ ^[0-9a-f]{40}$ ]] || { echo "Not a full commit SHA: $TAG"; exit 1; }
+
+      # The deployment files of the same commit as the images.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.image-tag }}
+          persist-credentials: false
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          install -m 600 /dev/null ~/.ssh/deploy
+          echo "$SSH_KEY" > ~/.ssh/deploy
+          echo "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host *\n  User deploy\n  IdentityFile ~/.ssh/deploy\n  StrictHostKeyChecking yes\n' > ~/.ssh/config
+
+      - name: Copy the deployment files
+        run: scp -r infra/deploy/compose.yml infra/deploy/deploy.sh infra/deploy/caddy "$HOST:/opt/agentshelf/"
+
+      - name: Back up and deploy
+        run: echo "$TAG" | ssh "$HOST" 'read -r tag && /opt/agentshelf/deploy.sh "$tag"'
+
+      - name: Check it from outside
+        run: curl --fail --silent --show-error --retry 5 --retry-all-errors --max-time 10 "$APP_URL/healthz"
