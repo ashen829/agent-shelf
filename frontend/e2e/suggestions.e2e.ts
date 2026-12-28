@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { createProduct, signUp, uniqueEmail } from './support';
+import { createCategory, createProduct, signUp, uniqueEmail } from './support';
 
 async function expectAccessible(page: Page): Promise<void> {
   const results = await new AxeBuilder({ page })
@@ -109,4 +109,40 @@ test('flags: a possible duplicate and a price of zero, and dismissing one', asyn
     .click();
   await expect(page.getByRole('row', { name: /GV-1/ })).toBeVisible();
   await expect(page.getByRole('row', { name: /GV-2/ })).toBeVisible();
+});
+
+test('approve a value for an empty custom field', async ({ page }) => {
+  test.skip(!!process.env['E2E_BASE_URL'], 'Needs the fake AI model of the e2e profile');
+  test.setTimeout(60_000);
+  await signUp(page, 'Field Traders', uniqueEmail());
+  await createCategory(page, {
+    name: 'Vehicles',
+    fields: [
+      {
+        key: 'transmission',
+        label: 'Transmission',
+        type: 'CHOICE',
+        required: false,
+        choices: ['Automatic', 'Manual'],
+      },
+    ],
+  });
+  await createProduct(page, product('CAR-1', 'Corolla 2015 automatic', 'Vehicles'));
+
+  await page.goto('/catalog');
+  await page.getByRole('button', { name: 'Suggest fixes' }).click();
+  await page.getByRole('link', { name: 'Review suggestions' }).click({ timeout: 30_000 });
+  const car = page.getByRole('region', { name: /CAR-1/ });
+  await expect(car).toContainText('Transmission');
+  await expect(car).toContainText('Automatic');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Approve transmission of CAR-1' }).click();
+  await expect(page.getByText('Approved the transmission of CAR-1.')).toBeVisible();
+
+  await page.getByRole('link', { name: '← Catalog' }).click();
+  await page
+    .getByRole('link', { name: /CAR-1|Corolla/ })
+    .first()
+    .click();
+  await expect(page.getByLabel('Transmission')).toContainText('Automatic');
 });

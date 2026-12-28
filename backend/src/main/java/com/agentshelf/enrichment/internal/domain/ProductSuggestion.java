@@ -31,6 +31,8 @@ public class ProductSuggestion {
   @Enumerated(EnumType.STRING)
   private SuggestionField field;
 
+  private @Nullable String attributeKey;
+  private @Nullable String attributeLabel;
   private @Nullable String oldValue;
   private String newValue;
   private String reason;
@@ -59,6 +61,8 @@ public class ProductSuggestion {
     this.productId = productId;
     this.productVersion = productVersion;
     this.field = change.field();
+    this.attributeKey = change.attributeKey();
+    this.attributeLabel = change.attributeLabel();
     this.oldValue = change.oldValue();
     this.newValue = change.newValue();
     this.reason = change.reason();
@@ -68,13 +72,28 @@ public class ProductSuggestion {
     this.updatedAt = now;
   }
 
-  /** A change that passed every check in {@link SuggestionRules}. */
+  /**
+   * A change that passed every check in {@link SuggestionRules}. {@code attributeKey} and {@code
+   * attributeLabel} are set exactly when the field is {@code ATTRIBUTE}.
+   */
   public record Change(
       SuggestionField field,
+      @Nullable String attributeKey,
+      @Nullable String attributeLabel,
       @Nullable String oldValue,
       String newValue,
       String reason,
-      BigDecimal confidence) {}
+      BigDecimal confidence) {
+
+    public Change(
+        SuggestionField field,
+        @Nullable String oldValue,
+        String newValue,
+        String reason,
+        BigDecimal confidence) {
+      this(field, null, null, oldValue, newValue, reason, confidence);
+    }
+  }
 
   /** The supplier approved it and the product was changed. */
   public void approved() {
@@ -132,6 +151,16 @@ public class ProductSuggestion {
 
   public SuggestionField field() {
     return field;
+  }
+
+  /** Which custom field, when {@link #field()} is {@code ATTRIBUTE}. */
+  public @Nullable String attributeKey() {
+    return attributeKey;
+  }
+
+  /** The custom field's label (with its unit) when this was suggested. */
+  public @Nullable String attributeLabel() {
+    return attributeLabel;
   }
 
   public @Nullable String oldValue() {

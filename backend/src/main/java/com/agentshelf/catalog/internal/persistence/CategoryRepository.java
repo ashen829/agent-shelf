@@ -2,6 +2,7 @@ package com.agentshelf.catalog.internal.persistence;
 
 import com.agentshelf.catalog.internal.domain.Category;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -17,6 +18,12 @@ public interface CategoryRepository extends JpaRepository<Category, UUID> {
   Optional<Category> findByIdAndSupplierId(UUID id, UUID supplierId);
 
   Page<Category> findBySupplierId(UUID supplierId, Pageable page);
+
+  /** These categories of the supplier with their fields loaded. */
+  @Query(
+      "select distinct c from Category c left join fetch c.fields"
+          + " where c.supplierId = :supplierId and c.id in :ids")
+  List<Category> withFields(UUID supplierId, Collection<UUID> ids);
 
   /** Every field key used by any of the supplier's categories. */
   @Query("select distinct f.fieldKey from CategoryField f where f.supplierId = :supplierId")

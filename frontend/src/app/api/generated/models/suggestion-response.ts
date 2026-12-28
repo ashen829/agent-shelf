@@ -4,10 +4,20 @@
 export interface SuggestionResponse {
 
   /**
+   * The custom field's key, when field is ATTRIBUTE
+   */
+  attributeKey?: (string | null);
+
+  /**
+   * The custom field's label and unit, when field is ATTRIBUTE
+   */
+  attributeLabel?: (string | null);
+
+  /**
    * 0 to 1, how sure the model is
    */
   confidence: number;
-  field: 'NAME' | 'CATEGORY' | 'UNIT' | 'DESCRIPTION';
+  field: 'NAME' | 'CATEGORY' | 'UNIT' | 'DESCRIPTION' | 'ATTRIBUTE';
   id: string;
   newValue: string;
   oldValue?: (string | null);

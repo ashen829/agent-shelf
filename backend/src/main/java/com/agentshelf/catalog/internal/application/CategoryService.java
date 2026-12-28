@@ -61,6 +61,15 @@ public class CategoryService {
             .orElse(List.of());
   }
 
+  /** The fields of several of the supplier's categories, by category ID, read in one query. */
+  @Transactional(readOnly = true)
+  public Map<UUID, List<FieldDefinition>> fields(UUID supplierId, Set<UUID> categoryIds) {
+    return categoryIds.isEmpty()
+        ? Map.of()
+        : categories.withFields(supplierId, categoryIds).stream()
+            .collect(Collectors.toMap(Category::id, Category::fieldDefinitions));
+  }
+
   /** As the dashboard's list, for a supplier the caller already knows. */
   @Transactional(readOnly = true)
   public Page<CategorySummary> list(UUID supplierId, int page, int size) {
