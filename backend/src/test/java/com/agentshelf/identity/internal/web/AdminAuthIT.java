@@ -16,11 +16,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agentshelf.BrowserClient;
+import com.agentshelf.CountingWindow;
 import com.agentshelf.StaffMailbox;
 import com.agentshelf.TestcontainersConfiguration;
 import com.agentshelf.identity.AdminEmailRequested.Kind;
 import com.agentshelf.identity.internal.application.AdminAccounts;
 import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -133,6 +135,7 @@ class AdminAuthIT {
 
   @Test
   void fiveWrongCodesUseItUpAndLockTheLogin() {
+    CountingWindow.withRoomFor(Duration.ofSeconds(10), Duration.ofMinutes(15));
     String email = newEmail();
     join(port, accounts, email);
     BrowserClient browser = BrowserClient.open(port);
