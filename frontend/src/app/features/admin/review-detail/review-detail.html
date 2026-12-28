@@ -1,0 +1,207 @@
+<a mat-button class="app-back" routerLink="/admin/listings">← Listings</a>
+
+@if (listing.isLoading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading the listing" />
+}
+@if (loadError(); as message) {
+  <div class="app-alert" role="alert">
+    <p>{{ message }}</p>
+    <button mat-stroked-button type="button" (click)="reload()">Try again</button>
+  </div>
+} @else if (listing.hasValue()) {
+  @let l = listing.value();
+  <app-page-header [title]="l.name">
+    <app-status-chip actions [tone]="status[l.status].tone">{{
+      status[l.status].label
+    }}</app-status-chip>
+  </app-page-header>
+
+  @if (stale()) {
+    <div class="app-alert" role="alert">
+      <p>This listing changed after you opened it. Nothing was decided. Look at it again.</p>
+      <button mat-stroked-button type="button" (click)="reload()">Load the latest version</button>
+    </div>
+  }
+  @if (error(); as message) {
+    <p class="app-alert" role="alert">{{ message }}</p>
+  }
+
+  @if (changes(l); as changed) {
+    @if (changed.length > 0) {
+      <app-panel
+        heading="New company details"
+        description="Buyers see the old ones until you decide."
+      >
+        <dl class="facts">
+          @for (c of changed; track c.label) {
+            <dt>{{ c.label }}</dt>
+            <dd>
+              <span class="visually-hidden">From </span><del>{{ c.now || 'nothing' }}</del>
+              <span class="visually-hidden"> to </span><ins>{{ c.next || 'nothing' }}</ins>
+            </dd>
+          }
+        </dl>
+      </app-panel>
+    }
+  }
+
+  <app-panel heading="Company" description="Written by the supplier, not by us.">
+    @if (l.logoUrl) {
+      <img class="logo" [src]="l.logoUrl" alt="The supplier’s logo" width="96" height="96" />
+    }
+    <dl class="facts">
+      <dt>Registration number</dt>
+      <dd>{{ l.registrationNumber || 'Not given' }}</dd>
+      <dt>Website</dt>
+      <dd>
+        @if (l.website) {
+          <a [href]="l.website" target="_blank" rel="noopener noreferrer nofollow">{{
+            l.website
+          }}</a>
+        } @else {
+          Not given
+        }
+      </dd>
+      <dt>Contact email</dt>
+      <dd>{{ l.contactEmail || 'Not given' }}</dd>
+      <dt>Place</dt>
+      <dd>{{ l.city }}{{ l.city && l.country ? ', ' : '' }}{{ countryName(l.country) }}</dd>
+      <dt>What they sell</dt>
+      <dd>{{ l.summary || 'Not given' }}</dd>
+      <dt>Name on the account</dt>
+      <dd>{{ l.accountName }}</dd>
+      @if (l.verifiedAt) {
+        <dt>Last checked</dt>
+        <dd>{{ exactTime(l.verifiedAt) }}</dd>
+      }
+      @if (l.staffMessage) {
+        <dt>Our last message</dt>
+        <dd>{{ l.staffMessage }}</dd>
+      }
+    </dl>
+  </app-panel>
+
+  <app-panel
+    heading="Products"
+    description="As buyers would see them. Prices, stock and private fields are not shown to staff."
+  >
+    @if (products.isLoading()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Loading products" />
+    }
+    @if (products.error()) {
+      <div class="app-alert" role="alert">
+        <p>Could not load the products.</p>
+        <button mat-stroked-button type="button" (click)="products.reload()">Try again</button>
+      </div>
+    } @else if (products.hasValue()) {
+      @let found = products.value();
+      <ul class="products">
+        @for (p of found.items; track p.id) {
+          <li class="product">
+            @if (p.thumbnailUrl) {
+              <img [src]="p.thumbnailUrl" alt="" width="56" height="56" loading="lazy" />
+            }
+            <div class="about">
+              <strong>{{ p.name }}</strong>
+              <span class="muted">{{ p.sku }}{{ p.category ? ' · ' + p.category : '' }}</span>
+              @if (p.description) {
+                <p>{{ p.description }}</p>
+              }
+              @for (f of p.fields; track $index) {
+                <span class="muted">{{ f.label }}: {{ f.value }} {{ f.unit }}</span>
+              }
+            </div>
+          </li>
+        } @empty {
+          <li class="muted">No active products.</li>
+        }
+      </ul>
+      @if (found.totalPages > 1) {
+        <mat-paginator
+          [length]="found.totalItems"
+          [pageSize]="productsPerPage"
+          [pageIndex]="productPage()"
+          [hidePageSize]="true"
+          aria-label="Products pages"
+          (page)="productPage.set($event.pageIndex)"
+        />
+      }
+    }
+  </app-panel>
+
+  @if (waiting(l)) {
+    <app-panel heading="Your check" description="Approving needs all four.">
+      <form [formGroup]="checks" (ngSubmit)="approve(l)">
+        <ul class="checks">
+          <li>
+            <mat-checkbox formControlName="registrationChecked"
+              >The company is in the business register under this number</mat-checkbox
+            >
+          </li>
+          <li>
+            <mat-checkbox formControlName="websiteChecked"
+              >The website works and belongs to this company</mat-checkbox
+            >
+          </li>
+          <li>
+            <mat-checkbox formControlName="contactChecked"
+              >The contact email belongs to this company</mat-checkbox
+            >
+          </li>
+          <li>
+            <mat-checkbox formControlName="productsChecked"
+              >The products are real and allowed</mat-checkbox
+            >
+          </li>
+        </ul>
+        <div class="app-form-actions">
+          <button mat-flat-button type="submit" [disabled]="busy() || !allChecked()">
+            Approve
+          </button>
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="busy()"
+            (click)="decide(l, 'send-back')"
+          >
+            Send back
+          </button>
+        </div>
+      </form>
+    </app-panel>
+  }
+
+  @if (l.status === 'LISTED' || l.status === 'UNLISTED') {
+    <app-panel heading="Suspend" description="For fraud, reports from buyers or unsafe products.">
+      <button mat-stroked-button type="button" [disabled]="busy()" (click)="decide(l, 'suspend')">
+        Suspend listing
+      </button>
+    </app-panel>
+  } @else if (l.status === 'SUSPENDED') {
+    <app-panel heading="Suspension" description="The supplier can’t end this.">
+      <button mat-stroked-button type="button" [disabled]="busy()" (click)="decide(l, 'lift')">
+        Lift suspension
+      </button>
+    </app-panel>
+  }
+
+  <app-panel heading="History">
+    @if (history.error()) {
+      <p class="muted">Could not load the history.</p>
+    } @else if (history.hasValue()) {
+      <ul class="history">
+        @for (a of history.value().items; track a.id) {
+          <li>
+            <strong>{{ actionLabel(a.action) }}</strong>
+            <span class="muted">{{ a.adminEmail }} · {{ exactTime(a.createdAt) }}</span>
+            @if (a.reason) {
+              <p>{{ a.reason }}</p>
+            }
+          </li>
+        } @empty {
+          <li class="muted">Staff have not decided anything yet.</li>
+        }
+      </ul>
+    }
+  </app-panel>
+}

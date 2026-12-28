@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { adminGuard } from './core/admin/admin-guard';
 import { authGuard, guestGuard } from './core/auth/auth-guards';
 import { unsavedChangesGuard } from './shared/unsaved-changes/unsaved-changes-guard';
 
@@ -20,6 +21,51 @@ export const routes: Routes = [
     title: 'Finish signing up · AgentShelf',
     loadComponent: () =>
       import('./features/auth/verify-email/verify-email').then((m) => m.VerifyEmail),
+  },
+  // The staff console (ADR 0029): its own accounts, login and pages, loaded only when opened.
+  {
+    path: 'admin/login',
+    title: 'Staff log in · AgentShelf',
+    loadComponent: () =>
+      import('./features/admin/admin-login/admin-login').then((m) => m.AdminLogin),
+  },
+  {
+    path: 'admin/accept-invite',
+    title: 'Join the staff · AgentShelf',
+    loadComponent: () =>
+      import('./features/admin/accept-invite/accept-invite').then((m) => m.AcceptInvite),
+  },
+  {
+    path: 'admin',
+    loadComponent: () =>
+      import('./features/admin/admin-shell/admin-shell').then((m) => m.AdminShell),
+    canActivate: [adminGuard],
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'listings' },
+      {
+        path: 'listings',
+        title: 'Listings · AgentShelf staff',
+        loadComponent: () =>
+          import('./features/admin/review-list/review-list').then((m) => m.ReviewList),
+      },
+      {
+        path: 'listings/:id',
+        title: 'Listing · AgentShelf staff',
+        loadComponent: () =>
+          import('./features/admin/review-detail/review-detail').then((m) => m.ReviewDetail),
+      },
+      {
+        path: 'team',
+        title: 'Admins · AgentShelf staff',
+        loadComponent: () =>
+          import('./features/admin/admin-team/admin-team').then((m) => m.AdminTeam),
+      },
+      {
+        path: 'log',
+        title: 'Log · AgentShelf staff',
+        loadComponent: () => import('./features/admin/admin-log/admin-log').then((m) => m.AdminLog),
+      },
+    ],
   },
   {
     path: '',

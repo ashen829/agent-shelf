@@ -75,6 +75,9 @@ agentshelf:
     # Calls one agent key may make (ADR 0010). Over either limit: 429 with Retry-After.
     limit-per-minute: ${AGENTSHELF_MCP_LIMIT_PER_MINUTE:60}
     limit-per-day: ${AGENTSHELF_MCP_LIMIT_PER_DAY:5000}
+  admin:
+    # Invited at start-up as the first platform admin, while there is none (ADR 0029).
+    email: ${AGENTSHELF_ADMIN_EMAIL:}
   marketplace:
     # Public listings and the marketplace for buyers (ADR 0027). Off: suppliers can't be listed.
     enabled: ${AGENTSHELF_MARKETPLACE_ENABLED:false}

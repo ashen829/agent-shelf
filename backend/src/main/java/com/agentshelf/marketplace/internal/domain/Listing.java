@@ -11,6 +11,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -131,6 +132,78 @@ public class Listing {
     status = ListingStatus.LISTED;
   }
 
+  /**
+   * Staff checked the company: what is written now is what buyers see.
+   *
+   * @return true for a first check, which makes the listing public; false for changed details
+   */
+  public boolean approve(Instant now) {
+    boolean first = requireWaiting();
+    verifiedName = name;
+    verifiedWebsite = website;
+    verifiedRegistration = registrationNumber;
+    verifiedAt = now;
+    submittedAt = null;
+    staffMessage = null;
+    if (first) {
+      status = ListingStatus.LISTED;
+    }
+    return first;
+  }
+
+  /**
+   * Staff don't accept it. A first review goes back to a draft; changed details go back to the
+   * checked ones, which buyers saw all along.
+   *
+   * @return true for a first review
+   */
+  public boolean sendBack(String reason) {
+    boolean first = requireWaiting();
+    if (first) {
+      status = ListingStatus.DRAFT;
+    } else {
+      restoreChecked();
+    }
+    submittedAt = null;
+    staffMessage = reason;
+    return first;
+  }
+
+  /** Staff take a checked listing down. Only {@link #lift} ends it. */
+  public void suspend(String reason) {
+    if (!isChecked()) {
+      throw new DomainException("Only a listing that was public can be suspended.");
+    }
+    restoreChecked();
+    status = ListingStatus.SUSPENDED;
+    submittedAt = null;
+    staffMessage = reason;
+  }
+
+  /** Ends a suspension. The supplier decides when to be public again. */
+  public void lift() {
+    requireStatus(ListingStatus.SUSPENDED, "This listing is not suspended.");
+    status = ListingStatus.UNLISTED;
+    staffMessage = null;
+  }
+
+  /** True for a first review, false for changed details. */
+  private boolean requireWaiting() {
+    if (status == ListingStatus.IN_REVIEW) {
+      return true;
+    }
+    if (changesInReview()) {
+      return false;
+    }
+    throw new DomainException("Nothing in this listing waits for a check.");
+  }
+
+  private void restoreChecked() {
+    name = Objects.requireNonNull(verifiedName, "A checked listing has a checked name");
+    website = verifiedWebsite;
+    registrationNumber = verifiedRegistration;
+  }
+
   private void requireStatus(ListingStatus expected, String otherwise) {
     if (status != expected) {
       throw new DomainException(otherwise);
@@ -187,6 +260,17 @@ public class Listing {
   public @Nullable Instant submittedAt() {
     return submittedAt;
   }
+
+  /** The company as staff last checked it, which is what buyers see; empty before that. */
+  public Optional<CheckedCompany> checkedCompany() {
+    return verifiedName == null
+        ? Optional.empty()
+        : Optional.of(new CheckedCompany(verifiedName, verifiedWebsite, verifiedRegistration));
+  }
+
+  /** Company details that staff checked. */
+  public record CheckedCompany(
+      String name, @Nullable String website, @Nullable String registrationNumber) {}
 
   public @Nullable Instant verifiedAt() {
     return verifiedAt;

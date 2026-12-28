@@ -1,0 +1,81 @@
+<app-page-header
+  title="Listings"
+  description="Check who a supplier is before buyers can find them. The longest waiting come first."
+/>
+
+<div class="tools">
+  <mat-button-toggle-group
+    aria-label="Show listings"
+    [value]="query().filter"
+    (change)="show($event.value)"
+  >
+    @for (f of filters; track f.value) {
+      <mat-button-toggle [value]="f.value">{{ f.label }}</mat-button-toggle>
+    }
+  </mat-button-toggle-group>
+  <form class="search" role="search" (submit)="$event.preventDefault(); search(name.value)">
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Company name</mat-label>
+      <input matInput #name type="search" maxlength="100" />
+    </mat-form-field>
+    <button mat-stroked-button type="submit">Search</button>
+  </form>
+</div>
+
+@if (listings.isLoading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading listings" />
+}
+@if (error(); as message) {
+  <div class="app-alert" role="alert">
+    <p>{{ message }}</p>
+    <button mat-stroked-button type="button" (click)="listings.reload()">Try again</button>
+  </div>
+} @else if (listings.hasValue()) {
+  @let page = listings.value();
+  @if (page.totalItems === 0) {
+    @if (query().filter === 'WAITING' && !query().name) {
+      <app-empty-state
+        title="Nobody is waiting"
+        message="Suppliers appear here when they send their listing for review."
+      />
+    } @else {
+      <app-empty-state title="No listings match" message="Try another name or status." />
+    }
+  } @else {
+    <app-panel [flush]="true">
+      <ul class="rows">
+        @for (l of page.items; track l.id) {
+          <li class="row">
+            <div class="who">
+              <a [routerLink]="['/admin/listings', l.id]">{{ l.name }}</a>
+              <span class="meta">
+                {{ countryName(l.country) }}
+                @if (l.submittedAt) {
+                  {{ l.country ? '· ' : '' }}sent {{ relativeTime(l.submittedAt) }}
+                }
+              </span>
+            </div>
+            <div class="chips">
+              @if (l.changesInReview) {
+                <app-status-chip tone="waiting">New company details</app-status-chip>
+              }
+              <app-status-chip [tone]="status[l.status].tone">{{
+                status[l.status].label
+              }}</app-status-chip>
+            </div>
+          </li>
+        }
+      </ul>
+      @if (page.totalPages > 1) {
+        <mat-paginator
+          [length]="page.totalItems"
+          [pageSize]="pageSize"
+          [pageIndex]="page.page"
+          [hidePageSize]="true"
+          aria-label="Listings pages"
+          (page)="changePage($event.pageIndex)"
+        />
+      }
+    </app-panel>
+  }
+}

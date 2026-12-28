@@ -11,8 +11,8 @@ search, and the order of results must be fair and explainable.
 ## Decision
 - **Opt in.** Nothing is public until a supplier fills in a listing, asks for a review and is verified
   (ADR 0029). They can take the listing down at any time, with effect on the next call.
-- **New module `marketplace`** owns the listing (profile, visibility choices, status), reports and the
-  admin log. It uses `identity`, `catalog`, `rules` and `media`. `agentgateway` asks it which suppliers
+- **New module `marketplace`** owns the listing (profile, visibility choices, status), and reports.
+  The admin log is in `identity`, because inviting and disabling admins is logged too. It uses `identity`, `catalog`, `rules` and `media`. `agentgateway` asks it which suppliers
   are listed and what each shows. Everything is behind `AGENTSHELF_MARKETPLACE_ENABLED` (off).
 - **What a supplier chooses:**
 

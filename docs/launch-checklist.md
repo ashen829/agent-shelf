@@ -16,5 +16,6 @@ filled in later. Never put a secret in this file or anywhere else in the reposit
 | GitHub environments `staging` and `production` | Deploys from CI | `docs/deployment.md`, step 4 |
 | Claude API key | AI cleanup | `AGENTSHELF_CLAUDE_KEY` |
 | 3–5 pilot suppliers | M8 "Done when" | – |
+| The email address of the first platform admin, one who can invite others | Staff console (M9) | `ADMIN_EMAIL` |
 | Lawyer's review of the terms, supplier agreement and privacy notice | M9, before launch | – |
 | Claude and ChatGPT accounts able to add and submit connectors | M9 check, M10 submission | – |

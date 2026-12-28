@@ -1,0 +1,80 @@
+<app-page-header
+  title="Admins"
+  description="Our own staff. Every admin can do everything here, and everything is logged."
+/>
+
+@if (error(); as message) {
+  <p class="app-alert" role="alert">{{ message }}</p>
+}
+
+<app-panel heading="Invite an admin">
+  <form class="invite" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <mat-form-field>
+      <mat-label>Email</mat-label>
+      <input matInput type="email" formControlName="email" autocomplete="off" />
+      <mat-hint>They get a link to choose a password. It works for 3 days.</mat-hint>
+      @if (form.controls.email.invalid) {
+        <mat-error>Enter a valid email address.</mat-error>
+      }
+    </mat-form-field>
+    <button mat-flat-button type="submit" [disabled]="busy()">Send invitation</button>
+  </form>
+</app-panel>
+
+@if (admins.isLoading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading admins" />
+}
+@if (loadError(); as message) {
+  <div class="app-alert" role="alert">
+    <p>{{ message }}</p>
+    <button mat-stroked-button type="button" (click)="admins.reload()">Try again</button>
+  </div>
+} @else if (admins.hasValue()) {
+  @let found = admins.value();
+  <app-panel heading="Everyone" [flush]="true">
+    <ul class="rows">
+      @for (a of found.items; track a.id) {
+        <li class="row">
+          <span class="email">{{ a.email }}{{ a.id === me()?.id ? ' (you)' : '' }}</span>
+          <div class="actions">
+            <app-status-chip [tone]="status[a.status].tone">{{
+              status[a.status].label
+            }}</app-status-chip>
+            @if (a.status !== 'ACTIVE') {
+              <button
+                mat-button
+                type="button"
+                [disabled]="busy()"
+                [attr.aria-label]="'Invite again: ' + a.email"
+                (click)="invite(a.email)"
+              >
+                Invite again
+              </button>
+            }
+            @if (a.status !== 'DISABLED' && a.id !== me()?.id) {
+              <button
+                mat-button
+                type="button"
+                [disabled]="busy()"
+                [attr.aria-label]="'Disable ' + a.email"
+                (click)="disable(a)"
+              >
+                Disable
+              </button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+    @if (found.totalPages > 1) {
+      <mat-paginator
+        [length]="found.totalItems"
+        [pageSize]="pageSize"
+        [pageIndex]="page()"
+        [hidePageSize]="true"
+        aria-label="Admins pages"
+        (page)="page.set($event.pageIndex)"
+      />
+    }
+  </app-panel>
+}

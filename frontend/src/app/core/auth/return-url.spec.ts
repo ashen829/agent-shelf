@@ -1,4 +1,4 @@
-import { safeReturnUrl } from './return-url';
+import { adminReturnUrl, safeReturnUrl } from './return-url';
 
 describe('safeReturnUrl', () => {
   it.each(['/', '/catalog', '/quotes/42?tab=items', '/a#b'])('keeps the app path %s', (url) => {
@@ -21,5 +21,21 @@ describe('safeReturnUrl', () => {
     ['/signup'],
   ])('falls back to / for %j', (url) => {
     expect(safeReturnUrl(url)).toBe('/');
+  });
+});
+
+describe('adminReturnUrl', () => {
+  it.each(['/admin/listings/42', '/admin/log?page=1', '/admin/team'])('keeps %s', (url) => {
+    expect(adminReturnUrl(url)).toBe(url);
+  });
+
+  it.each([
+    [undefined],
+    ['/admin/login'],
+    ['/catalog'],
+    ['//evil.example/admin/log'],
+    ['/admin/logs'],
+  ])('opens the listings for %j', (url) => {
+    expect(adminReturnUrl(url)).toBe('/admin/listings');
   });
 });
