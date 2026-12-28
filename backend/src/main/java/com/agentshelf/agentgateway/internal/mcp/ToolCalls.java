@@ -23,6 +23,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -97,10 +98,15 @@ class ToolCalls {
     } catch (DomainException e) {
       outcome = Outcome.REFUSED;
       return refused(e);
+    } catch (QueryTimeoutException e) {
+      outcome = Outcome.REFUSED;
+      return error("That search takes too long. Use more words, a category or one supplier.");
     } catch (RuntimeException e) {
+      // The MCP library would send the exception's own text, which can hold SQL, to the agent.
       outcome = Outcome.FAILED;
       observation.error(e);
-      throw e;
+      log.error("Tool {} failed", tool, e);
+      return error("Something went wrong on our side. Try again later.");
     } finally {
       observation.lowCardinalityKeyValue("outcome", outcome.name()).stop();
       record(
@@ -125,7 +131,11 @@ class ToolCalls {
   }
 
   private static CallToolResult refused(DomainException e) {
-    return CallToolResult.builder().addTextContent(e.getMessage()).isError(true).build();
+    return error(String.valueOf(e.getMessage()));
+  }
+
+  private static CallToolResult error(String message) {
+    return CallToolResult.builder().addTextContent(message).isError(true).build();
   }
 
   private void record(

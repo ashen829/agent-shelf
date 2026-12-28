@@ -52,6 +52,7 @@ public class Quote {
   private @Nullable String buyerEmail;
   private boolean pricesHidden;
   private boolean stockHidden;
+  private boolean belowMinimum;
   private @Nullable String deliveryArea;
   private @Nullable String notes;
   private BigDecimal subtotalAmount;
@@ -81,6 +82,7 @@ public class Quote {
       @Nullable String deliveryArea,
       @Nullable String notes,
       Money subtotal,
+      boolean belowMinimum,
       String requestFingerprint,
       Instant expiresAt,
       Instant now) {
@@ -103,6 +105,7 @@ public class Quote {
     this.notes = notes;
     this.subtotalAmount = subtotal.amount();
     this.subtotalCurrency = subtotal.currency().value();
+    this.belowMinimum = belowMinimum;
     this.requestFingerprint = requestFingerprint;
     this.expiresAt = expiresAt.truncatedTo(ChronoUnit.MICROS);
     this.createdAt = now.truncatedTo(ChronoUnit.MICROS);
@@ -246,6 +249,11 @@ public class Quote {
 
   public boolean stockHidden() {
     return stockHidden;
+  }
+
+  /** Only for the supplier: with hidden prices the buyer must not learn it. */
+  public boolean belowMinimum() {
+    return belowMinimum;
   }
 
   public String buyerRef() {

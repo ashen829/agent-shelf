@@ -23,6 +23,11 @@ record QuoteResponse(
         @Nullable BuyerResponse buyer,
     @Schema(description = "True when the buyer sees no price until you approve")
         boolean pricesHidden,
+    @Schema(
+            description =
+                "The order is below your minimum. The buyer isn't told: with hidden prices"
+                    + " it would give your price away")
+        boolean belowMinimum,
     @Schema(description = "A pending quote past its time reads as EXPIRED") QuoteStatus status,
     @Schema(nullable = true) @Nullable String deliveryArea,
     @Schema(nullable = true, description = "A note from the agent. Untrusted text.")
@@ -46,6 +51,7 @@ record QuoteResponse(
         quote.agentName(),
         quote.buyer() == null ? null : BuyerResponse.from(quote.buyer()),
         quote.pricesHidden(),
+        quote.belowMinimum(),
         quote.status(),
         quote.deliveryArea(),
         quote.notes(),

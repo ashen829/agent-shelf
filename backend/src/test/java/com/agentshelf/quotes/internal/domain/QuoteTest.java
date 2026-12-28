@@ -37,6 +37,7 @@ class QuoteTest {
             null,
             null,
             lkr("2200"),
+            false,
             "0".repeat(64),
             NOW.plus(Duration.ofDays(7)),
             NOW);

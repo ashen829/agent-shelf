@@ -131,6 +131,7 @@ export class ReviewDetail {
         now: now.registrationNumber ?? '',
         next: l.registrationNumber ?? '',
       },
+      { label: 'Contact email', now: now.contactEmail ?? '', next: l.contactEmail ?? '' },
     ].filter((c) => c.now !== c.next);
   }
 

@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,13 +51,14 @@ class QuoteDigestIT {
   static class RecordingSender implements EmailSender {
     final List<Email> sent = new CopyOnWriteArrayList<>();
     volatile boolean failing;
+    volatile @Nullable String refusedAddress;
 
     @Override
     public void send(Email email) {
       if (!email.subject().contains("quote")) {
         return;
       }
-      if (failing) {
+      if (failing || email.to().equals(refusedAddress)) {
         throw new EmailException("down", new RuntimeException("smtp is down"));
       }
       sent.add(email);
@@ -83,6 +85,7 @@ class QuoteDigestIT {
     digest.run();
     digest.run();
     sender.failing = false;
+    sender.refusedAddress = null;
     sender.sent.clear();
   }
 
@@ -175,6 +178,21 @@ class QuoteDigestIT {
     digest.run();
     assertThat(sender.sent).hasSize(1);
     assertThat(sender.sent.getFirst().subject()).isEqualTo("1 new quote request on AgentShelf");
+  }
+
+  @Test
+  void aSupplierWhoseEmailFailsHoldsUpNobodyElse() {
+    Supplier broken = aSupplier("Pipe A");
+    Supplier fine = aSupplier("Pipe B");
+    sender.refusedAddress = emailOf(ask(broken, "A-1", 1, ""));
+    String quote = ask(fine, "B-1", 1, "");
+
+    digest.run();
+
+    assertThat(sender.sent).extracting(Email::to).containsExactly(emailOf(quote));
+    sender.refusedAddress = null;
+    digest.run();
+    assertThat(sender.sent).hasSize(2);
   }
 
   @Test

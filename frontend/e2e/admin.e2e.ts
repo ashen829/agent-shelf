@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { connectAssistant, signUpBuyer } from './buyers';
 import {
   createProduct,
   emailText,
@@ -126,6 +127,35 @@ test('staff check a supplier, suspend it, and invite and disable an admin', asyn
   await page.getByRole('button', { name: 'Approve' }).click();
   await expect(page.getByText('Public', { exact: true })).toBeVisible();
   expect(await emailText(supplier, owner, 'Your listing is public')).toContain(company);
+
+  // A buyer's assistant finds the product and asks for a quote. No price is told.
+  const buyer = await (await browser.newContext()).newPage();
+  await signUpBuyer(buyer);
+  const callTool = await connectAssistant(buyer);
+  const me = await (await supplier.request.get('/api/v1/auth/me')).json();
+  const found = await callTool('search_products', { query: 'pvc', supplierId: me.supplier.id });
+  expect(found.structuredContent.products).toHaveLength(1);
+  const asked = await callTool('request_quote', {
+    buyerRef: 'PO-1',
+    items: [{ productId: found.structuredContent.products[0].id, quantity: 10 }],
+  });
+  const [quote] = asked.structuredContent.quotes;
+  expect(quote.status).toBe('PENDING');
+  expect(JSON.stringify([found, asked])).not.toMatch(/185\.5|1855\.0/);
+
+  // The supplier sees who asks, approves, and the buyer gets the price and the address.
+  await supplier.goto('/quotes');
+  await supplier.getByRole('button', { name: /Hotel Blue/ }).click();
+  await expect(supplier.getByText('Nadia Perera')).toBeVisible();
+  await expect(supplier.getByText('You give prices by quote only')).toBeVisible();
+  await expectNoViolations(supplier);
+  await supplier.getByRole('button', { name: 'Approve…' }).click();
+  await supplier.getByRole('button', { name: 'Approve quote' }).click();
+  await expect(supplier.getByText('Approved', { exact: true })).toBeVisible();
+  const answered = await callTool('get_quote_status', { quoteId: quote.quoteId });
+  expect(answered.structuredContent.status).toBe('APPROVED');
+  expect(answered.structuredContent.subtotal.amount).toBe('1855.0000');
+  expect(answered.structuredContent.seller.contactEmail).toBe(owner);
 
   await page.getByRole('button', { name: 'Suspend listing' }).click();
   await page.getByLabel('Reason').fill('Reported by buyers.');

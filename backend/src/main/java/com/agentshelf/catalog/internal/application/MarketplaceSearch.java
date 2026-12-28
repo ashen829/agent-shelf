@@ -16,11 +16,13 @@ import com.agentshelf.catalog.internal.persistence.ProductRepository;
 import com.agentshelf.shared.CurrencyCode;
 import com.agentshelf.shared.DomainException;
 import com.agentshelf.shared.Money;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -34,6 +36,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.jdbc.core.SqlTypeValue;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
@@ -47,6 +50,8 @@ public class MarketplaceSearch {
 
   /** Categories of one name whose fields are described: those with the most products. */
   private static final int DESCRIBED_CATEGORIES = 20;
+
+  static final Duration TIME_LIMIT = Duration.ofSeconds(2);
 
   private static final int DESCRIBED_FIELDS = 50;
   private static final int DESCRIBED_CHOICES = 100;
@@ -71,6 +76,7 @@ public class MarketplaceSearch {
     if (scope.suppliers().isEmpty()) {
       return Page.empty(pageable);
     }
+    limitQueries();
     Matches matches = matches(scope, query, currency);
     if (matches == null) {
       return Page.empty(pageable);
@@ -146,8 +152,8 @@ public class MarketplaceSearch {
       MarketplaceScope scope, CatalogSearch query, @Nullable String currency) {
     Map<String, Object> params = new LinkedHashMap<>();
     List<String> where = new ArrayList<>();
-    params.put("suppliers", uuids(scope.suppliers()));
-    where.add("p.supplier_id = ANY(cast(:suppliers as uuid[]))");
+    Set<UUID> suppliers = new HashSet<>(scope.suppliers());
+    where.add("p.supplier_id = ANY(:suppliers)");
     where.add("p.status = 'ACTIVE'");
 
     String text = query.text();
@@ -174,25 +180,26 @@ public class MarketplaceSearch {
       if (currency == null) {
         throw new DomainException("Give the currency of maxPrice, like USD.", "currency");
       }
-      params.put("priced", uuids(scope.pricesShown()));
+      suppliers.retainAll(scope.pricesShown());
       params.put("maxPrice", query.maxPrice());
       params.put("currency", currency);
-      where.add("p.supplier_id = ANY(cast(:priced as uuid[]))");
+
       where.add("p.price_currency = :currency AND p.price_amount <= :maxPrice");
     }
 
     String distance = "cast(NULL as float8)";
     CatalogSearch.Near near = query.near();
     if (near != null) {
-      params.put("located", uuids(scope.locationsShown()));
+      suppliers.retainAll(scope.locationsShown());
       params.put("longitude", near.longitude());
       params.put("latitude", near.latitude());
       params.put("metres", near.radiusKm() * 1000);
-      where.add("p.supplier_id = ANY(cast(:located as uuid[]))");
+
       where.add("ST_DWithin(p.location, " + POINT + ", cast(:metres as float8))");
       distance = "ST_Distance(p.location, " + POINT + ")";
     }
 
+    params.put("suppliers", uuids(suppliers));
     // A mix of the product and the day: the same all day, so pages fit together, and no one is
     // always first.
     params.put("day", LocalDate.now(ZoneOffset.UTC).toString());
@@ -231,7 +238,7 @@ public class MarketplaceSearch {
     }
     if (filters.isEmpty()) {
       params.put("categories", uuids(named.stream().map(Category::id).toList()));
-      return "p.category_id = ANY(cast(:categories as uuid[]))";
+      return "p.category_id = ANY(:categories)";
     }
     if (filters.size() > AttributeFilters.MAX_FILTERS) {
       throw new DomainException(
@@ -258,7 +265,7 @@ public class MarketplaceSearch {
       String key = "group" + groups.size();
       params.put(key, uuids(ids));
       List<String> all = new ArrayList<>();
-      all.add("p.category_id = ANY(cast(:" + key + " as uuid[]))");
+      all.add("p.category_id = ANY(:" + key + ")");
       for (int i = 0; i < parsed.size(); i++) {
         all.add(condition(parsed.get(i), key + "_" + i, params));
       }
@@ -310,13 +317,14 @@ public class MarketplaceSearch {
     if (scope.suppliers().isEmpty()) {
       return Page.empty(pageable);
     }
+    limitQueries();
     record Row(String name, long products, long suppliers, List<UUID> ids, long total) {}
     String names =
         """
         WITH used AS (
             SELECT category_id, count(*) AS products
             FROM catalog.product
-            WHERE supplier_id = ANY(cast(:suppliers as uuid[])) AND status = 'ACTIVE'
+            WHERE supplier_id = ANY(:suppliers) AND status = 'ACTIVE'
               AND category_id IS NOT NULL
             GROUP BY category_id
         )
@@ -445,7 +453,26 @@ public class MarketplaceSearch {
   }
 
   /** A PostgreSQL array literal, bound as one parameter however many suppliers there are. */
-  private static String uuids(Collection<UUID> ids) {
-    return ids.stream().map(UUID::toString).collect(Collectors.joining(",", "{", "}"));
+  /**
+   * A real {@code uuid[]}. Sent as text and cast, PostgreSQL would read the list again for every
+   * row.
+   */
+  private static SqlTypeValue uuids(Collection<UUID> ids) {
+    return (statement, index, type, name) ->
+        statement.setArray(
+            index, statement.getConnection().createArrayOf("uuid", ids.toArray(UUID[]::new)));
+  }
+
+  /**
+   * For this transaction: a time limit, so a few buyers can't hold every connection, and plans made
+   * for the values at hand, because one letter and a whole product name need different ones.
+   */
+  private void limitQueries() {
+    jdbc.sql(
+            "SELECT set_config('statement_timeout', '"
+                + TIME_LIMIT.toMillis()
+                + "', true), set_config('plan_cache_mode', 'force_custom_plan', true)")
+        .query()
+        .singleRow();
   }
 }

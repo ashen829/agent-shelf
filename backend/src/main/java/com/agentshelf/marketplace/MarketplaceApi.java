@@ -98,7 +98,7 @@ public class MarketplaceApi {
                 profile.summary(),
                 profile.city(),
                 profile.country(),
-                profile.contactEmail(),
+                company.contactEmail(),
                 profile.pricesVisible(),
                 profile.stockVisible(),
                 profile.locationsVisible()));

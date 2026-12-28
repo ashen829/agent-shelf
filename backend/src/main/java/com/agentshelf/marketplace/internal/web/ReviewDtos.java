@@ -71,7 +71,8 @@ final class ReviewDtos {
   record CheckedCompanyResponse(
       String name,
       @Schema(nullable = true) @Nullable String website,
-      @Schema(nullable = true) @Nullable String registrationNumber) {}
+      @Schema(nullable = true) @Nullable String registrationNumber,
+      @Schema(nullable = true) @Nullable String contactEmail) {}
 
   record ReviewResponse(
       UUID id,
@@ -108,7 +109,9 @@ final class ReviewDtos {
           p.contactEmail(),
           reviewed.logoUrl(),
           l.checkedCompany()
-              .map(c -> new CheckedCompanyResponse(c.name(), c.website(), c.registrationNumber()))
+              .map(c ->
+                  new CheckedCompanyResponse(
+                      c.name(), c.website(), c.registrationNumber(), c.contactEmail()))
               .orElse(null),
           l.changesInReview(),
           l.submittedAt(),

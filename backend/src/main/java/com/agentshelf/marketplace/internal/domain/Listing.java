@@ -16,9 +16,10 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /**
- * One supplier's place in the marketplace. The company name, website and registration number are
- * kept twice: as last written, and as last checked by staff. Buyers only ever see the checked ones,
- * so a listed supplier can't turn into another company without a new check (ADR 0029).
+ * One supplier's place in the marketplace. The company name, website, registration number and
+ * contact address are kept twice: as last written, and as last checked by staff. Buyers only ever
+ * see the checked ones, so a listed supplier can't turn into another company without a new check
+ * (ADR 0029).
  */
 @Entity
 @Table(schema = "marketplace", name = "listing")
@@ -36,6 +37,7 @@ public class Listing {
   private @Nullable String verifiedName;
   private @Nullable String verifiedWebsite;
   private @Nullable String verifiedRegistration;
+  private @Nullable String verifiedContactEmail;
   private @Nullable Instant verifiedAt;
   private @Nullable String summary;
   private @Nullable String city;
@@ -142,6 +144,7 @@ public class Listing {
     verifiedName = name;
     verifiedWebsite = website;
     verifiedRegistration = registrationNumber;
+    verifiedContactEmail = contactEmail;
     verifiedAt = now;
     submittedAt = null;
     staffMessage = null;
@@ -202,6 +205,7 @@ public class Listing {
     name = Objects.requireNonNull(verifiedName, "A checked listing has a checked name");
     website = verifiedWebsite;
     registrationNumber = verifiedRegistration;
+    contactEmail = verifiedContactEmail;
   }
 
   private void requireStatus(ListingStatus expected, String otherwise) {
@@ -217,7 +221,8 @@ public class Listing {
   private boolean sameCompanyAsChecked() {
     return name.equals(verifiedName)
         && Objects.equals(website, verifiedWebsite)
-        && Objects.equals(registrationNumber, verifiedRegistration);
+        && Objects.equals(registrationNumber, verifiedRegistration)
+        && Objects.equals(contactEmail, verifiedContactEmail);
   }
 
   @PreUpdate
@@ -265,12 +270,17 @@ public class Listing {
   public Optional<CheckedCompany> checkedCompany() {
     return verifiedName == null
         ? Optional.empty()
-        : Optional.of(new CheckedCompany(verifiedName, verifiedWebsite, verifiedRegistration));
+        : Optional.of(
+            new CheckedCompany(
+                verifiedName, verifiedWebsite, verifiedRegistration, verifiedContactEmail));
   }
 
   /** Company details that staff checked. */
   public record CheckedCompany(
-      String name, @Nullable String website, @Nullable String registrationNumber) {}
+      String name,
+      @Nullable String website,
+      @Nullable String registrationNumber,
+      @Nullable String contactEmail) {}
 
   public @Nullable Instant verifiedAt() {
     return verifiedAt;

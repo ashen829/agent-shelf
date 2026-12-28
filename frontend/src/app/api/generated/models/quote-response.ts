@@ -12,6 +12,11 @@ export interface QuoteResponse {
   agentName: string;
 
   /**
+   * The order is below your minimum. The buyer isn't told: with hidden prices it would give your price away
+   */
+  belowMinimum: boolean;
+
+  /**
    * Who asks, for a quote from the marketplace
    */
   buyer?: QuoteBuyerResponse;

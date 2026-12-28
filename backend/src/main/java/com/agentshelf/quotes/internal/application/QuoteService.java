@@ -45,6 +45,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class QuoteService {
 
+  private static final String BUYER_REF_UK = "quote_agent_supplier_buyer_ref_uk";
   static final String NOT_FOUND = "Quote not found.";
 
   /** Emails name no buyer: the name is their own text, and could be made to mislead. */
@@ -85,18 +86,14 @@ public class QuoteService {
     }
     String fingerprint = QuoteRules.fingerprint(items, area, text);
 
+    quotes.lockAgent(requester.id());
     Optional<Quote> earlier =
         quotes.findByBuyerAgentIdAndSupplierIdAndBuyerRef(requester.id(), supplierId, ref);
     if (earlier.isPresent()) {
       return sameRequest(earlier.get(), fingerprint);
     }
     Instant now = Instant.now();
-    if (quotes.countOpen(requester.id(), now) >= QuoteRules.MAX_PENDING_PER_AGENT) {
-      throw new DomainException(
-          "There are already "
-              + QuoteRules.MAX_PENDING_PER_AGENT
-              + " quotes waiting for an answer. Wait for some to be answered.");
-    }
+    refuseTooMany(supplierId, requester, now);
 
     OrderQuote priced =
         calculator.quoteOrder(
@@ -118,6 +115,7 @@ public class QuoteService {
             priced.deliveryArea(),
             text,
             priced.subtotal(),
+            !priced.meetsMinimum(),
             fingerprint,
             priced.expiresAt(),
             now);
@@ -144,6 +142,9 @@ public class QuoteService {
     try {
       quotes.saveAndFlush(quote);
     } catch (DataIntegrityViolationException e) {
+      if (!String.valueOf(e.getMostSpecificCause().getMessage()).contains(BUYER_REF_UK)) {
+        throw e;
+      }
       throw new DomainException(
           "Another request with this buyerRef is being handled right now. Try again.");
     }
@@ -230,13 +231,16 @@ public class QuoteService {
     return view(quote, now, true);
   }
 
-  /**
-   * Pending quotes nobody was told about, oldest first, at most {@code limit}. For the digest job,
-   * which runs across all suppliers.
-   */
+  /** Some suppliers with quotes nobody told them about, in random order. For the digest job. */
   @Transactional(readOnly = true)
-  public List<NewQuote> unnotified(int limit) {
-    return quotes.findUnnotified(Instant.now(), PageRequest.of(0, limit)).stream()
+  public List<UUID> suppliersToNotify(int limit) {
+    return quotes.findSuppliersToNotify(Instant.now(), limit);
+  }
+
+  /** The supplier's pending quotes nobody told them about, oldest first, at most {@code limit}. */
+  @Transactional(readOnly = true)
+  public List<NewQuote> unnotified(UUID supplierId, int limit) {
+    return quotes.findUnnotified(supplierId, Instant.now(), PageRequest.of(0, limit)).stream()
         .map(q ->
             new NewQuote(
                 q.id(),
@@ -297,20 +301,46 @@ public class QuoteService {
     return view(earlier, Instant.now(), true);
   }
 
+  /** Keeps one buyer or agent from filling an inbox. The lock makes the counts exact. */
+  private void refuseTooMany(UUID supplierId, QuoteRequester requester, Instant now) {
+    if (quotes.countOpen(requester.id(), now) >= QuoteRules.MAX_PENDING_PER_AGENT) {
+      throw new DomainException(
+          "There are already "
+              + QuoteRules.MAX_PENDING_PER_AGENT
+              + " quotes waiting for an answer. Wait for some to be answered.");
+    }
+    if (requester.buyer() == null) {
+      return;
+    }
+    if (quotes.countOpenWith(requester.id(), supplierId, now)
+        >= QuoteRules.MAX_PENDING_PER_BUYER_AND_SUPPLIER) {
+      throw new DomainException(
+          "There are already "
+              + QuoteRules.MAX_PENDING_PER_BUYER_AND_SUPPLIER
+              + " quotes waiting for this supplier's answer. Wait for some to be answered.");
+    }
+    if (quotes.countByBuyerAgentIdAndCreatedAtAfter(requester.id(), now.minus(Duration.ofDays(1)))
+        >= QuoteRules.MAX_PER_BUYER_PER_DAY) {
+      throw new DomainException(
+          "You can ask for at most "
+              + QuoteRules.MAX_PER_BUYER_PER_DAY
+              + " quotes a day. Try again tomorrow.");
+    }
+  }
+
   private void refuseIfNotAcceptable(
       UUID supplierId, OrderQuote priced, @Nullable String area, boolean pricesHidden) {
     List<String> reasons = new java.util.ArrayList<>();
     Money minimum = priced.minimumOrder();
-    if (!priced.meetsMinimum() && minimum != null) {
-      // With hidden prices the amounts stay out: with them, trying quantities would give the price.
+    // With hidden prices only the supplier learns it, on the quote: trying quantities until the
+    // answer changes would give the price.
+    if (!priced.meetsMinimum() && minimum != null && !pricesHidden) {
       reasons.add(
-          pricesHidden
-              ? "The order is below the supplier's minimum order. Ask for more."
-              : "The order is below the supplier's minimum order of "
-                  + text(minimum)
-                  + " (this order is "
-                  + text(priced.subtotal())
-                  + ").");
+          "The order is below the supplier's minimum order of "
+              + text(minimum)
+              + " (this order is "
+              + text(priced.subtotal())
+              + ").");
     }
     if (!priced.deliversThere()) {
       String areas = String.join(", ", calculator.rules(supplierId).deliveryAreas());
@@ -358,6 +388,7 @@ public class QuoteService {
         q.buyer(),
         q.pricesHidden(),
         q.stockHidden(),
+        q.belowMinimum(),
         q.effectiveStatus(now),
         q.deliveryArea(),
         q.notes(),

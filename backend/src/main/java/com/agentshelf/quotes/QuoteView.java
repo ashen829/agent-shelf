@@ -13,7 +13,8 @@ import org.jspecify.annotations.Nullable;
  * (rejected), and {@code finalSubtotal} is the approved total, with the final lines in {@code
  * items}. {@code notes} and {@code buyerRef} are the agent's own text, to be shown as data only.
  * {@code buyer} is set for marketplace quotes; {@code pricesHidden} and {@code stockHidden} say
- * what must not be told to the asker, prices only until the approval.
+ * what must not be told to the asker, prices only until the approval. {@code belowMinimum} is for
+ * the supplier only.
  */
 public record QuoteView(
     UUID id,
@@ -24,6 +25,7 @@ public record QuoteView(
     @Nullable QuoteBuyer buyer,
     boolean pricesHidden,
     boolean stockHidden,
+    boolean belowMinimum,
     QuoteStatus status,
     @Nullable String deliveryArea,
     @Nullable String notes,
