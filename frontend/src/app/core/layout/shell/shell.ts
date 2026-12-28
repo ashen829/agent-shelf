@@ -7,6 +7,7 @@ import { MatSidenavModule } from '@angular/material/sidenav';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { Brand } from '../../../shared/brand/brand';
+import { TermsNotice } from '../../../shared/terms-notice/terms-notice';
 import { AuthStore } from '../../auth/auth-store';
 import { MarketplaceFeature } from '../../marketplace/marketplace-feature';
 import { PendingQuotes } from '../../quotes/pending-quotes';
@@ -41,6 +42,7 @@ export const COMPACT_QUERY = '(max-width: 959.98px)';
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
+    TermsNotice,
   ],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
@@ -99,6 +101,8 @@ export class Shell {
       )
       .subscribe(() => void this.pending.refresh());
   }
+
+  protected readonly acceptTerms = (version: string) => this.store.acceptTerms(version);
 
   protected async logout(): Promise<void> {
     await this.store.logout();

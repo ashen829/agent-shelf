@@ -1,7 +1,7 @@
 <main class="card">
   <div class="card-body">
     <p class="brand"><app-brand /></p>
-    <p class="tagline">For buyers. Find suppliers with your AI assistant.</p>
+    <p class="tagline">For buyers. Find suppliers and ask for quotes.</p>
     @if (done()) {
       <h1>Your account is ready</h1>
       <p class="sent" role="status">
@@ -13,11 +13,19 @@
       </div>
     } @else {
       <h1>Choose a password</h1>
-      @if (token) {
-        <p class="sent">This is the last step to create your account.</p>
-        <app-password-form [save]="save" action="Create account" busy="Creating account…" />
-      } @else {
+      @if (!token) {
         <p class="app-alert" role="alert">{{ missing }}</p>
+      } @else if (info.failed()) {
+        <p class="app-alert" role="alert">We couldn’t load this page. Reload it to try again.</p>
+      } @else if (info.site()) {
+        <p class="sent">This is the last step to create your account.</p>
+        <app-password-form
+          [terms]="terms()"
+          [save]="save"
+          action="Create account"
+          busy="Creating account…"
+        />
+        <app-privacy-note />
       }
       <div class="links">
         <p class="switch">Link expired? <a routerLink="/buyer/signup">Sign up again</a></p>

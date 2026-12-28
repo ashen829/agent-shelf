@@ -1,7 +1,7 @@
 <main class="card">
   <div class="card-body">
     <p class="brand"><app-brand /></p>
-    <p class="tagline">For buyers. Find suppliers with your AI assistant.</p>
+    <p class="tagline">For buyers. Find suppliers and ask for quotes.</p>
     @if (sentTo(); as email) {
       <h1>Check your email</h1>
       <p class="sent" role="status">
@@ -36,6 +36,7 @@
           }
         </mat-form-field>
 
+        <app-privacy-note />
         <div class="actions">
           <button mat-flat-button type="submit" [disabled]="submitting()">
             {{ submitting() ? 'Sending…' : 'Continue' }}

@@ -7,6 +7,7 @@ import { RouterLink } from '@angular/router';
 import { BuyerStore } from '../../../core/buyer/buyer-store';
 import { toProblem } from '../../../core/errors/problem';
 import { Brand } from '../../../shared/brand/brand';
+import { PrivacyNote } from '../../../shared/privacy-note';
 import { BuyerFields } from '../buyer-fields';
 import { profileControls, showFieldErrors } from '../buyer-form';
 
@@ -14,6 +15,7 @@ import { profileControls, showFieldErrors } from '../buyer-form';
   selector: 'app-buyer-signup',
   imports: [
     Brand,
+    PrivacyNote,
     BuyerFields,
     MatButtonModule,
     MatFormFieldModule,

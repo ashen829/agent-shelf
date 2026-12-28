@@ -6,10 +6,13 @@ import com.agentshelf.identity.internal.application.AccountQueries;
 import com.agentshelf.identity.internal.application.PasswordResets;
 import com.agentshelf.identity.internal.application.SignupCommand;
 import com.agentshelf.identity.internal.application.SignupService;
+import com.agentshelf.identity.internal.application.Terms;
 import com.agentshelf.identity.internal.domain.AccountKind;
 import com.agentshelf.identity.internal.security.LoginService;
 import com.agentshelf.identity.internal.security.SessionManager;
 import com.agentshelf.identity.internal.security.SessionUser;
+import com.agentshelf.identity.internal.web.PasswordDtos.AcceptTermsRequest;
+import com.agentshelf.identity.internal.web.PasswordDtos.FinishSignupRequest;
 import com.agentshelf.identity.internal.web.PasswordDtos.ForgotPasswordRequest;
 import com.agentshelf.identity.internal.web.PasswordDtos.NewPasswordRequest;
 import com.agentshelf.shared.CurrencyCode;
@@ -43,6 +46,7 @@ class AuthController {
   private final PasswordResets resets;
   private final SessionManager sessions;
   private final AccountQueries accounts;
+  private final Terms terms;
   private final IdentityApi identity;
 
   AuthController(
@@ -51,12 +55,14 @@ class AuthController {
       PasswordResets resets,
       SessionManager sessions,
       AccountQueries accounts,
+      Terms terms,
       IdentityApi identity) {
     this.signupService = signupService;
     this.loginService = loginService;
     this.resets = resets;
     this.sessions = sessions;
     this.accounts = accounts;
+    this.terms = terms;
     this.identity = identity;
   }
 
@@ -118,17 +124,18 @@ class AuthController {
               schema = @Schema(implementation = ProblemDetail.class)))
   @ApiResponse(
       responseCode = "422",
-      description = "The link is invalid, used or expired",
+      description = "The link is invalid, used or expired, or the terms aren't accepted",
       content =
           @Content(
               mediaType = ProblemResponses.MEDIA_TYPE,
               schema = @Schema(implementation = ProblemDetail.class)))
   @PostMapping("/verify-email")
   AccountResponse verifyEmail(
-      @Valid @RequestBody NewPasswordRequest body,
+      @Valid @RequestBody FinishSignupRequest body,
       HttpServletRequest request,
       HttpServletResponse response) {
-    SessionUser user = signupService.verify(body.token(), body.password(), Instant.now());
+    SessionUser user =
+        signupService.verify(body.token(), body.password(), body.termsVersion(), Instant.now());
     sessions.signIn(user, request, response);
     return AccountResponse.from(accounts.account(toCurrentUser(user)));
   }
@@ -265,6 +272,36 @@ class AuthController {
   @GetMapping("/me")
   AccountResponse me() {
     return AccountResponse.from(accounts.account(identity.currentUser()));
+  }
+
+  @Operation(operationId = "acceptTerms", summary = "Accept the current supplier agreement")
+  @ApiResponse(responseCode = "200", description = "Accepted")
+  @ApiResponse(
+      responseCode = "401",
+      description = "Not signed in",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @ApiResponse(
+      responseCode = "403",
+      description = "Missing or invalid CSRF token",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @ApiResponse(
+      responseCode = "422",
+      description = "The terms changed since they were shown",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @PostMapping("/accept-terms")
+  AccountResponse acceptTerms(@Valid @RequestBody AcceptTermsRequest body) {
+    CurrentUser user = identity.currentUser();
+    terms.accept(AccountKind.SUPPLIER, user.userId(), body.version(), Instant.now());
+    return AccountResponse.from(accounts.account(user));
   }
 
   private static CurrentUser toCurrentUser(SessionUser user) {

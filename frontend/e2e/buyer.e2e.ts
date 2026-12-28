@@ -23,6 +23,10 @@ test('a buyer signs up, changes the profile, and is nobody in the supplier dashb
   const path = /(\/buyer\/verify-email#[A-Za-z0-9_-]+)/.exec(text)?.[1] ?? '';
   await page.goto(path);
   await expect(page.getByRole('heading', { name: 'Choose a password' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Read the buyer terms' })).toBeVisible();
+  await page.getByLabel('Password').fill('a long enough password');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByText('Accept the buyer terms to create your account.')).toBeVisible();
   await expectNoViolations(page);
   await choosePassword(page);
   await expect(page.getByRole('heading', { name: 'Your account is ready' })).toBeVisible();

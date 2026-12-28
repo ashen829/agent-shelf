@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agentshelf.BrowserClient;
 import com.agentshelf.TestcontainersConfiguration;
+import com.agentshelf.identity.internal.application.Terms;
 import java.net.http.HttpResponse;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -44,7 +45,7 @@ class SiteIT {
   @ParameterizedTest
   @ValueSource(strings = {"http://example.com", "javascript:alert(1)", "example.com/terms"})
   void onlyFullHttpsLinksAreAccepted(String value) {
-    assertThatThrownBy(() -> SiteController.link("privacy-url", value))
+    assertThatThrownBy(() -> Terms.link("privacy-url", value))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("https://");
   }

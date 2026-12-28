@@ -82,6 +82,11 @@ export async function signupLink(page: Page, email: string): Promise<string> {
 /** The last step of every sign-up, on the page the emailed link opens. */
 export async function choosePassword(page: Page, password = PASSWORD): Promise<void> {
   await page.getByLabel('Password').fill(password);
+  // Only where the installation has terms (start-backend.sh sets them; the Docker stack doesn't).
+  const terms = page.getByRole('checkbox', { name: /^I accept/ });
+  if (await terms.count()) {
+    await terms.check();
+  }
   await page.getByRole('button', { name: 'Create account' }).click();
 }
 

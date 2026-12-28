@@ -31,6 +31,11 @@ export AGENTSHELF_MCP_ENABLED=true
 export AGENTSHELF_MARKETPLACE_ENABLED=true
 export AGENTSHELF_SITE_COMPANY='Example Company'
 export AGENTSHELF_SITE_CONTACT_EMAIL=help@agentshelf.test
+export AGENTSHELF_SITE_PRIVACY_URL=https://legal.example/privacy
+export AGENTSHELF_SITE_BUYER_TERMS_URL=https://legal.example/buyers
+export AGENTSHELF_SITE_BUYER_TERMS_VERSION=2027-01-01
+export AGENTSHELF_SITE_SUPPLIER_AGREEMENT_URL=https://legal.example/suppliers
+export AGENTSHELF_SITE_SUPPLIER_AGREEMENT_VERSION=2027-01-01
 export AGENTSHELF_OAUTH_CLIENT_HOSTS=assistant.test
 # The first platform admin gets an invitation when the backend starts (ADR 0029).
 export AGENTSHELF_ADMIN_EMAIL="${E2E_ADMIN_EMAIL:-root@agentshelf.test}"

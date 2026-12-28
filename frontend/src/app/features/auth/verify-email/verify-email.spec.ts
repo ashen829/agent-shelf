@@ -3,7 +3,9 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthStore } from '../../../core/auth/auth-store';
-import { ACCOUNT, appTestProviders, problem } from '../../../testing/test-setup';
+import { SiteResponse } from '../../../api/generated/models';
+import { SiteInfo } from '../../../core/site/site-info';
+import { ACCOUNT, appTestProviders, problem, SITE } from '../../../testing/test-setup';
 import { MISSING_LINK } from '../password-form/password-form';
 import { VerifyEmail } from './verify-email';
 
@@ -17,7 +19,7 @@ describe('VerifyEmail', () => {
   let fixture: ComponentFixture<VerifyEmail>;
   let page: HTMLElement;
 
-  async function open(fragment: string | null): Promise<void> {
+  async function open(fragment: string | null, site: SiteResponse | null = SITE): Promise<void> {
     TestBed.configureTestingModule({
       providers: [
         ...appTestProviders(),
@@ -28,6 +30,14 @@ describe('VerifyEmail', () => {
     navigateByUrl = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     replaceState = vi.spyOn(TestBed.inject(Location), 'replaceState');
     fixture = TestBed.createComponent(VerifyEmail);
+    const request = http.expectOne('/api/v1/site');
+    if (site) {
+      request.flush(site);
+    } else {
+      const { body, options } = problem(503, 'Not now.');
+      request.flush(body, options);
+    }
+    await TestBed.inject(SiteInfo).load();
     page = fixture.nativeElement as HTMLElement;
     await fixture.whenStable();
   }
@@ -49,7 +59,11 @@ describe('VerifyEmail', () => {
 
     await choose('a long enough password');
     const request = http.expectOne(URL);
-    expect(request.request.body).toEqual({ token: TOKEN, password: 'a long enough password' });
+    expect(request.request.body).toEqual({
+      token: TOKEN,
+      password: 'a long enough password',
+      termsVersion: null,
+    });
     request.flush(ACCOUNT);
 
     await vi.waitFor(() => expect(navigateByUrl).toHaveBeenCalledWith('/dashboard'));
@@ -79,6 +93,35 @@ describe('VerifyEmail', () => {
     });
     expect(page.querySelector('a[href="/signup"]')).not.toBeNull();
     expect(navigateByUrl).not.toHaveBeenCalled();
+  });
+
+  it('needs the supplier agreement accepted when there is one, and sends its version', async () => {
+    await open(TOKEN, {
+      ...SITE,
+      supplierAgreement: { url: 'https://legal.example/s', version: 's-2' },
+    });
+    const box = page.querySelector<HTMLInputElement>('input[type=checkbox]')!;
+    expect(box.checked).toBe(false);
+    expect(page.querySelector('a[href="https://legal.example/s"]')).not.toBeNull();
+
+    await choose('a long enough password');
+    http.expectNone(URL);
+    expect(page.querySelector('[role=alert]')?.textContent).toContain(
+      'Accept the supplier agreement',
+    );
+
+    box.click();
+    await choose('a long enough password');
+    const request = http.expectOne(URL);
+    expect(request.request.body.termsVersion).toBe('s-2');
+    request.flush(ACCOUNT);
+  });
+
+  it('shows no form when it can’t tell what there is to accept', async () => {
+    await open(TOKEN, null);
+
+    expect(page.querySelector('[role=alert]')?.textContent).toContain('Reload it');
+    expect(page.querySelector('form')).toBeNull();
   });
 
   it('says so when the link has no token, and shows no form', async () => {

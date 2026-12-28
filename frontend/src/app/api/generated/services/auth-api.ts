@@ -9,6 +9,8 @@ import { BaseService } from '../base-service';
 import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
+import { acceptTerms } from '../fn/auth/accept-terms';
+import { AcceptTerms$Params } from '../fn/auth/accept-terms';
 import { AccountResponse } from '../models/account-response';
 import { forgotPassword } from '../fn/auth/forgot-password';
 import { ForgotPassword$Params } from '../fn/auth/forgot-password';
@@ -33,6 +35,39 @@ import { VerifyEmail$Params } from '../fn/auth/verify-email';
 export class AuthApi extends BaseService {
   constructor(config: ApiConfiguration, http: HttpClient) {
     super(config, http);
+  }
+
+  /** Path part for operation `acceptTerms()` */
+  static readonly AcceptTermsPath = '/api/v1/auth/accept-terms';
+
+  /**
+   * Accept the current supplier agreement.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `acceptTerms()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  acceptTerms$Response(params: AcceptTerms$Params, context?: HttpContext): Promise<StrictHttpResponse<AccountResponse>> {
+    const obs = acceptTerms(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Accept the current supplier agreement.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `acceptTerms$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  acceptTerms(params: AcceptTerms$Params, context?: HttpContext): Promise<AccountResponse> {
+    const resp = this.acceptTerms$Response(params, context);
+    return resp.then((r: StrictHttpResponse<AccountResponse>): AccountResponse => r.body);
   }
 
   /** Path part for operation `forgotPassword()` */

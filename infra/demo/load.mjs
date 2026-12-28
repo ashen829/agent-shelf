@@ -203,9 +203,11 @@ for (const supplier of SUPPLIERS) {
     currency: 'LKR',
     email,
   });
+  const { supplierAgreement } = await session.ok('GET', '/api/v1/site');
   await session.ok('POST', '/api/v1/auth/verify-email', {
     token: await signupToken(email),
     password: PASSWORD,
+    termsVersion: supplierAgreement?.version ?? null,
   });
 
   let category = null;

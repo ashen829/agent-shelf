@@ -3,6 +3,7 @@ package com.agentshelf.identity.internal.web;
 import com.agentshelf.identity.IdentityApi;
 import com.agentshelf.identity.internal.application.BuyerAccounts;
 import com.agentshelf.identity.internal.application.PasswordResets;
+import com.agentshelf.identity.internal.application.Terms;
 import com.agentshelf.identity.internal.domain.AccountKind;
 import com.agentshelf.identity.internal.domain.Buyer;
 import com.agentshelf.identity.internal.security.BuyerLoginService;
@@ -11,6 +12,8 @@ import com.agentshelf.identity.internal.security.SessionManager;
 import com.agentshelf.identity.internal.web.BuyerDtos.BuyerProfileRequest;
 import com.agentshelf.identity.internal.web.BuyerDtos.BuyerResponse;
 import com.agentshelf.identity.internal.web.BuyerDtos.BuyerSignupRequest;
+import com.agentshelf.identity.internal.web.PasswordDtos.AcceptTermsRequest;
+import com.agentshelf.identity.internal.web.PasswordDtos.FinishSignupRequest;
 import com.agentshelf.identity.internal.web.PasswordDtos.ForgotPasswordRequest;
 import com.agentshelf.identity.internal.web.PasswordDtos.NewPasswordRequest;
 import com.agentshelf.shared.NotFoundException;
@@ -24,6 +27,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.time.Instant;
+import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -43,6 +47,7 @@ import org.springframework.web.bind.annotation.RestController;
 class BuyerController {
 
   private final BuyerAccounts accounts;
+  private final Terms terms;
   private final BuyerLoginService logins;
   private final PasswordResets resets;
   private final SessionManager sessions;
@@ -51,12 +56,14 @@ class BuyerController {
 
   BuyerController(
       BuyerAccounts accounts,
+      Terms terms,
       BuyerLoginService logins,
       PasswordResets resets,
       SessionManager sessions,
       IdentityApi identity,
       @Value("${agentshelf.marketplace.enabled:false}") boolean marketplace) {
     this.accounts = accounts;
+    this.terms = terms;
     this.logins = logins;
     this.resets = resets;
     this.sessions = sessions;
@@ -96,17 +103,20 @@ class BuyerController {
   @ApiResponse(responseCode = "200", description = "Account created and signed in")
   @ApiResponse(
       responseCode = "422",
-      description = "The link is invalid, used or expired",
+      description = "The link is invalid, used or expired, or the terms aren't accepted",
       content =
           @Content(
               mediaType = ProblemResponses.MEDIA_TYPE,
               schema = @Schema(implementation = ProblemDetail.class)))
   @PostMapping("/auth/verify-email")
   BuyerResponse verify(
-      @Valid @RequestBody NewPasswordRequest body,
+      @Valid @RequestBody FinishSignupRequest body,
       HttpServletRequest request,
       HttpServletResponse response) {
-    return signIn(accounts.verify(body.token(), body.password(), Instant.now()), request, response);
+    return signIn(
+        accounts.verify(body.token(), body.password(), body.termsVersion(), Instant.now()),
+        request,
+        response);
   }
 
   @Operation(operationId = "logInBuyer", summary = "Sign in as a buyer")
@@ -202,7 +212,41 @@ class BuyerController {
   private BuyerResponse signIn(
       Buyer buyer, HttpServletRequest request, HttpServletResponse response) {
     sessions.signIn(BuyerSessionUser.of(buyer), request, response);
-    return BuyerResponse.from(buyer);
+    return response(buyer);
+  }
+
+  private BuyerResponse response(Buyer buyer) {
+    return BuyerResponse.from(buyer, terms.toAccept(AccountKind.BUYER, buyer.id()));
+  }
+
+  @Operation(operationId = "acceptBuyerTerms", summary = "Accept the current buyer terms")
+  @ApiResponse(responseCode = "200", description = "Accepted")
+  @ApiResponse(
+      responseCode = "401",
+      description = "Not signed in",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @ApiResponse(
+      responseCode = "403",
+      description = "Not a buyer",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @ApiResponse(
+      responseCode = "422",
+      description = "The terms changed since they were shown",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @PostMapping("/accept-terms")
+  BuyerResponse acceptTerms(@Valid @RequestBody AcceptTermsRequest body) {
+    UUID buyer = identity.currentBuyer().buyerId();
+    terms.accept(AccountKind.BUYER, buyer, body.version(), Instant.now());
+    return response(accounts.get(buyer));
   }
 
   @Operation(operationId = "getBuyer", summary = "The signed-in buyer")
@@ -223,7 +267,7 @@ class BuyerController {
               schema = @Schema(implementation = ProblemDetail.class)))
   @GetMapping("/me")
   BuyerResponse me() {
-    return BuyerResponse.from(accounts.get(identity.currentBuyer().buyerId()));
+    return response(accounts.get(identity.currentBuyer().buyerId()));
   }
 
   @Operation(operationId = "updateBuyer", summary = "Change the company, name or country")
@@ -258,7 +302,7 @@ class BuyerController {
               schema = @Schema(implementation = ProblemDetail.class)))
   @PutMapping("/me")
   BuyerResponse update(@Valid @RequestBody BuyerProfileRequest body) {
-    return BuyerResponse.from(
+    return response(
         accounts.edit(identity.currentBuyer().buyerId(), body.profile(), body.version()));
   }
 }

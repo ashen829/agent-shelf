@@ -92,6 +92,9 @@
     supplier can't take stays in the request with the reason. "Quotes" lists what the buyer asked for here and
     through assistants. A product can be reported to staff. Searching by place and by custom fields works
     only through an assistant.
+18. **Accepting the terms** (M10, ADR 0033; off until the texts are set): suppliers accept the supplier agreement
+    and buyers the buyer terms when they choose their password. We store the version and the time. A new version
+    shows a notice until it is accepted. The privacy notice is linked where we ask for personal data.
 
 Planned after M6 (see `ROADMAP.md`, M7–M10): suppliers from any industry with custom fields,
 photos, videos and locations; one marketplace connector for every listed supplier, with OAuth

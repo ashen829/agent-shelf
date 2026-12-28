@@ -9,12 +9,13 @@ import {
   BuyerResponse,
   ConnectionRequestResponse,
   ConnectionResponse,
+  SiteResponse,
 } from '../../api/generated/models';
 import { AuthStore } from '../../core/auth/auth-store';
 import { buyerGuard } from '../../core/buyer/buyer-guard';
 import { BuyerStore } from '../../core/buyer/buyer-store';
 import { LeaveApp } from '../../shared/leave-app';
-import { appTestProviders, problem } from '../../testing/test-setup';
+import { appTestProviders, problem, SITE } from '../../testing/test-setup';
 import { BuyerAccount } from './buyer-account/buyer-account';
 import { BuyerConnect } from './buyer-connect/buyer-connect';
 import { BuyerConnections } from './buyer-connections/buyer-connections';
@@ -45,8 +46,11 @@ function setUp(fragment: string | null = null): void {
   http = TestBed.inject(HttpTestingController);
 }
 
-async function render(component: Type<unknown>): Promise<void> {
+async function render(component: Type<unknown>, site: SiteResponse = SITE): Promise<void> {
   fixture = TestBed.createComponent(component);
+  fixture.detectChanges();
+  // Only the pages of a sign-up ask for it.
+  http.match('/api/v1/site').forEach((request) => request.flush(site));
   page = fixture.nativeElement as HTMLElement;
   await fixture.whenStable();
 }
@@ -141,11 +145,20 @@ describe('BuyerVerify', () => {
   it('takes the token out of the address bar and creates the account', async () => {
     setUp('tok');
     const replace = vi.spyOn(TestBed.inject(Location), 'replaceState');
-    await render(BuyerVerify);
+    await render(BuyerVerify, {
+      ...SITE,
+      buyerTerms: { url: 'https://legal.example/b', version: 'b-3' },
+    });
+    await shows('I accept the buyer terms');
+    page.querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
     type('[type=password]', 'a long buyer password');
     submit();
     const call = http.expectOne('/api/v1/buyer/auth/verify-email');
-    expect(call.request.body).toEqual({ token: 'tok', password: 'a long buyer password' });
+    expect(call.request.body).toEqual({
+      token: 'tok',
+      password: 'a long buyer password',
+      termsVersion: 'b-3',
+    });
     call.flush(BUYER);
 
     expect(replace).toHaveBeenCalledWith('/buyer/verify-email');
@@ -155,6 +168,7 @@ describe('BuyerVerify', () => {
   it('says when the link does not work or is incomplete', async () => {
     setUp('old');
     await render(BuyerVerify);
+    await shows('This is the last step');
     type('[type=password]', 'a long buyer password');
     submit();
     const { body, options } = problem(422, 'This link is invalid or has expired.');

@@ -1,8 +1,10 @@
 import { Location } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthStore } from '../../../core/auth/auth-store';
+import { SiteInfo } from '../../../core/site/site-info';
 import { Brand } from '../../../shared/brand/brand';
+import { PrivacyNote } from '../../../shared/privacy-note';
 import { MISSING_LINK, PasswordForm } from '../password-form/password-form';
 
 /**
@@ -12,7 +14,7 @@ import { MISSING_LINK, PasswordForm } from '../password-form/password-form';
  */
 @Component({
   selector: 'app-verify-email',
-  imports: [Brand, PasswordForm, RouterLink],
+  imports: [Brand, PrivacyNote, PasswordForm, RouterLink],
   templateUrl: './verify-email.html',
   styleUrl: '../auth-page.scss',
 })
@@ -22,13 +24,23 @@ export class VerifyEmail {
 
   protected readonly token = inject(ActivatedRoute).snapshot.fragment?.trim() ?? '';
   protected readonly missing = MISSING_LINK;
+  /** The form waits for it: without it we wouldn't know what there is to accept. */
+  protected readonly info = inject(SiteInfo);
+  protected readonly terms = computed(() => {
+    const text = this.info.site()?.supplierAgreement;
+    return text ? { ...text, name: 'supplier agreement' } : null;
+  });
 
   constructor() {
+    void this.info.load();
     inject(Location).replaceState('/verify-email');
   }
 
-  protected readonly save = async (password: string): Promise<void> => {
-    await this.store.verifyEmail(this.token, password);
+  protected readonly save = async (
+    password: string,
+    termsVersion: string | null,
+  ): Promise<void> => {
+    await this.store.verifyEmail(this.token, password, termsVersion);
     await this.router.navigateByUrl('/dashboard');
   };
 }

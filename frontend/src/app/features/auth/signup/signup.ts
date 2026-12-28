@@ -10,11 +10,13 @@ import { toProblem } from '../../../core/errors/problem';
 import { currencyOptions } from './currencies';
 
 import { Brand } from '../../../shared/brand/brand';
+import { PrivacyNote } from '../../../shared/privacy-note';
 
 @Component({
   selector: 'app-signup',
   imports: [
     Brand,
+    PrivacyNote,
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,

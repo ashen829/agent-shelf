@@ -48,8 +48,12 @@ export class AuthStore {
   }
 
   /** Finishes a sign-up with the token from the emailed link and a password, and signs in. */
-  async verifyEmail(token: string, password: string): Promise<void> {
-    this.signedIn(await this.api.verifyEmail({ body: { token, password } }));
+  async verifyEmail(token: string, password: string, termsVersion: string | null): Promise<void> {
+    this.signedIn(await this.api.verifyEmail({ body: { token, password, termsVersion } }));
+  }
+
+  async acceptTerms(version: string): Promise<void> {
+    this.signedIn(await this.api.acceptTerms({ body: { version } }));
   }
 
   /** Asks for a link to choose a new password. Never tells whether there is an account. */

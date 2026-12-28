@@ -9,6 +9,8 @@ import { BaseService } from '../base-service';
 import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
+import { acceptBuyerTerms } from '../fn/buyers/accept-buyer-terms';
+import { AcceptBuyerTerms$Params } from '../fn/buyers/accept-buyer-terms';
 import { BuyerResponse } from '../models/buyer-response';
 import { forgotBuyerPassword } from '../fn/buyers/forgot-buyer-password';
 import { ForgotBuyerPassword$Params } from '../fn/buyers/forgot-buyer-password';
@@ -33,6 +35,39 @@ import { VerifyBuyerEmail$Params } from '../fn/buyers/verify-buyer-email';
 export class BuyersApi extends BaseService {
   constructor(config: ApiConfiguration, http: HttpClient) {
     super(config, http);
+  }
+
+  /** Path part for operation `acceptBuyerTerms()` */
+  static readonly AcceptBuyerTermsPath = '/api/v1/buyer/accept-terms';
+
+  /**
+   * Accept the current buyer terms.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `acceptBuyerTerms()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  acceptBuyerTerms$Response(params: AcceptBuyerTerms$Params, context?: HttpContext): Promise<StrictHttpResponse<BuyerResponse>> {
+    const obs = acceptBuyerTerms(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Accept the current buyer terms.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `acceptBuyerTerms$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  acceptBuyerTerms(params: AcceptBuyerTerms$Params, context?: HttpContext): Promise<BuyerResponse> {
+    const resp = this.acceptBuyerTerms$Response(params, context);
+    return resp.then((r: StrictHttpResponse<BuyerResponse>): BuyerResponse => r.body);
   }
 
   /** Path part for operation `forgotBuyerPassword()` */

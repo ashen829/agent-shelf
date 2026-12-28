@@ -1,10 +1,11 @@
 package com.agentshelf.identity.internal.web;
 
+import com.agentshelf.identity.internal.application.Terms;
+import com.agentshelf.identity.internal.domain.AccountKind;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import java.net.URI;
 import java.time.Duration;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
@@ -22,27 +23,26 @@ class SiteController {
   record SiteResponse(
       @Schema(nullable = true) @Nullable String company,
       @Schema(nullable = true) @Nullable String contactEmail,
-      @Schema(nullable = true) @Nullable String buyerTermsUrl,
-      @Schema(nullable = true) @Nullable String supplierAgreementUrl,
+      @Schema(nullable = true) @Nullable TermsResponse buyerTerms,
+      @Schema(nullable = true) @Nullable TermsResponse supplierAgreement,
       @Schema(nullable = true) @Nullable String privacyUrl,
       boolean marketplaceOpen) {}
 
   private final SiteResponse site;
 
   SiteController(
+      Terms terms,
       @Value("${agentshelf.site.company:}") String company,
       @Value("${agentshelf.site.contact-email:}") String contactEmail,
-      @Value("${agentshelf.site.buyer-terms-url:}") String buyerTerms,
-      @Value("${agentshelf.site.supplier-agreement-url:}") String supplierAgreement,
       @Value("${agentshelf.site.privacy-url:}") String privacy,
       @Value("${agentshelf.marketplace.enabled:false}") boolean marketplace) {
     this.site =
         new SiteResponse(
             blankToNull(company),
             blankToNull(contactEmail),
-            link("buyer-terms-url", buyerTerms),
-            link("supplier-agreement-url", supplierAgreement),
-            link("privacy-url", privacy),
+            TermsResponse.from(terms.current(AccountKind.BUYER)),
+            TermsResponse.from(terms.current(AccountKind.SUPPLIER)),
+            Terms.link("privacy-url", privacy),
             marketplace);
   }
 
@@ -57,18 +57,5 @@ class SiteController {
 
   private static @Nullable String blankToNull(String value) {
     return value.isBlank() ? null : value.strip();
-  }
-
-  /** The website puts these into links, so a mistyped setting stops the start instead. */
-  static @Nullable String link(String setting, String value) {
-    String url = blankToNull(value);
-    if (url != null) {
-      URI uri = URI.create(url);
-      if (!"https".equals(uri.getScheme()) || uri.getHost() == null) {
-        throw new IllegalArgumentException(
-            "agentshelf.site." + setting + " must be a full https:// address");
-      }
-    }
-    return url;
   }
 }

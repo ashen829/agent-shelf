@@ -3,6 +3,7 @@ package com.agentshelf.identity.internal.application;
 import com.agentshelf.identity.AccountEmailRequested;
 import com.agentshelf.identity.AccountEmailRequested.Kind;
 import com.agentshelf.identity.Role;
+import com.agentshelf.identity.internal.domain.AccountKind;
 import com.agentshelf.identity.internal.domain.AppUser;
 import com.agentshelf.identity.internal.domain.EmailAddress;
 import com.agentshelf.identity.internal.domain.SignupTokens;
@@ -18,6 +19,7 @@ import com.agentshelf.shared.DomainException;
 import com.agentshelf.shared.Ids;
 import java.time.Duration;
 import java.time.Instant;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -44,6 +46,7 @@ public class SignupService {
   private final PendingSignups pending;
   private final PasswordEncoder passwordEncoder;
   private final SignupLimiter limiter;
+  private final Terms terms;
   private final ApplicationEventPublisher events;
   private final String appUrl;
 
@@ -53,6 +56,7 @@ public class SignupService {
       PendingSignups pending,
       PasswordEncoder passwordEncoder,
       SignupLimiter limiter,
+      Terms terms,
       ApplicationEventPublisher events,
       @Value("${agentshelf.app-url}") String appUrl) {
     this.suppliers = suppliers;
@@ -60,6 +64,7 @@ public class SignupService {
     this.pending = pending;
     this.passwordEncoder = passwordEncoder;
     this.limiter = limiter;
+    this.terms = terms;
     this.events = events;
     this.appUrl = appUrl.endsWith("/") ? appUrl.substring(0, appUrl.length() - 1) : appUrl;
   }
@@ -103,7 +108,9 @@ public class SignupService {
    * now, by the person who can read the address. The link works once.
    */
   @Transactional
-  public SessionUser verify(String token, String password, Instant now) {
+  public SessionUser verify(
+      String token, String password, @Nullable String termsVersion, Instant now) {
+    terms.require(AccountKind.SUPPLIER, termsVersion);
     if (!SignupTokens.looksValid(token)) {
       throw new DomainException(LINK_INVALID);
     }
@@ -131,6 +138,7 @@ public class SignupService {
       }
       throw e;
     }
+    terms.accept(AccountKind.SUPPLIER, owner.id(), termsVersion, now);
     return new SessionUser(owner.id(), supplier.id(), owner.email(), owner.role());
   }
 

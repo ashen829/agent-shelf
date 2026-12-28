@@ -5,16 +5,7 @@ import { Meta, Title } from '@angular/platform-browser';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { SiteResponse } from '../../api/generated/models';
 import { SiteInfo } from '../../core/site/site-info';
-import { appTestProviders, problem } from '../../testing/test-setup';
-
-const SITE: SiteResponse = {
-  company: 'Example Ltd',
-  contactEmail: 'help@example.com',
-  buyerTermsUrl: null,
-  supplierAgreementUrl: null,
-  privacyUrl: 'https://example.com/privacy',
-  marketplaceOpen: true,
-};
+import { appTestProviders, problem, SITE } from '../../testing/test-setup';
 
 describe('Website', () => {
   let http: HttpTestingController;

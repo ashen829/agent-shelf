@@ -3,11 +3,19 @@
     <p class="brand"><app-brand /></p>
     <p class="tagline">Sell to AI buying agents. You approve every quote.</p>
     <h1>Choose a password</h1>
-    @if (token) {
-      <p class="sent">This is the last step to create your account.</p>
-      <app-password-form [save]="save" action="Create account" busy="Creating account…" />
-    } @else {
+    @if (!token) {
       <p class="app-alert" role="alert">{{ missing }}</p>
+    } @else if (info.failed()) {
+      <p class="app-alert" role="alert">We couldn’t load this page. Reload it to try again.</p>
+    } @else if (info.site()) {
+      <p class="sent">This is the last step to create your account.</p>
+      <app-password-form
+        [terms]="terms()"
+        [save]="save"
+        action="Create account"
+        busy="Creating account…"
+      />
+      <app-privacy-note />
     }
     <div class="links">
       <p class="switch">Link expired? <a routerLink="/signup">Sign up again</a></p>

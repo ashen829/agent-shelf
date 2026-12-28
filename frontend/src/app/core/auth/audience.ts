@@ -3,7 +3,7 @@ export type Audience = 'supplier' | 'buyer';
 
 export const TAGLINES: Record<Audience, string> = {
   supplier: 'Sell to AI buying agents. You approve every quote.',
-  buyer: 'For buyers. Find suppliers with your AI assistant.',
+  buyer: 'For buyers. Find suppliers and ask for quotes.',
 };
 
 /** The start of the addresses of this audience's sign-in pages. */

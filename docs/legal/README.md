@@ -21,13 +21,17 @@ price of the service; the hosting, email, storage and monitoring providers and t
 4. Do online marketplace or platform rules apply, such as the EU's Digital Services Act and its rules on
    business users and on ranking? The ranking is explained in the supplier agreement, section 5.
 5. Are the limits of liability valid where our customers are?
-6. A quote is an offer the supplier approves, and no order or payment happens here. Is the wording clear
+6. When a text changes, may an account go on working before it accepts the new version? (Today it may.)
+7. A quote is an offer the supplier approves, and no order or payment happens here. Is the wording clear
    enough that no contract of sale is made on AgentShelf?
-7. Is the list of products that aren't allowed complete for the countries we serve?
-8. Are transfers of data to providers in other countries covered?
+8. Is the list of products that aren't allowed complete for the countries we serve?
+9. Are transfers of data to providers in other countries covered?
 
 ## What the product doesn't do yet
 - **There is no button to delete or export an account.** Requests go to the privacy address and are done by
   hand. The privacy notice says so. Encrypted backups keep deleted data for up to 30 days.
-- **Nothing records that someone accepted the terms.** Sign-up gets links and a stored version together with
-  the public website (M10).
+
+## How people accept the texts (ADR 0033)
+Put the approved texts at public `https://` addresses and set `SITE_*_URL` and `SITE_*_VERSION`
+(`infra/deploy/.env.example`). From then on nobody signs up without accepting, and we store the version and the time.
+Keep a copy of every version you publish, and never change a text without a new version.

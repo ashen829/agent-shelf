@@ -42,11 +42,11 @@
       <a routerLink="/how-results-work">How results work</a>
       <a routerLink="/contact">Contact</a>
       @if (site(); as s) {
-        @if (s.buyerTermsUrl) {
-          <a [href]="s.buyerTermsUrl">Buyer terms</a>
+        @if (s.buyerTerms; as t) {
+          <a [href]="t.url">Buyer terms</a>
         }
-        @if (s.supplierAgreementUrl) {
-          <a [href]="s.supplierAgreementUrl">Supplier agreement</a>
+        @if (s.supplierAgreement; as t) {
+          <a [href]="t.url">Supplier agreement</a>
         }
         @if (s.privacyUrl) {
           <a [href]="s.privacyUrl">Privacy notice</a>

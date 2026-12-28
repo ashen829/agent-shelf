@@ -47,6 +47,8 @@ export type { CreateAgentKey$Params as CreateAgentKey$Params } from './fn/agent-
 export { createAgentKey as createAgentKey } from './fn/agent-access/create-agent-key';
 export type { RevokeAgentKey$Params as RevokeAgentKey$Params } from './fn/agent-access/revoke-agent-key';
 export { revokeAgentKey as revokeAgentKey } from './fn/agent-access/revoke-agent-key';
+export type { AcceptTerms$Params as AcceptTerms$Params } from './fn/auth/accept-terms';
+export { acceptTerms as acceptTerms } from './fn/auth/accept-terms';
 export type { ForgotPassword$Params as ForgotPassword$Params } from './fn/auth/forgot-password';
 export { forgotPassword as forgotPassword } from './fn/auth/forgot-password';
 export type { Login$Params as Login$Params } from './fn/auth/login';
@@ -61,6 +63,8 @@ export type { Signup$Params as Signup$Params } from './fn/auth/signup';
 export { signup as signup } from './fn/auth/signup';
 export type { VerifyEmail$Params as VerifyEmail$Params } from './fn/auth/verify-email';
 export { verifyEmail as verifyEmail } from './fn/auth/verify-email';
+export type { AcceptBuyerTerms$Params as AcceptBuyerTerms$Params } from './fn/buyers/accept-buyer-terms';
+export { acceptBuyerTerms as acceptBuyerTerms } from './fn/buyers/accept-buyer-terms';
 export type { ForgotBuyerPassword$Params as ForgotBuyerPassword$Params } from './fn/buyers/forgot-buyer-password';
 export { forgotBuyerPassword as forgotBuyerPassword } from './fn/buyers/forgot-buyer-password';
 export type { LogInBuyer$Params as LogInBuyer$Params } from './fn/buyers/log-in-buyer';

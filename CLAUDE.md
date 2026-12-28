@@ -158,7 +158,7 @@ Fill these in during M0 and keep them current.
 - Marketplace (M9, unfinished, off by default): start the backend with `AGENTSHELF_MARKETPLACE_ENABLED=true`
   to see the Marketplace page. The e2e backend does this already.
 - Website (M10, ADR 0031): http://localhost:4200/ (the dashboard is at `/dashboard`). Its company, contact
-  address and legal links are `AGENTSHELF_SITE_*`. `npx ng build` writes its pages as finished HTML.
+  address and legal links are `AGENTSHELF_SITE_*`; terms with a `_VERSION` must be accepted to sign up (ADR 0033). `npx ng build` writes its pages as finished HTML.
 - Connect an assistant (M9, ADR 0028): with the marketplace on, assistants sign buyers in with OAuth at
   `/oauth2/authorize`. `AGENTSHELF_OAUTH_CLIENT_HOSTS` (default `claude.ai,chatgpt.com`) lists the hosts whose
   assistants may connect. Hosted assistants need a public HTTPS address, so they can't reach localhost.

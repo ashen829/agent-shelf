@@ -2,6 +2,7 @@ package com.agentshelf.identity.internal.application;
 
 import com.agentshelf.identity.AccountEmailRequested;
 import com.agentshelf.identity.AccountEmailRequested.Kind;
+import com.agentshelf.identity.internal.domain.AccountKind;
 import com.agentshelf.identity.internal.domain.Buyer;
 import com.agentshelf.identity.internal.domain.BuyerProfile;
 import com.agentshelf.identity.internal.domain.EmailAddress;
@@ -15,6 +16,7 @@ import com.agentshelf.shared.DomainException;
 import com.agentshelf.shared.NotFoundException;
 import java.time.Instant;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -34,6 +36,7 @@ public class BuyerAccounts {
   private final PendingBuyers pending;
   private final PasswordEncoder passwordEncoder;
   private final SignupLimiter limiter;
+  private final Terms terms;
   private final ApplicationEventPublisher events;
   private final String appUrl;
 
@@ -42,12 +45,14 @@ public class BuyerAccounts {
       PendingBuyers pending,
       PasswordEncoder passwordEncoder,
       SignupLimiter limiter,
+      Terms terms,
       ApplicationEventPublisher events,
       @Value("${agentshelf.app-url}") String appUrl) {
     this.buyers = buyers;
     this.pending = pending;
     this.passwordEncoder = passwordEncoder;
     this.limiter = limiter;
+    this.terms = terms;
     this.events = events;
     this.appUrl = appUrl.replaceAll("/+$", "");
   }
@@ -77,7 +82,8 @@ public class BuyerAccounts {
 
   /** Creates the account from its link, which works once, with the password chosen now. */
   @Transactional
-  public Buyer verify(String token, String password, Instant now) {
+  public Buyer verify(String token, String password, @Nullable String termsVersion, Instant now) {
+    terms.require(AccountKind.BUYER, termsVersion);
     if (!SignupTokens.looksValid(token)) {
       throw new DomainException(SignupService.LINK_INVALID);
     }
@@ -88,8 +94,11 @@ public class BuyerAccounts {
     if (buyers.existsByEmail(signup.email())) {
       throw new DomainException(SignupService.LINK_INVALID);
     }
-    return buyers.saveAndFlush(
-        new Buyer(signup.profile(), signup.email(), passwordEncoder.encode(password), now));
+    Buyer buyer =
+        buyers.saveAndFlush(
+            new Buyer(signup.profile(), signup.email(), passwordEncoder.encode(password), now));
+    terms.accept(AccountKind.BUYER, buyer.id(), termsVersion, now);
+    return buyer;
   }
 
   @Transactional(readOnly = true)

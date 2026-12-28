@@ -1,5 +1,6 @@
 package com.agentshelf.identity.internal.web;
 
+import com.agentshelf.identity.internal.application.Terms;
 import com.agentshelf.identity.internal.domain.Buyer;
 import com.agentshelf.identity.internal.domain.BuyerProfile;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -9,6 +10,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** Requests and responses of buyer accounts. */
 final class BuyerDtos {
@@ -46,8 +48,15 @@ final class BuyerDtos {
   }
 
   record BuyerResponse(
-      UUID id, String companyName, String contactName, String country, String email, long version) {
-    static BuyerResponse from(Buyer buyer) {
+      UUID id,
+      String companyName,
+      String contactName,
+      String country,
+      String email,
+      long version,
+      @Schema(nullable = true, description = "Set while the current buyer terms aren't accepted")
+          @Nullable TermsResponse termsToAccept) {
+    static BuyerResponse from(Buyer buyer, Terms.@Nullable Text toAccept) {
       BuyerProfile p = buyer.profile();
       return new BuyerResponse(
           buyer.id(),
@@ -55,7 +64,8 @@ final class BuyerDtos {
           p.contactName(),
           p.country(),
           buyer.email(),
-          buyer.version());
+          buyer.version(),
+          TermsResponse.from(toAccept));
     }
   }
 }

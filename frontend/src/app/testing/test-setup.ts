@@ -3,7 +3,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { EnvironmentProviders, Provider } from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideApiConfiguration } from '../api/generated/api-configuration';
-import { AccountResponse } from '../api/generated/models';
+import { AccountResponse, SiteResponse } from '../api/generated/models';
 import { routes } from '../app.routes';
 import { authInterceptor } from '../core/auth/auth-interceptor';
 
@@ -27,6 +27,14 @@ export const ACCOUNT: AccountResponse = {
     slug: 'acme-hardware',
     currency: 'EUR',
   },
+};
+
+/** What the server says about this installation. No terms to accept unless a test sets them. */
+export const SITE: SiteResponse = {
+  company: 'Example Ltd',
+  contactEmail: 'help@example.com',
+  privacyUrl: 'https://example.com/privacy',
+  marketplaceOpen: true,
 };
 
 /** A Spring problem detail body as the backend sends it. */

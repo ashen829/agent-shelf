@@ -100,8 +100,12 @@ agentshelf:
     # Shown on the public website when set (ADR 0031). The links are full https:// addresses.
     company: ${AGENTSHELF_SITE_COMPANY:}
     contact-email: ${AGENTSHELF_SITE_CONTACT_EMAIL:}
+    # A text and its version belong together (ADR 0033). When set, people accept it to sign up; a new
+    # version asks everybody again.
     buyer-terms-url: ${AGENTSHELF_SITE_BUYER_TERMS_URL:}
+    buyer-terms-version: ${AGENTSHELF_SITE_BUYER_TERMS_VERSION:}
     supplier-agreement-url: ${AGENTSHELF_SITE_SUPPLIER_AGREEMENT_URL:}
+    supplier-agreement-version: ${AGENTSHELF_SITE_SUPPLIER_AGREEMENT_VERSION:}
     privacy-url: ${AGENTSHELF_SITE_PRIVACY_URL:}
   media:
     # Product photos (ADR 0021). Off unless switched on with storage configured.
