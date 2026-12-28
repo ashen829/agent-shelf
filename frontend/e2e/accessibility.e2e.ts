@@ -1,18 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { createProduct, signUp, uniqueEmail } from './support';
-
-/** WCAG 2.1 A and AA rules: contrast, labels, landmarks, names of buttons and links, and more. */
-async function expectNoViolations(page: Page): Promise<void> {
-  const results = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .analyze();
-  const summary = results.violations.map(
-    (v) =>
-      `${v.id} (${v.impact}): ${v.help} — ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
-  );
-  expect(summary).toEqual([]);
-}
+import { createProduct, expectNoViolations, signUp, uniqueEmail } from './support';
 
 test('login and sign-up pages are accessible', async ({ page }) => {
   await page.goto('/login');

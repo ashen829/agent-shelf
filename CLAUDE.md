@@ -156,6 +156,9 @@ Fill these in during M0 and keep them current.
   `application.yml` (quota, upload rate, buckets). The keys above work only with local SeaweedFS.
 - Marketplace (M9, unfinished, off by default): start the backend with `AGENTSHELF_MARKETPLACE_ENABLED=true`
   to see the Marketplace page. The e2e backend does this already.
+- Staff console (M9, ADR 0029): start the backend with `AGENTSHELF_ADMIN_EMAIL=<address>` and Mailpit, open
+  the invitation at http://localhost:8025, choose a password, then log in at http://localhost:4200/admin.
+  Only the first admin is invited this way; admins invite the others.
 - Request bodies over 256 KB get `413` (M7); change with `AGENTSHELF_MAX_REQUEST_BODY` (file uploads
   keep their own limit).
 - Format backend code: `cd backend && ./mvnw spotless:apply`

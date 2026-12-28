@@ -1,0 +1,171 @@
+import { expect, test, type Page } from '@playwright/test';
+import {
+  createProduct,
+  emailText,
+  expectNoViolations,
+  newestEmail,
+  PASSWORD,
+  signUp,
+  uniqueEmail,
+} from './support';
+
+/** The first admin, invited when the backend starts (AGENTSHELF_ADMIN_EMAIL). */
+const ROOT = process.env['E2E_ADMIN_EMAIL'] ?? 'root@agentshelf.test';
+
+// One admin has one open login code at a time, so these tests run one after the other.
+test.describe.configure({ mode: 'serial' });
+
+function invitePath(text: string): string {
+  const link = /https?:\/\/\S+(\/admin\/accept-invite#[A-Za-z0-9_-]+)/.exec(text);
+  expect(link, 'the link in the invitation').not.toBeNull();
+  return link![1];
+}
+
+async function choosePassword(page: Page, path: string): Promise<void> {
+  await page.goto(path);
+  await page.getByLabel('Password').fill(PASSWORD);
+  await expect(page).toHaveURL('/admin/accept-invite');
+  await page.getByRole('button', { name: 'Save password' }).click();
+  await expect(page.getByText('Your password is saved.')).toBeVisible();
+  await page.getByRole('link', { name: 'Log in' }).click();
+}
+
+async function logIn(page: Page, email: string): Promise<void> {
+  const subject = 'Your AgentShelf login code';
+  const before = await newestEmail(page, email, subject);
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('heading', { name: 'Enter your code' })).toBeVisible();
+  const code = /^\d{6}$/m.exec(await emailText(page, email, subject, before))?.[0] ?? '';
+  await page.getByLabel('Code').fill(code);
+  await page.getByRole('button', { name: 'Log in' }).click();
+}
+
+/** Signs the first admin in, choosing a password first if this database is new. */
+async function logInAsRoot(page: Page): Promise<void> {
+  const invitation = await newestEmail(page, ROOT, 'Your invitation');
+  await page.goto('/admin/login');
+  // The page's first API call has set the CSRF cookie by now.
+  await expect(page.getByRole('heading', { name: 'Staff log in' })).toBeVisible();
+  if (invitation) {
+    const text = await emailText(page, ROOT, 'Your invitation');
+    const answer = await page.request.post('/api/v1/admin/auth/accept-invite', {
+      data: { token: invitePath(text).split('#')[1], password: PASSWORD },
+      headers: { 'X-XSRF-TOKEN': await csrf(page) },
+    });
+    // 422: the link was used by an earlier run, and the password is already chosen.
+    expect([204, 422]).toContain(answer.status());
+  }
+  await logIn(page, ROOT);
+}
+
+async function csrf(page: Page): Promise<string> {
+  return (await page.context().cookies()).find((c) => c.name === 'XSRF-TOKEN')?.value ?? '';
+}
+
+test('staff check a supplier, suspend it, and invite and disable an admin', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const company = `Lanka Pipes ${crypto.randomUUID().slice(0, 8)}`;
+  const owner = uniqueEmail();
+  const supplier = await (await browser.newContext()).newPage();
+  await signUp(supplier, company, owner);
+  await createProduct(supplier, {
+    sku: 'PVC-20',
+    name: 'PVC pipe 20 mm',
+    price: '185.50',
+    stockQty: 10,
+  });
+  const headers = { 'X-XSRF-TOKEN': await csrf(supplier) };
+  const saved = await supplier.request.put('/api/v1/listing', {
+    headers,
+    data: {
+      name: company,
+      website: 'example.com',
+      registrationNumber: 'PV 1',
+      summary: 'Pipes.',
+      city: 'Colombo',
+      country: 'LK',
+      contactEmail: owner,
+      pricesVisible: false,
+      stockVisible: false,
+      locationsVisible: false,
+      version: null,
+    },
+  });
+  expect(saved.status()).toBe(200);
+  const { version } = (await saved.json()) as { version: number };
+  const sent = await supplier.request.post('/api/v1/listing/submit', {
+    headers,
+    data: { version },
+  });
+  expect(sent.status()).toBe(200);
+
+  // A supplier is nobody here.
+  await supplier.goto('/admin/listings');
+  await expect(supplier).toHaveURL(/\/admin\/login/);
+  await expectNoViolations(supplier);
+
+  await logInAsRoot(page);
+  await expect(page.getByRole('heading', { name: 'Listings', level: 1 })).toBeVisible();
+  await page.getByLabel('Company name').fill(company);
+  await page.getByRole('button', { name: 'Search' }).click();
+  await expectNoViolations(page);
+  await page.getByRole('link', { name: company }).click();
+
+  await expect(page.getByText('PVC pipe 20 mm')).toBeVisible();
+  await expect(page.getByText('185.5')).toHaveCount(0);
+  await expectNoViolations(page);
+  await expect(page.getByRole('button', { name: 'Approve' })).toBeDisabled();
+  for (const box of await page.getByRole('checkbox').all()) {
+    await box.check();
+  }
+  await page.getByRole('button', { name: 'Approve' }).click();
+  await expect(page.getByText('Public', { exact: true })).toBeVisible();
+  expect(await emailText(supplier, owner, 'Your listing is public')).toContain(company);
+
+  await page.getByRole('button', { name: 'Suspend listing' }).click();
+  await page.getByLabel('Reason').fill('Reported by buyers.');
+  // Contrast is only right once the dialog has faded in.
+  await expect(page.locator('.mat-mdc-dialog-inner-container')).toHaveCSS('opacity', '1');
+  await expectNoViolations(page);
+  await page.getByRole('button', { name: 'Suspend', exact: true }).click();
+  await expect(page.getByText('Suspended', { exact: true })).toBeVisible();
+  await supplier.goto('/marketplace');
+  await expect(supplier.getByText('Reported by buyers.')).toBeVisible();
+
+  // A second admin joins, and is out the moment they are disabled.
+  const colleague = `staff-${crypto.randomUUID()}@agentshelf.test`;
+  await page.getByRole('link', { name: 'Admins' }).click();
+  await page.getByLabel('Email').fill(colleague);
+  await page.getByRole('button', { name: 'Send invitation' }).click();
+  await expect(page.getByText(`Invitation sent to ${colleague}.`)).toBeVisible();
+  await expectNoViolations(page);
+  const second = await (await browser.newContext()).newPage();
+  await choosePassword(second, invitePath(await emailText(second, colleague, 'Your invitation')));
+  await logIn(second, colleague);
+  await expect(second.getByRole('heading', { name: 'Listings', level: 1 })).toBeVisible();
+
+  const { items } = (await (await page.request.get('/api/v1/admin/log?size=100')).json()) as {
+    items: { targetId: string; targetName: string }[];
+  };
+  const id = items.find((i) => i.targetName === colleague)!.targetId;
+  const disabled = await page.request.post(`/api/v1/admin/admins/${id}/disable`, {
+    data: { reason: 'Left the company.' },
+    headers: { 'X-XSRF-TOKEN': await csrf(page) },
+  });
+  expect(disabled.status()).toBe(204);
+  await second.getByRole('link', { name: 'Log', exact: true }).click();
+  await expect(second).toHaveURL(/\/admin\/login/);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('link', { name: 'Log', exact: true }).click();
+  await expect(page.getByText(`Disabled an admin: ${colleague}`)).toBeVisible();
+  await expect(page.getByText(`Suspended a listing: ${company}`)).toBeVisible();
+  await expectNoViolations(page);
+  await page.getByRole('button', { name: 'Log out' }).click();
+  await expect(page).toHaveURL('/admin/login');
+});

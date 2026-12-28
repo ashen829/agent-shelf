@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import zlib from 'node:zlib';
 
@@ -16,24 +17,48 @@ interface MailpitSearch {
   messages: { ID: string; Subject: string }[];
 }
 
-/** The text of the newest email to this address with this subject, waiting for it to arrive. */
-export async function emailText(page: Page, to: string, subject: string): Promise<string> {
+/** The ID of the newest email to this address with this subject, or nothing. */
+export async function newestEmail(page: Page, to: string, subject: string): Promise<string> {
+  const response = await page.request.get(`${MAILPIT}/api/v1/search`, {
+    params: { query: `to:"${to}" subject:"${subject}"` },
+  });
+  return ((await response.json()) as MailpitSearch).messages[0]?.ID ?? '';
+}
+
+/**
+ * The text of the newest email to this address with this subject, waiting for it to arrive. Pass
+ * the ID of an earlier one to wait for a newer.
+ */
+export async function emailText(
+  page: Page,
+  to: string,
+  subject: string,
+  after = '',
+): Promise<string> {
   let id = '';
   await expect
     .poll(
       async () => {
-        const response = await page.request.get(`${MAILPIT}/api/v1/search`, {
-          params: { query: `to:"${to}" subject:"${subject}"` },
-        });
-        const found = ((await response.json()) as MailpitSearch).messages;
-        id = found[0]?.ID ?? '';
-        return id;
+        id = await newestEmail(page, to, subject);
+        return id !== '' && id !== after;
       },
       { message: `an email "${subject}" to ${to} in Mailpit (${MAILPIT})`, timeout: 15_000 },
     )
-    .not.toBe('');
+    .toBe(true);
   const message = await page.request.get(`${MAILPIT}/api/v1/message/${id}`);
   return ((await message.json()) as { Text: string }).Text;
+}
+
+/** WCAG 2.1 A and AA rules: contrast, labels, landmarks, names of buttons and links, and more. */
+export async function expectNoViolations(page: Page): Promise<void> {
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  const summary = results.violations.map(
+    (v) =>
+      `${v.id} (${v.impact}): ${v.help} — ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
+  );
+  expect(summary).toEqual([]);
 }
 
 /** The path of the link in the newest sign-up email, so it opens on whichever app is tested. */

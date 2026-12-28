@@ -26,6 +26,8 @@ import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -255,13 +257,45 @@ public class CatalogApi {
         .toList();
   }
 
+  /** One page of the supplier's active products as the marketplace may show them, by SKU. */
+  @Transactional(readOnly = true)
+  public Page<PublicProduct> publicProducts(UUID supplierId, int page, int size) {
+    Page<Product> found =
+        products.findBySupplierIdAndStatus(
+            supplierId,
+            ProductStatus.ACTIVE,
+            PageRequest.of(page, size, Sort.by("sku").and(Sort.by("id"))));
+    Map<UUID, List<FieldDefinition>> templates = templates(supplierId, found.getContent());
+    return found.map(p -> {
+      UUID categoryId = p.categoryId();
+      List<FieldDefinition> visible =
+          categoryId == null
+              ? List.of()
+              : templates.getOrDefault(categoryId, List.of()).stream()
+                  .filter(FieldDefinition::marketplaceVisible)
+                  .toList();
+      return new PublicProduct(
+          p.id(),
+          p.sku(),
+          p.name(),
+          p.description(),
+          p.category(),
+          p.unit(),
+          fieldValues(visible, p));
+    });
+  }
+
   private List<ProductProfile.FieldValue> fieldValues(UUID supplierId, Product p) {
+    return p.attributes().toApi().isEmpty()
+        ? List.of()
+        : fieldValues(categoryService.fields(supplierId, p.categoryId()), p);
+  }
+
+  private static List<ProductProfile.FieldValue> fieldValues(
+      List<FieldDefinition> template, Product p) {
     Map<String, Object> values = p.attributes().toApi();
     List<ProductProfile.FieldValue> shown = new ArrayList<>();
-    if (values.isEmpty()) {
-      return shown;
-    }
-    for (FieldDefinition f : categoryService.fields(supplierId, p.categoryId())) {
+    for (FieldDefinition f : template) {
       Object value = values.get(f.key());
       if (value != null) {
         shown.add(
@@ -290,13 +324,17 @@ public class CatalogApi {
         p.stockQty());
   }
 
-  private List<ProductSnapshot> snapshots(UUID supplierId, List<Product> found) {
+  private Map<UUID, List<FieldDefinition>> templates(UUID supplierId, List<Product> found) {
     Set<UUID> categoryIds =
         found.stream()
             .map(Product::categoryId)
             .filter(Objects::nonNull)
             .collect(Collectors.toSet());
-    Map<UUID, List<FieldDefinition>> templates = categoryService.fields(supplierId, categoryIds);
+    return categoryService.fields(supplierId, categoryIds);
+  }
+
+  private List<ProductSnapshot> snapshots(UUID supplierId, List<Product> found) {
+    Map<UUID, List<FieldDefinition>> templates = templates(supplierId, found);
     return found.stream()
         .map(p -> {
           UUID categoryId = p.categoryId();

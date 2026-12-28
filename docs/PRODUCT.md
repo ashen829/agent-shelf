@@ -68,6 +68,11 @@
     number of a public listing waits for staff while buyers see the old one. The logo (where images are
     switched on) goes through the photo pipeline and is public once ready; it can't change while staff
     check the listing.
+13. **Staff console** (M9, slice 9c, ADR 0029) at `/admin`, for our own staff with accounts of their own.
+    They sign in with a password and an emailed code, see suppliers waiting longest first, check the
+    company against four points, and approve, send back, suspend or lift a suspension. They see only what
+    buyers could see, without prices and stock. Suppliers get an email about each decision. Admins invite and
+    disable each other. Every action is in a log that nobody can change.
 
 Planned after M6 (see `ROADMAP.md`, M7–M10): suppliers from any industry with custom fields,
 photos, videos and locations; one marketplace connector for every listed supplier, with OAuth

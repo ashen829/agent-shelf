@@ -16,6 +16,13 @@ export function safeReturnUrl(value: string | null | undefined): string {
   return value;
 }
 
+/** The same for the staff console: only its own pages, never its login. */
+export function adminReturnUrl(value: string | null | undefined): string {
+  const url = safeReturnUrl(value);
+  const page = /^\/admin\/(listings|team|log)(?=$|[/?#])/.test(url);
+  return page ? url : '/admin/listings';
+}
+
 function hasControlCharacter(value: string): boolean {
   for (let i = 0; i < value.length; i++) {
     const code = value.charCodeAt(i);

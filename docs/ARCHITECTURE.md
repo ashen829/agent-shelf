@@ -11,7 +11,7 @@ One deployable backend, split into modules with boundaries enforced by Spring Mo
 ## Backend modules (`com.agentshelf.<module>`)
 | Module | Owns | Public API (used by other modules) |
 |---|---|---|
-| `identity` | Suppliers, users, login, roles, tenant context | Current supplier and user |
+| `identity` | Suppliers, users, login, roles, tenant context; from M9 also platform admins and the admin log (ADR 0029) | Current supplier and user; current admin and `logAdminAction` |
 | `catalog` | Products and import jobs; from M7 also categories with field templates and custom field values (ADR 0020) and location (ADR 0022) | Product queries; `ProductsImported` event |
 | `media` (M7) | Product photos and video links, the photos' processing and storage behind the `FileStorage` port (ADR 0021) | `MediaApi` (ready photos and videos of products) |
 | `enrichment` | AI cleanup jobs and suggestions | `SuggestionsReady` event |
@@ -20,7 +20,7 @@ One deployable backend, split into modules with boundaries enforced by Spring Mo
 | `agentgateway` | MCP server, buyer agent API keys, rate limits | None (edge module) |
 | `notifications` | Email to suppliers (quote digest), the `EmailSender` port | `EmailSender` |
 | `insights` | Agent activity and demand gaps | Insight report (listens to events, reads quote counts) |
-| `marketplace` (M9) | Suppliers' public listings, what they show, and their review (ADR 0027, 0029) | None yet (slice 9f) |
+| `marketplace` (M9) | Suppliers' public listings, what they show, and their review (ADR 0027, 0029) | `ListingDecided` event; more in slice 9f |
 | `shared` | Tiny shared kernel: `Money`, ID types, error types | Keep it small |
 
 Dependency direction (no cycles):
@@ -28,11 +28,14 @@ Dependency direction (no cycles):
 - `media` uses `catalog` to check that a product belongs to the supplier. `catalog` never uses
   `media`.
 - `quotes` uses `catalog` and `rules`.
-- `notifications` uses `quotes` and `identity` (a background job). `insights` listens to events to
+- `notifications` uses `quotes` and `identity` (a background job), and listens to `marketplace` to tell
+  suppliers what staff decided. `insights` listens to events to
   store them, and reads per-agent quote counts through `QuotesApi` to build its report (ADR 0015).
 - `marketplace` uses `catalog` and `rules` to show a supplier what buyers will see, and `media` for the
   logo.
 - Every module may use `identity` for tenant context and `shared`.
+- Each kind of account reaches only its own endpoints: `/api/v1/admin/**` is for platform admins, the rest
+  of `/api/**` for suppliers' users. Only code that is given a `CurrentAdmin` works across suppliers.
 
 ## Inside a module
 ```text

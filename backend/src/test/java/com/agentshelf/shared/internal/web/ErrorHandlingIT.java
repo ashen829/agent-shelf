@@ -18,7 +18,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@WithMockUser
+@WithMockUser(roles = "OWNER")
 @Import({TestcontainersConfiguration.class, ErrorTestController.class})
 class ErrorHandlingIT {
 

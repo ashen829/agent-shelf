@@ -22,8 +22,13 @@ sensitive one in the product.
 - **Platform admins are accounts of their own,** not a role on a supplier user, in `identity`:
   - The first one is invited at start-up through `AGENTSHELF_ADMIN_EMAIL`. Admins invite others.
   - Signing in needs the password and a 6-digit code sent by email, valid for 10 minutes and 5 tries.
-  - Admin sessions end after 30 minutes without use.
-- **Every admin action is logged** with who, what, when and the reason, in a table the app only adds to.
+  - Wrong codes count as failed logins, so asking for new codes gives no extra guesses (ADR 0016).
+  - Admin sessions end after 30 minutes without use. Every request checks that the admin is still active,
+    so disabling someone works at once.
+  - A forgotten password means a new invitation: another admin disables the account and invites it again.
+    If the only admin is locked out, see `docs/deployment.md`.
+- **Every admin action is logged** with who, what, when and the reason, in a table the app only adds to:
+  a database trigger refuses changes.
   Admins can read the log.
 - **Reports.** A buyer, or their assistant with the tool `report_listing`, reports a supplier or a product
   with a reason. Reports appear in the console. They never act on their own.

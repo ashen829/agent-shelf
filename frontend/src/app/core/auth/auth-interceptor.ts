@@ -16,8 +16,13 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
         error.status === 401 &&
         !request.context.get(EXPECTS_UNAUTHENTICATED)
       ) {
-        store.clear();
-        void router.navigate(['/login'], { queryParams: { returnUrl: router.url } });
+        const staff = request.url.includes('/api/v1/admin/');
+        if (!staff) {
+          store.clear();
+        }
+        void router.navigate([staff ? '/admin/login' : '/login'], {
+          queryParams: { returnUrl: router.url },
+        });
       }
       return throwError(() => error);
     }),

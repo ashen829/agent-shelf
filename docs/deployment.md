@@ -91,3 +91,10 @@ Practise this on staging once a quarter. CI also does it on every pull request.
 3. Check the app, then drop the old database when you are sure.
 
 On a new server: do steps 1 to 3 of the setup, deploy once, then restore as above.
+
+## Staff console (M9)
+- Set `ADMIN_EMAIL` and deploy: that address gets an invitation while there is no active admin. Log in at
+  `/admin` with the password and the emailed code. Invite at least one more admin.
+- The only admin is locked out: disable the account in the database, then restart the backend. `ADMIN_EMAIL`
+  gets a new invitation. Note who did this and why, because the admin log doesn't show it:
+  `UPDATE identity.platform_admin SET status = 'DISABLED', password_hash = NULL, updated_at = now() - interval '2 hours', version = version + 1 WHERE email = '<address>';`

@@ -1,5 +1,6 @@
 package com.agentshelf.identity.internal.security;
 
+import com.agentshelf.identity.Role;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -44,7 +45,10 @@ class SecurityConfig {
                     "/api/v1/auth/signup",
                     "/api/v1/auth/login",
                     "/api/v1/auth/verify-email",
-                    "/api/v1/auth/logout")
+                    "/api/v1/auth/logout",
+                    "/api/v1/admin/auth/login",
+                    "/api/v1/admin/auth/code",
+                    "/api/v1/admin/auth/accept-invite")
                 .permitAll()
                 .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info")
                 .permitAll()
@@ -52,6 +56,11 @@ class SecurityConfig {
                 .permitAll()
                 .requestMatchers("/error")
                 .permitAll()
+                // Each kind of account reaches its own endpoints and nothing else (ADR 0029).
+                .requestMatchers("/api/v1/admin/**")
+                .hasRole(AdminSessionUser.ROLE)
+                .requestMatchers("/api/**")
+                .hasAnyRole(Role.OWNER.name(), Role.STAFF.name())
                 .anyRequest()
                 .authenticated())
         .csrf(csrf -> csrf.spa().csrfTokenRepository(csrfTokens))

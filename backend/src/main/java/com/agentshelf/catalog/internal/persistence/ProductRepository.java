@@ -21,11 +21,13 @@ public interface ProductRepository
 
   Optional<Product> findByIdAndSupplierId(UUID id, UUID supplierId);
 
-  /** Products of one supplier with a status, by SKU, at most {@code limit}. */
   boolean existsBySupplierIdAndStatus(UUID supplierId, ProductStatus status);
 
+  /** Products of one supplier with a status, by SKU, at most {@code limit}. */
   List<Product> findBySupplierIdAndStatusOrderBySkuAsc(
       UUID supplierId, ProductStatus status, Limit limit);
+
+  Page<Product> findBySupplierIdAndStatus(UUID supplierId, ProductStatus status, Pageable page);
 
   List<Product> findBySupplierIdAndIdIn(UUID supplierId, Collection<UUID> ids);
 

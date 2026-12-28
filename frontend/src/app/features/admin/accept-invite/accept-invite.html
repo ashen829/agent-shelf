@@ -1,0 +1,33 @@
+<main class="card">
+  <div class="card-body">
+    <p class="brand"><app-brand /></p>
+    <p class="tagline">Staff console</p>
+    @if (done()) {
+      <h1>You’re in</h1>
+      <p class="sent" role="status">Your password is saved. Log in with it now.</p>
+      <div class="actions"><a mat-flat-button routerLink="/admin/login">Log in</a></div>
+    } @else {
+      <h1>Choose a password</h1>
+      @if (error(); as message) {
+        <p class="app-alert" role="alert">{{ message }}</p>
+      }
+      @if (token) {
+        <form (submit)="$event.preventDefault(); submit()" novalidate>
+          <mat-form-field>
+            <mat-label>Password</mat-label>
+            <input matInput type="password" [formControl]="password" autocomplete="new-password" />
+            <mat-hint>At least 12 characters</mat-hint>
+            @if (password.invalid) {
+              <mat-error>Use 12 to 64 characters.</mat-error>
+            }
+          </mat-form-field>
+          <div class="actions">
+            <button mat-flat-button type="submit" [disabled]="submitting()">
+              {{ submitting() ? 'Saving…' : 'Save password' }}
+            </button>
+          </div>
+        </form>
+      }
+    }
+  </div>
+</main>

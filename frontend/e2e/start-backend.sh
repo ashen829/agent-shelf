@@ -29,6 +29,8 @@ fi
 export AGENTSHELF_ENRICHMENT_ENABLED=true
 export AGENTSHELF_MCP_ENABLED=true
 export AGENTSHELF_MARKETPLACE_ENABLED=true
+# The first platform admin gets an invitation when the backend starts (ADR 0029).
+export AGENTSHELF_ADMIN_EMAIL="${E2E_ADMIN_EMAIL:-root@agentshelf.test}"
 # Sign-up links are emailed (ADR 0017): send through Mailpit, where the tests read them.
 export AGENTSHELF_EMAIL=smtp
 export SPRING_MAIL_HOST="${E2E_MAIL_HOST:-localhost}"
