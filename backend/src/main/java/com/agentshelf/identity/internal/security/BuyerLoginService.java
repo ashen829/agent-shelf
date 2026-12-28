@@ -31,10 +31,14 @@ public class BuyerLoginService {
     this.dummyHash = passwordEncoder.encode(SignupTokens.newToken());
   }
 
+  /** Counted apart from a supplier account with the same address. */
+  public static String throttleKey(String email) {
+    return "buyer:" + EmailAddress.normalize(email);
+  }
+
   /** The same answer for an unknown address, a wrong password and a suspended account. */
   public Buyer authenticate(String email, String password, String clientIp, Instant now) {
-    // Counted apart from a supplier account with the same address.
-    String key = "buyer:" + EmailAddress.normalize(email);
+    String key = throttleKey(email);
     throttle.check(key, clientIp, now);
     Optional<Buyer> buyer =
         buyers.findByEmail(EmailAddress.normalize(email)).filter(Buyer::isActive);

@@ -3,7 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
 import { Location } from '@angular/common';
 import { appTestProviders, problem } from '../../../testing/test-setup';
-import { AcceptInvite, MISSING_INVITE } from './accept-invite';
+import { MISSING_LINK } from '../../auth/password-form/password-form';
+import { AcceptInvite } from './accept-invite';
 
 describe('AcceptInvite', () => {
   async function render(fragment: string | null) {
@@ -57,7 +58,7 @@ describe('AcceptInvite', () => {
   it('shows no form without a token', async () => {
     const { page } = await render(null);
 
-    expect(page.textContent).toContain(MISSING_INVITE);
+    expect(page.textContent).toContain(MISSING_LINK);
     expect(page.querySelector('form')).toBeNull();
   });
 });

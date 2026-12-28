@@ -50,7 +50,7 @@ check(
 // Demo sign-ups use *@agentshelf.test, agent keys start with ash_.
 check(!/@agentshelf\.test/.test(raw), 'an email address is in the telemetry');
 check(!/ash_[A-Za-z0-9]{8}/.test(raw), 'an agent key is in the telemetry');
-check(!/verify-email\?token=/.test(raw), 'a sign-up token is in the telemetry');
+check(!/(verify-email|reset-password)#/.test(raw), 'a sign-up token is in the telemetry');
 
 if (problems.length) {
   console.error(problems.join('\n'));

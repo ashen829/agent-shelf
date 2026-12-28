@@ -125,7 +125,7 @@ Fill these in during M0 and keep them current.
   SPRING_MAIL_PORT=1025` and read the mail at http://localhost:8025. A digest goes out at most
   every 5 minutes. By default (`AGENTSHELF_EMAIL=log`) nothing is sent. Real SMTP: `SPRING_MAIL_*`,
   `AGENTSHELF_EMAIL_FROM`, and `AGENTSHELF_APP_URL` for the links.
-- Sign-up (M6) emails a link; the account is created when it is opened. Locally run Mailpit
+- Sign-up (M6) emails a link; the password chosen behind it creates the account. "Forgot password" works the same way. Locally run Mailpit
   (`docker compose -f infra/docker-compose.yml --profile mail up -d`), start the backend with
   `AGENTSHELF_EMAIL=smtp SPRING_MAIL_HOST=localhost SPRING_MAIL_PORT=1025`, and open the link at
   http://localhost:8025. The one-command Docker stack starts Mailpit and sends to it by default.

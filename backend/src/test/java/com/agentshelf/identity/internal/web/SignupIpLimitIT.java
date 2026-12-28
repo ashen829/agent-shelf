@@ -26,8 +26,7 @@ class SignupIpLimitIT {
         .post(
             "/api/v1/auth/signup",
             """
-            {"companyName": "Flood Ltd", "currency": "EUR", "email": "%s",
-             "password": "a long enough password"}
+            {"companyName": "Flood Ltd", "currency": "EUR", "email": "%s"}
             """
                 .formatted("flood-" + UUID.randomUUID() + "@example.com"));
   }

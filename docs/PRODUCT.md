@@ -12,7 +12,8 @@
 - Start with free pilots for 3–5 suppliers, then charge a monthly fee per supplier.
 
 ## Features (each one ships in a milestone, see `ROADMAP.md`)
-0. **Sign-up**: the supplier gets an email link and the account is created when it is opened.
+0. **Sign-up**: the supplier gets an email link, and choosing a password behind it creates the account.
+   A forgotten password is replaced the same way (ADR 0030).
    The form answers the same for every address, so it never reveals who has an account (ADR 0017).
 1. **Import**: CSV and Excel (.xlsx, first sheet) upload, a column-mapping screen, and an error report.
    Other columns can fill a category's fields or become new fields of it (M7 slice 7c, ADR 0024):
@@ -75,7 +76,7 @@
     disable each other. Every action is in a log that nobody can change. Staff also read and close buyers'
     reports, and look up and suspend buyers (slice 9h).
 14. **Buyer accounts** (M9, slice 9d, ADR 0028; off with the marketplace) at `/buyer`: a buyer signs up with
-    company, name, country, email and password, opens the emailed link, and can change these details.
+    company, name, country and email, chooses a password behind the emailed link, and can change these details.
     Suppliers see them on the buyer's quotes. A buyer reaches no supplier or staff data, and one
     email can have both a buyer and a supplier account.
 15. **Connected assistants** (M9, slice 9e, ADR 0028; off with the marketplace): Claude, ChatGPT or another
@@ -181,8 +182,9 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
   removed, final_quantity, final_unit_price, final_line_total (the supplier's decision)
 
 **identity** (sign-up)
-- `pending_signup`: email, company_name, currency, password_hash, token_hash, expires_at (a sign-up
+- `pending_signup`: email, company_name, currency, token_hash, expires_at (a sign-up
   waiting for its email link; deleted when used or after 24 hours)
+- `password_reset`: account_kind, account_id, token_hash, expires_at (one waiting link per account, 1 hour)
 
 **media** (M7)
 - `media_item`: supplier_id, product_id (none for a logo), kind (`PHOTO`, `VIDEO`, `LOGO`), status (`UPLOADED`, `READY`, `REJECTED`,

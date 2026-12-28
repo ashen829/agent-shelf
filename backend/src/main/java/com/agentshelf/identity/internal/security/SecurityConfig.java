@@ -46,12 +46,16 @@ class SecurityConfig {
                     "/api/v1/auth/login",
                     "/api/v1/auth/verify-email",
                     "/api/v1/auth/logout",
+                    "/api/v1/auth/forgot-password",
+                    "/api/v1/auth/reset-password",
                     "/api/v1/admin/auth/login",
                     "/api/v1/admin/auth/code",
                     "/api/v1/admin/auth/accept-invite",
                     "/api/v1/buyer/auth/signup",
                     "/api/v1/buyer/auth/verify-email",
-                    "/api/v1/buyer/auth/login")
+                    "/api/v1/buyer/auth/login",
+                    "/api/v1/buyer/auth/forgot-password",
+                    "/api/v1/buyer/auth/reset-password")
                 .permitAll()
                 .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info")
                 .permitAll()

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { emailText, expectNoViolations, logIn, PASSWORD, uniqueEmail } from './support';
+import { choosePassword, emailText, expectNoViolations, logIn, uniqueEmail } from './support';
 
 test('a buyer signs up, changes the profile, and is nobody in the supplier dashboard', async ({
   page,
@@ -15,14 +15,16 @@ test('a buyer signs up, changes the profile, and is nobody in the supplier dashb
   await page.getByRole('combobox', { name: 'Country' }).click();
   await page.getByRole('option', { name: 'Sri Lanka' }).click();
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
   await expectNoViolations(page);
-  await page.getByRole('button', { name: 'Create account' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
 
   const text = await emailText(page, email, 'Finish signing up for AgentShelf');
   const path = /(\/buyer\/verify-email#[A-Za-z0-9_-]+)/.exec(text)?.[1] ?? '';
   await page.goto(path);
+  await expect(page.getByRole('heading', { name: 'Choose a password' })).toBeVisible();
+  await expectNoViolations(page);
+  await choosePassword(page);
   await expect(page.getByRole('heading', { name: 'Your account is ready' })).toBeVisible();
   await expect(page).toHaveURL('/buyer/verify-email');
   await page.getByRole('link', { name: 'Go to your account' }).click();

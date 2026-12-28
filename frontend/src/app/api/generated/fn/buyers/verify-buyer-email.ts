@@ -8,10 +8,10 @@ import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
 import { BuyerResponse } from '../../models/buyer-response';
-import { VerifyEmailRequest } from '../../models/verify-email-request';
+import { NewPasswordRequest } from '../../models/new-password-request';
 
 export interface VerifyBuyerEmail$Params {
-      body: VerifyEmailRequest
+      body: NewPasswordRequest
 }
 
 export function verifyBuyerEmail(http: HttpClient, rootUrl: string, params: VerifyBuyerEmail$Params, context?: HttpContext): Observable<StrictHttpResponse<BuyerResponse>> {

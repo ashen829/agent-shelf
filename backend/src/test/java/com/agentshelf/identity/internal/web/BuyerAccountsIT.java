@@ -15,7 +15,7 @@ import com.agentshelf.AdminTestSupport;
 import com.agentshelf.BrowserClient;
 import com.agentshelf.SignupMailbox;
 import com.agentshelf.TestcontainersConfiguration;
-import com.agentshelf.identity.SignupEmailRequested.Kind;
+import com.agentshelf.identity.AccountEmailRequested.Kind;
 import com.agentshelf.identity.internal.application.AdminAccounts;
 import com.agentshelf.identity.internal.application.BuyerAccounts;
 import java.net.http.HttpResponse;

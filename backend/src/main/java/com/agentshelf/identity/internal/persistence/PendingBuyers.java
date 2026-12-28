@@ -11,8 +11,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class PendingBuyers {
 
-  /** One waiting sign-up, the password already hashed. */
-  public record PendingBuyer(BuyerProfile profile, String email, String passwordHash) {}
+  /** One waiting sign-up. The password is chosen on the page behind the link. */
+  public record PendingBuyer(BuyerProfile profile, String email) {}
 
   private final JdbcClient jdbc;
 
@@ -25,18 +25,17 @@ public class PendingBuyers {
     jdbc.sql(
             """
             INSERT INTO identity.pending_buyer
-                (email, company_name, contact_name, country, password_hash, token_hash, expires_at)
-            VALUES (:email, :company, :contact, :country, :hash, :token, :expires)
+                (email, company_name, contact_name, country, token_hash, expires_at)
+            VALUES (:email, :company, :contact, :country, :token, :expires)
             ON CONFLICT (email) DO UPDATE SET company_name = excluded.company_name,
                 contact_name = excluded.contact_name, country = excluded.country,
-                password_hash = excluded.password_hash, token_hash = excluded.token_hash,
+                token_hash = excluded.token_hash,
                 expires_at = excluded.expires_at
             """)
         .param("email", pending.email())
         .param("company", pending.profile().companyName())
         .param("contact", pending.profile().contactName())
         .param("country", pending.profile().country())
-        .param("hash", pending.passwordHash())
         .param("token", tokenHash)
         .param("expires", expiresAt.atOffset(ZoneOffset.UTC))
         .update();
@@ -47,7 +46,7 @@ public class PendingBuyers {
     return jdbc.sql(
             """
             DELETE FROM identity.pending_buyer WHERE token_hash = :token AND expires_at > :now
-            RETURNING email, company_name, contact_name, country, password_hash
+            RETURNING email, company_name, contact_name, country
             """)
         .param("token", tokenHash)
         .param("now", now.atOffset(ZoneOffset.UTC))
@@ -57,8 +56,7 @@ public class PendingBuyers {
                     rs.getString("company_name"),
                     rs.getString("contact_name"),
                     rs.getString("country")),
-                rs.getString("email"),
-                rs.getString("password_hash")))
+                rs.getString("email")))
         .optional();
   }
 

@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.agentshelf.BrowserClient;
 import com.agentshelf.SignupMailbox;
 import com.agentshelf.TestcontainersConfiguration;
-import com.agentshelf.identity.SignupEmailRequested;
-import com.agentshelf.identity.SignupEmailRequested.Kind;
+import com.agentshelf.identity.AccountEmailRequested;
+import com.agentshelf.identity.AccountEmailRequested.Kind;
 import com.agentshelf.identity.internal.application.SignupService;
 import java.net.http.HttpResponse;
 import java.time.Instant;
@@ -38,18 +38,24 @@ class SignupVerificationIT {
     return "verify-" + UUID.randomUUID() + "@example.com";
   }
 
-  private HttpResponse<String> signUp(String email, String password) {
+  private HttpResponse<String> signUp(String email) {
     return BrowserClient.open(port)
         .post(
             "/api/v1/auth/signup",
             """
-            {"companyName": "Verify Ltd", "currency": "EUR", "email": "%s", "password": "%s"}
+            {"companyName": "Verify Ltd", "currency": "EUR", "email": "%s"}
             """
-                .formatted(email, password));
+                .formatted(email));
   }
 
   private HttpResponse<String> verify(BrowserClient browser, String token) {
-    return browser.post("/api/v1/auth/verify-email", "{\"token\": \"%s\"}".formatted(token));
+    return verify(browser, token, PASSWORD);
+  }
+
+  private HttpResponse<String> verify(BrowserClient browser, String token, String password) {
+    return browser.post(
+        "/api/v1/auth/verify-email",
+        "{\"token\": \"%s\", \"password\": \"%s\"}".formatted(token, password));
   }
 
   private HttpResponse<String> login(String email, String password) {
@@ -83,19 +89,18 @@ class SignupVerificationIT {
     SignupMailbox.signUpAndVerify(BrowserClient.open(port), "Old Ltd", "EUR", registered, PASSWORD);
     String fresh = uniqueEmail();
 
-    HttpResponse<String> again =
-        signUp(registered.toUpperCase(Locale.ROOT), "another password 123");
-    HttpResponse<String> first = signUp(fresh, PASSWORD);
+    HttpResponse<String> again = signUp(registered.toUpperCase(Locale.ROOT));
+    HttpResponse<String> first = signUp(fresh);
 
     assertThat(again.statusCode()).isEqualTo(202);
     assertThat(first.statusCode()).isEqualTo(202);
     assertThat(again.body()).isEqualTo(first.body());
-    SignupEmailRequested note = SignupMailbox.latest(registered);
+    AccountEmailRequested note = SignupMailbox.latest(registered);
     assertThat(note.kind()).isEqualTo(Kind.ALREADY_REGISTERED);
-    assertThat(note.link()).endsWith("/login").doesNotContain("token");
+    assertThat(note.link()).endsWith("/login").doesNotContain("#");
     assertThat(SignupMailbox.to(fresh))
         .singleElement()
-        .extracting(SignupEmailRequested::kind)
+        .extracting(AccountEmailRequested::kind)
         .isEqualTo(Kind.VERIFY);
     assertThat(login(registered, PASSWORD).statusCode()).isEqualTo(200);
   }
@@ -104,18 +109,11 @@ class SignupVerificationIT {
   void noAccountExistsUntilTheLinkIsOpenedAndThenItSignsIn() {
     String email = uniqueEmail();
 
-    signUp(email, PASSWORD);
+    signUp(email);
 
     assertThat(users(email)).isZero();
     assertThat(pending(email)).isEqualTo(1);
     assertThat(login(email, PASSWORD).statusCode()).isEqualTo(401);
-    assertThat(
-            jdbc.queryForObject(
-                "SELECT password_hash FROM identity.pending_signup WHERE email = ?",
-                String.class,
-                email))
-        .startsWith("{bcrypt}")
-        .doesNotContain(PASSWORD);
 
     BrowserClient browser = BrowserClient.open(port);
     HttpResponse<String> verified = verify(browser, SignupMailbox.tokenFor(email));
@@ -130,7 +128,7 @@ class SignupVerificationIT {
   @Test
   void aLinkWorksOnlyOnce() {
     String email = uniqueEmail();
-    signUp(email, PASSWORD);
+    signUp(email);
     String token = SignupMailbox.tokenFor(email);
     assertThat(verify(BrowserClient.open(port), token).statusCode()).isEqualTo(200);
 
@@ -144,7 +142,7 @@ class SignupVerificationIT {
   @Test
   void anExpiredLinkIsRefused() {
     String email = uniqueEmail();
-    signUp(email, PASSWORD);
+    signUp(email);
     jdbc.update(
         "UPDATE identity.pending_signup SET expires_at = now() - interval '1 minute' WHERE email = ?",
         email);
@@ -169,15 +167,47 @@ class SignupVerificationIT {
   @Test
   void theNewestSignUpWinsAndOlderLinksStopWorking() {
     String email = uniqueEmail();
-    signUp(email, "first password 123");
+    signUp(email);
     String older = SignupMailbox.tokenFor(email);
-    signUp(email, "second password 123");
+    signUp(email);
     String newer = SignupMailbox.tokenFor(email);
 
     assertThat(verify(BrowserClient.open(port), older).statusCode()).isEqualTo(422);
     assertThat(verify(BrowserClient.open(port), newer).statusCode()).isEqualTo(200);
-    assertThat(login(email, "second password 123").statusCode()).isEqualTo(200);
-    assertThat(login(email, "first password 123").statusCode()).isEqualTo(401);
+  }
+
+  /** A stranger who types somebody's address never gets into the account made from the link. */
+  @Test
+  void thePasswordIsTheOneChosenBehindTheLinkNotOneSentWithTheForm() {
+    String email = uniqueEmail();
+    HttpResponse<String> form =
+        BrowserClient.open(port)
+            .post(
+                "/api/v1/auth/signup",
+                """
+                {"companyName": "Verify Ltd", "currency": "EUR", "email": "%s",
+                 "password": "the stranger's password"}
+                """
+                    .formatted(email));
+    assertThat(form.statusCode()).isEqualTo(202);
+
+    verify(BrowserClient.open(port), SignupMailbox.tokenFor(email), "the owner's password");
+
+    assertThat(login(email, "the owner's password").statusCode()).isEqualTo(200);
+    assertThat(login(email, "the stranger's password").statusCode()).isEqualTo(401);
+  }
+
+  @Test
+  void aPasswordThatIsTooShortDoesNotUseUpTheLink() {
+    String email = uniqueEmail();
+    signUp(email);
+    String token = SignupMailbox.tokenFor(email);
+
+    HttpResponse<String> refused = verify(BrowserClient.open(port), token, "short");
+
+    assertThat(refused.statusCode()).isEqualTo(400);
+    assertThat(refused.body()).contains("password");
+    assertThat(verify(BrowserClient.open(port), token).statusCode()).isEqualTo(200);
   }
 
   @Test
@@ -185,7 +215,7 @@ class SignupVerificationIT {
     String email = uniqueEmail();
 
     for (int i = 0; i < 4; i++) {
-      assertThat(signUp(email, PASSWORD).statusCode()).isEqualTo(202);
+      assertThat(signUp(email).statusCode()).isEqualTo(202);
     }
 
     SignupMailbox.latest(email);
@@ -195,7 +225,7 @@ class SignupVerificationIT {
   @Test
   void expiredSignUpsArePurged() {
     String email = uniqueEmail();
-    signUp(email, PASSWORD);
+    signUp(email);
     jdbc.update(
         "UPDATE identity.pending_signup SET expires_at = now() - interval '1 minute' WHERE email = ?",
         email);

@@ -7,17 +7,18 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 /**
- * Limits sign-ups, so the form can't be used to flood someone's inbox. Per client IP: over the
- * limit, {@code 429}. Per email: over the limit, the request is accepted as usual but no email goes
- * out, so the answer never reveals anything about the address. Counts share the table of login
- * throttling (same 15-minute windows). See ADR 0017.
+ * Limits the forms that send an email to a typed address (sign-up and "forgot password" together),
+ * so they can't be used to flood someone's inbox. Per client IP: over the limit, {@code 429}. Per
+ * email: over the limit, the request is accepted as usual but no email goes out, so the answer
+ * never reveals anything about the address. Counts share the table of login throttling (same
+ * 15-minute windows). See ADR 0017 and 0030.
  */
 @Service
 public class SignupLimiter {
 
   static final String SIGNUP_EMAIL = "SIGNUP_EMAIL";
   static final String SIGNUP_IP = "SIGNUP_IP";
-  static final String BLOCKED = "Too many sign-ups from your network. Try again later.";
+  static final String BLOCKED = "Too many attempts from your network. Try again later.";
 
   private final LoginThrottle counters;
   private final int perEmail;
@@ -35,7 +36,7 @@ public class SignupLimiter {
     this.perIp = perIp;
   }
 
-  /** Counts one sign-up from this IP, or throws {@link TooManyRequestsException} when over. */
+  /** Counts one attempt from this IP, or throws {@link TooManyRequestsException} when over. */
   public void countIp(String ip, Instant now) {
     if (counters.countNow(SIGNUP_IP, ip, now) >= perIp) {
       throw new TooManyRequestsException(BLOCKED, LoginThrottle.secondsLeft(now));

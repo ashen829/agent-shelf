@@ -36,6 +36,7 @@
         <button mat-flat-button type="submit" [disabled]="submitting()">
           {{ submitting() ? 'Logging in…' : 'Log in' }}
         </button>
+        <p class="switch"><a routerLink="/buyer/forgot-password">Forgot your password?</a></p>
         <p class="switch">New here? <a routerLink="/buyer/signup">Create a buyer account</a></p>
         <p class="switch">Do you sell? <a routerLink="/login">Supplier log in</a></p>
       </div>

@@ -144,7 +144,7 @@ catalog/
   Details in `docs/adr/0002-authentication.md`.
 - Failed logins are limited per email and per client IP, with the counters in PostgreSQL
   (`docs/adr/0016-login-throttling.md`). Sign-up creates the account only when the emailed link
-  is opened (`docs/adr/0017-email-verification.md`); identity publishes `SignupEmailRequested`
+  is opened (`docs/adr/0017-email-verification.md`), and passwords are chosen there (`docs/adr/0030-password-reset.md`); identity publishes `AccountEmailRequested`
   and notifications sends it. The security review is in `docs/security-review.md`.
 - Roles: `OWNER` and `STAFF`.
 - The API contract is committed at `docs/api/openapi.json` and checked against the code in

@@ -108,7 +108,6 @@ describe('BuyerSignup', () => {
       .find((o) => o.textContent!.trim() === 'Sri Lanka')!
       .click();
     type('[type=email]', BUYER.email);
-    type('[type=password]', 'a long buyer password');
     submit();
   }
 
@@ -120,7 +119,6 @@ describe('BuyerSignup', () => {
       contactName: 'Nadia Perera',
       country: 'LK',
       email: BUYER.email,
-      password: 'a long buyer password',
     });
     call.flush(null, { status: 202, statusText: 'Accepted' });
 
@@ -144,8 +142,10 @@ describe('BuyerVerify', () => {
     setUp('tok');
     const replace = vi.spyOn(TestBed.inject(Location), 'replaceState');
     await render(BuyerVerify);
+    type('[type=password]', 'a long buyer password');
+    submit();
     const call = http.expectOne('/api/v1/buyer/auth/verify-email');
-    expect(call.request.body).toEqual({ token: 'tok' });
+    expect(call.request.body).toEqual({ token: 'tok', password: 'a long buyer password' });
     call.flush(BUYER);
 
     expect(replace).toHaveBeenCalledWith('/buyer/verify-email');
@@ -155,6 +155,8 @@ describe('BuyerVerify', () => {
   it('says when the link does not work or is incomplete', async () => {
     setUp('old');
     await render(BuyerVerify);
+    type('[type=password]', 'a long buyer password');
+    submit();
     const { body, options } = problem(422, 'This link is invalid or has expired.');
     http.expectOne('/api/v1/buyer/auth/verify-email').flush(body, options);
     await shows('invalid or has expired');

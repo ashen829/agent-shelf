@@ -34,8 +34,17 @@ export class BuyerStore {
     await this.api.signUpBuyer({ body });
   }
 
-  async verifyEmail(token: string): Promise<void> {
-    this.signedIn(await this.api.verifyBuyerEmail({ body: { token } }));
+  async verifyEmail(token: string, password: string): Promise<void> {
+    this.signedIn(await this.api.verifyBuyerEmail({ body: { token, password } }));
+  }
+
+  async forgotPassword(email: string): Promise<void> {
+    await this.api.forgotBuyerPassword({ body: { email } });
+  }
+
+  async resetPassword(token: string, password: string): Promise<void> {
+    await this.api.resetBuyerPassword({ body: { token, password } });
+    this.state.set(null);
   }
 
   async update(body: BuyerProfileRequest): Promise<BuyerResponse> {

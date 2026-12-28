@@ -86,7 +86,7 @@ async function signupToken(email) {
     const terminal = createInterface({ input: process.stdin, output: process.stdout });
     const link = await terminal.question(`Paste the link from the email to ${email}: `);
     terminal.close();
-    return new URL(link.trim()).searchParams.get('token');
+    return new URL(link.trim()).hash.slice(1);
   }
   const what = `the sign-up email in Mailpit (${MAILPIT}); the backend needs AGENTSHELF_EMAIL=smtp`;
   return until(what, 20, async () => {
@@ -94,7 +94,7 @@ async function signupToken(email) {
     const found = await (await fetch(`${MAILPIT}/api/v1/search?${query}`)).json();
     if (!found.messages.length) return null;
     const mail = await (await fetch(`${MAILPIT}/api/v1/message/${found.messages[0].ID}`)).json();
-    return /\/verify-email\?token=([A-Za-z0-9_%-]+)/.exec(mail.Text)?.[1];
+    return /\/verify-email#([A-Za-z0-9_-]+)/.exec(mail.Text)?.[1];
   });
 }
 
@@ -202,9 +202,11 @@ for (const supplier of SUPPLIERS) {
     companyName: supplier.company,
     currency: 'LKR',
     email,
+  });
+  await session.ok('POST', '/api/v1/auth/verify-email', {
+    token: await signupToken(email),
     password: PASSWORD,
   });
-  await session.ok('POST', '/api/v1/auth/verify-email', { token: await signupToken(email) });
 
   let category = null;
   if (supplier.template) {

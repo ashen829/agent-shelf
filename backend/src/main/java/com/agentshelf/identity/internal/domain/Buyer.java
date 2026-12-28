@@ -52,6 +52,10 @@ public class Buyer {
     country = profile.country();
   }
 
+  public void changePassword(String newHash) {
+    passwordHash = newHash;
+  }
+
   /** Staff stop this buyer: no sign-in, no assistants, from the next request on. */
   public void suspend() {
     if (!isActive()) {

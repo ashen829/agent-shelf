@@ -13,14 +13,9 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class PendingSignups {
 
-  /** One waiting sign-up, as stored (the password already hashed). */
+  /** One waiting sign-up. The password is chosen on the page behind the link. */
   public record Pending(
-      UUID id,
-      String email,
-      String companyName,
-      CurrencyCode currency,
-      String passwordHash,
-      Instant expiresAt) {}
+      UUID id, String email, String companyName, CurrencyCode currency, Instant expiresAt) {}
 
   private final JdbcClient jdbc;
 
@@ -36,14 +31,13 @@ public class PendingSignups {
     jdbc.sql(
             """
             INSERT INTO identity.pending_signup
-                (id, email, company_name, currency, password_hash, token_hash, expires_at, created_at)
-            VALUES (:id, :email, :company, :currency, :hash, :token, :expires, :now)
+                (id, email, company_name, currency, token_hash, expires_at, created_at)
+            VALUES (:id, :email, :company, :currency, :token, :expires, :now)
             """)
         .param("id", pending.id())
         .param("email", pending.email())
         .param("company", pending.companyName())
         .param("currency", pending.currency().value())
-        .param("hash", pending.passwordHash())
         .param("token", tokenHash)
         .param("expires", at(pending.expiresAt()))
         .param("now", at(now))
@@ -54,7 +48,7 @@ public class PendingSignups {
   public Optional<Pending> findValid(String tokenHash, Instant now) {
     return jdbc.sql(
             """
-            SELECT id, email, company_name, currency, password_hash, expires_at
+            SELECT id, email, company_name, currency, expires_at
             FROM identity.pending_signup
             WHERE token_hash = :token AND expires_at > :now
             """)
@@ -66,7 +60,6 @@ public class PendingSignups {
                 rs.getString("email"),
                 rs.getString("company_name"),
                 new CurrencyCode(rs.getString("currency")),
-                rs.getString("password_hash"),
                 rs.getObject("expires_at", OffsetDateTime.class).toInstant()))
         .optional();
   }

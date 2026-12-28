@@ -79,6 +79,13 @@ public class ConnectionStore {
         == 1;
   }
 
+  /** Ends every connection of this buyer, and requests to connect that wait for an answer. */
+  public void endAll(UUID buyerId) {
+    jdbc.sql("DELETE FROM connect.connection WHERE buyer_id = :buyer")
+        .param("buyer", buyerId)
+        .update();
+  }
+
   /** Notes that the assistant called, at most once a minute. */
   public void touch(UUID id, Instant now) {
     jdbc.sql(

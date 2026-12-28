@@ -103,12 +103,12 @@ class AuthIT {
             .post(
                 "/api/v1/auth/signup",
                 """
-                {"companyName": "A", "currency": "EURO", "email": "not-an-email", "password": "short"}
+                {"companyName": "A", "currency": "EURO", "email": "not-an-email"}
                 """);
 
     assertThat(signup.statusCode()).isEqualTo(400);
     assertThat(json(signup).path("errors").valueStream().map(e -> e.path("field").asString()))
-        .contains("companyName", "currency", "email", "password");
+        .contains("companyName", "currency", "email");
   }
 
   @Test
@@ -190,9 +190,9 @@ class AuthIT {
 
   static String signupJson(String email, String company) {
     return """
-    {"companyName": "%s", "currency": "EUR", "email": "%s", "password": "%s"}
+    {"companyName": "%s", "currency": "EUR", "email": "%s"}
     """
-        .formatted(company, email, PASSWORD);
+        .formatted(company, email);
   }
 
   static String loginJson(String email, String password) {

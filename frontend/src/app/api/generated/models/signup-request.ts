@@ -5,5 +5,4 @@ export interface SignupRequest {
   companyName: string;
   currency: string;
   email: string;
-  password: string;
 }

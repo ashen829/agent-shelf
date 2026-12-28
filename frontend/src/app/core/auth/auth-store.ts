@@ -38,9 +38,20 @@ export class AuthStore {
     await this.api.signup({ body });
   }
 
-  /** Finishes a sign-up with the token from the emailed link, and signs in. */
-  async verifyEmail(token: string): Promise<void> {
-    this.signedIn(await this.api.verifyEmail({ body: { token } }));
+  /** Finishes a sign-up with the token from the emailed link and a password, and signs in. */
+  async verifyEmail(token: string, password: string): Promise<void> {
+    this.signedIn(await this.api.verifyEmail({ body: { token, password } }));
+  }
+
+  /** Asks for a link to choose a new password. Never tells whether there is an account. */
+  async forgotPassword(email: string): Promise<void> {
+    await this.api.forgotPassword({ body: { email } });
+  }
+
+  /** Saves a new password. The server ends every session of the account, also one in this browser. */
+  async resetPassword(token: string, password: string): Promise<void> {
+    await this.api.resetPassword({ body: { token, password } });
+    this.clear();
   }
 
   async logout(): Promise<void> {

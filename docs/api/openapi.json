@@ -1596,6 +1596,59 @@
         "tags" : [ "Agent access" ]
       }
     },
+    "/api/v1/auth/forgot-password" : {
+      "post" : {
+        "description" : "Always answers 202, whether or not the email has an account.",
+        "operationId" : "forgotPassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ForgotPasswordRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Accepted: check your email"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid fields"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Missing or invalid CSRF token"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many attempts from this network; see the Retry-After header"
+          }
+        },
+        "summary" : "Email a link to choose a new password",
+        "tags" : [ "Auth" ]
+      }
+    },
     "/api/v1/auth/login" : {
       "post" : {
         "operationId" : "login",
@@ -1716,6 +1769,59 @@
         "tags" : [ "Auth" ]
       }
     },
+    "/api/v1/auth/reset-password" : {
+      "post" : {
+        "description" : "Signs the account out everywhere.",
+        "operationId" : "resetPassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewPasswordRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "Saved: log in with the new password"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid fields"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Missing or invalid CSRF token"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The link is invalid, used or expired"
+          }
+        },
+        "summary" : "Choose a new password with the token from the emailed link",
+        "tags" : [ "Auth" ]
+      }
+    },
     "/api/v1/auth/signup" : {
       "post" : {
         "description" : "Always answers 202, whether or not the email already has an account, so the form never reveals who is registered. The account is created when the emailed link is opened (verifyEmail).",
@@ -1776,7 +1882,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/VerifyEmailRequest"
+                "$ref" : "#/components/schemas/NewPasswordRequest"
               }
             }
           },
@@ -1824,8 +1930,61 @@
             "description" : "The link is invalid, used or expired"
           }
         },
-        "summary" : "Finish a sign-up with the token from the emailed link, and sign in",
+        "summary" : "Finish a sign-up with the token from the emailed link and a password, and sign in",
         "tags" : [ "Auth" ]
+      }
+    },
+    "/api/v1/buyer/auth/forgot-password" : {
+      "post" : {
+        "description" : "Always answers 202, whether or not the email has an account.",
+        "operationId" : "forgotBuyerPassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ForgotPasswordRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Accepted: check your email"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid fields"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Missing or invalid CSRF token"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many attempts from this network; see the Retry-After header"
+          }
+        },
+        "summary" : "Email a link to choose a new password",
+        "tags" : [ "Buyers" ]
       }
     },
     "/api/v1/buyer/auth/login" : {
@@ -1877,6 +2036,59 @@
         "tags" : [ "Buyers" ]
       }
     },
+    "/api/v1/buyer/auth/reset-password" : {
+      "post" : {
+        "description" : "Signs the account out everywhere and ends every connected assistant.",
+        "operationId" : "resetBuyerPassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewPasswordRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "Saved: log in with the new password"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid fields"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Missing or invalid CSRF token"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The link is invalid, used or expired"
+          }
+        },
+        "summary" : "Choose a new password with the token from the emailed link",
+        "tags" : [ "Buyers" ]
+      }
+    },
     "/api/v1/buyer/auth/signup" : {
       "post" : {
         "description" : "Always answers 202, whether or not the email already has an account.",
@@ -1917,7 +2129,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/VerifyEmailRequest"
+                "$ref" : "#/components/schemas/NewPasswordRequest"
               }
             }
           },
@@ -1945,7 +2157,7 @@
             "description" : "The link is invalid, used or expired"
           }
         },
-        "summary" : "Finish a sign-up with the token from the emailed link, and sign in",
+        "summary" : "Finish a sign-up with the token from the emailed link and a password, and sign in",
         "tags" : [ "Buyers" ]
       }
     },
@@ -6448,14 +6660,9 @@
             "format" : "email",
             "maxLength" : 254,
             "minLength" : 0
-          },
-          "password" : {
-            "type" : "string",
-            "maxLength" : 64,
-            "minLength" : 12
           }
         },
-        "required" : [ "companyName", "contactName", "country", "email", "password" ]
+        "required" : [ "companyName", "contactName", "country", "email" ]
       },
       "CategoryFieldDto" : {
         "type" : "object",
@@ -7207,6 +7414,18 @@
         },
         "required" : [ "id", "kind", "productId", "reason", "status" ]
       },
+      "ForgotPasswordRequest" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "email" ]
+      },
       "ImportErrorItem" : {
         "type" : "object",
         "properties" : {
@@ -7760,6 +7979,22 @@
           }
         },
         "required" : [ "column", "field" ]
+      },
+      "NewPasswordRequest" : {
+        "type" : "object",
+        "properties" : {
+          "password" : {
+            "type" : "string",
+            "maxLength" : 64,
+            "minLength" : 12
+          },
+          "token" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "password", "token" ]
       },
       "OrderLineRequest" : {
         "type" : "object",
@@ -9006,14 +9241,9 @@
             "format" : "email",
             "maxLength" : 254,
             "minLength" : 0
-          },
-          "password" : {
-            "type" : "string",
-            "maxLength" : 64,
-            "minLength" : 12
           }
         },
-        "required" : [ "companyName", "currency", "email", "password" ]
+        "required" : [ "companyName", "currency", "email" ]
       },
       "SkuPhotoResponse" : {
         "type" : "object",
@@ -9289,17 +9519,6 @@
           }
         },
         "required" : [ "importJob", "preview" ]
-      },
-      "VerifyEmailRequest" : {
-        "type" : "object",
-        "properties" : {
-          "token" : {
-            "type" : "string",
-            "maxLength" : 100,
-            "minLength" : 0
-          }
-        },
-        "required" : [ "token" ]
       },
       "VideoRequest" : {
         "type" : "object",

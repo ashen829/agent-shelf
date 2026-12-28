@@ -35,8 +35,8 @@ configuration and tests, not a penetration test.
   slice 4.
 - **TLS and HSTS** are a hosting concern: set `Strict-Transport-Security` once the production domain
   serves HTTPS only: slice 4.
-- No password reset and no two-factor sign-in yet. Both are product features, not defects, and are
-  listed as later work.
+- ~~No password reset~~: added in M9 slice 9j (ADR 0030).
+- No two-factor sign-in for suppliers yet. A product feature, not a defect, and listed as later work.
 
 ## Not covered
 No penetration test, no review of the hosting setup (it does not exist yet), and no new test of
@@ -56,7 +56,7 @@ buyer's quotes, no OAuth bypass, no server-side request forgery.
 | Medium | Hidden prices could be worked out: an order below the minimum was refused, so trying quantities gave the price | **Fixed**: not refused, only the supplier sees it (ADR 0027) |
 | Medium | An unexpected error sent its own text, with SQL, to the assistant | **Fixed**: a fixed message; the details go to the log |
 | Medium | One buyer could send a supplier 100 quotes, and a flood or a failing address delayed everyone's emails | **Fixed**: 10 open per supplier, 50 a day, counted under a lock; emails go supplier by supplier in random order |
-| Medium | Someone could sign up with a stranger's address and their own password; the stranger's click on the link activated it | **Open: slice 9j** (choose the password after the link; password reset) |
+| Medium | Someone could sign up with a stranger's address and their own password; the stranger's click on the link activated it | **Fixed in 9j**: the password is chosen behind the link; a password reset ends all sessions and connections (ADR 0030) |
 | Low | Very large amounts failed in the database, which also gave a hidden price away | **Fixed**: the columns are wide enough |
 | Low | Proxy logs held search text and sign-up links; email errors could hold addresses | **Fixed**: no query strings or referrers; only the kind of error |
 | Low | No time limit on marketplace searches | **Fixed**: 2 seconds |
