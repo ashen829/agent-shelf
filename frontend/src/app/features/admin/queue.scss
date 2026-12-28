@@ -56,3 +56,16 @@ mat-button-toggle-group {
   flex-wrap: wrap;
   gap: var(--app-space-2);
 }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-space-2);
+}
+
+.details {
+  margin: var(--app-space-2) 0 0;
+  max-width: 70ch;
+  white-space: pre-wrap;
+}

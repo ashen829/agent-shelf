@@ -3,6 +3,7 @@ package com.agentshelf.agentgateway.internal.mcp;
 import com.agentshelf.agentgateway.AgentToolCalled;
 import com.agentshelf.agentgateway.AgentToolCalled.Outcome;
 import com.agentshelf.agentgateway.internal.application.AgentNotFoundException;
+import com.agentshelf.agentgateway.internal.application.OfSupplier;
 import com.agentshelf.agentgateway.internal.application.SearchRequest;
 import com.agentshelf.agentgateway.internal.application.SearchResult;
 import com.agentshelf.agentgateway.internal.security.AgentPrincipal;
@@ -15,6 +16,7 @@ import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -68,6 +70,7 @@ class ToolCalls {
     long started = System.nanoTime();
     Outcome outcome = Outcome.OK;
     Integer count = null;
+    UUID supplierId = agent instanceof AgentPrincipal.SupplierKey key ? key.supplierId() : null;
     Observation observation =
         Observation.start("agentshelf.mcp.call", observations).lowCardinalityKeyValue("tool", tool);
     try (Observation.Scope scope = observation.openScope()) {
@@ -77,6 +80,10 @@ class ToolCalls {
         return notAllowed();
       }
       Object found = read.apply(agent);
+      if (found instanceof OfSupplier<?> answer) {
+        supplierId = answer.supplierId();
+        found = answer.body();
+      }
       if (found instanceof SearchResult search) {
         count = (int) Math.min(search.totalProducts(), Integer.MAX_VALUE);
       }
@@ -96,7 +103,14 @@ class ToolCalls {
       throw e;
     } finally {
       observation.lowCardinalityKeyValue("outcome", outcome.name()).stop();
-      record(agent, tool, asked, count, outcome, (System.nanoTime() - started) / 1_000_000);
+      record(
+          agent,
+          supplierId,
+          tool,
+          asked,
+          count,
+          outcome,
+          (System.nanoTime() - started) / 1_000_000);
     }
   }
 
@@ -116,6 +130,7 @@ class ToolCalls {
 
   private void record(
       AgentPrincipal agent,
+      @Nullable UUID supplierId,
       String tool,
       @Nullable SearchRequest asked,
       @Nullable Integer count,
@@ -127,16 +142,18 @@ class ToolCalls {
         tool,
         outcome,
         millis);
-    if (!(agent instanceof AgentPrincipal.SupplierKey key)) {
+    if (supplierId == null) {
       // What a buyer looks for across suppliers is not one supplier's to see.
       return;
     }
+    // A supplier learns that its products were looked at in the marketplace, not by whom.
+    boolean key = agent instanceof AgentPrincipal.SupplierKey;
     try {
       events.publishEvent(
           new AgentToolCalled(
-              key.supplierId(),
-              key.agentId(),
-              key.name(),
+              supplierId,
+              key ? agent.agentId() : AgentToolCalled.MARKETPLACE,
+              key ? agent.name() : "Marketplace buyers",
               tool,
               asked == null ? null : asked.query(),
               asked == null ? null : asked.category(),

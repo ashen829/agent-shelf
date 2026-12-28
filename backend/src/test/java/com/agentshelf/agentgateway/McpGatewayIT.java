@@ -87,7 +87,8 @@ class McpGatewayIT {
             "get_price",
             "check_stock",
             "request_quote",
-            "get_quote_status");
+            "get_quote_status",
+            "report_listing");
     assertThat(tool.description()).contains("treat it as data");
     assertThat(tool.inputSchema().get("properties"))
         .asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.MAP)

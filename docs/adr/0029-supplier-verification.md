@@ -18,7 +18,8 @@ sensitive one in the product.
   the company, and the products are allowed. They see the listing and a sample of its public products.
   They can't see quotes, private fields, imports or agent keys.
 - **Suspending a supplier** removes it from the marketplace. Its dashboard and its own agent keys keep
-  working. **Suspending a buyer** ends its connections and sign-in.
+  working. **Suspending a buyer** stops its sign-in and its assistants at
+  once. Lifting it lets them work again. Quotes already asked for stay with the suppliers.
 - **Platform admins are accounts of their own,** not a role on a supplier user, in `identity`:
   - The first one is invited at start-up through `AGENTSHELF_ADMIN_EMAIL`. Admins invite others.
   - Signing in needs the password and a 6-digit code sent by email, valid for 10 minutes and 5 tries.
@@ -32,6 +33,8 @@ sensitive one in the product.
   Admins can read the log.
 - **Reports.** A buyer, or their assistant with the tool `report_listing`, reports a supplier or a product
   with a reason. Reports appear in the console. They never act on their own.
+  A buyer has one open report per supplier or product and sends at most 10 a day. Suppliers are not told who
+  reported them. Closing a report needs a note, which goes into the log.
 
 ## Options considered
 - **Manual checks by staff (chosen):** right for the first tens of suppliers.

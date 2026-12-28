@@ -137,9 +137,17 @@ test('staff check a supplier, suspend it, and invite and disable an admin', asyn
   await supplier.goto('/marketplace');
   await expect(supplier.getByText('Reported by buyers.')).toBeVisible();
 
+  for (const name of ['Reports', 'Buyers']) {
+    await page.getByRole('link', { name, exact: true }).click();
+    await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
+    await expect(page.getByRole('progressbar')).toHaveCount(0);
+    await expectNoViolations(page);
+  }
+
   // A second admin joins, and is out the moment they are disabled.
   const colleague = `staff-${crypto.randomUUID()}@agentshelf.test`;
   await page.getByRole('link', { name: 'Admins' }).click();
+  await expect(page.getByRole('heading', { name: 'Admins', level: 1 })).toBeVisible();
   await page.getByLabel('Email').fill(colleague);
   await page.getByRole('button', { name: 'Send invitation' }).click();
   await expect(page.getByText(`Invitation sent to ${colleague}.`)).toBeVisible();

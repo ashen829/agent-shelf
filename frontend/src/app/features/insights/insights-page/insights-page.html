@@ -160,6 +160,12 @@
           </tbody>
         </table>
       </div>
+      @if (marketplaceUsed(r.agents)) {
+        <p class="foot">
+          Marketplace buyers are counted together, when they open your products or ask for quotes.
+          Their searches cover many suppliers and are not shown.
+        </p>
+      }
     }
   </app-panel>
 }

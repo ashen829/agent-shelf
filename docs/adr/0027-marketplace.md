@@ -57,6 +57,8 @@ search, and the order of results must be fair and explainable.
 - **Logo.** Stored through the photo pipeline (ADR 0021). A new logo is public once processed, without
   waiting for staff: it is only shown beside the checked company name, and staff can suspend a
   listing that misuses one. It can't change while staff check the listing.
+- **Insights.** A supplier sees how often its products were opened, priced and checked, for all marketplace
+  buyers together. It doesn't see their searches, which cover many suppliers, or who looked.
 - **Reading limits.** At most 10 pages of 50 results per search, so catalogs are harder to copy.
 
 ## Options considered

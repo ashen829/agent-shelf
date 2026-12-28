@@ -131,19 +131,20 @@ public class MarketplaceCatalogService {
    * @throws ProductNotFoundException if no listed supplier has such an active product
    */
   @Transactional(readOnly = true)
-  public ProductDetail product(String productId) {
+  public OfSupplier<ProductDetail> product(String productId) {
     Found found = found(productId);
     ListedSupplier s = found.supplier();
-    return answers.detail(
-        s.supplierId(),
-        found.product(),
-        s.pricesVisible(),
-        s.locationsVisible(),
-        new ProductDetail.Seller(
-            SupplierInfo.of(s),
-            s.website(),
-            s.summary(),
-            calculator.rules(s.supplierId()).deliveryAreas()));
+    return found.answer(
+        answers.detail(
+            s.supplierId(),
+            found.product(),
+            s.pricesVisible(),
+            s.locationsVisible(),
+            new ProductDetail.Seller(
+                SupplierInfo.of(s),
+                s.website(),
+                s.summary(),
+                calculator.rules(s.supplierId()).deliveryAreas())));
   }
 
   /**
@@ -152,26 +153,31 @@ public class MarketplaceCatalogService {
    * @throws DomainException if the supplier gives prices by quote only
    */
   @Transactional(readOnly = true)
-  public PriceResult price(String productId, @Nullable Integer quantity) {
+  public OfSupplier<PriceResult> price(String productId, @Nullable Integer quantity) {
     int asked = AgentInputs.quantity(quantity);
     Found found = found(productId);
     if (!found.supplier().pricesVisible()) {
       throw new DomainException(
           "This supplier gives prices by quote only. Ask for one with request_quote.");
     }
-    return answers.price(found.supplier().supplierId(), found.product().details().id(), asked);
+    return found.answer(
+        answers.price(found.supplier().supplierId(), found.product().details().id(), asked));
   }
 
   /** Whether there is enough, or only whether there is any if the supplier hides quantities. */
   @Transactional(readOnly = true)
-  public StockResult stock(String productId, @Nullable Integer quantity) {
+  public OfSupplier<StockResult> stock(String productId, @Nullable Integer quantity) {
     int asked = AgentInputs.quantity(quantity);
     Found found = found(productId);
     ProductDetails p = found.product().details();
-    return StockResult.of(p, asked, found.supplier().stockVisible());
+    return found.answer(StockResult.of(p, asked, found.supplier().stockVisible()));
   }
 
-  private record Found(ListedSupplier supplier, ProductProfile product) {}
+  private record Found(ListedSupplier supplier, ProductProfile product) {
+    <T> OfSupplier<T> answer(T body) {
+      return new OfSupplier<>(supplier.supplierId(), body);
+    }
+  }
 
   private Found found(String productId) {
     UUID id = AgentInputs.productId(productId);

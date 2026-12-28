@@ -37,7 +37,7 @@ const PAGE_SIZE = 25;
     StatusChip,
   ],
   templateUrl: './review-list.html',
-  styleUrl: './review-list.scss',
+  styleUrl: '../queue.scss',
 })
 export class ReviewList {
   private readonly api = inject(ListingReviewsApi);

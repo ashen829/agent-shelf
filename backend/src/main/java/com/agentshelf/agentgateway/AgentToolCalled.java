@@ -41,6 +41,9 @@ public record AgentToolCalled(
     FAILED
   }
 
+  /** The agent ID of every call from the marketplace: suppliers don't learn who looked. */
+  public static final UUID MARKETPLACE = new UUID(0, 0);
+
   public static final int MAX_TEXT = 200;
   public static final int MAX_FILTERS = 10;
   public static final int MAX_FILTER_KEY = 40;
