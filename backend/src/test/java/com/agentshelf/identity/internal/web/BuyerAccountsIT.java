@@ -13,6 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentshelf.AdminTestSupport;
 import com.agentshelf.BrowserClient;
+import com.agentshelf.CountingWindow;
 import com.agentshelf.SignupMailbox;
 import com.agentshelf.TestcontainersConfiguration;
 import com.agentshelf.identity.AccountEmailRequested.Kind;
@@ -133,6 +134,7 @@ class BuyerAccountsIT {
 
   @Test
   void fiveWrongPasswordsLockTheLogin() {
+    CountingWindow.withRoomFor(Duration.ofSeconds(10), Duration.ofMinutes(15));
     String email = newEmail();
     BrowserClient browser = BrowserClient.open(port);
     signUp(browser, "Hotel Blue", email);

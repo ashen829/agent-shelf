@@ -52,7 +52,7 @@ describe('VerifyEmail', () => {
     expect(request.request.body).toEqual({ token: TOKEN, password: 'a long enough password' });
     request.flush(ACCOUNT);
 
-    await vi.waitFor(() => expect(navigateByUrl).toHaveBeenCalledWith('/'));
+    await vi.waitFor(() => expect(navigateByUrl).toHaveBeenCalledWith('/dashboard'));
     expect(TestBed.inject(AuthStore).isSignedIn()).toBe(true);
   });
 

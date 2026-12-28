@@ -1,14 +1,18 @@
 import { adminReturnUrl, buyerReturnUrl, safeReturnUrl } from './return-url';
 
 describe('safeReturnUrl', () => {
-  it.each(['/', '/catalog', '/quotes/42?tab=items', '/a#b'])('keeps the app path %s', (url) => {
-    expect(safeReturnUrl(url)).toBe(url);
-  });
+  it.each(['/dashboard', '/catalog', '/quotes/42?tab=items', '/a#b'])(
+    'keeps the app path %s',
+    (url) => {
+      expect(safeReturnUrl(url)).toBe(url);
+    },
+  );
 
   it.each([
     [undefined],
     [null],
     [''],
+    ['/'],
     ['catalog'],
     ['//evil.example'],
     ['/\\evil.example'],
@@ -19,8 +23,8 @@ describe('safeReturnUrl', () => {
     ['/login'],
     ['/login?returnUrl=%2F'],
     ['/signup'],
-  ])('falls back to / for %j', (url) => {
-    expect(safeReturnUrl(url)).toBe('/');
+  ])('falls back to the dashboard for %j', (url) => {
+    expect(safeReturnUrl(url)).toBe('/dashboard');
   });
 });
 

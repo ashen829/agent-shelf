@@ -57,6 +57,8 @@ class SecurityConfig {
                     "/api/v1/buyer/auth/forgot-password",
                     "/api/v1/buyer/auth/reset-password")
                 .permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/site")
+                .permitAll()
                 .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info")
                 .permitAll()
                 .requestMatchers("/v3/api-docs", "/v3/api-docs/**")

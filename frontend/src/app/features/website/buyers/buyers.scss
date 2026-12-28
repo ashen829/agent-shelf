@@ -1,0 +1,40 @@
+h3 {
+  margin-top: var(--app-space-6);
+}
+
+.address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-space-3);
+}
+
+code {
+  overflow-wrap: anywhere;
+}
+
+.address code,
+pre {
+  padding: var(--app-space-3) var(--app-space-4);
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius);
+  background: var(--app-page);
+  font-size: var(--app-text-md);
+}
+
+pre {
+  max-width: 100%;
+  overflow-x: auto;
+  box-sizing: border-box;
+}
+
+.note {
+  color: var(--app-ink-muted);
+  font-size: var(--app-text-md);
+}
+
+.asks {
+  display: grid;
+  gap: var(--app-space-3);
+  padding-left: var(--app-space-5);
+}

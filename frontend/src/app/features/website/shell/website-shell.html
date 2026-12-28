@@ -1,0 +1,60 @@
+<a class="skip" href="#content" (click)="$event.preventDefault(); content.focus()"
+  >Skip to content</a
+>
+<header>
+  <div class="bar">
+    <a class="brand" routerLink="/" aria-label="AgentShelf home"><app-brand /></a>
+    <nav aria-label="Website">
+      @for (page of pages; track page.path) {
+        <a [routerLink]="page.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{
+          page.label
+        }}</a>
+      }
+    </nav>
+    <a mat-stroked-button class="login" routerLink="/login">Supplier log in</a>
+  </div>
+</header>
+
+<main #content id="content" tabindex="-1"><router-outlet /></main>
+
+<footer>
+  <div class="columns">
+    <div>
+      <app-brand />
+      <p>Suppliers list their products. AI assistants find them. Suppliers approve every quote.</p>
+    </div>
+    <nav aria-label="Suppliers">
+      <h2>Suppliers</h2>
+      <a routerLink="/for-suppliers">How it works</a>
+      <a routerLink="/signup">Create a supplier account</a>
+      <a routerLink="/login">Log in</a>
+    </nav>
+    <nav aria-label="Buyers">
+      <h2>Buyers</h2>
+      <a routerLink="/for-buyers">Connect your assistant</a>
+      @if (site()?.marketplaceOpen !== false) {
+        <a routerLink="/buyer/signup">Create a buyer account</a>
+        <a routerLink="/buyer/login">Log in</a>
+      }
+    </nav>
+    <nav aria-label="About">
+      <h2>About</h2>
+      <a routerLink="/how-results-work">How results work</a>
+      <a routerLink="/contact">Contact</a>
+      @if (site(); as s) {
+        @if (s.buyerTermsUrl) {
+          <a [href]="s.buyerTermsUrl">Buyer terms</a>
+        }
+        @if (s.supplierAgreementUrl) {
+          <a [href]="s.supplierAgreementUrl">Supplier agreement</a>
+        }
+        @if (s.privacyUrl) {
+          <a [href]="s.privacyUrl">Privacy notice</a>
+        }
+      }
+    </nav>
+  </div>
+  @if (site()?.company; as company) {
+    <p class="company">AgentShelf is run by {{ company }}.</p>
+  }
+</footer>

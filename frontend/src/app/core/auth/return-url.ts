@@ -3,15 +3,15 @@
  * `/login?returnUrl=//evil.example` can't send the user to another site.
  */
 export function safeReturnUrl(value: string | null | undefined): string {
-  if (!value || !value.startsWith('/')) {
-    return '/';
+  if (!value || value === '/' || !value.startsWith('/')) {
+    return '/dashboard';
   }
   // Browsers treat "//host" and "/\host" as other sites, and strip tabs and newlines first.
   if (/^\/[/\\]/.test(value) || /[\\\s]/.test(value) || hasControlCharacter(value)) {
-    return '/';
+    return '/dashboard';
   }
   if (value === '/login' || value.startsWith('/login?') || value.startsWith('/signup')) {
-    return '/';
+    return '/dashboard';
   }
   return value;
 }

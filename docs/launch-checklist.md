@@ -19,9 +19,14 @@ filled in later. Never put a secret in this file or anywhere else in the reposit
 | The email address of the first platform admin, one who can invite others | Staff console (M9) | `ADMIN_EMAIL` |
 | Which AI assistants buyers may connect (default: Claude and ChatGPT) | Marketplace (M9) | `OAUTH_CLIENT_HOSTS` |
 | Lawyer’s review of the terms, supplier agreement and privacy notice, and the facts in `[brackets]` | M9, before launch | `docs/legal/` |
+| Company name and contact address; the addresses of the approved legal texts | Public website (M10) | `SITE_COMPANY`, `SITE_CONTACT_EMAIL`, `SITE_*_URL` |
+| Permission for search engines, in production only | Public website (M10) | `SITE_ROBOTS=all` |
+| The price after the pilot | "Price" on the page for suppliers | `features/website/suppliers/suppliers.html` |
 | Claude and ChatGPT accounts able to add and submit connectors | M9 check, M10 submission | – |
 
 ## To check on the real server
 - Open the site over IPv6 and IPv4 and compare the client addresses in the backend's log. If every IPv6
   visitor has the same address, remove the domain's AAAA record or switch on IPv6 in Docker.
+- Follow `/for-buyers` as a new buyer with Claude and with ChatGPT. Time it (goal: under 5 minutes) and
+  correct any step whose menu changed.
 - Run the load test against staging (`docs/load-test.md`).

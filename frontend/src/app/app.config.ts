@@ -4,17 +4,12 @@ import {
   withInterceptors,
   withXsrfConfiguration,
 } from '@angular/common/http';
-import {
-  ApplicationConfig,
-  inject,
-  provideAppInitializer,
-  provideBrowserGlobalErrorListeners,
-} from '@angular/core';
+import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { provideClientHydration, withNoIncrementalHydration } from '@angular/platform-browser';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideApiConfiguration } from './api/generated/api-configuration';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth-interceptor';
-import { AuthStore } from './core/auth/auth-store';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -29,7 +24,7 @@ export const appConfig: ApplicationConfig = {
     // Same origin. The spec's server URL is "/", and "/" + "/api/..." would become "//api/...",
     // which browsers read as another host.
     provideApiConfiguration(''),
-    // Know who is signed in before the first route guard runs.
-    provideAppInitializer(() => inject(AuthStore).refresh()),
+    // The website arrives as finished HTML: keep it instead of drawing it again (ADR 0031).
+    provideClientHydration(withNoIncrementalHydration()),
   ],
 };

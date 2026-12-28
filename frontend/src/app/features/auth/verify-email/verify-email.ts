@@ -29,6 +29,6 @@ export class VerifyEmail {
 
   protected readonly save = async (password: string): Promise<void> => {
     await this.store.verifyEmail(this.token, password);
-    await this.router.navigateByUrl('/');
+    await this.router.navigateByUrl('/dashboard');
   };
 }

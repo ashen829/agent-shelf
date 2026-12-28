@@ -28,7 +28,7 @@ describe('App routes', () => {
 
   it('shows the shell with the company name and the dashboard when signed in', async () => {
     await signedIn();
-    const harness = await RouterTestingHarness.create('/');
+    const harness = await RouterTestingHarness.create('/dashboard');
     // routerLinkActive marks the current link one change-detection pass after navigation.
     harness.detectChanges();
     const page = harness.fixture.nativeElement as HTMLElement;
@@ -44,15 +44,15 @@ describe('App routes', () => {
 
   it('sends signed-out users to login and remembers where they were going', async () => {
     await signedOut();
-    await RouterTestingHarness.create('/somewhere');
+    await RouterTestingHarness.create('/catalog');
 
-    expect(TestBed.inject(Router).url).toBe('/login?returnUrl=%2F');
+    expect(TestBed.inject(Router).url).toBe('/login?returnUrl=%2Fcatalog');
   });
 
   it('keeps signed-in users away from the login page', async () => {
     await signedIn();
     await RouterTestingHarness.create('/login');
 
-    expect(TestBed.inject(Router).url).toBe('/');
+    expect(TestBed.inject(Router).url).toBe('/dashboard');
   });
 });

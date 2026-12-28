@@ -48,6 +48,9 @@
     "description" : "The signed-in supplier's product photos (ADR 0021)",
     "name" : "Photos"
   }, {
+    "description" : "Who runs this AgentShelf, and where its legal texts are",
+    "name" : "Site"
+  }, {
     "description" : "The signed-in supplier's categories and field templates",
     "name" : "Categories"
   }, {
@@ -6124,6 +6127,25 @@
         "summary" : "Which of these products (at most 100) have quantity prices",
         "tags" : [ "Rules" ]
       }
+    },
+    "/api/v1/site" : {
+      "get" : {
+        "operationId" : "getSite",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SiteResponse"
+                }
+              }
+            },
+            "description" : "What is set; the rest is null"
+          }
+        },
+        "summary" : "Facts for the public website",
+        "tags" : [ "Site" ]
+      }
     }
   },
   "components" : {
@@ -9244,6 +9266,30 @@
           }
         },
         "required" : [ "companyName", "currency", "email" ]
+      },
+      "SiteResponse" : {
+        "type" : "object",
+        "properties" : {
+          "buyerTermsUrl" : {
+            "type" : [ "string", "null" ]
+          },
+          "company" : {
+            "type" : [ "string", "null" ]
+          },
+          "contactEmail" : {
+            "type" : [ "string", "null" ]
+          },
+          "marketplaceOpen" : {
+            "type" : "boolean"
+          },
+          "privacyUrl" : {
+            "type" : [ "string", "null" ]
+          },
+          "supplierAgreementUrl" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "marketplaceOpen" ]
       },
       "SkuPhotoResponse" : {
         "type" : "object",

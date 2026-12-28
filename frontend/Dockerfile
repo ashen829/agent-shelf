@@ -11,9 +11,9 @@ COPY . .
 RUN npx ng build
 
 FROM nginxinc/nginx-unprivileged:1.29-alpine
-# A template: the image's entrypoint fills in MEDIA_ORIGIN (and only variables that are set).
+# A template: the image's entrypoint fills in MEDIA_ORIGIN and SITE_ROBOTS (and only variables that are set).
 COPY nginx.conf /etc/nginx/templates/default.conf.template
-ENV MEDIA_ORIGIN=""
+ENV MEDIA_ORIGIN="" SITE_ROBOTS="noindex"
 COPY --from=build /app/dist/agentshelf/browser/ /usr/share/nginx/html/
 EXPOSE 8080
 HEALTHCHECK --interval=10s --timeout=3s --retries=5 \

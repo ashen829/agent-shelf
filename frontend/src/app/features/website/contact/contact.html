@@ -1,0 +1,26 @@
+<div class="site-page">
+  <h1>Contact</h1>
+  @if (site()?.contactEmail; as email) {
+    <p class="site-lead">
+      Write to <a [href]="'mailto:' + email">{{ email }}</a>. A person reads it.
+    </p>
+  } @else if (failed()) {
+    <p class="site-lead" role="alert">We couldn’t load our address. Please reload the page.</p>
+  } @else if (site()) {
+    <p class="site-lead">Our contact address will be here soon.</p>
+  } @else {
+    <p class="site-lead">Loading our address…</p>
+  }
+  <section aria-labelledby="about">
+    <h2 id="about">What to include</h2>
+    <ul class="site-steps">
+      <li>
+        <strong>Your account:</strong> the email address you log in with. Never your password.
+      </li>
+      <li><strong>Your data:</strong> whether you want a copy, a correction or a deletion.</li>
+      <li><strong>A supplier or product:</strong> its name, and what is wrong.</li>
+      <li><strong>A security problem:</strong> how to repeat it. Please don’t publish it first.</li>
+    </ul>
+    <p>For a question about a quote, write to the supplier. We can’t change quotes.</p>
+  </section>
+</div>

@@ -29,6 +29,8 @@ fi
 export AGENTSHELF_ENRICHMENT_ENABLED=true
 export AGENTSHELF_MCP_ENABLED=true
 export AGENTSHELF_MARKETPLACE_ENABLED=true
+export AGENTSHELF_SITE_COMPANY='Example Company'
+export AGENTSHELF_SITE_CONTACT_EMAIL=help@agentshelf.test
 export AGENTSHELF_OAUTH_CLIENT_HOSTS=assistant.test
 # The first platform admin gets an invitation when the backend starts (ADR 0029).
 export AGENTSHELF_ADMIN_EMAIL="${E2E_ADMIN_EMAIL:-root@agentshelf.test}"

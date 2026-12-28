@@ -112,6 +112,7 @@ export type { SearchTermsResponse } from './models/search-terms-response';
 export type { SettingsRequest } from './models/settings-request';
 export type { SettingsResponse } from './models/settings-response';
 export type { SignupRequest } from './models/signup-request';
+export type { SiteResponse } from './models/site-response';
 export type { SkuPhotoResponse } from './models/sku-photo-response';
 export type { StartImportRequest } from './models/start-import-request';
 export type { StatusCounts } from './models/status-counts';

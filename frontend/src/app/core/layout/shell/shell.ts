@@ -14,7 +14,7 @@ import { PendingQuotes } from '../../quotes/pending-quotes';
 interface NavItem {
   label: string;
   path: string;
-  exact?: boolean;
+
   /** Shows how many quotes wait for an answer. */
   pendingBadge?: boolean;
   /** Only while the marketplace is switched on. */
@@ -62,7 +62,7 @@ export class Shell {
   );
 
   private readonly allGroups: readonly NavGroup[] = [
-    { items: [{ label: 'Dashboard', path: '/', exact: true }] },
+    { items: [{ label: 'Dashboard', path: '/dashboard' }] },
     {
       heading: 'Products',
       items: [

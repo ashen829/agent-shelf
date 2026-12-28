@@ -96,6 +96,13 @@ agentshelf:
     digest-interval: ${AGENTSHELF_EMAIL_DIGEST_INTERVAL:PT5M}
   # Where the dashboard is reached, for links in emails.
   app-url: ${AGENTSHELF_APP_URL:http://localhost:4200}
+  site:
+    # Shown on the public website when set (ADR 0031). The links are full https:// addresses.
+    company: ${AGENTSHELF_SITE_COMPANY:}
+    contact-email: ${AGENTSHELF_SITE_CONTACT_EMAIL:}
+    buyer-terms-url: ${AGENTSHELF_SITE_BUYER_TERMS_URL:}
+    supplier-agreement-url: ${AGENTSHELF_SITE_SUPPLIER_AGREEMENT_URL:}
+    privacy-url: ${AGENTSHELF_SITE_PRIVACY_URL:}
   media:
     # Product photos (ADR 0021). Off unless switched on with storage configured.
     enabled: ${AGENTSHELF_MEDIA_ENABLED:false}
