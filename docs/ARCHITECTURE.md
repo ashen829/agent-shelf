@@ -17,7 +17,7 @@ One deployable backend, split into modules with boundaries enforced by Spring Mo
 | `enrichment` | AI cleanup jobs and suggestions | `SuggestionsReady` event |
 | `rules` | Quantity price tiers, minimum order value, maximum discount, delivery areas, quote validity | `PriceCalculator` |
 | `quotes` | Quote requests and the approval workflow | `QuotesApi` (no events: the digest job polls, ADR 0014) |
-| `agentgateway` | MCP server, buyer agent API keys, rate limits | None (edge module) |
+| `agentgateway` | MCP server, buyer agent API keys, rate limits; from M10 also the buyers' website API (ADR 0032) | None (edge module) |
 | `notifications` | Email to suppliers (quote digest), the `EmailSender` port | `EmailSender` |
 | `insights` | Agent activity and demand gaps | Insight report (listens to events, reads quote counts) |
 | `connect` (M9) | Buyers' AI assistants: OAuth sign-in, consent, tokens (ADR 0028) | Who an access token belongs to |

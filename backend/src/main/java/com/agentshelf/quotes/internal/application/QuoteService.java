@@ -181,6 +181,15 @@ public class QuoteService {
     return view(quote, Instant.now(), true);
   }
 
+  /** A marketplace buyer's own quotes, from every supplier. */
+  @Transactional(readOnly = true)
+  public Page<QuoteView> listOfBuyer(UUID buyerId, int page, int size) {
+    Instant now = Instant.now();
+    return quotes
+        .findByBuyerAgentIdOrderByCreatedAtDescIdDesc(buyerId, PageRequest.of(page, size))
+        .map(q -> view(q, now, false));
+  }
+
   /**
    * A page of the supplier's quotes, newest first, optionally only those that read as {@code
    * status}.

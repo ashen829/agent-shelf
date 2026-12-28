@@ -171,7 +171,37 @@ const app: Routes = [
       import('./features/buyer/buyer-shell/buyer-shell').then((m) => m.BuyerShell),
     canActivate: [buyerGuard],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'account' },
+      { path: '', pathMatch: 'full', redirectTo: 'search' },
+      {
+        path: 'search',
+        title: 'Find products · AgentShelf',
+        loadComponent: () =>
+          import('./features/buyer/market-search/market-search').then((m) => m.MarketSearch),
+      },
+      {
+        path: 'products/:id',
+        title: 'Product · AgentShelf',
+        loadComponent: () =>
+          import('./features/buyer/market-product/market-product').then((m) => m.MarketProduct),
+      },
+      {
+        path: 'request',
+        title: 'Your request · AgentShelf',
+        loadComponent: () =>
+          import('./features/buyer/market-request/market-request').then((m) => m.MarketRequest),
+      },
+      {
+        path: 'quotes',
+        title: 'Quotes · AgentShelf',
+        loadComponent: () =>
+          import('./features/buyer/market-quotes/market-quotes').then((m) => m.MarketQuotes),
+      },
+      {
+        path: 'quotes/:id',
+        title: 'Quote · AgentShelf',
+        loadComponent: () =>
+          import('./features/buyer/market-quote/market-quote').then((m) => m.MarketQuote),
+      },
       {
         path: 'account',
         title: 'Your account · AgentShelf',

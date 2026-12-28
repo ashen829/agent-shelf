@@ -1,5 +1,6 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
+import { Basket } from '../../../core/buyer/basket';
 import { BuyerStore } from '../../../core/buyer/buyer-store';
 import { TopBar } from '../../../shared/top-bar/top-bar';
 
@@ -8,7 +9,7 @@ import { TopBar } from '../../../shared/top-bar/top-bar';
   selector: 'app-buyer-shell',
   imports: [RouterOutlet, TopBar],
   template: `
-    <app-top-bar area="Buyer" [pages]="pages" [email]="buyer()?.email" (logout)="logout()" />
+    <app-top-bar area="Buyer" [pages]="pages()" [email]="buyer()?.email" (logout)="logout()" />
     <main class="app-area-page"><router-outlet /></main>
   `,
 })
@@ -17,9 +18,19 @@ export class BuyerShell {
   private readonly router = inject(Router);
 
   protected readonly buyer = this.store.buyer;
-  protected readonly pages = [{ path: '/buyer/account', label: 'Account' }];
+  private readonly basket = inject(Basket);
+  protected readonly pages = computed(() => [
+    { path: '/buyer/search', label: 'Search' },
+    {
+      path: '/buyer/request',
+      label: this.basket.count() ? `Request (${this.basket.count()})` : 'Request',
+    },
+    { path: '/buyer/quotes', label: 'Quotes' },
+    { path: '/buyer/account', label: 'Account' },
+  ]);
 
   protected async logout(): Promise<void> {
+    this.basket.clear();
     try {
       await this.store.logout();
     } finally {

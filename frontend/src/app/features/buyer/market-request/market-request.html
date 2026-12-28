@@ -1,0 +1,108 @@
+<app-page-header
+  title="Your request"
+  description="Each supplier gets its own part and answers with its own quote. Nothing is ordered."
+/>
+
+<div role="status">
+  @if (result(); as r) {
+    @if (r.quotes.length > 0) {
+      <div class="sent">
+        <h2>
+          Sent to {{ r.quotes.length }} {{ r.quotes.length === 1 ? 'supplier' : 'suppliers' }}
+        </h2>
+        <p>
+          A person at each supplier answers. You find the answers under
+          <a routerLink="/buyer/quotes">Quotes</a>.
+        </p>
+      </div>
+    }
+    @for (refusal of r.refused; track $index) {
+      <div class="app-warning">
+        <p>
+          <strong>{{ refusal.supplier?.name ?? 'Some products' }}:</strong> {{ refusal.reason }}
+        </p>
+        <p>These products are still below. Change them, or remove them.</p>
+      </div>
+    }
+  }
+</div>
+@if (error(); as message) {
+  <p class="app-alert" role="alert">{{ message }}</p>
+}
+
+@if (basket.count() === 0) {
+  <section class="app-empty">
+    <h2>{{ result() ? 'Need anything else?' : 'Your request is empty' }}</h2>
+    <p>Find products and add them here. One request can go to 10 suppliers.</p>
+    <a mat-flat-button routerLink="/buyer/search">Find products</a>
+  </section>
+} @else {
+  @for (s of suppliers(); track s.id) {
+    <app-panel [heading]="s.name" [flush]="true">
+      <ul class="items">
+        @for (item of s.items; track item.productId) {
+          <li>
+            <div class="what">
+              <a [routerLink]="['/buyer/products', item.productId]">{{ item.name }}</a>
+              <p>{{ item.sku }}</p>
+            </div>
+            <label>
+              <span>Quantity{{ item.unit ? ' (' + item.unit + ')' : '' }}</span>
+              <input
+                #box
+                type="number"
+                min="1"
+                step="1"
+                [max]="max"
+                [value]="item.quantity"
+                [attr.aria-label]="'Quantity of ' + item.name"
+                (change)="change(item, box)"
+              />
+            </label>
+            <button
+              mat-button
+              type="button"
+              [attr.aria-label]="'Remove ' + item.name"
+              (click)="basket.remove([item.productId])"
+            >
+              Remove
+            </button>
+          </li>
+        }
+      </ul>
+    </app-panel>
+  }
+
+  <app-panel heading="For the suppliers">
+    <form [formGroup]="form" (ngSubmit)="send()" novalidate>
+      <div class="app-form-row">
+        <mat-form-field>
+          <mat-label>Your reference</mat-label>
+          <input matInput formControlName="reference" autocomplete="off" maxlength="64" />
+          <mat-hint>Your order number, or keep this one</mat-hint>
+          @if (form.controls.reference.invalid) {
+            <mat-error>Enter a reference.</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Delivery area (optional)</mat-label>
+          <input matInput formControlName="deliveryArea" autocomplete="off" maxlength="100" />
+          <mat-hint>A city or region</mat-hint>
+        </mat-form-field>
+      </div>
+      <mat-form-field class="notes">
+        <mat-label>Notes (optional)</mat-label>
+        <textarea matInput rows="3" formControlName="notes" maxlength="1000"></textarea>
+      </mat-form-field>
+      @if (buyer(); as b) {
+        <p class="who">
+          They see who you are: {{ b.companyName }}, {{ countryName(b.country) }},
+          {{ b.contactName }}, {{ b.email }}. <a routerLink="/buyer/account">Change this</a>
+        </p>
+      }
+      <button mat-flat-button type="submit" [disabled]="sending()">
+        {{ sending() ? 'Sending…' : 'Ask for quotes' }}
+      </button>
+    </form>
+  </app-panel>
+}

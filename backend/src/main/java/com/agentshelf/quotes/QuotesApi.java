@@ -60,6 +60,11 @@ public class QuotesApi {
     return service.getForBuyer(buyerId, quoteId);
   }
 
+  /** A page of this marketplace buyer's quotes from every supplier, newest first, without lines. */
+  public Page<QuoteView> quotesOfBuyer(UUID buyerId, int page, int size) {
+    return service.listOfBuyer(buyerId, page, size);
+  }
+
   /**
    * One quote of the supplier, with its lines.
    *

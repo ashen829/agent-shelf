@@ -65,11 +65,55 @@ async function csrf(page: Page): Promise<string> {
   return (await page.context().cookies()).find((c) => c.name === 'XSRF-TOKEN')?.value ?? '';
 }
 
+/** Search, product, request and quotes on the buyer's pages, on a phone too. */
+async function askOnTheWebsite(buyer: Page, supplierId: string, owner: string): Promise<void> {
+  const heading = (name: string) => buyer.getByRole('heading', { name, level: 1 });
+  await buyer.goto(`/buyer/search?supplier=${supplierId}`);
+  await expect(heading('Find products')).toBeVisible();
+  await expectNoViolations(buyer);
+  await buyer.getByLabel('What do you need?').fill('pvc');
+  await buyer.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(buyer.getByText('Price by quote')).toBeVisible();
+  await expectNoViolations(buyer);
+  await buyer.getByRole('link', { name: 'PVC pipe 20 mm' }).click();
+  await expect(heading('PVC pipe 20 mm')).toBeVisible();
+  await expect(buyer.getByText('185.5')).toHaveCount(0);
+  await expect(buyer.getByRole('button', { name: 'Check price' })).toHaveCount(0);
+  await buyer.getByLabel('Quantity').fill('20');
+  await buyer.getByRole('button', { name: 'Add to request' }).click();
+  await expectNoViolations(buyer);
+
+  // The request survives a reload.
+  await buyer.getByRole('link', { name: 'Request (1)' }).click();
+  await expect(heading('Your request')).toBeVisible();
+  await buyer.setViewportSize({ width: 360, height: 780 });
+  await buyer.reload();
+  await expect(buyer.getByLabel('Quantity of PVC pipe 20 mm')).toHaveValue('20');
+  await expectNoViolations(buyer);
+  await buyer.getByLabel('Your reference').fill('WEB-1');
+  await buyer.getByRole('button', { name: 'Ask for quotes' }).click();
+  await expect(buyer.getByRole('heading', { name: 'Sent to 1 supplier' })).toBeVisible();
+  await expect(buyer.getByRole('link', { name: 'Request', exact: true })).toBeVisible();
+
+  // Quotes of the website and of the assistant are in one list.
+  await buyer.getByRole('navigation').getByRole('link', { name: 'Quotes' }).click();
+  await expect(buyer.getByText('Waiting for the supplier')).toHaveCount(1);
+  await expectNoViolations(buyer);
+  await buyer.getByRole('link', { name: /WEB-1/ }).click();
+  await expect(buyer.getByText('gives the prices with the answer')).toBeVisible();
+  await expectNoViolations(buyer);
+  await buyer.getByRole('link', { name: '← Quotes' }).click();
+  await buyer.getByRole('link', { name: /PO-1/ }).click();
+  await expect(buyer.getByText('Nothing is ordered yet')).toBeVisible();
+  await expect(buyer.getByRole('link', { name: owner })).toBeVisible();
+  await expectNoViolations(buyer);
+}
+
 test('staff check a supplier, suspend it, and invite and disable an admin', async ({
   page,
   browser,
 }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const company = `Lanka Pipes ${crypto.randomUUID().slice(0, 8)}`;
   const owner = uniqueEmail();
   const supplier = await (await browser.newContext()).newPage();
@@ -157,6 +201,9 @@ test('staff check a supplier, suspend it, and invite and disable an admin', asyn
   expect(answered.structuredContent.status).toBe('APPROVED');
   expect(answered.structuredContent.subtotal.amount).toBe('1855.0000');
   expect(answered.structuredContent.seller.contactEmail).toBe(owner);
+
+  // The same buyer does it on the website, without an assistant.
+  await askOnTheWebsite(buyer, me.supplier.id, owner);
 
   await page.getByRole('button', { name: 'Suspend listing' }).click();
   await page.getByLabel('Reason').fill('Reported by buyers.');
