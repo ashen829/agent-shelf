@@ -3,7 +3,7 @@ import { Router, RouterOutlet } from '@angular/router';
 import { AdminStore } from '../../../core/admin/admin-store';
 import { TopBar } from '../../../shared/top-bar/top-bar';
 
-/** The staff console: three pages, and who is signed in. */
+/** The staff console: its pages, and who is signed in. */
 @Component({
   selector: 'app-admin-shell',
   imports: [RouterOutlet, TopBar],
@@ -19,6 +19,8 @@ export class AdminShell {
   protected readonly admin = this.store.admin;
   protected readonly pages = [
     { path: '/admin/listings', label: 'Listings' },
+    { path: '/admin/reports', label: 'Reports' },
+    { path: '/admin/buyers', label: 'Buyers' },
     { path: '/admin/team', label: 'Admins' },
     { path: '/admin/log', label: 'Log' },
   ];

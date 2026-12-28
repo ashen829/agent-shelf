@@ -1,12 +1,17 @@
 package com.agentshelf.marketplace;
 
+import com.agentshelf.identity.CurrentBuyer;
+import com.agentshelf.marketplace.internal.application.ReportService;
 import com.agentshelf.marketplace.internal.domain.Listing;
 import com.agentshelf.marketplace.internal.domain.ListingProfile;
 import com.agentshelf.marketplace.internal.domain.ListingStatus;
 import com.agentshelf.marketplace.internal.persistence.ListingRepository;
+import com.agentshelf.shared.NotFoundException;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,12 +24,15 @@ import org.springframework.transaction.annotation.Transactional;
 public class MarketplaceApi {
 
   private final ListingRepository listings;
+  private final ReportService reports;
   private final boolean enabled;
 
   MarketplaceApi(
       ListingRepository listings,
+      ReportService reports,
       @Value("${agentshelf.marketplace.enabled:false}") boolean enabled) {
     this.listings = listings;
+    this.reports = reports;
     this.enabled = enabled;
   }
 
@@ -57,6 +65,25 @@ public class MarketplaceApi {
         .findBySupplierId(supplierId)
         .flatMap(
             l -> view(l).map(s -> l.status() == ListingStatus.SUSPENDED ? s.withoutContact() : s));
+  }
+
+  /**
+   * Tells staff about a public supplier or one of its products. It changes nothing by itself.
+   *
+   * @throws com.agentshelf.shared.NotFoundException if there is no such public supplier or product
+   * @throws com.agentshelf.shared.DomainException if the details are not acceptable, or the buyer
+   *     sent too many (the message is safe to show)
+   */
+  public void report(
+      CurrentBuyer buyer,
+      UUID supplierId,
+      @Nullable UUID productId,
+      ReportReason reason,
+      @Nullable String details) {
+    if (!enabled) {
+      throw new NotFoundException("Supplier not found.");
+    }
+    reports.add(buyer, supplierId, productId, reason, details, Instant.now());
   }
 
   private static Optional<ListedSupplier> view(Listing listing) {

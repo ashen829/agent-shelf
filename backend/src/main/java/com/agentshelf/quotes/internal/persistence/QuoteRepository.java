@@ -5,6 +5,7 @@ import com.agentshelf.quotes.internal.domain.Quote;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -88,8 +89,8 @@ public interface QuoteRepository extends JpaRepository<Quote, UUID> {
   @Query(
       value =
           """
-          SELECT buyer_agent_id AS agentId,
-                 (array_agg(coalesce(buyer_company, agent_name) ORDER BY created_at DESC))[1] AS agentName,
+          SELECT CASE WHEN buyer_company IS NULL THEN buyer_agent_id END AS agentId,
+                 (array_agg(agent_name ORDER BY created_at DESC))[1] AS agentName,
                  count(*) FILTER (WHERE status = 'PENDING' AND expires_at > :now) AS pending,
                  count(*) FILTER (WHERE status = 'APPROVED') AS approved,
                  count(*) FILTER (WHERE status = 'REJECTED') AS rejected,
@@ -97,14 +98,14 @@ public interface QuoteRepository extends JpaRepository<Quote, UUID> {
                                     OR (status = 'PENDING' AND expires_at <= :now)) AS expired
           FROM quotes.quote
           WHERE supplier_id = :supplierId AND created_at >= :since
-          GROUP BY buyer_agent_id
+          GROUP BY CASE WHEN buyer_company IS NULL THEN buyer_agent_id END
           """,
       nativeQuery = true)
   java.util.List<AgentStatsRow> statsPerAgent(UUID supplierId, Instant since, Instant now);
 
   /** One row of {@link #statsPerAgent}. */
   interface AgentStatsRow {
-    UUID getAgentId();
+    @Nullable UUID getAgentId();
 
     String getAgentName();
 

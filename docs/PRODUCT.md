@@ -72,7 +72,8 @@
     They sign in with a password and an emailed code, see suppliers waiting longest first, check the
     company against four points, and approve, send back, suspend or lift a suspension. They see only what
     buyers could see, without prices and stock. Suppliers get an email about each decision. Admins invite and
-    disable each other. Every action is in a log that nobody can change.
+    disable each other. Every action is in a log that nobody can change. Staff also read and close buyers'
+    reports, and look up and suspend buyers (slice 9h).
 14. **Buyer accounts** (M9, slice 9d, ADR 0028; off with the marketplace) at `/buyer`: a buyer signs up with
     company, name, country, email and password, opens the emailed link, and can change these details.
     Suppliers see them on the buyer's quotes. A buyer reaches no supplier or staff data, and one
@@ -96,9 +97,10 @@ and buyers. Before the marketplace, the app goes to staging for pilot suppliers 
 | `get_price` | productId, quantity | Unit price and total after rules |
 | `check_stock` | productId, quantity | `inStock`, `available` and the quantity in stock |
 | `request_quote` | buyerRef, items (productId, quantity), deliveryArea, notes | quoteId and status `PENDING` |
+| `report_listing` | reason, productId? or supplierId?, details? | Marketplace only. Tells our staff; nothing changes by itself |
 | `get_quote_status` | quoteId | Status. Once approved: the final lines, prices and total, the new valid-until date and the supplier's message. Once rejected: the reason |
 
-- Only `request_quote` writes data.
+- `request_quote` and `report_listing` write data; no tool changes a product, price or listing.
 - `search_products` needs a query, a category or a place. Near a place without a query, the nearest
   products come first.
 - A wrong filter is refused with the category's valid fields or choices, so the agent can correct
@@ -109,7 +111,8 @@ and buyers. Before the marketplace, the app goes to staging for pilot suppliers 
   supplier; `get_product` adds the company's website, summary and delivery areas. What a supplier hides is
   missing (`priceByQuoteOnly`, `inStock` without a quantity) and can't be guessed from what matches.
   `maxPrice` needs a `currency`. Results come in the published order, at most 10 pages of 50. Searches there
-  are not shown in suppliers' insights yet (slice 9h).
+  are not shown in suppliers' insights. Opened products, price and stock checks and quotes are, for all
+  marketplace buyers together.
 - Quotes in the marketplace (M9, slice 9g): one `request_quote` may hold products of up to 10 suppliers. Each
   gets its own `PENDING` quote; the answer lists the quotes and what was refused, with reasons. The supplier
   sees the buyer's company, name, country and email. A supplier who gives prices by quote only shows them
@@ -139,6 +142,8 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
 - `listing` (one per supplier): status (`DRAFT`, `IN_REVIEW`, `LISTED`, `UNLISTED`, `SUSPENDED`), name,
   website and registration_number (as written, and as last verified by staff), summary, city, country,
   contact_email, prices_visible, stock_visible, locations_visible, submitted_at, staff_message
+- `report`: listing_id, supplier_id and name, product_id and name (empty: about the supplier), buyer_id,
+  company and email, reason, details, closed_at
 
 **enrichment**
 - `enrichment_job`: supplier_id, status, model, batch_id, products_total, products_failed,

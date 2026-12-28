@@ -210,7 +210,7 @@ Built without waiting for the pilots (owner's decision, 2026-12-29), switched of
 - 9e (done): OAuth: authorization server, consent page, connected assistants.
 - 9f (done): marketplace search on `/mcp`: categories, search, product, price and stock across suppliers.
 - 9g (done): baskets: one quote per supplier, with the buyer's contact details.
-- 9h: limits per buyer, `report_listing`, reports in the console, insights.
+- 9h (done): limits per buyer, `report_listing`, reports in the console, insights.
 - 9i: security review, load test with many buyers, and drafts of the legal texts for a lawyer.
 
 Done when:

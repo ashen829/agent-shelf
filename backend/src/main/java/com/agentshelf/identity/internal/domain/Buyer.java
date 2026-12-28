@@ -1,5 +1,6 @@
 package com.agentshelf.identity.internal.domain;
 
+import com.agentshelf.shared.DomainException;
 import com.agentshelf.shared.Ids;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -51,6 +52,21 @@ public class Buyer {
     country = profile.country();
   }
 
+  /** Staff stop this buyer: no sign-in, no assistants, from the next request on. */
+  public void suspend() {
+    if (!isActive()) {
+      throw new DomainException("This buyer is already suspended.");
+    }
+    status = BuyerStatus.SUSPENDED;
+  }
+
+  public void lift() {
+    if (isActive()) {
+      throw new DomainException("This buyer is not suspended.");
+    }
+    status = BuyerStatus.ACTIVE;
+  }
+
   @PreUpdate
   void touch() {
     updatedAt = Instant.now();
@@ -70,6 +86,14 @@ public class Buyer {
 
   public String passwordHash() {
     return passwordHash;
+  }
+
+  public BuyerStatus status() {
+    return status;
+  }
+
+  public Instant createdAt() {
+    return createdAt;
   }
 
   public boolean isActive() {

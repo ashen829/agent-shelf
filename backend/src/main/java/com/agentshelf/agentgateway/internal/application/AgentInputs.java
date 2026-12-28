@@ -53,6 +53,14 @@ final class AgentInputs {
     }
   }
 
+  static UUID supplierId(@Nullable String value) {
+    try {
+      return UUID.fromString(value == null ? "" : value.strip());
+    } catch (IllegalArgumentException e) {
+      throw new SupplierNotFoundException();
+    }
+  }
+
   /** A malformed ID looks the same as an unknown one, as for products. */
   static UUID quoteId(@Nullable String value) {
     try {

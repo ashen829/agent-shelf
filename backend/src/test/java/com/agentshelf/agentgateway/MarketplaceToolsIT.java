@@ -14,6 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentshelf.BrowserClient;
 import com.agentshelf.BuyerTestSupport;
+import com.agentshelf.Eventually;
 import com.agentshelf.MarketplaceTestSupport.Shown;
 import com.agentshelf.TestcontainersConfiguration;
 import com.agentshelf.catalog.internal.web.ProductApiTestSupport;
@@ -463,7 +464,7 @@ class MarketplaceToolsIT {
         .allSatisfy(tool -> {
           assertThat(String.valueOf(tool.meta().get("securitySchemes"))).contains("oauth2");
           assertThat(tool.annotations().readOnlyHint())
-              .isEqualTo(!tool.name().equals("request_quote"));
+              .isEqualTo(!List.of("request_quote", "report_listing").contains(tool.name()));
           assertThat(tool.annotations().destructiveHint()).isFalse();
           assertThat(tool.title()).isNotBlank();
         });
@@ -486,6 +487,37 @@ class MarketplaceToolsIT {
                 "SELECT count(*) FROM insights.agent_event WHERE supplier_id = ?",
                 Integer.class,
                 openId))
+        .isZero();
+  }
+
+  @Test
+  void aSupplierLearnsThatItsProductsWereLookedAtButNotByWhom() {
+    String id = add(open, product("OPEN-1", "200"));
+    search("query", word);
+    call(assistant, "get_product", "productId", id);
+    call(assistant, "get_price", "productId", id, "quantity", 2);
+    call(assistant, "check_stock", "productId", id, "quantity", 2);
+    call(
+        assistant,
+        "request_quote",
+        "buyerRef",
+        "PO-1",
+        "items",
+        List.of(Map.of("productId", id, "quantity", 1)));
+
+    JsonNode agents =
+        Eventually.until(
+            () -> ProductApiTestSupport.json(open.get("/api/v1/insights")).path("agents"),
+            found -> found.size() == 1 && found.get(0).path("calls").asInt() == 3,
+            java.time.Duration.ofSeconds(10));
+
+    assertThat(agents.get(0).path("agentName").asString()).isEqualTo("Marketplace buyers");
+    assertThat(agents.get(0).path("searches").asInt()).isZero();
+    assertThat(agents.get(0).path("quotes").asInt()).isEqualTo(1);
+    assertThat(ProductApiTestSupport.json(open.get("/api/v1/insights")).toString())
+        .doesNotContain("Hotel Blue")
+        .doesNotContain(word);
+    assertThat(ProductApiTestSupport.json(closed.get("/api/v1/insights")).path("agents").size())
         .isZero();
   }
 

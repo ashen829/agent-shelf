@@ -56,6 +56,18 @@ export const routes: Routes = [
           import('./features/admin/review-detail/review-detail').then((m) => m.ReviewDetail),
       },
       {
+        path: 'reports',
+        title: 'Reports · AgentShelf staff',
+        loadComponent: () =>
+          import('./features/admin/report-list/report-list').then((m) => m.ReportList),
+      },
+      {
+        path: 'buyers',
+        title: 'Buyers · AgentShelf staff',
+        loadComponent: () =>
+          import('./features/admin/buyer-list/buyer-list').then((m) => m.BuyerList),
+      },
+      {
         path: 'team',
         title: 'Admins · AgentShelf staff',
         loadComponent: () =>

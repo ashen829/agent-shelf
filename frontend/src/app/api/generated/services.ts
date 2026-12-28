@@ -3,7 +3,9 @@
 
 export { AdminApi } from './services/admin-api';
 export { AdminAuthApi } from './services/admin-auth-api';
+export { AdminBuyersApi } from './services/admin-buyers-api';
 export { ListingReviewsApi } from './services/listing-reviews-api';
+export { ReportsApi } from './services/reports-api';
 export { AgentAccessApi } from './services/agent-access-api';
 export { AuthApi } from './services/auth-api';
 export { BuyersApi } from './services/buyers-api';

@@ -29,6 +29,9 @@ export function searchDetails(terms: SearchTermsResponse): string {
 import { PageHeader } from '../../../shared/page-header/page-header';
 import { Panel } from '../../../shared/panel/panel';
 
+/** The API's agent ID for all marketplace buyers together. */
+const MARKETPLACE = '00000000-0000-0000-0000-000000000000';
+
 @Component({
   selector: 'app-insights-page',
   imports: [NgTemplateOutlet, PageHeader, Panel, MatButtonToggleModule, MatProgressBarModule],
@@ -58,6 +61,10 @@ export class InsightsPage {
 
   protected formatDate(iso: string): string {
     return this.dateFormat.format(new Date(iso));
+  }
+
+  protected marketplaceUsed(agents: { agentId: string }[]): boolean {
+    return agents.some((a) => a.agentId === MARKETPLACE);
   }
 
   protected errorMessage(): string {

@@ -51,6 +51,15 @@ export async function emailText(
 
 /** WCAG 2.1 A and AA rules: contrast, labels, landmarks, names of buttons and links, and more. */
 export async function expectNoViolations(page: Page): Promise<void> {
+  // Contrast is only right once messages, dialogs and menus have faded in.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();

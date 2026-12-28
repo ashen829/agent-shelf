@@ -1,5 +1,6 @@
 package com.agentshelf.insights.internal;
 
+import com.agentshelf.agentgateway.AgentToolCalled;
 import com.agentshelf.insights.InsightsReport;
 import com.agentshelf.insights.InsightsReport.AgentStat;
 import com.agentshelf.insights.InsightsReport.Totals;
@@ -13,6 +14,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -77,7 +79,11 @@ public class InsightsService {
     Map<UUID, AgentEventStore.AgentCalls> calls = new HashMap<>();
     events.callsPerAgent(supplierId, since).forEach(c -> calls.put(c.agentId(), c));
     Map<UUID, AgentQuoteStats> quoteStats = new HashMap<>();
-    quotes.statsPerAgent(supplierId, since).forEach(q -> quoteStats.put(q.agentId(), q));
+    quotes
+        .statsPerAgent(supplierId, since)
+        .forEach(q ->
+            quoteStats.put(
+                Objects.requireNonNullElse(q.agentId(), AgentToolCalled.MARKETPLACE), q));
 
     Set<UUID> ids = new HashSet<>(calls.keySet());
     ids.addAll(quoteStats.keySet());
@@ -85,7 +91,10 @@ public class InsightsService {
     for (UUID id : ids) {
       AgentEventStore.AgentCalls c = calls.get(id);
       AgentQuoteStats q = quoteStats.get(id);
-      String name = c != null ? c.agentName() : q != null ? q.agentName() : "Unknown agent";
+      String name =
+          id.equals(AgentToolCalled.MARKETPLACE)
+              ? "Marketplace buyers"
+              : c != null ? c.agentName() : q != null ? q.agentName() : "Unknown agent";
       long approved = q == null ? 0 : q.approved();
       long rejected = q == null ? 0 : q.rejected();
       long expired = q == null ? 0 : q.expired();
