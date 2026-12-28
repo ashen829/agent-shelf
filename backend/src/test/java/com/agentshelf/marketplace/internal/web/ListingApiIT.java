@@ -71,7 +71,8 @@ class ListingApiIT {
             """
             UPDATE marketplace.listing SET status = 'LISTED', submitted_at = NULL,
                 verified_name = name, verified_website = website,
-                verified_registration = registration_number, verified_at = now(),
+                verified_registration = registration_number,
+                verified_contact_email = contact_email, verified_at = now(),
                 version = version + 1
             WHERE supplier_id = ?
             """,

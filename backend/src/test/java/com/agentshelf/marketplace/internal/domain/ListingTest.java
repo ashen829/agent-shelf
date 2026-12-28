@@ -14,6 +14,10 @@ class ListingTest {
   private static final Instant NOW = Instant.parse("2026-12-29T10:00:00Z");
 
   private static ListingProfile profile(String name) {
+    return profile(name, "sales@example.com");
+  }
+
+  private static ListingProfile profile(String name, String contactEmail) {
     return new ListingProfile(
         name,
         "https://example.com",
@@ -21,7 +25,7 @@ class ListingTest {
         "Pipes.",
         "Colombo",
         "LK",
-        "sales@example.com",
+        contactEmail,
         true,
         false,
         false);
@@ -86,6 +90,19 @@ class ListingTest {
     assertThat(buyersSee(listing)).isEqualTo("Big Bank");
     assertThat(listing.changesInReview()).isFalse();
     assertThat(listing.status()).isEqualTo(ListingStatus.LISTED);
+  }
+
+  @Test
+  void anotherContactAddressWaitsForStaffToo() {
+    Listing listing = listed();
+
+    listing.edit(profile("Lanka Pipes", "thief@example.net"), NOW);
+
+    assertThat(listing.changesInReview()).isTrue();
+    assertThat(listing.checkedCompany().orElseThrow().contactEmail())
+        .isEqualTo("sales@example.com");
+    listing.sendBack("Not yours.");
+    assertThat(listing.profile().contactEmail()).isEqualTo("sales@example.com");
   }
 
   @Test

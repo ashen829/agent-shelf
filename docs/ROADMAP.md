@@ -211,14 +211,16 @@ Built without waiting for the pilots (owner's decision, 2026-12-29), switched of
 - 9f (done): marketplace search on `/mcp`: categories, search, product, price and stock across suppliers.
 - 9g (done): baskets: one quote per supplier, with the buyer's contact details.
 - 9h (done): limits per buyer, `report_listing`, reports in the console, insights.
-- 9i: security review, load test with many buyers, and drafts of the legal texts for a lawyer.
+- 9i (done): security review, its fixes, and the load test with many buyers.
+- 9j: passwords are chosen after the emailed link, and can be reset.
+- 9k: drafts of the legal texts for a lawyer.
 
 Done when:
 - Claude and ChatGPT add the connector with OAuth, search across at least three listed suppliers,
   and request a quote that the right supplier approves.
 - Unlisted suppliers, private fields and other buyers' quotes never appear, with tests for each.
-- A security review of the public endpoint against the OWASP API Security Top 10 passes, and the
-  load test meets its target with many buyers at once.
+- A security review of the public endpoint against the OWASP API Security Top 10 passes (one finding is
+  left for 9j). ~~The load test meets its target with many buyers at once.~~ Met locally (50 ms).
 
 ## M10: Public website and launch
 Scope:

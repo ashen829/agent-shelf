@@ -30,10 +30,10 @@ public final class MarketplaceTestSupport {
     jdbc.update(
         """
         INSERT INTO marketplace.listing (id, supplier_id, status, name, verified_name, verified_at,
-            website, verified_website, summary, city, country, contact_email, prices_visible,
+            website, verified_website, summary, city, country, contact_email, verified_contact_email, prices_visible,
             stock_visible, locations_visible, created_at, updated_at, version)
         VALUES (?, ?, 'LISTED', ?, ?, now(), 'https://unchecked.example',
-            'https://checked.example', 'We sell pipes.', 'Galle', 'LK', 'sales@supplier.example',
+            'https://checked.example', 'We sell pipes.', 'Galle', 'LK', 'sales@supplier.example', 'sales@supplier.example',
             ?, ?, ?, now(), now(), 0)
         """,
         UUID.randomUUID(),

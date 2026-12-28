@@ -12,6 +12,7 @@ const PENDING: QuoteResponse = {
   buyerRef: 'PO-1001',
   agentName: 'Acme buyer',
   pricesHidden: false,
+  belowMinimum: false,
   status: 'PENDING',
   deliveryArea: 'Colombo',
   notes: 'Please <b>hurry</b>\nThanks',
@@ -175,6 +176,7 @@ describe('QuotesInbox', () => {
       ...PENDING,
       agentName: 'Claude',
       pricesHidden: true,
+      belowMinimum: true,
       buyer: {
         companyName: 'Hotel <b>Blue</b>',
         contactName: 'Nadia Perera',

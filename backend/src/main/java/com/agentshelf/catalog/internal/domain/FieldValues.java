@@ -87,6 +87,9 @@ public final class FieldValues {
     if (stripped.isEmpty()) {
       return null;
     }
+    if (stripped.indexOf('\0') >= 0) {
+      throw invalid(field, field.label() + " contains a character that can't be stored.");
+    }
     if (stripped.length() > field.type().maxLength()) {
       throw invalid(
           field, field.label() + " must be at most " + field.type().maxLength() + " characters.");

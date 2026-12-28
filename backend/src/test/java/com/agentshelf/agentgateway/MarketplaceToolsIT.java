@@ -491,6 +491,18 @@ class MarketplaceToolsIT {
   }
 
   @Test
+  void aBrokenInputNeverShowsTheAgentHowWeAsk() {
+    for (Object[] odd :
+        List.of(
+            new Object[] {"query", "pipe\0"},
+            new Object[] {"category", "Goods\0"},
+            new Object[] {"category", "Goods", "filters", Map.of("a\0", "b\0")})) {
+      CallToolResult answer = call(assistant, "search_products", odd);
+      assertThat(text(answer)).doesNotContain("SELECT", "catalog.", "PSQL", "Something went wrong");
+    }
+  }
+
+  @Test
   void aSupplierLearnsThatItsProductsWereLookedAtButNotByWhom() {
     String id = add(open, product("OPEN-1", "200"));
     search("query", word);

@@ -134,9 +134,10 @@ Fill these in during M0 and keep them current.
   `Retry-After`. Change with `AGENTSHELF_LOGIN_MAX_FAILURES_PER_EMAIL` and `..._PER_IP`.
 - Load test of the MCP tools (M6, k6 in Docker; details and results in `docs/load-test.md`):
   `docker compose -f infra/docker-compose.yml -f infra/loadtest/compose.yml --profile app up --build -d --wait`,
-  then `infra/loadtest/seed.sh` (local databases only: adds 20 test suppliers, 100,000 products and 100 agent keys),
+  then `infra/loadtest/seed.sh` (local databases only: adds 20 test suppliers, 100,000 products, 100 agent keys and 100 buyers),
   then `docker compose -f infra/docker-compose.yml -f infra/loadtest/compose.yml run --rm k6 run search.js`
-  (fails unless p95 < 300 ms at 50 calls per second). `mixed.js` covers all read tools.
+  (fails unless p95 < 300 ms at 50 calls per second). `mixed.js` covers all read tools. The marketplace (M9):
+  start the stack with `AGENTSHELF_MARKETPLACE_ENABLED=true` and run `marketplace.js`.
 - Test the deployment (M8, ADR 0025; needs Docker and Node, uses its own Docker project and ports):
   `docker build -t local/agentshelf-backend:test backend`, the same for `frontend` and for
   `local/agentshelf-backup:test infra/backup`, then `infra/deploy/test/test.sh`. It starts the real

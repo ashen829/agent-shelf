@@ -6703,6 +6703,9 @@
       "CheckedCompanyResponse" : {
         "type" : "object",
         "properties" : {
+          "contactEmail" : {
+            "type" : [ "string", "null" ]
+          },
           "name" : {
             "type" : "string"
           },
@@ -8459,6 +8462,10 @@
             "type" : "string",
             "description" : "The name of the agent key, or of the marketplace buyer's assistant"
           },
+          "belowMinimum" : {
+            "type" : "boolean",
+            "description" : "The order is below your minimum. The buyer isn't told: with hidden prices it would give your price away"
+          },
           "buyer" : {
             "type" : "null",
             "$ref" : "#/components/schemas/QuoteBuyerResponse",
@@ -8528,7 +8535,7 @@
             "description" : "Send this back when deciding, to detect a lost update"
           }
         },
-        "required" : [ "agentName", "buyerRef", "createdAt", "expiresAt", "id", "itemCount", "items", "pricesHidden", "status", "subtotal", "version" ]
+        "required" : [ "agentName", "belowMinimum", "buyerRef", "createdAt", "expiresAt", "id", "itemCount", "items", "pricesHidden", "status", "subtotal", "version" ]
       },
       "RejectQuoteRequest" : {
         "type" : "object",

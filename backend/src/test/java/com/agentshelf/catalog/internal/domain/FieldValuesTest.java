@@ -40,6 +40,13 @@ class FieldValuesTest {
   }
 
   @Test
+  void textTheDatabaseCantStoreIsRefused() {
+    assertThatThrownBy(() -> FieldValues.convert(TEXT, "a\0b"))
+        .isInstanceOf(ProductRuleViolation.class)
+        .hasMessageContaining("can't be stored");
+  }
+
+  @Test
   void textHasALengthLimitPerType() {
     assertThat(FieldValues.convert(TEXT, "x".repeat(500))).isNotNull();
     assertThatThrownBy(() -> FieldValues.convert(TEXT, "x".repeat(501)))

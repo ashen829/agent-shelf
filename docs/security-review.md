@@ -41,3 +41,42 @@ configuration and tests, not a penetration test.
 ## Not covered
 No penetration test, no review of the hosting setup (it does not exist yet), and no new test of
 prompt-injection against the live Claude model (that was checked against the real API in M2).
+
+---
+
+# Security review of the marketplace (M9 slice 9i)
+
+Date: 2026-12-29. Scope: everything M9 added (public MCP search and quotes, OAuth, buyer and staff
+accounts), against the OWASP API Security Top 10 (2023). A review of the code, not a penetration test.
+**No critical or high findings:** no SQL injection, no way to read an unlisted supplier or another
+buyer's quotes, no OAuth bypass, no server-side request forgery.
+
+| Severity | Finding | Result |
+| --- | --- | --- |
+| Medium | Hidden prices could be worked out: an order below the minimum was refused, so trying quantities gave the price | **Fixed**: not refused, only the supplier sees it (ADR 0027) |
+| Medium | An unexpected error sent its own text, with SQL, to the assistant | **Fixed**: a fixed message; the details go to the log |
+| Medium | One buyer could send a supplier 100 quotes, and a flood or a failing address delayed everyone's emails | **Fixed**: 10 open per supplier, 50 a day, counted under a lock; emails go supplier by supplier in random order |
+| Medium | Someone could sign up with a stranger's address and their own password; the stranger's click on the link activated it | **Open: slice 9j** (choose the password after the link; password reset) |
+| Low | Very large amounts failed in the database, which also gave a hidden price away | **Fixed**: the columns are wide enough |
+| Low | Proxy logs held search text and sign-up links; email errors could hold addresses | **Fixed**: no query strings or referrers; only the kind of error |
+| Low | No time limit on marketplace searches | **Fixed**: 2 seconds |
+| Low | The contact address could change after staff checked it | **Fixed**: a change needs a new check (ADR 0029) |
+
+| OWASP API risk | What protects it |
+| --- | --- |
+| 1 Object authorization | Quotes and connections are looked up with the buyer's ID, products only through listed suppliers. Unknown and unlisted look the same |
+| 2 Authentication | PKCE, exact redirect addresses, one-minute single-use codes, rotating refresh tokens; only hashes are stored |
+| 3 Property authorization | Hidden values are left out of results, filters and word matches |
+| 4 Resource use | Call limits per buyer, page and body limits, a time limit on searches, quote limits |
+| 5 Function authorization | Separate roles for buyers, suppliers and staff; every tool checks its scope |
+| 6 Business flows | Suppliers approve every quote; limits on suppliers per basket, quotes and reports |
+| 7 Server-side requests | Only allow-listed https hosts, no redirects, small and short |
+| 8 Configuration | Content security policy, HSTS, origin check, no API docs in production, no internal error text |
+| 9 Inventory | Everything new sits behind the marketplace switch; the API contract is tested |
+| 10 Other services | Documents of AI assistants are limited in size and checked |
+
+**Check on staging:** visitors over IPv6 must not all arrive as one address through Docker, or they
+would share the login limits (`docs/launch-checklist.md`). Login limits count single IPv6 addresses, not
+networks.
+
+**Not covered:** a penetration test, and a real connection from Claude or ChatGPT.

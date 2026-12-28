@@ -21,6 +21,8 @@ quote starts `PENDING`. This first slice covers the request, the status and a re
 - **`buyerRef` is unique per agent.** The same request again returns the existing quote (a
   fingerprint of items, area and notes, ignoring order and the case of the area). The same `buyerRef`
   with a different request is refused. A unique index settles two requests at once.
+- Marketplace quotes have two exceptions (ADR 0027): tighter limits, and no refusal below the minimum
+  when prices are hidden.
 - **At most 100 open quotes per agent**, so one key cannot flood an inbox. Open = `PENDING` and not
   expired.
 - **Expiry is applied when reading.** A `PENDING` quote past `expires_at` reads as `EXPIRED`. The

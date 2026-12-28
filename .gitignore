@@ -19,4 +19,6 @@ dist/
 # Load test output
 infra/loadtest/keys.txt
 infra/loadtest/keys.txt.tmp
+infra/loadtest/buyers.txt
+infra/loadtest/buyers.txt.tmp
 infra/loadtest/results/

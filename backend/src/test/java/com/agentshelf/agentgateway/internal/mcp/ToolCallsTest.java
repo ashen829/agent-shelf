@@ -1,7 +1,6 @@
 package com.agentshelf.agentgateway.internal.mcp;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 import com.agentshelf.agentgateway.AgentToolCalled;
@@ -13,12 +12,14 @@ import io.micrometer.core.instrument.observation.DefaultMeterObservationHandler;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.micrometer.observation.ObservationRegistry;
 import io.modelcontextprotocol.common.McpTransportContext;
+import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.QueryTimeoutException;
 import tools.jackson.databind.json.JsonMapper;
 
 class ToolCallsTest {
@@ -75,19 +76,36 @@ class ToolCallsTest {
   }
 
   @Test
-  void anUnexpectedErrorIsRecordedAsFailedAndPassedOn() {
-    IllegalStateException broken = new IllegalStateException("database down");
+  void anUnexpectedErrorIsRecordedAndTellsTheAgentNothing() {
+    CallToolResult result =
+        calls.answer(
+            AGENT,
+            "get_price",
+            agent -> {
+              throw new IllegalStateException("SELECT secret FROM table");
+            });
 
-    assertThatThrownBy(() ->
-            calls.answer(
-                AGENT,
-                "get_price",
-                agent -> {
-                  throw broken;
-                }))
-        .isSameAs(broken);
+    assertThat(result.isError()).isEqualTo(Boolean.TRUE);
+    assertThat(result.content().toString())
+        .contains("Something went wrong")
+        .doesNotContain("SELECT");
 
     assertThat(published).containsExactly(Outcome.FAILED);
     assertThat(timed("FAILED")).isEqualTo(1);
+  }
+
+  @Test
+  void aSearchThatTakesTooLongSaysWhatToDo() {
+    CallToolResult result =
+        calls.answer(
+            AGENT,
+            "search_products",
+            agent -> {
+              throw new QueryTimeoutException("canceling statement due to statement timeout");
+            });
+
+    assertThat(result.isError()).isEqualTo(Boolean.TRUE);
+    assertThat(result.content().toString()).contains("takes too long").doesNotContain("statement");
+    assertThat(published).containsExactly(Outcome.REFUSED);
   }
 }

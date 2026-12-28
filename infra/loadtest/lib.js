@@ -19,6 +19,14 @@ export const KEYS = new SharedArray('keys', () =>
 );
 export const KEYS_PER_SUPPLIER = 5;
 
+// buyers.txt is written by seed.sh too: the access tokens of 100 buyers' assistants.
+export const BUYERS = new SharedArray('buyers', () =>
+  open('./buyers.txt')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.length === 43),
+);
+
 const MATERIALS = ['pvc', 'copper', 'brass', 'steel', 'galvanized', 'stainless', 'plastic', 'aluminium', 'rubber', 'nylon'];
 const ITEMS = ['pipe', 'elbow', 'tee', 'coupling', 'valve', 'hose', 'clamp', 'bolt', 'screw', 'nut', 'washer', 'bracket', 'hinge', 'cable', 'tape', 'sealant', 'adapter', 'flange', 'cap', 'union'];
 const SIZES = ['10mm', '15mm', '20mm', '25mm', '32mm', 'm6', 'm8', 'm10', '50m', '100m'];

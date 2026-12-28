@@ -71,8 +71,10 @@ search, and the order of results must be fair and explainable.
 - **Relevance score from full-text search:** harder to explain to suppliers than the five rules.
 
 ## Consequences
-- A basket below a hidden-price supplier's minimum order is refused without amounts. It still tells that
-  the total was below an unknown minimum, which gives no price.
+- A supplier who hides prices still gets baskets below their minimum order. Refusing them would let an
+  assistant find the price by trying quantities. The supplier sees "below your minimum" on the quote; the
+  buyer is not told. For the same reason no request fails because its amount is too large.
+- A buyer has at most 10 open quotes with one supplier and asks for at most 50 a day.
 - The quote digest says "A marketplace buyer" instead of the name, because buyers choose their own.
 - Agents don't find a product by a custom field's text in the marketplace. They use a filter.
 - Tests must prove for every tool that unlisted suppliers and hidden values never appear or can be

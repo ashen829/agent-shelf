@@ -160,7 +160,7 @@
         <mat-form-field class="full">
           <mat-label>Email for buyers</mat-label>
           <input matInput formControlName="contactEmail" type="email" autocomplete="email" />
-          <mat-hint>A buyer gets it once you approve their quote</mat-hint>
+          <mat-hint>A buyer gets it once you approve their quote. We check a change first</mat-hint>
           @if (form.controls.contactEmail.invalid) {
             <mat-error>{{
               form.controls.contactEmail.getError('server') ??

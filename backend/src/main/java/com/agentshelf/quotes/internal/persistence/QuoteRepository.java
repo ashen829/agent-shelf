@@ -33,6 +33,21 @@ public interface QuoteRepository extends JpaRepository<Quote, UUID> {
           + " and q.status = com.agentshelf.quotes.QuoteStatus.PENDING and q.expiresAt > :now")
   long countOpen(UUID agentId, Instant now);
 
+  @Query(
+      "select count(q) from Quote q where q.buyerAgentId = :agentId and q.supplierId = :supplierId"
+          + " and q.status = com.agentshelf.quotes.QuoteStatus.PENDING and q.expiresAt > :now")
+  long countOpenWith(UUID agentId, UUID supplierId, Instant now);
+
+  /** Index quote_agent_created_ix. */
+  long countByBuyerAgentIdAndCreatedAtAfter(UUID buyerAgentId, Instant since);
+
+  /** One request at a time per buyer or agent key, until the transaction ends. */
+  @Query(
+      value =
+          "SELECT 1 FROM pg_advisory_xact_lock(hashtextextended('quote:' || cast(:agentId as text), 0))",
+      nativeQuery = true)
+  int lockAgent(UUID agentId);
+
   /** Index quote_supplier_created_ix. */
   Page<Quote> findBySupplierIdOrderByCreatedAtDescIdDesc(UUID supplierId, Pageable pageable);
 
@@ -56,14 +71,27 @@ public interface QuoteRepository extends JpaRepository<Quote, UUID> {
       UUID supplierId, QuoteStatus status, Pageable pageable);
 
   /**
-   * Pending quotes nobody was told about, still open, oldest first. Across suppliers: for the
-   * notification job only. Index quote_unnotified_ix.
+   * Suppliers with open quotes nobody told them about, in random order: with more than fit in one
+   * run, or some whose email fails, everyone still gets a turn. Index quote_unnotified_ix.
    */
   @Query(
-      "select q from Quote q where q.notifiedAt is null"
+      value =
+          """
+          SELECT supplier_id FROM quotes.quote
+          WHERE notified_at IS NULL AND status = 'PENDING' AND expires_at > :now
+          GROUP BY supplier_id ORDER BY random() LIMIT :limit
+          """,
+      nativeQuery = true)
+  java.util.List<UUID> findSuppliersToNotify(Instant now, int limit);
+
+  /**
+   * This supplier's open quotes nobody told them about, oldest first. Index quote_unnotified_ix.
+   */
+  @Query(
+      "select q from Quote q where q.supplierId = :supplierId and q.notifiedAt is null"
           + " and q.status = com.agentshelf.quotes.QuoteStatus.PENDING and q.expiresAt > :now"
           + " order by q.createdAt, q.id")
-  java.util.List<Quote> findUnnotified(Instant now, Pageable pageable);
+  java.util.List<Quote> findUnnotified(UUID supplierId, Instant now, Pageable pageable);
 
   /** Marks quotes as notified. Index: primary key. */
   @Modifying

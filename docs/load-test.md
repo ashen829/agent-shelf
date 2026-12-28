@@ -19,6 +19,10 @@ Only Docker is needed. From the repository root:
 4. Optional, for information: the read tools in a mix (60% search, 20% `get_product`, 10%
    `get_price`, 10% `check_stock`): `... run --rm k6 run mixed.js`
 
+5. The marketplace (M9): start the stack in step 1 with `AGENTSHELF_MARKETPLACE_ENABLED=true` in front, then
+   `... run --rm k6 run marketplace.js`. 100 buyers' assistants search all 20 suppliers at once: 85%
+   `search_products`, 10% `get_product`, 5% `list_categories`. The tokens in `buyers.txt` last a day.
+
 Settings: `RATE` (calls per second), `DURATION`, `WARMUP`, and `LOADTEST_BACKEND_CPUS` /
 `LOADTEST_BACKEND_MEMORY` for the backend's size. Add `--summary-export /results/<name>.json` to
 keep the numbers in `infra/loadtest/results/` (ignored by git).
@@ -58,6 +62,24 @@ Half of the last two kinds have no words, so they match many more products, and 
 distance. The summary shows each kind apart.
 
 ## Results
+
+### The marketplace: 100 buyers across 20 suppliers (M9 slice 9i)
+2026-12-29, same laptop and backend size as below. A short run: 40 seconds measured after a 15-second
+warm-up (`WARMUP=15s DURATION=40s`), about 2,000 calls, no errors.
+
+| `marketplace.js` at 50 calls/s | p95 before | p95 after | p99 after |
+|---|---|---|---|
+| All calls (the target) | 132 ms | **50 ms** | 67 ms |
+| Words | 125 ms | 48 ms | 61 ms |
+| Custom field filters | 42 ms | 20 ms | 30 ms |
+| Near a place | **367 ms** | 68 ms | 77 ms |
+| `get_product` | 17 ms | 10 ms | 17 ms |
+| `list_categories` | **363 ms** | 42 ms | 57 ms |
+
+**The target is met.** Before, the list of supplier IDs was sent as text and cast to `uuid[]`, and
+PostgreSQL read that text again for every product it looked at. Now it is sent as a real array, and
+marketplace searches are planned for their own values. A search is also stopped after 2 seconds.
+`list_categories` varied between runs before the change (40 to 363 ms).
 
 ### 100,000 products with custom fields (M7 slice 7h)
 2026-12-29, same laptop and backend size as below. A short run: 35 seconds measured after a

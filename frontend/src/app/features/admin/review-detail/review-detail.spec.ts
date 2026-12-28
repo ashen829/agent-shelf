@@ -161,12 +161,13 @@ describe('ReviewDetail', () => {
         name: 'Lanka Pipes',
         website: IN_REVIEW.website,
         registrationNumber: 'PV 1',
+        contactEmail: 'old@example.com',
       },
     });
 
-    expect(page.querySelector('del')!.textContent).toBe('Lanka Pipes');
-    expect(page.querySelector('ins')!.textContent).toBe('Big Bank');
-    expect(page.querySelectorAll('del')).toHaveLength(1);
+    const texts = (tag: string) => [...page.querySelectorAll(tag)].map((e) => e.textContent);
+    expect(texts('del')).toEqual(['Lanka Pipes', 'old@example.com']);
+    expect(texts('ins')).toEqual(['Big Bank', 'sales@example.com']);
     expect(button('Send back')).toBeDefined();
   });
 });

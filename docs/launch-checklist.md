@@ -20,3 +20,8 @@ filled in later. Never put a secret in this file or anywhere else in the reposit
 | Which AI assistants buyers may connect (default: Claude and ChatGPT) | Marketplace (M9) | `OAUTH_CLIENT_HOSTS` |
 | Lawyer's review of the terms, supplier agreement and privacy notice | M9, before launch | – |
 | Claude and ChatGPT accounts able to add and submit connectors | M9 check, M10 submission | – |
+
+## To check on the real server
+- Open the site over IPv6 and IPv4 and compare the client addresses in the backend's log. If every IPv6
+  visitor has the same address, remove the domain's AAAA record or switch on IPv6 in Docker.
+- Run the load test against staging (`docs/load-test.md`).

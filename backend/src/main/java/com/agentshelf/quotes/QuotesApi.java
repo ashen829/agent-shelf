@@ -100,12 +100,14 @@ public class QuotesApi {
     return service.reject(supplierId, userId, quoteId, expectedVersion, reason);
   }
 
-  /**
-   * Pending quotes nobody was told about yet, oldest first, at most {@code limit}. Across
-   * suppliers: only for the notification job, which sends each supplier its own.
-   */
-  public List<NewQuote> newQuotes(int limit) {
-    return service.unnotified(limit);
+  /** Some suppliers with new quotes, in random order. Only for the notification job. */
+  public List<UUID> suppliersWithNewQuotes(int limit) {
+    return service.suppliersToNotify(limit);
+  }
+
+  /** The supplier's pending quotes nobody told them about yet, oldest first. */
+  public List<NewQuote> newQuotes(UUID supplierId, int limit) {
+    return service.unnotified(supplierId, limit);
   }
 
   /** Records that the supplier was told about these quotes, so they are not announced again. */

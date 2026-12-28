@@ -223,15 +223,14 @@ class MarketplaceQuotesIT {
   void theDigestNamesNoBuyer() {
     basket("PO-1");
 
-    assertThat(quotes.newQuotes(10_000))
-        .filteredOn(q -> q.supplierId().equals(openId))
+    assertThat(quotes.newQuotes(openId, 100))
         .extracting(NewQuote::agentName)
         .containsExactly("A marketplace buyer");
   }
 
   @Test
   void onePartCanBeRefusedWhileTheOthersGoThrough() {
-    rules(closed, "\"100000\"", "[]", "null");
+    rules(open, "\"100000\"", "[]", "null");
     String nobodys = UUID.randomUUID().toString();
 
     JsonNode basket =
@@ -239,19 +238,115 @@ class MarketplaceQuotesIT {
 
     assertThat(basket.path("quotes").size()).isEqualTo(1);
     JsonNode belowMinimum = basket.path("refused").get(0);
-    assertThat(belowMinimum.path("supplier").path("id").asString()).isEqualTo(closedId.toString());
-    assertThat(belowMinimum.path("productIds").get(0).asString()).isEqualTo(cable);
+    assertThat(belowMinimum.path("supplier").path("id").asString()).isEqualTo(openId.toString());
+    assertThat(belowMinimum.path("productIds").get(0).asString()).isEqualTo(pipe);
     assertThat(belowMinimum.path("reason").asString())
-        .contains("below the supplier's minimum order")
-        .doesNotContainPattern("\\d");
+        .contains("below the supplier's minimum order of 100000.0000 LKR");
     assertThat(basket.path("refused").get(1).path("productIds").get(0).asString())
         .isEqualTo(nobodys);
 
     // Corrected and sent again: the quote that was made stays the same one.
-    rules(closed, "null", "[]", "0");
+    rules(open, "null", "[]", "0");
     JsonNode again = json(request("PO-1", List.of(item(pipe, 1), item(cable, 1))));
     assertThat(again.path("quotes").size()).isEqualTo(2);
-    assertThat(from(again, openId).path("quoteId")).isEqualTo(from(basket, openId).path("quoteId"));
+    assertThat(from(again, closedId).path("quoteId"))
+        .isEqualTo(from(basket, closedId).path("quoteId"));
+  }
+
+  @Test
+  void aHiddenPriceCantBeGuessedFromTheMinimumOrder() {
+    rules(closed, "\"100\"", "[\"Colombo\"]", "null");
+
+    // 10 × 9.99 is below the minimum, 11 × 9.99 is above it: the answers must not differ.
+    String below = text(wrongArea("PO-1", 10));
+    assertThat(below).contains("doesn't deliver to that area").doesNotContain("minimum");
+    assertThat(text(wrongArea("PO-1", 11))).isEqualTo(below);
+
+    JsonNode small = json(toColombo("PO-2", 10)).path("quotes").get(0);
+    JsonNode large = json(toColombo("PO-3", 11)).path("quotes").get(0);
+    assertThat(small.path("status").asString()).isEqualTo("PENDING");
+    assertThat(statusOf(small).toString()).doesNotContainIgnoringCase("belowMinimum");
+    assertThat(statusOf(small).propertyNames()).isEqualTo(statusOf(large).propertyNames());
+
+    assertThat(seenBySupplier(small).path("belowMinimum").asBoolean()).isTrue();
+    assertThat(seenBySupplier(large).path("belowMinimum").asBoolean()).isFalse();
+  }
+
+  @Test
+  void aHiddenPriceCantBeGuessedFromAnAmountThatIsTooLarge() {
+    String costly = add(closed, product("COSTLY", "9000000000000", 5));
+
+    JsonNode basket = json(request("PO-1", List.of(item(costly, 10_000_000))));
+
+    assertThat(basket.path("quotes").size()).as(basket.toString()).isEqualTo(1);
+    assertThat(seenBySupplier(basket.path("quotes").get(0)).path("subtotal").path("amount"))
+        .hasToString("\"90000000000000000000.0000\"");
+  }
+
+  @Test
+  void oneBuyerCantFillASuppliersInbox() {
+    for (int i = 0; i < 10; i++) {
+      assertThat(json(request("PO-" + i, List.of(item(pipe, 1)))).path("quotes").size())
+          .isEqualTo(1);
+    }
+
+    JsonNode next = json(request("PO-10", List.of(item(pipe, 1), item(cable, 1))));
+
+    assertThat(next.path("refused").get(0).path("reason").asString())
+        .contains("10 quotes waiting for this supplier's answer");
+    assertThat(next.path("quotes").size()).isEqualTo(1);
+    // Asking again for a quote that was made is still fine.
+    assertThat(json(request("PO-1", List.of(item(pipe, 1)))).path("quotes").size()).isEqualTo(1);
+  }
+
+  @Test
+  void aBuyerAsksForAtMostFiftyQuotesADay() {
+    basket("PO-1");
+    jdbc.update(
+        """
+        INSERT INTO quotes.quote (id, supplier_id, buyer_agent_id, agent_name, buyer_company,
+            buyer_contact, buyer_country, buyer_email, prices_hidden, stock_hidden, buyer_ref,
+            status, subtotal_amount, subtotal_currency, item_count, request_fingerprint,
+            expires_at, created_at, updated_at, version)
+        SELECT gen_random_uuid(), supplier_id, buyer_agent_id, agent_name, buyer_company,
+            buyer_contact, buyer_country, buyer_email, prices_hidden, stock_hidden, 'copy-' || n,
+            'EXPIRED', subtotal_amount, subtotal_currency, item_count, request_fingerprint,
+            expires_at, created_at, updated_at, 0
+        FROM quotes.quote, generate_series(1, 48) AS n WHERE supplier_id = ?
+        """,
+        openId);
+
+    assertThat(basket("PO-2").path("refused").get(0).path("reason").asString())
+        .contains("at most 50 quotes a day");
+
+    jdbc.update(
+        "UPDATE quotes.quote SET created_at = now() - interval '25 hours' WHERE supplier_id = ?",
+        openId);
+    assertThat(basket("PO-2").path("quotes").size()).isEqualTo(2);
+  }
+
+  private CallToolResult wrongArea(String ref, int quantity) {
+    return delivered(ref, quantity, "Nowhere");
+  }
+
+  private CallToolResult toColombo(String ref, int quantity) {
+    return delivered(ref, quantity, "Colombo");
+  }
+
+  private CallToolResult delivered(String ref, int quantity, String area) {
+    return call(
+        assistant,
+        "request_quote",
+        "buyerRef",
+        ref,
+        "items",
+        List.of(item(cable, quantity)),
+        "deliveryArea",
+        area);
+  }
+
+  private JsonNode seenBySupplier(JsonNode quote) {
+    return json(closed.get("/api/v1/quotes/" + quote.path("quoteId").asString()));
   }
 
   @Test

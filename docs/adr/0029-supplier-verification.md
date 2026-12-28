@@ -17,6 +17,8 @@ sensitive one in the product.
 - **What staff check** is a written checklist: registration number, website and contact email belong to
   the company, and the products are allowed. They see the listing and a sample of its public products.
   They can't see quotes, private fields, imports or agent keys.
+- **Changing the name, website, registration number or contact email of a checked listing needs a new
+  check.** Until then buyers get the checked ones, so a stolen supplier account can't redirect them.
 - **Suspending a supplier** removes it from the marketplace. Its dashboard and its own agent keys keep
   working. **Suspending a buyer** stops its sign-in and its assistants at
   once. Lifting it lets them work again. Quotes already asked for stay with the suppliers.
