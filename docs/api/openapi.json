@@ -15,6 +15,9 @@
     "description" : "AI cleanup of the catalog, run in the background",
     "name" : "AI suggestions"
   }, {
+    "description" : "AI assistants a buyer connected (ADR 0028)",
+    "name" : "Connections"
+  }, {
     "description" : "Platform admins and what they did (ADR 0029)",
     "name" : "Admin"
   }, {
@@ -1527,6 +1530,253 @@
         },
         "summary" : "Finish a sign-up with the token from the emailed link, and sign in",
         "tags" : [ "Buyers" ]
+      }
+    },
+    "/api/v1/buyer/connection-requests/{state}" : {
+      "get" : {
+        "operationId" : "getConnectionRequest",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "state",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConnectionRequestResponse"
+                }
+              }
+            },
+            "description" : "The request"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a buyer"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The request is unknown, answered or older than ten minutes"
+          }
+        },
+        "summary" : "What an assistant asks for, to show before the buyer decides",
+        "tags" : [ "Connections" ]
+      }
+    },
+    "/api/v1/buyer/connection-requests/{state}/decision" : {
+      "post" : {
+        "operationId" : "decideConnectionRequest",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "state",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConnectionDecisionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConnectionDecisionResponse"
+                }
+              }
+            },
+            "description" : "Decided"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a buyer"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The request is unknown, answered or older than ten minutes"
+          }
+        },
+        "summary" : "Allow or refuse the assistant. Either way the buyer goes back to it.",
+        "tags" : [ "Connections" ]
+      }
+    },
+    "/api/v1/buyer/connections" : {
+      "get" : {
+        "operationId" : "listConnections",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "maximum" : 100000,
+            "minimum" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConnectionPage"
+                }
+              }
+            },
+            "description" : "A page of connections"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid page or size"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a buyer"
+          }
+        },
+        "summary" : "The buyer's connected assistants, newest first",
+        "tags" : [ "Connections" ]
+      }
+    },
+    "/api/v1/buyer/connections/{id}" : {
+      "delete" : {
+        "operationId" : "endConnection",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Ended"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a buyer"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such connection"
+          }
+        },
+        "summary" : "End a connection. The assistant can't use the account from then on.",
+        "tags" : [ "Connections" ]
       }
     },
     "/api/v1/buyer/me" : {
@@ -6046,6 +6296,114 @@
           }
         },
         "required" : [ "choices", "filled", "header", "index", "suggestedType" ]
+      },
+      "ConnectionDecisionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "allow" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "allow" ]
+      },
+      "ConnectionDecisionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "redirectTo" : {
+            "type" : "string",
+            "description" : "Where to send the browser now: back to the assistant"
+          }
+        },
+        "required" : [ "redirectTo" ]
+      },
+      "ConnectionPage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ConnectionResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ]
+      },
+      "ConnectionRequestResponse" : {
+        "type" : "object",
+        "description" : "An assistant that asks to be connected",
+        "properties" : {
+          "assistant" : {
+            "type" : "string",
+            "description" : "The name the assistant gives itself"
+          },
+          "assistantHost" : {
+            "type" : "string",
+            "description" : "Host that vouches for the assistant"
+          },
+          "onThisComputer" : {
+            "type" : "boolean",
+            "description" : "Whether that is a program on the buyer's own computer"
+          },
+          "redirectHost" : {
+            "type" : "string",
+            "description" : "Host the buyer is sent to afterwards"
+          },
+          "scopes" : {
+            "type" : "array",
+            "description" : "What it wants to do: catalog.read, quotes.write",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "assistant", "assistantHost", "onThisComputer", "redirectHost", "scopes" ]
+      },
+      "ConnectionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "assistant" : {
+            "type" : "string"
+          },
+          "assistantHost" : {
+            "type" : "string"
+          },
+          "connectedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lastUsedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "When it last called us (to the minute); null if it never did"
+          },
+          "scopes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "assistant", "assistantHost", "connectedAt", "id", "scopes" ]
       },
       "CoverList" : {
         "type" : "object",

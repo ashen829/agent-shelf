@@ -88,6 +88,12 @@ export const routes: Routes = [
       import('./features/buyer/buyer-verify/buyer-verify').then((m) => m.BuyerVerify),
   },
   {
+    path: 'buyer/connect',
+    title: 'Connect an assistant · AgentShelf',
+    loadComponent: () =>
+      import('./features/buyer/buyer-connect/buyer-connect').then((m) => m.BuyerConnect),
+  },
+  {
     path: 'buyer',
     loadComponent: () =>
       import('./features/buyer/buyer-shell/buyer-shell').then((m) => m.BuyerShell),

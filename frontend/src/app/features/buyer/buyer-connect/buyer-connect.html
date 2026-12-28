@@ -1,0 +1,46 @@
+<main class="card">
+  <div class="card-body">
+    <p class="brand"><app-brand /></p>
+    @if (request(); as r) {
+      <h1>Connect {{ r.assistant }}?</h1>
+      <p class="sent">
+        It comes from <strong>{{ r.assistantHost }}</strong> and asks to use your AgentShelf account
+        as {{ buyer()?.companyName }} ({{ buyer()?.email }}).
+      </p>
+      <h2>It will be able to</h2>
+      <ul class="may">
+        @for (scope of r.scopes; track scope) {
+          <li>{{ label(scope) }}</li>
+        }
+      </ul>
+      <p class="limits">
+        It can’t place orders or pay. Suppliers see your company, name, country and email when it
+        asks for a quote. You can end the connection at any time in your account.
+      </p>
+      @if (r.onThisComputer) {
+        <p class="caution" role="note">
+          This assistant runs on your own computer. Continue only if you have just started
+          connecting it yourself.
+        </p>
+      }
+      <div class="actions">
+        <button mat-flat-button type="button" [disabled]="deciding()" (click)="decide(true)">
+          Allow
+        </button>
+        <button mat-stroked-button type="button" [disabled]="deciding()" (click)="decide(false)">
+          Don’t allow
+        </button>
+        <p class="switch">Either way you go back to {{ r.redirectHost }}.</p>
+      </div>
+    } @else if (error()) {
+      <h1>We can’t connect this assistant</h1>
+      <p class="app-alert" role="alert">{{ error() }}</p>
+      <div class="actions">
+        <a mat-stroked-button routerLink="/buyer/account">Go to your account</a>
+      </div>
+    } @else {
+      <h1>Connecting…</h1>
+      <mat-progress-bar mode="indeterminate" aria-label="Loading the request" />
+    }
+  </div>
+</main>

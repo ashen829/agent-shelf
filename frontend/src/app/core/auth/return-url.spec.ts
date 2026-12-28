@@ -43,6 +43,9 @@ describe('adminReturnUrl', () => {
 describe('buyerReturnUrl', () => {
   it('keeps only pages for buyers', () => {
     expect(buyerReturnUrl('/buyer/account?a=1')).toBe('/buyer/account?a=1');
+    expect(buyerReturnUrl('/buyer/connect?state=x')).toBe('/buyer/connect?state=x');
+    expect(buyerReturnUrl('/oauth2/authorize?client_id=x')).toBe('/oauth2/authorize?client_id=x');
+    expect(buyerReturnUrl('/oauth2/token')).toBe('/buyer/account');
     expect(buyerReturnUrl('/buyer/login')).toBe('/buyer/account');
     expect(buyerReturnUrl('//evil.example/buyer/account')).toBe('/buyer/account');
   });

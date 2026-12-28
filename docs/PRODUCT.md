@@ -77,6 +77,10 @@
     company, name, country, email and password, opens the emailed link, and can change these details.
     Suppliers will see them on the buyer's quotes (slice 9g). A buyer reaches no supplier or staff data, and one
     email can have both a buyer and a supplier account.
+15. **Connected assistants** (M9, slice 9e, ADR 0028; off with the marketplace): Claude, ChatGPT or another
+    allowed assistant opens our sign-in with OAuth. The buyer logs in and sees which assistant asks, who
+    vouches for it, what it may do and where they go afterwards, then allows or refuses. On `/buyer/account`
+    they see each connection and when it was last used, and can end it at once.
 
 Planned after M6 (see `ROADMAP.md`, M7–M10): suppliers from any industry with custom fields,
 photos, videos and locations; one marketplace connector for every listed supplier, with OAuth

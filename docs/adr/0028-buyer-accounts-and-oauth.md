@@ -22,10 +22,13 @@ the assistant to act for them. We need buyer accounts and an authorization serve
   - **Client ID Metadata Documents:** the client's ID is the address of a JSON file about it. We fetch it
     only from hosts on an allow list (`AGENTSHELF_OAUTH_CLIENT_HOSTS`, by default `claude.ai` and
     `chatgpt.com`), over HTTPS, with no redirects, a 3 second and 20 KB limit, and keep it for a day.
+    If it can't be fetched again, the old one is used for up to 30 days. One network address can make
+    us fetch 20 documents in 10 minutes. A client that only signs in with a secret or key is refused.
   - **`resource`:** must be our `/mcp` address. Anything else is refused.
   - **`iss`** in every authorization response, error responses too (RFC 9207).
   - **Protected resource metadata** (RFC 9728), and a `401` that points to it.
-  - **Refresh tokens for public clients,** replaced at each use. Using an old one ends the connection.
+  - **Refresh tokens for public clients,** replaced at each use. Using an old one ends the connection,
+    except in the first 30 seconds: assistants sometimes send one refresh twice at once.
 - **No dynamic registration.** The specification has deprecated it, both assistants support metadata
   documents, and it would let anyone create clients.
 - **Only the authorization code grant with PKCE S256.** No client secrets, no implicit or password
@@ -54,4 +57,9 @@ the assistant to act for them. We need buyer accounts and an authorization serve
 - A new assistant works after its host is added to the setting.
 - We follow a specification that is still changing. The tests cover the parts Claude and ChatGPT
   document, but only a public staging address can prove it with the real assistants.
-- New dependency: `spring-boot-starter-security-oauth2-authorization-server`.
+- New dependency: `spring-security-oauth2-authorization-server`, without its Spring Boot starter, which
+  would add a signing key and endpoints we don't use. Only the authorize, token, revoke and metadata
+  addresses are open.
+- The library holds one use of a code or refresh token in memory. That isn't enough with several
+  servers, so each step is also saved with a version check in the database.
+- A buyer keeps at most 20 connections; the ones unused for longest end first.

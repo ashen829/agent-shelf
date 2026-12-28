@@ -1,0 +1,51 @@
+@if (error(); as message) {
+  <p class="app-alert" role="alert">{{ message }}</p>
+}
+<app-panel
+  heading="Connected assistants"
+  description="AI assistants you allowed to search and ask for quotes in your name."
+  [flush]="true"
+>
+  @if (connections.isLoading() && !connections.hasValue()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading connected assistants" />
+  }
+  @if (loadError(); as message) {
+    <div class="app-alert" role="alert">
+      <p>{{ message }}</p>
+      <button mat-stroked-button type="button" (click)="connections.reload()">Try again</button>
+    </div>
+  } @else if (connections.hasValue()) {
+    <ul class="rows">
+      @for (c of connections.value().items; track c.id) {
+        <li class="row">
+          <div class="what">
+            <p class="name">
+              {{ c.assistant }} <span class="host">{{ c.assistantHost }}</span>
+            </p>
+            <p class="detail">
+              Connected {{ time(c.connectedAt) }} ·
+              {{ c.lastUsedAt ? 'last used ' + time(c.lastUsedAt) : 'not used yet' }}
+            </p>
+            @for (scope of c.scopes; track scope) {
+              <p class="detail">{{ label(scope) }}</p>
+            }
+          </div>
+          <button
+            mat-button
+            type="button"
+            [disabled]="busy()"
+            [attr.aria-label]="'Disconnect ' + c.assistant"
+            (click)="end(c)"
+          >
+            Disconnect
+          </button>
+        </li>
+      } @empty {
+        <li class="row detail">
+          No assistant is connected yet. Add AgentShelf in your assistant’s settings, and it will
+          bring you here to allow it.
+        </li>
+      }
+    </ul>
+  }
+</app-panel>

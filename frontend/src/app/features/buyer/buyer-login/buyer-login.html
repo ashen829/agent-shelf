@@ -3,6 +3,12 @@
     <p class="brand"><app-brand /></p>
     <p class="tagline">For buyers. Find suppliers with your AI assistant.</p>
     <h1>Buyer log in</h1>
+    @if (connecting()) {
+      <p class="sent">
+        Your assistant wants to connect to AgentShelf. Log in to continue. New here? Create an
+        account first, then connect again from your assistant.
+      </p>
+    }
     @if (error(); as message) {
       <p class="app-alert" role="alert">{{ message }}</p>
     }

@@ -26,7 +26,14 @@ export function adminReturnUrl(value: string | null | undefined): string {
 /** The same for buyers: only their own pages, never their login. */
 export function buyerReturnUrl(value: string | null | undefined): string {
   const url = safeReturnUrl(value);
-  return /^\/buyer\/account(?=$|[/?#])/.test(url) ? url : '/buyer/account';
+  return /^\/buyer\/(account|connect)(?=$|[/?#])/.test(url) || isOAuthRequest(url)
+    ? url
+    : '/buyer/account';
+}
+
+/** An assistant's request to connect: answered by the server, not by a page of this app. */
+export function isOAuthRequest(url: string): boolean {
+  return url.startsWith('/oauth2/authorize?');
 }
 
 function hasControlCharacter(value: string): boolean {

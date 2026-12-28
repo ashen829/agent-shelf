@@ -20,6 +20,7 @@ One deployable backend, split into modules with boundaries enforced by Spring Mo
 | `agentgateway` | MCP server, buyer agent API keys, rate limits | None (edge module) |
 | `notifications` | Email to suppliers (quote digest), the `EmailSender` port | `EmailSender` |
 | `insights` | Agent activity and demand gaps | Insight report (listens to events, reads quote counts) |
+| `connect` (M9) | Buyers' AI assistants: OAuth sign-in, consent, tokens (ADR 0028) | Who an access token belongs to |
 | `marketplace` (M9) | Suppliers' public listings, what they show, and their review (ADR 0027, 0029) | `ListingDecided` event; more in slice 9f |
 | `shared` | Tiny shared kernel: `Money`, ID types, error types | Keep it small |
 
@@ -31,6 +32,7 @@ Dependency direction (no cycles):
 - `notifications` uses `quotes` and `identity` (a background job), and listens to `marketplace` to tell
   suppliers what staff decided. `insights` listens to events to
   store them, and reads per-agent quote counts through `QuotesApi` to build its report (ADR 0015).
+- `connect` uses `identity` for the signed-in buyer. Its OAuth addresses have a security chain of their own.
 - `marketplace` uses `catalog` and `rules` to show a supplier what buyers will see, and `media` for the
   logo.
 - Every module may use `identity` for tenant context and `shared`.
