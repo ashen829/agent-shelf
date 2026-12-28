@@ -11,7 +11,7 @@ One deployable backend, split into modules with boundaries enforced by Spring Mo
 ## Backend modules (`com.agentshelf.<module>`)
 | Module | Owns | Public API (used by other modules) |
 |---|---|---|
-| `identity` | Suppliers, users, login, roles, tenant context; from M9 also platform admins and the admin log (ADR 0029) | Current supplier and user; current admin and `logAdminAction` |
+| `identity` | Suppliers, users, login, roles, tenant context; from M9 also buyers (ADR 0028), platform admins and the admin log (ADR 0029) | Current supplier and user; current buyer; current admin and `logAdminAction` |
 | `catalog` | Products and import jobs; from M7 also categories with field templates and custom field values (ADR 0020) and location (ADR 0022) | Product queries; `ProductsImported` event |
 | `media` (M7) | Product photos and video links, the photos' processing and storage behind the `FileStorage` port (ADR 0021) | `MediaApi` (ready photos and videos of products) |
 | `enrichment` | AI cleanup jobs and suggestions | `SuggestionsReady` event |
@@ -34,8 +34,8 @@ Dependency direction (no cycles):
 - `marketplace` uses `catalog` and `rules` to show a supplier what buyers will see, and `media` for the
   logo.
 - Every module may use `identity` for tenant context and `shared`.
-- Each kind of account reaches only its own endpoints: `/api/v1/admin/**` is for platform admins, the rest
-  of `/api/**` for suppliers' users. Only code that is given a `CurrentAdmin` works across suppliers.
+- Each kind of account reaches only its own endpoints: `/api/v1/admin/**` is for platform admins,
+  `/api/v1/buyer/**` for buyers, the rest of `/api/**` for suppliers' users. Only code that is given a `CurrentAdmin` works across suppliers.
 
 ## Inside a module
 ```text

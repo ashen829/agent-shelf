@@ -18,7 +18,7 @@ import { EmptyState } from '../../../shared/empty-state/empty-state';
 import { PageHeader } from '../../../shared/page-header/page-header';
 import { Panel } from '../../../shared/panel/panel';
 import { StatusChip, StatusTone } from '../../../shared/status-chip/status-chip';
-import { countryOptions } from './countries';
+import { countryOptions } from '../../../shared/countries';
 import { ListingLogo } from './listing-logo';
 
 type Status = ListingResponse['status'];

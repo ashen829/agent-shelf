@@ -15,8 +15,11 @@ class SignupTasks {
   static final String PURGE_SIGNUPS = "identity-purge-pending-signups";
 
   @Bean
-  RecurringTask<Void> purgePendingSignupsTask(SignupService signups) {
+  RecurringTask<Void> purgePendingSignupsTask(SignupService signups, BuyerAccounts buyers) {
     return Tasks.recurring(PURGE_SIGNUPS, Schedules.fixedDelay(Duration.ofHours(1)))
-        .execute((instance, context) -> signups.purgeExpired(Instant.now()));
+        .execute((instance, context) -> {
+          signups.purgeExpired(Instant.now());
+          buyers.purgeExpired(Instant.now());
+        });
   }
 }

@@ -32,13 +32,16 @@ describe('authInterceptor', () => {
     expect(navigate).toHaveBeenCalledWith(['/login'], { queryParams: { returnUrl: '/' } });
   });
 
-  it('sends staff to their own login', async () => {
-    const call = firstValueFrom(http.get('/api/v1/admin/listings'));
+  it.each([
+    ['/api/v1/admin/listings', '/admin/login'],
+    ['/api/v1/buyer/me', '/buyer/login'],
+  ])('after a 401 from %s goes to %s', async (url, login) => {
+    const call = firstValueFrom(http.get(url));
     const { body, options } = problem(401, 'Authentication required.');
-    backend.expectOne('/api/v1/admin/listings').flush(body, options);
+    backend.expectOne(url).flush(body, options);
 
     await expect(call).rejects.toBeTruthy();
-    expect(navigate).toHaveBeenCalledWith(['/admin/login'], { queryParams: { returnUrl: '/' } });
+    expect(navigate).toHaveBeenCalledWith([login], { queryParams: { returnUrl: '/' } });
   });
 
   it('ignores 401 on calls that expect it, such as /me and login', async () => {

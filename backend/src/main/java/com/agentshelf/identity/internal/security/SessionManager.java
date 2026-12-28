@@ -49,6 +49,16 @@ public class SessionManager {
         response);
   }
 
+  /** Signs a buyer in. */
+  public void signIn(
+      BuyerSessionUser buyer, HttpServletRequest request, HttpServletResponse response) {
+    signIn(
+        UsernamePasswordAuthenticationToken.authenticated(buyer, null, buyer.authorities()),
+        idleTimeout,
+        request,
+        response);
+  }
+
   /** Signs a platform admin in, for a shorter time without use. */
   public void signIn(
       AdminSessionUser admin, HttpServletRequest request, HttpServletResponse response) {

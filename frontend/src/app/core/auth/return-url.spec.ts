@@ -1,4 +1,4 @@
-import { adminReturnUrl, safeReturnUrl } from './return-url';
+import { adminReturnUrl, buyerReturnUrl, safeReturnUrl } from './return-url';
 
 describe('safeReturnUrl', () => {
   it.each(['/', '/catalog', '/quotes/42?tab=items', '/a#b'])('keeps the app path %s', (url) => {
@@ -37,5 +37,13 @@ describe('adminReturnUrl', () => {
     ['/admin/logs'],
   ])('opens the listings for %j', (url) => {
     expect(adminReturnUrl(url)).toBe('/admin/listings');
+  });
+});
+
+describe('buyerReturnUrl', () => {
+  it('keeps only pages for buyers', () => {
+    expect(buyerReturnUrl('/buyer/account?a=1')).toBe('/buyer/account?a=1');
+    expect(buyerReturnUrl('/buyer/login')).toBe('/buyer/account');
+    expect(buyerReturnUrl('//evil.example/buyer/account')).toBe('/buyer/account');
   });
 });

@@ -73,6 +73,10 @@
     company against four points, and approve, send back, suspend or lift a suspension. They see only what
     buyers could see, without prices and stock. Suppliers get an email about each decision. Admins invite and
     disable each other. Every action is in a log that nobody can change.
+14. **Buyer accounts** (M9, slice 9d, ADR 0028; off with the marketplace) at `/buyer`: a buyer signs up with
+    company, name, country, email and password, opens the emailed link, and can change these details.
+    Suppliers will see them on the buyer's quotes (slice 9g). A buyer reaches no supplier or staff data, and one
+    email can have both a buyer and a supplier account.
 
 Planned after M6 (see `ROADMAP.md`, M7–M10): suppliers from any industry with custom fields,
 photos, videos and locations; one marketplace connector for every listed supplier, with OAuth

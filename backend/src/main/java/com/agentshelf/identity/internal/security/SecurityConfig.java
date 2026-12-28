@@ -48,7 +48,10 @@ class SecurityConfig {
                     "/api/v1/auth/logout",
                     "/api/v1/admin/auth/login",
                     "/api/v1/admin/auth/code",
-                    "/api/v1/admin/auth/accept-invite")
+                    "/api/v1/admin/auth/accept-invite",
+                    "/api/v1/buyer/auth/signup",
+                    "/api/v1/buyer/auth/verify-email",
+                    "/api/v1/buyer/auth/login")
                 .permitAll()
                 .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info")
                 .permitAll()
@@ -59,6 +62,8 @@ class SecurityConfig {
                 // Each kind of account reaches its own endpoints and nothing else (ADR 0029).
                 .requestMatchers("/api/v1/admin/**")
                 .hasRole(AdminSessionUser.ROLE)
+                .requestMatchers("/api/v1/buyer/**")
+                .hasRole(BuyerSessionUser.ROLE)
                 .requestMatchers("/api/**")
                 .hasAnyRole(Role.OWNER.name(), Role.STAFF.name())
                 .anyRequest()

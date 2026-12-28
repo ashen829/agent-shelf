@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { adminGuard } from './core/admin/admin-guard';
+import { buyerGuard } from './core/buyer/buyer-guard';
 import { authGuard, guestGuard } from './core/auth/auth-guards';
 import { unsavedChangesGuard } from './shared/unsaved-changes/unsaved-changes-guard';
 
@@ -64,6 +65,40 @@ export const routes: Routes = [
         path: 'log',
         title: 'Log · AgentShelf staff',
         loadComponent: () => import('./features/admin/admin-log/admin-log').then((m) => m.AdminLog),
+      },
+    ],
+  },
+  // Buyers (ADR 0028): their own accounts and pages. The API answers 404 while the marketplace is off.
+  {
+    path: 'buyer/login',
+    title: 'Buyer log in · AgentShelf',
+    loadComponent: () =>
+      import('./features/buyer/buyer-login/buyer-login').then((m) => m.BuyerLogin),
+  },
+  {
+    path: 'buyer/signup',
+    title: 'Create a buyer account · AgentShelf',
+    loadComponent: () =>
+      import('./features/buyer/buyer-signup/buyer-signup').then((m) => m.BuyerSignup),
+  },
+  {
+    path: 'buyer/verify-email',
+    title: 'Finish signing up · AgentShelf',
+    loadComponent: () =>
+      import('./features/buyer/buyer-verify/buyer-verify').then((m) => m.BuyerVerify),
+  },
+  {
+    path: 'buyer',
+    loadComponent: () =>
+      import('./features/buyer/buyer-shell/buyer-shell').then((m) => m.BuyerShell),
+    canActivate: [buyerGuard],
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'account' },
+      {
+        path: 'account',
+        title: 'Your account · AgentShelf',
+        loadComponent: () =>
+          import('./features/buyer/buyer-account/buyer-account').then((m) => m.BuyerAccount),
       },
     ],
   },

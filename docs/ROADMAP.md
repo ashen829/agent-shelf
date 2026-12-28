@@ -206,7 +206,7 @@ Built without waiting for the pilots (owner's decision, 2026-12-29), switched of
 - 9b (done): supplier listing: profile, visibility choices, public fields, review request, dashboard page.
   9b.2 (done): the company logo, through the photo pipeline.
 - 9c (done): platform admins, review, suspension, admin log and the console at `/admin`.
-- 9d: buyer accounts: sign-up, login and profile.
+- 9d (done): buyer accounts: sign-up, login and profile at `/buyer`.
 - 9e: OAuth: authorization server, consent page, connected assistants.
 - 9f: marketplace search on `/mcp`: categories, search, product, price and stock across suppliers.
 - 9g: baskets: one quote per supplier, with the buyer's contact details.
