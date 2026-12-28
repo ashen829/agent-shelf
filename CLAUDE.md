@@ -92,7 +92,7 @@ This is a real product for paying customers, not a prototype. No shortcuts and n
 ```text
 backend/            Spring Boot app, modules under com.agentshelf.<module>
 frontend/           Angular dashboard
-infra/              docker-compose.yml, Dockerfiles, deployment files
+infra/              docker-compose.yml, deploy/ (servers), backup/, loadtest/, demo/
 docs/               ROADMAP.md, ARCHITECTURE.md, PRODUCT.md, adr/
 .github/workflows/  CI pipelines
 ```
@@ -136,6 +136,10 @@ Fill these in during M0 and keep them current.
   then `infra/loadtest/seed.sh` (local databases only: adds 20 test suppliers, 100,000 products and 100 agent keys),
   then `docker compose -f infra/docker-compose.yml -f infra/loadtest/compose.yml run --rm k6 run search.js`
   (fails unless p95 < 300 ms at 50 calls per second). `mixed.js` covers all read tools.
+- Test the deployment (M8, ADR 0025; needs Docker and Node, uses its own Docker project and ports):
+  `docker build -t local/agentshelf-backend:test backend`, the same for `frontend` and for
+  `local/agentshelf-backup:test infra/backup`, then `infra/deploy/test/test.sh`. It starts the real
+  stack over HTTPS, restores a backup and rolls back a broken version. Servers: `docs/deployment.md`.
 - Demo data (M7): start the Docker stack, then `node infra/demo/load.mjs` (Node 22.22+). It signs up
   four made-up suppliers with 750 products, custom fields and photos, and prints the logins. Settings
   are at the top of the file; staging needs `DEMO_STAGING=yes`. Never production.

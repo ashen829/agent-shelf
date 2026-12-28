@@ -172,6 +172,10 @@ Scope:
   before launch.
 - ADR: hosting, deployment and backups.
 
+Progress:
+- Slice 8a, deployment files, encrypted backups, deploys from CI (ADR 0025): done and tested in CI,
+  including a restore. Waits for a server: see `launch-checklist.md`.
+
 Done when:
 - A push to `main` deploys to staging, and a restore from backup has been tested.
 - Search keeps p95 under 300 ms at 50 requests per second on staging.

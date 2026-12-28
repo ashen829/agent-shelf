@@ -180,4 +180,8 @@ frontend/src/styles.scss, styles/   theme and design tokens (ADR 0019)
 ## Deployment
 - Docker images for the backend and the frontend (served by nginx).
 - Environments: `local` (Docker Compose), `staging` and `prod`.
-- CI builds, tests and publishes images. Choose the hosting target in an ADR during M6.
+- Staging and production each run on one Linux server with Docker Compose (`infra/deploy/`): Caddy
+  (HTTPS), frontend, backend, PostgreSQL and a backup job. ADR 0025; server guide in `deployment.md`.
+- CI tests the deployment itself (HTTPS, backup, restore, rollback), publishes an image of every
+  green commit on `main`, and deploys it to staging. Production is deployed by hand.
+- Backups: every 6 hours, encrypted, in storage away from the server, kept 30 days.
