@@ -50,8 +50,10 @@ search, and the order of results must be fair and explainable.
   token (ADR 0028) opens the marketplace. The tools are the same, and results name their supplier.
 - **Quotes.** `request_quote` splits a basket into one quote per supplier. Each is checked by its own
   supplier's rules, so one can be refused while the others go through. Sending the same `buyerRef`
-  again is safe for each. The supplier sees the buyer's company, contact name and email. The buyer
-  sees the supplier's contact email once a quote is approved.
+  again is safe for each. The supplier sees the buyer's company, contact name,
+  country and email. A basket goes to at most 10 suppliers. The quotes belong to the buyer, not to the
+  assistant that asked, and keep the buyer's details as they were. The buyer
+  sees the supplier's contact email once a quote is approved, unless staff suspended the supplier since.
 - **Logo.** Stored through the photo pipeline (ADR 0021). A new logo is public once processed, without
   waiting for staff: it is only shown beside the checked company name, and staff can suspend a
   listing that misuses one. It can't change while staff check the listing.
@@ -67,6 +69,9 @@ search, and the order of results must be fair and explainable.
 - **Relevance score from full-text search:** harder to explain to suppliers than the five rules.
 
 ## Consequences
+- A basket below a hidden-price supplier's minimum order is refused without amounts. It still tells that
+  the total was below an unknown minimum, which gives no price.
+- The quote digest says "A marketplace buyer" instead of the name, because buyers choose their own.
 - Agents don't find a product by a custom field's text in the marketplace. They use a filter.
 - Tests must prove for every tool that unlisted suppliers and hidden values never appear or can be
   worked out.

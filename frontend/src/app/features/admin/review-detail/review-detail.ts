@@ -15,7 +15,8 @@ import { PageHeader } from '../../../shared/page-header/page-header';
 import { Panel } from '../../../shared/panel/panel';
 import { ReasonDialog, ReasonDialogData } from '../../../shared/reason-dialog/reason-dialog';
 import { StatusChip } from '../../../shared/status-chip/status-chip';
-import { actionLabel, countryName, exactTime, LISTING_STATUS } from '../admin-labels';
+import { countryName } from '../../../shared/countries';
+import { actionLabel, exactTime, LISTING_STATUS } from '../admin-labels';
 
 const PRODUCTS_PER_PAGE = 10;
 const HISTORY_SIZE = 20;

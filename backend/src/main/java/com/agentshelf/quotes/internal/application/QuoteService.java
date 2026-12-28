@@ -6,6 +6,7 @@ import com.agentshelf.quotes.AgentQuoteStats;
 import com.agentshelf.quotes.LineDecision;
 import com.agentshelf.quotes.NewQuote;
 import com.agentshelf.quotes.QuoteItemView;
+import com.agentshelf.quotes.QuoteRequester;
 import com.agentshelf.quotes.QuoteStatus;
 import com.agentshelf.quotes.QuoteView;
 import com.agentshelf.quotes.RequestedItem;
@@ -46,6 +47,9 @@ public class QuoteService {
 
   static final String NOT_FOUND = "Quote not found.";
 
+  /** Emails name no buyer: the name is their own text, and could be made to mislead. */
+  static final String MARKETPLACE_BUYER = "A marketplace buyer";
+
   private final QuoteRepository quotes;
   private final CatalogApi catalog;
   private final PriceCalculator calculator;
@@ -67,8 +71,7 @@ public class QuoteService {
   @Transactional
   public QuoteView request(
       UUID supplierId,
-      UUID agentId,
-      String agentName,
+      QuoteRequester requester,
       String buyerRef,
       List<RequestedItem> items,
       @Nullable String deliveryArea,
@@ -82,16 +85,17 @@ public class QuoteService {
     }
     String fingerprint = QuoteRules.fingerprint(items, area, text);
 
-    Optional<Quote> earlier = quotes.findByBuyerAgentIdAndBuyerRef(agentId, ref);
+    Optional<Quote> earlier =
+        quotes.findByBuyerAgentIdAndSupplierIdAndBuyerRef(requester.id(), supplierId, ref);
     if (earlier.isPresent()) {
       return sameRequest(earlier.get(), fingerprint);
     }
     Instant now = Instant.now();
-    if (quotes.countOpen(agentId, now) >= QuoteRules.MAX_PENDING_PER_AGENT) {
+    if (quotes.countOpen(requester.id(), now) >= QuoteRules.MAX_PENDING_PER_AGENT) {
       throw new DomainException(
-          "This key already has "
+          "There are already "
               + QuoteRules.MAX_PENDING_PER_AGENT
-              + " quotes waiting for the supplier. Wait for some to be answered.");
+              + " quotes waiting for an answer. Wait for some to be answered.");
     }
 
     OrderQuote priced =
@@ -100,7 +104,7 @@ public class QuoteService {
             items.stream().map(i -> new OrderLine(i.productId(), i.quantity())).toList(),
             area,
             now);
-    refuseIfNotAcceptable(supplierId, priced, area);
+    refuseIfNotAcceptable(supplierId, priced, area, requester.pricesHidden());
 
     Map<UUID, ProductDetails> products = new HashMap<>();
     catalog
@@ -109,8 +113,7 @@ public class QuoteService {
     Quote quote =
         new Quote(
             supplierId,
-            agentId,
-            agentName,
+            requester,
             ref,
             priced.deliveryArea(),
             text,
@@ -163,6 +166,16 @@ public class QuoteService {
     Quote quote =
         quotes
             .findByIdAndSupplierIdAndBuyerAgentId(quoteId, supplierId, agentId)
+            .orElseThrow(() -> new NotFoundException(NOT_FOUND));
+    return view(quote, Instant.now(), true);
+  }
+
+  /** One quote, only if this marketplace buyer asked for it. */
+  @Transactional(readOnly = true)
+  public QuoteView getForBuyer(UUID buyerId, UUID quoteId) {
+    Quote quote =
+        quotes
+            .findByIdAndBuyerAgentId(quoteId, buyerId)
             .orElseThrow(() -> new NotFoundException(NOT_FOUND));
     return view(quote, Instant.now(), true);
   }
@@ -226,7 +239,12 @@ public class QuoteService {
     return quotes.findUnnotified(Instant.now(), PageRequest.of(0, limit)).stream()
         .map(q ->
             new NewQuote(
-                q.id(), q.supplierId(), q.agentName(), q.subtotal(), q.itemCount(), q.createdAt()))
+                q.id(),
+                q.supplierId(),
+                q.buyer() == null ? q.agentName() : MARKETPLACE_BUYER,
+                q.subtotal(),
+                q.itemCount(),
+                q.createdAt()))
         .toList();
   }
 
@@ -279,16 +297,20 @@ public class QuoteService {
     return view(earlier, Instant.now(), true);
   }
 
-  private void refuseIfNotAcceptable(UUID supplierId, OrderQuote priced, @Nullable String area) {
+  private void refuseIfNotAcceptable(
+      UUID supplierId, OrderQuote priced, @Nullable String area, boolean pricesHidden) {
     List<String> reasons = new java.util.ArrayList<>();
     Money minimum = priced.minimumOrder();
     if (!priced.meetsMinimum() && minimum != null) {
+      // With hidden prices the amounts stay out: with them, trying quantities would give the price.
       reasons.add(
-          "The order is below the supplier's minimum order of "
-              + text(minimum)
-              + " (this order is "
-              + text(priced.subtotal())
-              + ").");
+          pricesHidden
+              ? "The order is below the supplier's minimum order. Ask for more."
+              : "The order is below the supplier's minimum order of "
+                  + text(minimum)
+                  + " (this order is "
+                  + text(priced.subtotal())
+                  + ").");
     }
     if (!priced.deliversThere()) {
       String areas = String.join(", ", calculator.rules(supplierId).deliveryAreas());
@@ -329,9 +351,13 @@ public class QuoteService {
             : List.of();
     return new QuoteView(
         q.id(),
+        q.supplierId(),
         q.version() == null ? 0 : q.version(),
         q.buyerRef(),
         q.agentName(),
+        q.buyer(),
+        q.pricesHidden(),
+        q.stockHidden(),
         q.effectiveStatus(now),
         q.deliveryArea(),
         q.notes(),

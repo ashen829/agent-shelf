@@ -40,7 +40,7 @@
             [attr.aria-controls]="'quote-' + q.id"
             (click)="toggle(q.id)"
           >
-            <span class="agent">{{ q.agentName }}</span>
+            <span class="agent">{{ q.buyer?.companyName ?? q.agentName }}</span>
             <app-status-chip class="status" [tone]="tone(q.status)">{{
               labels[q.status]
             }}</app-status-chip>
@@ -48,6 +48,9 @@
             <span class="meta">
               {{ q.itemCount }} {{ q.itemCount === 1 ? 'line' : 'lines' }} ·
               {{ formatDate(q.createdAt) }}
+              @if (q.buyer) {
+                · From the marketplace
+              }
             </span>
           </button>
           @if (opened() === q.id) {
@@ -64,7 +67,22 @@
                     Some lines ask for more than you had in stock.
                   </p>
                 }
+                @if (d.pricesHidden && d.status === 'PENDING') {
+                  <p class="price-note">
+                    You give prices by quote only: the buyer sees them when you approve.
+                  </p>
+                }
                 <dl>
+                  @if (d.buyer; as buyer) {
+                    <dt>Buyer</dt>
+                    <dd>
+                      {{ buyer.companyName }}, {{ countryName(buyer.country) }}<br />
+                      {{ buyer.contactName }} ·
+                      <a [href]="'mailto:' + buyer.email">{{ buyer.email }}</a>
+                    </dd>
+                    <dt>Sent with</dt>
+                    <dd>{{ d.agentName }}</dd>
+                  }
                   <dt>From the agent: reference</dt>
                   <dd>{{ d.buyerRef }}</dd>
                   <dt>Delivery area</dt>
@@ -203,7 +221,7 @@
                       <caption class="visually-hidden">
                         Lines of the quote from
                         {{
-                          d.agentName
+                          d.buyer?.companyName ?? d.agentName
                         }}
                       </caption>
                       <thead>

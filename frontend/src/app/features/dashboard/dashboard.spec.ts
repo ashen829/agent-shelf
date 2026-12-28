@@ -46,6 +46,7 @@ function quote(id: string, agentName: string, amount: string): QuoteResponse {
   return {
     id,
     agentName,
+    pricesHidden: false,
     buyerRef: 'b-1',
     createdAt: new Date(Date.now() - 5 * 60_000).toISOString(),
     expiresAt: new Date(Date.now() + 3 * 86_400_000).toISOString(),

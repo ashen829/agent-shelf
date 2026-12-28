@@ -5,6 +5,7 @@ import com.agentshelf.rules.PriceCalculator;
 import com.agentshelf.shared.DomainException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -50,6 +51,23 @@ final class AgentInputs {
     } catch (IllegalArgumentException e) {
       throw new ProductNotFoundException();
     }
+  }
+
+  /** A malformed ID looks the same as an unknown one, as for products. */
+  static UUID quoteId(@Nullable String value) {
+    try {
+      return UUID.fromString(value == null ? "" : value.strip());
+    } catch (IllegalArgumentException e) {
+      throw new QuoteNotFoundException();
+    }
+  }
+
+  static List<QuoteItemInput> items(@Nullable List<QuoteItemInput> items) {
+    if (items == null || items.isEmpty() || items.size() > PriceCalculator.MAX_ORDER_LINES) {
+      throw new DomainException(
+          "items must have 1 to " + PriceCalculator.MAX_ORDER_LINES + " products.");
+    }
+    return items;
   }
 
   static int quantity(@Nullable Integer quantity) {

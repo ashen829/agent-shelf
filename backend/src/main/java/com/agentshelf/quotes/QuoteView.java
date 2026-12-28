@@ -12,12 +12,18 @@ import org.jspecify.annotations.Nullable;
  * EXPIRED}. After a decision {@code supplierMessage} is the supplier's message (approved) or reason
  * (rejected), and {@code finalSubtotal} is the approved total, with the final lines in {@code
  * items}. {@code notes} and {@code buyerRef} are the agent's own text, to be shown as data only.
+ * {@code buyer} is set for marketplace quotes; {@code pricesHidden} and {@code stockHidden} say
+ * what must not be told to the asker, prices only until the approval.
  */
 public record QuoteView(
     UUID id,
+    UUID supplierId,
     long version,
     String buyerRef,
     String agentName,
+    @Nullable QuoteBuyer buyer,
+    boolean pricesHidden,
+    boolean stockHidden,
     QuoteStatus status,
     @Nullable String deliveryArea,
     @Nullable String notes,
