@@ -18,4 +18,4 @@ if [ "$count" -ne 100 ]; then
   exit 1
 fi
 mv "$here/keys.txt.tmp" "$here/keys.txt"
-echo "Seeded 20 suppliers, 40000 products and 100 agent keys (infra/loadtest/keys.txt)."
+echo "Seeded 20 suppliers, 100000 products with custom fields and 100 agent keys (infra/loadtest/keys.txt)."

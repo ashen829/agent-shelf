@@ -14,7 +14,7 @@ Goal: a production-grade, scalable and maintainable product, built one milestone
 - `docs/adr/`: architecture decision records.
 
 ## Current milestone
-M7: Flexible product data. Update this line when a milestone is finished.
+M8: Staging and pilot suppliers. Update this line when a milestone is finished.
 
 ## Golden rules
 - Enforce every business rule on the server. Never trust values from an AI agent or the browser.
@@ -133,9 +133,12 @@ Fill these in during M0 and keep them current.
   `Retry-After`. Change with `AGENTSHELF_LOGIN_MAX_FAILURES_PER_EMAIL` and `..._PER_IP`.
 - Load test of the MCP tools (M6, k6 in Docker; details and results in `docs/load-test.md`):
   `docker compose -f infra/docker-compose.yml -f infra/loadtest/compose.yml --profile app up --build -d --wait`,
-  then `infra/loadtest/seed.sh` (local databases only: adds 20 test suppliers and 100 agent keys),
+  then `infra/loadtest/seed.sh` (local databases only: adds 20 test suppliers, 100,000 products and 100 agent keys),
   then `docker compose -f infra/docker-compose.yml -f infra/loadtest/compose.yml run --rm k6 run search.js`
   (fails unless p95 < 300 ms at 50 calls per second). `mixed.js` covers all read tools.
+- Demo data (M7): start the Docker stack, then `node infra/demo/load.mjs` (Node 22.22+). It signs up
+  four made-up suppliers with 750 products, custom fields and photos, and prints the logins. Settings
+  are at the top of the file; staging needs `DEMO_STAGING=yes`. Never production.
 - Product photos (M7, off by default; ADR 0021): start the local S3 storage with
   `docker compose -f infra/docker-compose.yml --profile media up -d --wait` (SeaweedFS on port
   8333), then start the backend with `AGENTSHELF_MEDIA_ENABLED=true AGENTSHELF_MEDIA_S3_ENDPOINT=http://localhost:8333

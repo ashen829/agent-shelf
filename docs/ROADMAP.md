@@ -133,7 +133,8 @@ Progress (ADRs 0020–0024):
 - Slice 7e, product location (PostGIS, product form and price list columns): done.
 - Slice 7f, MCP tools with categories, field filters, distance search, media links and location: done.
 - Slice 7g, AI suggestions for empty custom fields: done.
-- Next: demo data and the load test (7h).
+- Slice 7h, demo data for four industries (`infra/demo/`) and the load test with 100,000 products
+  (p95 28 ms, `docs/load-test.md`): done. M7 is finished.
 
 Scope:
 - Categories with field templates. Suppliers can edit them, and starter templates cover common
@@ -153,12 +154,12 @@ Scope:
 - ADRs: custom field storage and search, media storage and serving, location search.
 
 Done when:
-- Suppliers from three different industries (for example vehicles, groceries and hotel rooms)
+- ~~Suppliers from three different industries (for example vehicles, groceries and hotel rooms)
   set up templates, import products with custom fields and add photos, and an agent finds their
-  products by a custom field and by distance.
-- Wrong file types, oversized files and disguised files are refused, with tests for each.
-- Search keeps p95 under 300 ms at 50 requests per second with 100,000 products that have custom
-  fields.
+  products by a custom field and by distance.~~ Met: `demo-data.e2e.ts` does this on every CI run.
+- ~~Wrong file types, oversized files and disguised files are refused, with tests for each.~~ Met.
+- ~~Search keeps p95 under 300 ms at 50 requests per second with 100,000 products that have custom
+  fields.~~ Met locally (28 ms); M8 repeats it on staging.
 
 ## M8: Staging and pilot suppliers
 Scope:

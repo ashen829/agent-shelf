@@ -1,4 +1,5 @@
-// The M6 target: search_products at 50 calls per second with p95 under 300 ms.
+// The target (M6, M7): search_products at 50 calls per second with p95 under 300 ms, over 100,000
+// products with custom fields. Results are also shown per kind of search.
 // A warm-up at a lower rate first (JIT, connection pool, PostgreSQL cache), then the measured run.
 // Fails if p95 is 300 ms or more, or if more than 1% of calls fail.
 import { callTool, nextKey, searchArguments, RATE, DURATION, WARMUP } from './lib.js';
@@ -25,6 +26,9 @@ export const options = {
   },
   thresholds: {
     'http_req_duration{scenario:search}': ['p(95)<300'],
+    'http_req_duration{scenario:search,kind:words}': ['p(95)<300'],
+    'http_req_duration{scenario:search,kind:fields}': ['p(95)<300'],
+    'http_req_duration{scenario:search,kind:near}': ['p(95)<300'],
     'http_req_failed{scenario:search}': ['rate<0.01'],
     'checks{scenario:search}': ['rate>0.99'],
   },
@@ -32,5 +36,6 @@ export const options = {
 };
 
 export default function () {
-  callTool(nextKey(), 'search_products', searchArguments());
+  const { kind, args } = searchArguments();
+  callTool(nextKey(), 'search_products', args, { kind });
 }
