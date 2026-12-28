@@ -6,6 +6,7 @@ import static com.agentshelf.catalog.internal.web.ProductApiTestSupport.signedIn
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentshelf.BrowserClient;
+import com.agentshelf.CountingWindow;
 import com.agentshelf.Eventually;
 import com.agentshelf.MediaTestcontainersConfiguration;
 import com.agentshelf.media.TestImages;
@@ -164,6 +165,7 @@ class PhotoApiIT {
 
   @Test
   void tooManyUploadsInAMinuteGet429WithRetryAfter() {
+    CountingWindow.withRoomFor(Duration.ofSeconds(5), Duration.ofMinutes(1));
     byte[] notAnImage = "x".getBytes(StandardCharsets.UTF_8);
     // Not images: refused after being counted, so the product limit is never reached.
     for (int i = 0; i < MediaTestcontainersConfiguration.UPLOADS_PER_MINUTE; i++) {

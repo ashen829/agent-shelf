@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentshelf.BrowserClient;
 import com.agentshelf.BuyerTestSupport;
+import com.agentshelf.CountingWindow;
 import com.agentshelf.SignupMailbox;
 import com.agentshelf.TestcontainersConfiguration;
 import com.agentshelf.connect.ConnectApi;
@@ -14,6 +15,7 @@ import com.agentshelf.identity.AccountEmailRequested;
 import com.agentshelf.identity.AccountEmailRequested.Kind;
 import com.agentshelf.identity.internal.application.PasswordResets;
 import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -231,6 +233,7 @@ class PasswordResetIT {
   @ParameterizedTest
   @ValueSource(strings = {SUPPLIER, BUYER})
   void aLockedOutOwnerGetsBackIn(String api) {
+    CountingWindow.withRoomFor(Duration.ofSeconds(10), Duration.ofMinutes(15));
     String email = BuyerTestSupport.newEmail();
     signUp(api, email);
     for (int i = 0; i < 5; i++) {
