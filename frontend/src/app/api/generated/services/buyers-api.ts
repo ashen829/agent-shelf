@@ -10,10 +10,14 @@ import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
 import { BuyerResponse } from '../models/buyer-response';
+import { forgotBuyerPassword } from '../fn/buyers/forgot-buyer-password';
+import { ForgotBuyerPassword$Params } from '../fn/buyers/forgot-buyer-password';
 import { getBuyer } from '../fn/buyers/get-buyer';
 import { GetBuyer$Params } from '../fn/buyers/get-buyer';
 import { logInBuyer } from '../fn/buyers/log-in-buyer';
 import { LogInBuyer$Params } from '../fn/buyers/log-in-buyer';
+import { resetBuyerPassword } from '../fn/buyers/reset-buyer-password';
+import { ResetBuyerPassword$Params } from '../fn/buyers/reset-buyer-password';
 import { signUpBuyer } from '../fn/buyers/sign-up-buyer';
 import { SignUpBuyer$Params } from '../fn/buyers/sign-up-buyer';
 import { updateBuyer } from '../fn/buyers/update-buyer';
@@ -29,6 +33,39 @@ import { VerifyBuyerEmail$Params } from '../fn/buyers/verify-buyer-email';
 export class BuyersApi extends BaseService {
   constructor(config: ApiConfiguration, http: HttpClient) {
     super(config, http);
+  }
+
+  /** Path part for operation `forgotBuyerPassword()` */
+  static readonly ForgotBuyerPasswordPath = '/api/v1/buyer/auth/forgot-password';
+
+  /**
+   * Email a link to choose a new password.
+   *
+   * Always answers 202, whether or not the email has an account.
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `forgotBuyerPassword()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  forgotBuyerPassword$Response(params: ForgotBuyerPassword$Params, context?: HttpContext): Promise<StrictHttpResponse<void>> {
+    const obs = forgotBuyerPassword(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Email a link to choose a new password.
+   *
+   * Always answers 202, whether or not the email has an account.
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `forgotBuyerPassword$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  forgotBuyerPassword(params: ForgotBuyerPassword$Params, context?: HttpContext): Promise<void> {
+    const resp = this.forgotBuyerPassword$Response(params, context);
+    return resp.then((r: StrictHttpResponse<void>): void => r.body);
   }
 
   /** Path part for operation `logInBuyer()` */
@@ -62,6 +99,39 @@ export class BuyersApi extends BaseService {
   logInBuyer(params: LogInBuyer$Params, context?: HttpContext): Promise<BuyerResponse> {
     const resp = this.logInBuyer$Response(params, context);
     return resp.then((r: StrictHttpResponse<BuyerResponse>): BuyerResponse => r.body);
+  }
+
+  /** Path part for operation `resetBuyerPassword()` */
+  static readonly ResetBuyerPasswordPath = '/api/v1/buyer/auth/reset-password';
+
+  /**
+   * Choose a new password with the token from the emailed link.
+   *
+   * Signs the account out everywhere and ends every connected assistant.
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `resetBuyerPassword()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  resetBuyerPassword$Response(params: ResetBuyerPassword$Params, context?: HttpContext): Promise<StrictHttpResponse<void>> {
+    const obs = resetBuyerPassword(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Choose a new password with the token from the emailed link.
+   *
+   * Signs the account out everywhere and ends every connected assistant.
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `resetBuyerPassword$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  resetBuyerPassword(params: ResetBuyerPassword$Params, context?: HttpContext): Promise<void> {
+    const resp = this.resetBuyerPassword$Response(params, context);
+    return resp.then((r: StrictHttpResponse<void>): void => r.body);
   }
 
   /** Path part for operation `signUpBuyer()` */
@@ -101,7 +171,7 @@ export class BuyersApi extends BaseService {
   static readonly VerifyBuyerEmailPath = '/api/v1/buyer/auth/verify-email';
 
   /**
-   * Finish a sign-up with the token from the emailed link, and sign in.
+   * Finish a sign-up with the token from the emailed link and a password, and sign in.
    *
    *
    *
@@ -116,7 +186,7 @@ export class BuyersApi extends BaseService {
   }
 
   /**
-   * Finish a sign-up with the token from the emailed link, and sign in.
+   * Finish a sign-up with the token from the emailed link and a password, and sign in.
    *
    *
    *

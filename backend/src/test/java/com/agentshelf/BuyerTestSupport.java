@@ -2,7 +2,7 @@ package com.agentshelf;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.agentshelf.identity.SignupEmailRequested;
+import com.agentshelf.identity.AccountEmailRequested;
 import java.net.http.HttpResponse;
 import java.util.UUID;
 
@@ -21,21 +21,26 @@ public final class BuyerTestSupport {
     return browser.post(
         "/api/v1/buyer/auth/signup",
         """
-        {"companyName": "%s", "contactName": "Nadia Perera", "country": "LK", "email": "%s",
-         "password": "%s"}
+        {"companyName": "%s", "contactName": "Nadia Perera", "country": "LK", "email": "%s"}
         """
-            .formatted(company, email, PASSWORD));
+            .formatted(company, email));
   }
 
   /** The token in the newest link sent to this address. */
   public static String token(String email) {
-    SignupEmailRequested mail = SignupMailbox.latest(email);
-    assertThat(mail.kind()).isEqualTo(SignupEmailRequested.Kind.VERIFY);
+    AccountEmailRequested mail = SignupMailbox.latest(email);
+    assertThat(mail.kind()).isEqualTo(AccountEmailRequested.Kind.VERIFY);
     return mail.link().substring(mail.link().indexOf('#') + 1);
   }
 
   public static HttpResponse<String> verify(BrowserClient browser, String token) {
-    return browser.post("/api/v1/buyer/auth/verify-email", "{\"token\": \"%s\"}".formatted(token));
+    return verify(browser, token, PASSWORD);
+  }
+
+  public static HttpResponse<String> verify(BrowserClient browser, String token, String password) {
+    return browser.post(
+        "/api/v1/buyer/auth/verify-email",
+        "{\"token\": \"%s\", \"password\": \"%s\"}".formatted(token, password));
   }
 
   public static HttpResponse<String> logIn(BrowserClient browser, String email, String password) {

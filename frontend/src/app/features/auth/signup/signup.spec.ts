@@ -32,10 +32,7 @@ describe('Signup', () => {
     await (
       await loader.getHarness(MatInputHarness.with({ selector: '[type=email]' }))
     ).setValue('owner@acme.example');
-    await (
-      await loader.getHarness(MatInputHarness.with({ selector: '[type=password]' }))
-    ).setValue('a long enough password');
-    await (await loader.getHarness(MatButtonHarness.with({ text: 'Create account' }))).click();
+    await (await loader.getHarness(MatButtonHarness.with({ text: 'Continue' }))).click();
     return { fixture, element: fixture.nativeElement as HTMLElement };
   }
 
@@ -47,7 +44,6 @@ describe('Signup', () => {
       companyName: 'Acme Hardware',
       currency: 'LKR',
       email: 'owner@acme.example',
-      password: 'a long enough password',
     });
     request.flush(null, { status: 202, statusText: 'Accepted' });
 

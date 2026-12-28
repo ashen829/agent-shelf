@@ -23,6 +23,20 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/auth/verify-email/verify-email').then((m) => m.VerifyEmail),
   },
+  {
+    path: 'forgot-password',
+    title: 'Forgot password · AgentShelf',
+    data: { audience: 'supplier' },
+    loadComponent: () =>
+      import('./features/auth/forgot-password/forgot-password').then((m) => m.ForgotPassword),
+  },
+  {
+    path: 'reset-password',
+    title: 'Choose a new password · AgentShelf',
+    data: { audience: 'supplier' },
+    loadComponent: () =>
+      import('./features/auth/reset-password/reset-password').then((m) => m.ResetPassword),
+  },
   // The staff console (ADR 0029): its own accounts, login and pages, loaded only when opened.
   {
     path: 'admin/login',
@@ -98,6 +112,20 @@ export const routes: Routes = [
     title: 'Finish signing up · AgentShelf',
     loadComponent: () =>
       import('./features/buyer/buyer-verify/buyer-verify').then((m) => m.BuyerVerify),
+  },
+  {
+    path: 'buyer/forgot-password',
+    title: 'Forgot password · AgentShelf',
+    data: { audience: 'buyer' },
+    loadComponent: () =>
+      import('./features/auth/forgot-password/forgot-password').then((m) => m.ForgotPassword),
+  },
+  {
+    path: 'buyer/reset-password',
+    title: 'Choose a new password · AgentShelf',
+    data: { audience: 'buyer' },
+    loadComponent: () =>
+      import('./features/auth/reset-password/reset-password').then((m) => m.ResetPassword),
   },
   {
     path: 'buyer/connect',

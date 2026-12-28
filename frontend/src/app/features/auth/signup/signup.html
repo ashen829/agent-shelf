@@ -5,8 +5,8 @@
     @if (sentTo(); as email) {
       <h1>Check your email</h1>
       <p class="sent" role="status">
-        We sent a link to <strong>{{ email }}</strong>. Open it within 24 hours to finish creating
-        your account.
+        We sent a link to <strong>{{ email }}</strong>. Open it within 24 hours to choose a password
+        and create your account.
       </p>
       <p class="switch">No email? Check your spam folder, or sign up again to get a new link.</p>
       <div class="actions">
@@ -68,26 +68,9 @@
           }
         </mat-form-field>
 
-        <mat-form-field>
-          <mat-label>Password</mat-label>
-          <input matInput type="password" formControlName="password" autocomplete="new-password" />
-          <mat-hint>12 to 64 characters.</mat-hint>
-          @if (form.controls.password.hasError('server')) {
-            <mat-error>{{ form.controls.password.getError('server') }}</mat-error>
-          } @else if (form.controls.password.hasError('required')) {
-            <mat-error>Choose a password.</mat-error>
-          } @else if (
-            form.controls.password.hasError('minlength') ||
-            form.controls.password.hasError('maxlength') ||
-            form.controls.password.hasError('maxUtf8Bytes')
-          ) {
-            <mat-error>Use 12 to 64 characters.</mat-error>
-          }
-        </mat-form-field>
-
         <div class="actions">
           <button mat-flat-button type="submit" [disabled]="submitting()">
-            {{ submitting() ? 'Creating account…' : 'Create account' }}
+            {{ submitting() ? 'Sending…' : 'Continue' }}
           </button>
           <p class="switch">Already have an account? <a routerLink="/login">Log in</a></p>
         </div>

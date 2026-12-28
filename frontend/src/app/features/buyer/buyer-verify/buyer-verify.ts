@@ -1,44 +1,35 @@
 import { Location } from '@angular/common';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { BuyerStore } from '../../../core/buyer/buyer-store';
-import { toProblem } from '../../../core/errors/problem';
 import { Brand } from '../../../shared/brand/brand';
-import { MISSING_LINK } from '../../auth/verify-email/verify-email';
+import { MISSING_LINK, PasswordForm } from '../../auth/password-form/password-form';
 
 /**
- * Opened from a buyer's sign-up email. The token is in the part of the address after "#", which is
- * never sent to a server, and is taken out of the address bar at once.
+ * Opened from a buyer's sign-up email: choosing a password creates the account. The token is in the
+ * part of the address after "#", which is never sent to a server, and is taken out of the address
+ * bar at once.
  */
 @Component({
   selector: 'app-buyer-verify',
-  imports: [Brand, MatButtonModule, MatProgressBarModule, RouterLink],
+  imports: [Brand, MatButtonModule, PasswordForm, RouterLink],
   templateUrl: './buyer-verify.html',
   styleUrl: '../../auth/auth-page.scss',
 })
-export class BuyerVerify implements OnInit {
+export class BuyerVerify {
   private readonly store = inject(BuyerStore);
-  private readonly token = inject(ActivatedRoute).snapshot.fragment?.trim() ?? '';
 
+  protected readonly token = inject(ActivatedRoute).snapshot.fragment?.trim() ?? '';
+  protected readonly missing = MISSING_LINK;
   protected readonly done = signal(false);
-  protected readonly error = signal<string | null>(null);
 
   constructor() {
     inject(Location).replaceState('/buyer/verify-email');
   }
 
-  async ngOnInit(): Promise<void> {
-    if (!this.token) {
-      this.error.set(MISSING_LINK);
-      return;
-    }
-    try {
-      await this.store.verifyEmail(this.token);
-      this.done.set(true);
-    } catch (e) {
-      this.error.set(toProblem(e).detail);
-    }
-  }
+  protected readonly save = async (password: string): Promise<void> => {
+    await this.store.verifyEmail(this.token, password);
+    this.done.set(true);
+  };
 }

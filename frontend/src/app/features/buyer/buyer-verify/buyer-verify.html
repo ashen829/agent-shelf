@@ -10,16 +10,18 @@
       <div class="actions">
         <a mat-flat-button routerLink="/buyer/account">Go to your account</a>
       </div>
-    } @else if (error()) {
-      <h1>We couldn’t finish your sign-up</h1>
-      <p class="app-alert" role="alert">{{ error() }}</p>
-      <div class="actions">
-        <a mat-flat-button routerLink="/buyer/signup">Sign up again</a>
+    } @else {
+      <h1>Choose a password</h1>
+      @if (token) {
+        <p class="sent">This is the last step to create your account.</p>
+        <app-password-form [save]="save" action="Create account" busy="Creating account…" />
+      } @else {
+        <p class="app-alert" role="alert">{{ missing }}</p>
+      }
+      <div class="links">
+        <p class="switch">Link expired? <a routerLink="/buyer/signup">Sign up again</a></p>
         <p class="switch">Already have an account? <a routerLink="/buyer/login">Log in</a></p>
       </div>
-    } @else {
-      <h1>Creating your account…</h1>
-      <mat-progress-bar mode="indeterminate" aria-label="Creating your account" />
     }
   </div>
 </main>

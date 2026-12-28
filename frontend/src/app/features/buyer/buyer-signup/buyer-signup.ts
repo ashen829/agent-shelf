@@ -7,7 +7,6 @@ import { RouterLink } from '@angular/router';
 import { BuyerStore } from '../../../core/buyer/buyer-store';
 import { toProblem } from '../../../core/errors/problem';
 import { Brand } from '../../../shared/brand/brand';
-import { maxUtf8Bytes } from '../../auth/signup/validators';
 import { BuyerFields } from '../buyer-fields';
 import { profileControls, showFieldErrors } from '../buyer-form';
 
@@ -33,15 +32,6 @@ export class BuyerSignup {
     email: new FormControl('', {
       nonNullable: true,
       validators: [Validators.required, Validators.email, Validators.maxLength(254)],
-    }),
-    password: new FormControl('', {
-      nonNullable: true,
-      validators: [
-        Validators.required,
-        Validators.minLength(12),
-        Validators.maxLength(64),
-        maxUtf8Bytes(72),
-      ],
     }),
   });
   /** Where the link was sent, once the form is accepted. */

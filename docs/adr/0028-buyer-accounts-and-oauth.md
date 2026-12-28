@@ -11,7 +11,8 @@ the assistant to act for them. We need buyer accounts and an authorization serve
 ## Decision
 **Buyer accounts**
 - `identity` owns them, in a table of their own: company, contact name, country, email, password.
-  Sign-up is by email link, with the limits of ADR 0016 and 0017.
+  Sign-up is by email link, with the limits of ADR 0016 and 0017. The password is chosen behind the link,
+  and a new password ends every connection (ADR 0030).
 - A buyer and a supplier user are different principals. Endpoints are closed by default: `/api/v1/buyer/**`
   needs a buyer, `/api/v1/admin/**` a platform admin, everything else a supplier user. One email may have
   both a buyer and a supplier account.

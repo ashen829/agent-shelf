@@ -73,33 +73,34 @@ export async function expectNoViolations(page: Page): Promise<void> {
 /** The path of the link in the newest sign-up email, so it opens on whichever app is tested. */
 export async function signupLink(page: Page, email: string): Promise<string> {
   const text = await emailText(page, email, 'Finish signing up for AgentShelf');
-  const link = /https?:\/\/\S+\/verify-email\?token=[A-Za-z0-9_%-]+/.exec(text)?.[0] ?? '';
+  const link = /https?:\/\/\S+\/verify-email#[A-Za-z0-9_-]+/.exec(text)?.[0] ?? '';
   expect(link, 'the sign-up link in the email').not.toBe('');
   const url = new URL(link);
-  return url.pathname + url.search;
+  return url.pathname + url.hash;
 }
 
-/** Fills the sign-up form and opens the emailed link: ends signed in on the dashboard. */
+/** The last step of every sign-up, on the page the emailed link opens. */
+export async function choosePassword(page: Page, password = PASSWORD): Promise<void> {
+  await page.getByLabel('Password').fill(password);
+  await page.getByRole('button', { name: 'Create account' }).click();
+}
+
+/** Signs up, opens the emailed link and chooses a password: ends signed in on the dashboard. */
 export async function signUp(page: Page, company: string, email: string): Promise<void> {
   await submitSignup(page, company, email);
   await page.goto(await signupLink(page, email));
+  await choosePassword(page);
   await expect(page.getByRole('heading', { name: `Welcome, ${company}` })).toBeVisible();
 }
 
 /** Fills and sends the sign-up form; the page then asks to check the email. */
-export async function submitSignup(
-  page: Page,
-  company: string,
-  email: string,
-  password = PASSWORD,
-): Promise<void> {
+export async function submitSignup(page: Page, company: string, email: string): Promise<void> {
   await page.goto('/signup');
   await page.getByLabel('Company name').fill(company);
   await page.getByRole('combobox', { name: 'Currency for your prices' }).click();
   await page.getByRole('option', { name: /^LKR/ }).click();
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Create account' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
 }
 

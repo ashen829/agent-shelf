@@ -10,12 +10,16 @@ import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
 import { AccountResponse } from '../models/account-response';
+import { forgotPassword } from '../fn/auth/forgot-password';
+import { ForgotPassword$Params } from '../fn/auth/forgot-password';
 import { login } from '../fn/auth/login';
 import { Login$Params } from '../fn/auth/login';
 import { logout } from '../fn/auth/logout';
 import { Logout$Params } from '../fn/auth/logout';
 import { me } from '../fn/auth/me';
 import { Me$Params } from '../fn/auth/me';
+import { resetPassword } from '../fn/auth/reset-password';
+import { ResetPassword$Params } from '../fn/auth/reset-password';
 import { signup } from '../fn/auth/signup';
 import { Signup$Params } from '../fn/auth/signup';
 import { verifyEmail } from '../fn/auth/verify-email';
@@ -29,6 +33,39 @@ import { VerifyEmail$Params } from '../fn/auth/verify-email';
 export class AuthApi extends BaseService {
   constructor(config: ApiConfiguration, http: HttpClient) {
     super(config, http);
+  }
+
+  /** Path part for operation `forgotPassword()` */
+  static readonly ForgotPasswordPath = '/api/v1/auth/forgot-password';
+
+  /**
+   * Email a link to choose a new password.
+   *
+   * Always answers 202, whether or not the email has an account.
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `forgotPassword()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  forgotPassword$Response(params: ForgotPassword$Params, context?: HttpContext): Promise<StrictHttpResponse<void>> {
+    const obs = forgotPassword(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Email a link to choose a new password.
+   *
+   * Always answers 202, whether or not the email has an account.
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `forgotPassword$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  forgotPassword(params: ForgotPassword$Params, context?: HttpContext): Promise<void> {
+    const resp = this.forgotPassword$Response(params, context);
+    return resp.then((r: StrictHttpResponse<void>): void => r.body);
   }
 
   /** Path part for operation `login()` */
@@ -130,6 +167,39 @@ export class AuthApi extends BaseService {
     return resp.then((r: StrictHttpResponse<AccountResponse>): AccountResponse => r.body);
   }
 
+  /** Path part for operation `resetPassword()` */
+  static readonly ResetPasswordPath = '/api/v1/auth/reset-password';
+
+  /**
+   * Choose a new password with the token from the emailed link.
+   *
+   * Signs the account out everywhere.
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `resetPassword()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  resetPassword$Response(params: ResetPassword$Params, context?: HttpContext): Promise<StrictHttpResponse<void>> {
+    const obs = resetPassword(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Choose a new password with the token from the emailed link.
+   *
+   * Signs the account out everywhere.
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `resetPassword$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  resetPassword(params: ResetPassword$Params, context?: HttpContext): Promise<void> {
+    const resp = this.resetPassword$Response(params, context);
+    return resp.then((r: StrictHttpResponse<void>): void => r.body);
+  }
+
   /** Path part for operation `signup()` */
   static readonly SignupPath = '/api/v1/auth/signup';
 
@@ -167,7 +237,7 @@ export class AuthApi extends BaseService {
   static readonly VerifyEmailPath = '/api/v1/auth/verify-email';
 
   /**
-   * Finish a sign-up with the token from the emailed link, and sign in.
+   * Finish a sign-up with the token from the emailed link and a password, and sign in.
    *
    *
    *
@@ -182,7 +252,7 @@ export class AuthApi extends BaseService {
   }
 
   /**
-   * Finish a sign-up with the token from the emailed link, and sign in.
+   * Finish a sign-up with the token from the emailed link and a password, and sign in.
    *
    *
    *

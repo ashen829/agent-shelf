@@ -1,6 +1,6 @@
 import { APIResponse, expect, Page } from '@playwright/test';
 import { createHash, randomUUID } from 'node:crypto';
-import { emailText, PASSWORD, uniqueEmail } from './support';
+import { choosePassword, emailText, uniqueEmail } from './support';
 
 export const CLIENT = 'https://assistant.test/client.json';
 export const CALLBACK = 'http://127.0.0.1:53999/callback';
@@ -31,11 +31,11 @@ export async function signUpBuyer(page: Page): Promise<string> {
   await page.getByRole('combobox', { name: 'Country' }).click();
   await page.getByRole('option', { name: 'Sri Lanka' }).click();
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Create account' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
   const text = await emailText(page, email, 'Finish signing up for AgentShelf');
   await page.goto(/(\/buyer\/verify-email#[A-Za-z0-9_-]+)/.exec(text)?.[1] ?? '');
+  await choosePassword(page);
   await expect(page.getByRole('heading', { name: 'Your account is ready' })).toBeVisible();
   return email;
 }

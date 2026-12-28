@@ -1,7 +1,7 @@
 package com.agentshelf.identity.internal.application;
 
-import com.agentshelf.identity.SignupEmailRequested;
-import com.agentshelf.identity.SignupEmailRequested.Kind;
+import com.agentshelf.identity.AccountEmailRequested;
+import com.agentshelf.identity.AccountEmailRequested.Kind;
 import com.agentshelf.identity.internal.domain.Buyer;
 import com.agentshelf.identity.internal.domain.BuyerProfile;
 import com.agentshelf.identity.internal.domain.EmailAddress;
@@ -53,33 +53,31 @@ public class BuyerAccounts {
   }
 
   @Transactional
-  public void requestSignup(
-      BuyerProfile profile, String rawEmail, String password, String clientIp, Instant now) {
+  public void requestSignup(BuyerProfile profile, String rawEmail, String clientIp, Instant now) {
     limiter.countIp(clientIp, now);
     String email = EmailAddress.normalize(rawEmail);
-    // Hashed in every case, so the time to answer tells nothing either.
-    String hash = passwordEncoder.encode(password);
+
     if (!limiter.mayEmail(email, now)) {
       return;
     }
     if (buyers.existsByEmail(email)) {
       events.publishEvent(
-          new SignupEmailRequested(email, Kind.ALREADY_REGISTERED, appUrl + "/buyer/login"));
+          new AccountEmailRequested(email, Kind.ALREADY_REGISTERED, appUrl + "/buyer/login"));
       return;
     }
     String token = SignupTokens.newToken();
     pending.replace(
-        new PendingBuyer(profile, email, hash),
+        new PendingBuyer(profile, email),
         SignupTokens.hash(token),
         now.plus(SignupService.LINK_VALID_FOR));
     // The token is after "#", which browsers never send to a server.
     events.publishEvent(
-        new SignupEmailRequested(email, Kind.VERIFY, appUrl + "/buyer/verify-email#" + token));
+        new AccountEmailRequested(email, Kind.VERIFY, appUrl + "/buyer/verify-email#" + token));
   }
 
-  /** Creates the account from its link, which works once. */
+  /** Creates the account from its link, which works once, with the password chosen now. */
   @Transactional
-  public Buyer verify(String token, Instant now) {
+  public Buyer verify(String token, String password, Instant now) {
     if (!SignupTokens.looksValid(token)) {
       throw new DomainException(SignupService.LINK_INVALID);
     }
@@ -91,7 +89,7 @@ public class BuyerAccounts {
       throw new DomainException(SignupService.LINK_INVALID);
     }
     return buyers.saveAndFlush(
-        new Buyer(signup.profile(), signup.email(), signup.passwordHash(), now));
+        new Buyer(signup.profile(), signup.email(), passwordEncoder.encode(password), now));
   }
 
   @Transactional(readOnly = true)

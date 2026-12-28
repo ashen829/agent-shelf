@@ -10,5 +10,4 @@ export interface BuyerSignupRequest {
    */
   country: string;
   email: string;
-  password: string;
 }

@@ -26,9 +26,7 @@ final class BuyerDtos {
           @NotNull
           @Pattern(regexp = COUNTRY, message = COUNTRY_MESSAGE)
           String country,
-      @NotBlank @Email @Size(max = 254) String email,
-      @NotBlank @Size(min = 12, max = 64, message = "must be 12 to 64 characters") @MaxUtf8Bytes(72)
-          String password) {
+      @NotBlank @Email @Size(max = 254) String email) {
     BuyerProfile profile() {
       return new BuyerProfile(companyName, contactName, country);
     }
