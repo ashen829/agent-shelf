@@ -200,6 +200,18 @@ Scope:
 - Terms of service, a supplier listing agreement and a privacy notice, reviewed by a lawyer.
 - ADRs: marketplace scope and ranking, buyer accounts and OAuth, supplier verification.
 
+Built without waiting for the pilots (owner's decision, 2026-12-29), switched off by default
+(`AGENTSHELF_MARKETPLACE_ENABLED`). Slices:
+- 9a: ADRs 0027 to 0029 and this plan.
+- 9b: supplier listing: profile, visibility choices, public fields, review request, dashboard page.
+- 9c: platform admins, review, suspension, admin log and the console.
+- 9d: buyer accounts: sign-up, login and profile.
+- 9e: OAuth: authorization server, consent page, connected assistants.
+- 9f: marketplace search on `/mcp`: categories, search, product, price and stock across suppliers.
+- 9g: baskets: one quote per supplier, with the buyer's contact details.
+- 9h: limits per buyer, `report_listing`, reports in the console, insights.
+- 9i: security review, load test with many buyers, and drafts of the legal texts for a lawyer.
+
 Done when:
 - Claude and ChatGPT add the connector with OAuth, search across at least three listed suppliers,
   and request a quote that the right supplier approves.
