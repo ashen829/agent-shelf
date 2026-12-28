@@ -11,6 +11,7 @@ import com.agentshelf.catalog.internal.domain.ProductAttributes;
 import com.agentshelf.catalog.internal.domain.ProductLocation;
 import com.agentshelf.catalog.internal.domain.ProductStatus;
 import com.agentshelf.catalog.internal.persistence.CategoryCount;
+import com.agentshelf.catalog.internal.persistence.CategoryRepository;
 import com.agentshelf.catalog.internal.persistence.ProductRepository;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -40,16 +41,19 @@ public class CatalogApi {
   private final ProductRepository products;
   private final ProductService productService;
   private final CategoryService categoryService;
+  private final CategoryRepository categories;
 
   CatalogApi(
       ProductSearch search,
       ProductRepository products,
       ProductService productService,
-      CategoryService categoryService) {
+      CategoryService categoryService,
+      CategoryRepository categories) {
     this.search = search;
     this.products = products;
     this.productService = productService;
     this.categoryService = categoryService;
+    this.categories = categories;
   }
 
   /**
@@ -98,6 +102,19 @@ public class CatalogApi {
                         new CategoryInfo.Field(
                             f.key(), f.label(), f.type().name(), f.unit(), f.choices()))
                     .toList()));
+  }
+
+  /** Whether the supplier has anything to sell. */
+  @Transactional(readOnly = true)
+  public boolean hasActiveProducts(UUID supplierId) {
+    return products.existsBySupplierIdAndStatus(supplierId, ProductStatus.ACTIVE);
+  }
+
+  /** How many of the supplier's custom fields buyers in the marketplace see. */
+  @Transactional(readOnly = true)
+  public MarketplaceFields marketplaceFields(UUID supplierId) {
+    return new MarketplaceFields(
+        categories.countFields(supplierId, true), categories.countFields(supplierId, false));
   }
 
   /** Up to {@code limit} active products of one supplier, by SKU: the input for AI cleanup. */

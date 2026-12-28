@@ -62,7 +62,7 @@
     [fixedTopGap]="topbarHeight"
   >
     <nav aria-label="Main">
-      @for (group of groups; track $index) {
+      @for (group of groups(); track $index) {
         @if (group.heading) {
           <h2 class="group-heading">{{ group.heading }}</h2>
         }

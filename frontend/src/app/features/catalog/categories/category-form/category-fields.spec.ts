@@ -108,6 +108,7 @@ describe('toDto', () => {
       type: 'NUMBER',
       unit: 'km',
       required: false,
+      marketplaceVisible: false,
       choices: null,
     });
 
@@ -123,6 +124,7 @@ describe('toDto', () => {
       type: 'CHOICE',
       unit: null,
       required: true,
+      marketplaceVisible: false,
       choices: ['Petrol', 'Diesel'],
     });
   });
@@ -130,5 +132,21 @@ describe('toDto', () => {
   it('includes the key of a locked field', () => {
     const row = fieldGroup({ key: 'make', label: 'Make', type: 'TEXT', required: true });
     expect(toDto(row).key).toBe('make');
+  });
+});
+
+describe('marketplace visibility', () => {
+  it('starts hidden and is sent with the field', () => {
+    const row = fieldGroup();
+    row.controls.label.setValue('Cost');
+    expect(toDto(row).marketplaceVisible).toBe(false);
+
+    row.controls.marketplaceVisible.setValue(true);
+    expect(toDto(row).marketplaceVisible).toBe(true);
+    const copied = fieldGroup(
+      { key: 'year', label: 'Year', type: 'NUMBER', marketplaceVisible: true },
+      false,
+    );
+    expect(toDto(copied).marketplaceVisible).toBe(true);
   });
 });

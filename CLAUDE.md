@@ -154,6 +154,8 @@ Fill these in during M0 and keep them current.
   AGENTSHELF_MEDIA_S3_CREATE_BUCKETS=true AGENTSHELF_MEDIA_PUBLIC_URL=http://localhost:8333/agentshelf-public`.
   The Docker stack and the e2e backend do this already. Other settings: `AGENTSHELF_MEDIA_*` in
   `application.yml` (quota, upload rate, buckets). The keys above work only with local SeaweedFS.
+- Marketplace (M9, unfinished, off by default): start the backend with `AGENTSHELF_MARKETPLACE_ENABLED=true`
+  to see the Marketplace page. The e2e backend does this already.
 - Request bodies over 256 KB get `413` (M7); change with `AGENTSHELF_MAX_REQUEST_BODY` (file uploads
   keep their own limit).
 - Format backend code: `cd backend && ./mvnw spotless:apply`

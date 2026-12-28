@@ -28,6 +28,7 @@ fi
 # and AI suggestions are switched on so the review flow can be tested in the browser.
 export AGENTSHELF_ENRICHMENT_ENABLED=true
 export AGENTSHELF_MCP_ENABLED=true
+export AGENTSHELF_MARKETPLACE_ENABLED=true
 # Sign-up links are emailed (ADR 0017): send through Mailpit, where the tests read them.
 export AGENTSHELF_EMAIL=smtp
 export SPRING_MAIL_HOST="${E2E_MAIL_HOST:-localhost}"

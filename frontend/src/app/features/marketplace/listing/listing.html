@@ -1,0 +1,213 @@
+<app-page-header
+  title="Marketplace"
+  description="Let buyers you don’t know yet find your products through their AI assistants. You choose what they see, and you still approve every quote."
+/>
+
+@if (listing.isLoading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading your listing" />
+}
+
+@if (listing.error()) {
+  <div class="app-alert" role="alert">
+    <p>Could not load your listing. Try again in a moment.</p>
+    <button mat-stroked-button type="button" (click)="reload()">Try again</button>
+  </div>
+} @else if (listing.hasValue()) {
+  @let l = listing.value();
+  @if (!l.enabled) {
+    <app-empty-state
+      title="The marketplace is not open yet"
+      message="Buyers you give an agent key to can already search your products and ask for quotes."
+    />
+  } @else {
+    @if (stale()) {
+      <div class="app-alert" role="alert">
+        <p>Someone else changed this listing after you opened it. Your changes were not saved.</p>
+        <button mat-stroked-button type="button" (click)="reload()">Load the latest version</button>
+      </div>
+    }
+    @if (error(); as message) {
+      <p class="app-alert" role="alert">{{ message }}</p>
+    }
+
+    <app-panel heading="Status">
+      <app-status-chip actions [tone]="status[l.status].tone">{{
+        status[l.status].label
+      }}</app-status-chip>
+      <p class="state">{{ status[l.status].text }}</p>
+      @if (l.staffMessage) {
+        <p class="note"><strong>Our message:</strong> {{ l.staffMessage }}</p>
+      }
+      @if (l.changesInReview) {
+        <p class="note">
+          We are checking your new company details. Buyers see the old ones until then.
+        </p>
+      }
+      @if (l.status === 'DRAFT' && !l.hasProducts) {
+        <p class="note">
+          You need at least one product before you can be listed.
+          <a routerLink="/catalog">Go to the catalog</a>
+        </p>
+      }
+      <div class="actions">
+        @switch (l.status) {
+          @case ('DRAFT') {
+            <button
+              mat-flat-button
+              type="button"
+              [disabled]="busy() || form.dirty || l.version === null || !l.hasProducts"
+              (click)="step('submit')"
+            >
+              Send for review
+            </button>
+            @if (form.dirty || l.version === null) {
+              <span class="hint">Save your listing first.</span>
+            }
+          }
+          @case ('IN_REVIEW') {
+            <button mat-stroked-button type="button" [disabled]="busy()" (click)="step('withdraw')">
+              Withdraw
+            </button>
+          }
+          @case ('LISTED') {
+            <button mat-stroked-button type="button" [disabled]="busy()" (click)="step('takeDown')">
+              Take down
+            </button>
+          }
+          @case ('UNLISTED') {
+            <button mat-flat-button type="button" [disabled]="busy()" (click)="step('putBack')">
+              Put back
+            </button>
+          }
+        }
+      </div>
+    </app-panel>
+
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <app-panel
+        heading="Your company"
+        description="We check these before buyers see them, and again when you change them."
+      >
+        <div class="app-form-row">
+          <mat-form-field>
+            <mat-label>Company name</mat-label>
+            <input matInput formControlName="name" autocomplete="organization" />
+            @if (form.controls.name.invalid) {
+              <mat-error>{{
+                form.controls.name.getError('server') ?? 'Enter a name of 2 to 100 characters.'
+              }}</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Website</mat-label>
+            <input matInput formControlName="website" type="url" autocomplete="url" />
+            <mat-hint>For example https://www.example.com</mat-hint>
+            @if (form.controls.website.invalid) {
+              <mat-error>{{
+                form.controls.website.getError('server') ?? 'Use at most 200 characters.'
+              }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+        <mat-form-field class="full">
+          <mat-label>Business registration number</mat-label>
+          <input matInput formControlName="registrationNumber" autocomplete="off" />
+          <mat-hint>Only our staff see this</mat-hint>
+          @if (form.controls.registrationNumber.invalid) {
+            <mat-error>{{
+              form.controls.registrationNumber.getError('server') ?? 'Use at most 60 characters.'
+            }}</mat-error>
+          }
+        </mat-form-field>
+      </app-panel>
+
+      <app-panel heading="About you" description="Buyers read this next to your products.">
+        <mat-form-field class="full">
+          <mat-label>What you sell</mat-label>
+          <textarea matInput formControlName="summary" rows="4"></textarea>
+          <mat-hint align="end">{{ form.controls.summary.value.length }} / 1000</mat-hint>
+          @if (form.controls.summary.invalid) {
+            <mat-error>{{
+              form.controls.summary.getError('server') ?? 'Use at most 1,000 characters.'
+            }}</mat-error>
+          }
+        </mat-form-field>
+        <div class="app-form-row">
+          <mat-form-field>
+            <mat-label>City</mat-label>
+            <input matInput formControlName="city" autocomplete="address-level2" />
+            @if (form.controls.city.invalid) {
+              <mat-error>{{
+                form.controls.city.getError('server') ?? 'Use at most 100 characters.'
+              }}</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Country</mat-label>
+            <mat-select formControlName="country">
+              @for (c of countries; track c.code) {
+                <mat-option [value]="c.code">{{ c.name }}</mat-option>
+              }
+            </mat-select>
+            @if (form.controls.country.invalid) {
+              <mat-error>{{ form.controls.country.getError('server') }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+        <mat-form-field class="full">
+          <mat-label>Email for buyers</mat-label>
+          <input matInput formControlName="contactEmail" type="email" autocomplete="email" />
+          <mat-hint>A buyer gets it once you approve their quote</mat-hint>
+          @if (form.controls.contactEmail.invalid) {
+            <mat-error>{{
+              form.controls.contactEmail.getError('server') ??
+                'Enter an email address like sales@example.com.'
+            }}</mat-error>
+          }
+        </mat-form-field>
+      </app-panel>
+
+      <app-panel
+        heading="What buyers see"
+        description="Names, SKUs, descriptions, categories, units, photos and videos are always shown."
+      >
+        <ul class="choices">
+          <li>
+            <mat-checkbox formControlName="pricesVisible">Show prices</mat-checkbox>
+            <p>Off: buyers ask for a quote and see your price once you approve it.</p>
+          </li>
+          <li>
+            <mat-checkbox formControlName="stockVisible">Show how many are in stock</mat-checkbox>
+            <p>Off: buyers only see whether a product is in stock.</p>
+          </li>
+          <li>
+            <mat-checkbox formControlName="locationsVisible">Show where products are</mat-checkbox>
+            <p>Off: buyers don’t see locations and don’t find your products by distance.</p>
+          </li>
+        </ul>
+        <dl class="facts">
+          <dt>Custom fields</dt>
+          <dd>
+            {{ l.visibleFields }} shown, {{ l.hiddenFields }} hidden.
+            <a routerLink="/categories">Choose them in Categories</a>
+          </dd>
+          <dt>Delivery areas</dt>
+          <dd>
+            {{ l.deliveryAreas.length === 0 ? 'Anywhere' : l.deliveryAreas.join(', ') }}.
+            <a routerLink="/rules">Change them in Rules</a>
+          </dd>
+        </dl>
+      </app-panel>
+
+      <div class="app-form-actions">
+        <button
+          mat-flat-button
+          type="submit"
+          [disabled]="busy() || form.disabled || (!form.dirty && l.version !== null)"
+        >
+          {{ busy() ? 'Saving…' : 'Save' }}
+        </button>
+      </div>
+    </form>
+  }
+}

@@ -65,6 +65,18 @@ export type { StartImport$Params as StartImport$Params } from './fn/imports/star
 export { startImport as startImport } from './fn/imports/start-import';
 export type { GetInsights$Params as GetInsights$Params } from './fn/insights/get-insights';
 export { getInsights as getInsights } from './fn/insights/get-insights';
+export type { GetListing$Params as GetListing$Params } from './fn/listing/get-listing';
+export { getListing as getListing } from './fn/listing/get-listing';
+export type { SaveListing$Params as SaveListing$Params } from './fn/listing/save-listing';
+export { saveListing as saveListing } from './fn/listing/save-listing';
+export type { PutBackListing$Params as PutBackListing$Params } from './fn/listing/put-back-listing';
+export { putBackListing as putBackListing } from './fn/listing/put-back-listing';
+export type { SubmitListing$Params as SubmitListing$Params } from './fn/listing/submit-listing';
+export { submitListing as submitListing } from './fn/listing/submit-listing';
+export type { TakeDownListing$Params as TakeDownListing$Params } from './fn/listing/take-down-listing';
+export { takeDownListing as takeDownListing } from './fn/listing/take-down-listing';
+export type { WithdrawListing$Params as WithdrawListing$Params } from './fn/listing/withdraw-listing';
+export { withdrawListing as withdrawListing } from './fn/listing/withdraw-listing';
 export type { GetPhotoSettings$Params as GetPhotoSettings$Params } from './fn/photos/get-photo-settings';
 export { getPhotoSettings as getPhotoSettings } from './fn/photos/get-photo-settings';
 export type { UploadPhotoBySku$Params as UploadPhotoBySku$Params } from './fn/photos/upload-photo-by-sku';

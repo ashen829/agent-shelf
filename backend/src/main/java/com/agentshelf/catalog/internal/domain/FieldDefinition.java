@@ -12,6 +12,9 @@ import org.jspecify.annotations.Nullable;
 /**
  * One field of a category template as the supplier describes it. The constructor checks every rule
  * of ADR 0020, so an invalid definition can't exist.
+ *
+ * @param marketplaceVisible whether buyers in the marketplace see the field and can filter by it
+ *     (ADR 0027). The supplier's own agent keys and dashboard always see every field.
  */
 public record FieldDefinition(
     String key,
@@ -19,7 +22,8 @@ public record FieldDefinition(
     FieldType type,
     @Nullable String unit,
     boolean required,
-    List<String> choices) {
+    List<String> choices,
+    boolean marketplaceVisible) {
 
   public static final Pattern KEY = Pattern.compile("[a-z][a-z0-9_]{0,39}");
 
@@ -70,6 +74,17 @@ public record FieldDefinition(
     } else if (!choices.isEmpty()) {
       throw new DomainException("Only choice fields can have choices (field " + key + ").");
     }
+  }
+
+  /** A field that stays hidden in the marketplace until the supplier decides otherwise. */
+  public FieldDefinition(
+      String key,
+      String label,
+      FieldType type,
+      @Nullable String unit,
+      boolean required,
+      List<String> choices) {
+    this(key, label, type, unit, required, choices, false);
   }
 
   private static List<String> normalize(List<String> raw) {

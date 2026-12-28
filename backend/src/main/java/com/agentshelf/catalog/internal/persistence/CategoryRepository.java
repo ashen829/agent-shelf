@@ -30,6 +30,11 @@ public interface CategoryRepository extends JpaRepository<Category, UUID> {
   List<String> fieldKeys(UUID supplierId);
 
   @Query(
+      "select count(f) from CategoryField f where f.supplierId = :supplierId"
+          + " and f.marketplaceVisible = :visible")
+  long countFields(UUID supplierId, boolean visible);
+
+  @Query(
       "select c from Category c where c.supplierId = :supplierId and lower(c.name) = lower(:name)")
   Optional<Category> findByName(UUID supplierId, String name);
 

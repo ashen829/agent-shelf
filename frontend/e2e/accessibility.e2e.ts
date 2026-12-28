@@ -55,6 +55,7 @@ async function expectAllPagesAccessible(page: Page): Promise<void> {
     ['/quotes', 'Quotes'],
     ['/insights', 'Insights'],
     ['/agent-access', 'Agent access'],
+    ['/marketplace', 'Marketplace'],
   ];
   for (const [path, heading] of pages) {
     await page.goto(path);

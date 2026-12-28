@@ -1,5 +1,5 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { Component, DestroyRef, inject } from '@angular/core';
+import { Component, computed, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
@@ -8,6 +8,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter, map } from 'rxjs';
 import { Brand } from '../../../shared/brand/brand';
 import { AuthStore } from '../../auth/auth-store';
+import { MarketplaceFeature } from '../../marketplace/marketplace-feature';
 import { PendingQuotes } from '../../quotes/pending-quotes';
 
 interface NavItem {
@@ -16,6 +17,8 @@ interface NavItem {
   exact?: boolean;
   /** Shows how many quotes wait for an answer. */
   pendingBadge?: boolean;
+  /** Only while the marketplace is switched on. */
+  marketplace?: boolean;
 }
 
 interface NavGroup {
@@ -46,6 +49,7 @@ export class Shell {
   private readonly store = inject(AuthStore);
   private readonly router = inject(Router);
   protected readonly pending = inject(PendingQuotes);
+  private readonly marketplace = inject(MarketplaceFeature);
 
   protected readonly account = this.store.account;
   /** Keep in step with --app-topbar-height: the phone menu opens below the top bar. */
@@ -57,7 +61,7 @@ export class Shell {
     { initialValue: false },
   );
 
-  protected readonly groups: readonly NavGroup[] = [
+  private readonly allGroups: readonly NavGroup[] = [
     { items: [{ label: 'Dashboard', path: '/', exact: true }] },
     {
       heading: 'Products',
@@ -74,12 +78,20 @@ export class Shell {
         { label: 'Quotes', path: '/quotes', pendingBadge: true },
         { label: 'Insights', path: '/insights' },
         { label: 'Agent access', path: '/agent-access' },
+        { label: 'Marketplace', path: '/marketplace', marketplace: true },
       ],
     },
   ];
+  protected readonly groups = computed(() =>
+    this.allGroups.map((group) => ({
+      ...group,
+      items: group.items.filter((item) => !item.marketplace || this.marketplace.enabled()),
+    })),
+  );
 
   constructor() {
     void this.pending.refresh();
+    void this.marketplace.refresh();
     this.router.events
       .pipe(
         filter((e) => e instanceof NavigationEnd),

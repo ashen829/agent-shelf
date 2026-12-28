@@ -35,6 +35,8 @@ export type FieldGroup = FormGroup<{
   type: FormControl<FieldType>;
   unit: FormControl<string>;
   required: FormControl<boolean>;
+  /** Whether buyers in the marketplace see the field (ADR 0027). */
+  marketplaceVisible: FormControl<boolean>;
   /** One choice per line. */
   choices: FormControl<string>;
 }>;
@@ -60,6 +62,9 @@ export function fieldGroup(
         validators: [Validators.maxLength(30)],
       }),
       required: new FormControl(field?.required ?? false, { nonNullable: true }),
+      marketplaceVisible: new FormControl(field?.marketplaceVisible ?? false, {
+        nonNullable: true,
+      }),
       choices: new FormControl((field?.choices ?? []).join('\n'), { nonNullable: true }),
     },
     { validators: [choicesValid] },
@@ -152,6 +157,7 @@ export function toDto(row: FieldGroup): CategoryFieldDto {
     type: v.type,
     unit: v.type === 'NUMBER' && v.unit.trim() !== '' ? v.unit.trim() : null,
     required: v.required,
+    marketplaceVisible: v.marketplaceVisible,
     choices: hasChoices(v.type) ? parseChoices(v.choices) : null,
   };
 }

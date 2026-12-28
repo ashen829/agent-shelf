@@ -12,6 +12,7 @@ import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { CategoryResponse, CategoryTemplateItem } from '../../../../api/generated/models';
 import { CategoriesApi } from '../../../../api/generated/services';
+import { MarketplaceFeature } from '../../../../core/marketplace/marketplace-feature';
 import { toProblem } from '../../../../core/errors/problem';
 import { ConfirmDialog, ConfirmDialogData } from '../../../../shared/confirm-dialog/confirm-dialog';
 import { PageHeader } from '../../../../shared/page-header/page-header';
@@ -52,6 +53,7 @@ export class CategoryForm {
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
   private readonly dialog = inject(MatDialog);
+  protected readonly marketplace = inject(MarketplaceFeature);
 
   protected readonly editing = computed(() => !!this.id());
   protected readonly loading = signal(false);

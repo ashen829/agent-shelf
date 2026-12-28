@@ -82,6 +82,20 @@ describe('CategoryForm', () => {
     return { fixture, loader, element, inputs, button, labelled, settle };
   }
 
+  it('takes no input until the category has loaded, so nothing typed is overwritten', async () => {
+    const fixture = TestBed.createComponent(CategoryForm);
+    fixture.componentRef.setInput('id', 'c1');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('form')).toBeNull();
+
+    http.expectOne('/api/v1/categories/c1').flush(VEHICLES);
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('form')).not.toBeNull();
+    });
+  });
+
   it('creates a category with one new field whose key follows its label', async () => {
     const { inputs, button, settle } = await render();
 
@@ -105,6 +119,7 @@ describe('CategoryForm', () => {
           type: 'TEXT',
           unit: null,
           required: false,
+          marketplaceVisible: false,
           choices: null,
         },
       ],
