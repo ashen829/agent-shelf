@@ -122,6 +122,9 @@
       </app-panel>
 
       <app-panel heading="About you" description="Buyers read this next to your products.">
+        @if (l.logosEnabled) {
+          <app-listing-logo [logo]="l.logo" [locked]="form.disabled" />
+        }
         <mat-form-field class="full">
           <mat-label>What you sell</mat-label>
           <textarea matInput formControlName="summary" rows="4"></textarea>

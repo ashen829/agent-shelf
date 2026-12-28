@@ -3,6 +3,7 @@ package com.agentshelf.marketplace.internal.application;
 import com.agentshelf.catalog.MarketplaceFields;
 import com.agentshelf.marketplace.internal.domain.ListingProfile;
 import com.agentshelf.marketplace.internal.domain.ListingStatus;
+import com.agentshelf.media.SupplierLogo;
 import java.time.Instant;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -22,4 +23,6 @@ public record ListingView(
     List<String> deliveryAreas,
     boolean hasProducts,
     MarketplaceFields fields,
+    boolean logosEnabled,
+    SupplierLogo logo,
     @Nullable Long version) {}

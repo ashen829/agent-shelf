@@ -45,6 +45,14 @@ public interface MediaItemRepository extends JpaRepository<MediaItem, UUID> {
               + " order by product_id, position, id")
   List<MediaItem> findCovers(UUID supplierId, Collection<UUID> productIds);
 
+  /** The supplier's logos, newest first: the one shown, and one waiting or refused. */
+  @Query(
+      "select m from MediaItem m where m.supplierId = :supplierId"
+          + " and m.kind = com.agentshelf.media.internal.domain.MediaKind.LOGO"
+          + " and m.status <> com.agentshelf.media.internal.domain.MediaStatus.DELETED"
+          + " order by m.createdAt desc, m.id desc")
+  List<MediaItem> findLogos(UUID supplierId);
+
   /** Storage the supplier uses, deleted photos included until their files are gone. */
   @Query("select coalesce(sum(m.storedBytes), 0) from MediaItem m where m.supplierId = :supplierId")
   long storedBytes(UUID supplierId);

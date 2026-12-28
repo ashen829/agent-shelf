@@ -9,9 +9,12 @@ import { BaseService } from '../base-service';
 import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
+import { deleteLogo } from '../fn/listing/delete-logo';
+import { DeleteLogo$Params } from '../fn/listing/delete-logo';
 import { getListing } from '../fn/listing/get-listing';
 import { GetListing$Params } from '../fn/listing/get-listing';
 import { ListingResponse } from '../models/listing-response';
+import { LogoResponse } from '../models/logo-response';
 import { putBackListing } from '../fn/listing/put-back-listing';
 import { PutBackListing$Params } from '../fn/listing/put-back-listing';
 import { saveListing } from '../fn/listing/save-listing';
@@ -20,6 +23,8 @@ import { submitListing } from '../fn/listing/submit-listing';
 import { SubmitListing$Params } from '../fn/listing/submit-listing';
 import { takeDownListing } from '../fn/listing/take-down-listing';
 import { TakeDownListing$Params } from '../fn/listing/take-down-listing';
+import { uploadLogo } from '../fn/listing/upload-logo';
+import { UploadLogo$Params } from '../fn/listing/upload-logo';
 import { withdrawListing } from '../fn/listing/withdraw-listing';
 import { WithdrawListing$Params } from '../fn/listing/withdraw-listing';
 
@@ -97,6 +102,72 @@ export class ListingApi extends BaseService {
   saveListing(params: SaveListing$Params, context?: HttpContext): Promise<ListingResponse> {
     const resp = this.saveListing$Response(params, context);
     return resp.then((r: StrictHttpResponse<ListingResponse>): ListingResponse => r.body);
+  }
+
+  /** Path part for operation `uploadLogo()` */
+  static readonly UploadLogoPath = '/api/v1/listing/logo';
+
+  /**
+   * Add or replace the logo: stored privately and processed in the background.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `uploadLogo()` instead.
+   *
+   * This method sends `multipart/form-data` and handles request body of type `multipart/form-data`.
+   */
+  uploadLogo$Response(params?: UploadLogo$Params, context?: HttpContext): Promise<StrictHttpResponse<LogoResponse>> {
+    const obs = uploadLogo(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Add or replace the logo: stored privately and processed in the background.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `uploadLogo$Response()` instead.
+   *
+   * This method sends `multipart/form-data` and handles request body of type `multipart/form-data`.
+   */
+  uploadLogo(params?: UploadLogo$Params, context?: HttpContext): Promise<LogoResponse> {
+    const resp = this.uploadLogo$Response(params, context);
+    return resp.then((r: StrictHttpResponse<LogoResponse>): LogoResponse => r.body);
+  }
+
+  /** Path part for operation `deleteLogo()` */
+  static readonly DeleteLogoPath = '/api/v1/listing/logo';
+
+  /**
+   * Remove the logo.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `deleteLogo()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  deleteLogo$Response(params?: DeleteLogo$Params, context?: HttpContext): Promise<StrictHttpResponse<void>> {
+    const obs = deleteLogo(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Remove the logo.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `deleteLogo$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  deleteLogo(params?: DeleteLogo$Params, context?: HttpContext): Promise<void> {
+    const resp = this.deleteLogo$Response(params, context);
+    return resp.then((r: StrictHttpResponse<void>): void => r.body);
   }
 
   /** Path part for operation `putBackListing()` */

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createProduct, signUp, uniqueEmail } from './support';
+import { createProduct, png, signUp, uniqueEmail } from './support';
 
 test('marketplace: fill in a listing, send it for review and withdraw it', async ({ page }) => {
   test.setTimeout(60_000);
@@ -19,6 +19,14 @@ test('marketplace: fill in a listing, send it for review and withdraw it', async
   await expect(page.getByRole('checkbox', { name: 'Show prices' })).not.toBeChecked();
   await expect(page.getByRole('button', { name: 'Send for review' })).toBeDisabled();
 
+  // The logo is processed in the background, and needs no saving.
+  await page.getByLabel('Logo file').setInputFiles({
+    name: 'logo.png',
+    mimeType: 'image/png',
+    buffer: png(300, 300, [40, 90, 150]),
+  });
+  await expect(page.getByRole('img', { name: 'Your logo' })).toBeVisible({ timeout: 20_000 });
+
   // Saved half-finished, then the server says what is missing.
   await page.getByLabel('Business registration number').fill('PV 00123');
   await page.getByLabel('What you sell').fill('Pipes and fittings for builders.');
@@ -37,6 +45,7 @@ test('marketplace: fill in a listing, send it for review and withdraw it', async
   await page.getByRole('button', { name: 'Send for review' }).click();
   await expect(page.getByText('In review', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Company name')).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Replace logo' })).toBeDisabled();
 
   await page.reload();
   await expect(page.getByText('In review', { exact: true })).toBeVisible();

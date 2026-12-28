@@ -10,14 +10,21 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping(path = "/api/v1/listing", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -199,6 +206,86 @@ class ListingController {
   @PostMapping("/put-back")
   ListingResponse putBack(@Valid @RequestBody ListingVersionRequest body) {
     return ListingResponse.from(listings.putBack(user(), body.version()));
+  }
+
+  @Operation(
+      operationId = "uploadLogo",
+      summary = "Add or replace the logo: stored privately and processed in the background")
+  @ApiResponse(responseCode = "202", description = "Stored; the old logo stays until it is ready")
+  @ApiResponse(
+      responseCode = "403",
+      description = "Not the account owner",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @ApiResponse(
+      responseCode = "404",
+      description = "Images are switched off",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @ApiResponse(
+      responseCode = "413",
+      description = "File larger than 10 MB",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @ApiResponse(
+      responseCode = "422",
+      description =
+          "Not a JPEG, PNG or WebP image, storage is full, or the listing can't be changed now",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @ApiResponse(
+      responseCode = "429",
+      description = "Too many uploads in a minute",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @PostMapping(path = "/logo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  LogoResponse uploadLogo(@RequestPart("file") MultipartFile file) {
+    // The file name and the browser's content type are never used: the bytes decide.
+    try {
+      return LogoResponse.from(listings.uploadLogo(user(), file.getBytes()));
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
+
+  @Operation(operationId = "deleteLogo", summary = "Remove the logo")
+  @ApiResponse(responseCode = "204", description = "Removed, or there was none")
+  @ApiResponse(
+      responseCode = "403",
+      description = "Not the account owner",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @ApiResponse(
+      responseCode = "404",
+      description = "Images are switched off",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @ApiResponse(
+      responseCode = "422",
+      description = "The listing can't be changed now",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @DeleteMapping("/logo")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void deleteLogo() {
+    listings.removeLogo(user());
   }
 
   private CurrentUser user() {

@@ -204,7 +204,7 @@ Built without waiting for the pilots (owner's decision, 2026-12-29), switched of
 (`AGENTSHELF_MARKETPLACE_ENABLED`). Slices:
 - 9a (done): ADRs 0027 to 0029 and this plan.
 - 9b (done): supplier listing: profile, visibility choices, public fields, review request, dashboard page.
-  The logo follows as slice 9b.2.
+  9b.2 (done): the company logo, through the photo pipeline.
 - 9c: platform admins, review, suspension, admin log and the console.
 - 9d: buyer accounts: sign-up, login and profile.
 - 9e: OAuth: authorization server, consent page, connected assistants.

@@ -42,6 +42,7 @@ export type { ListingRequest } from './models/listing-request';
 export type { ListingResponse } from './models/listing-response';
 export type { ListingVersionRequest } from './models/listing-version-request';
 export type { LoginRequest } from './models/login-request';
+export type { LogoResponse } from './models/logo-response';
 export type { MissedSearchResponse } from './models/missed-search-response';
 export type { MoneyResponse } from './models/money-response';
 export type { NewFieldDto } from './models/new-field-dto';

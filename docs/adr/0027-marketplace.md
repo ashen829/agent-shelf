@@ -51,6 +51,9 @@ search, and the order of results must be fair and explainable.
   supplier's rules, so one can be refused while the others go through. Sending the same `buyerRef`
   again is safe for each. The supplier sees the buyer's company, contact name and email. The buyer
   sees the supplier's contact email once a quote is approved.
+- **Logo.** Stored through the photo pipeline (ADR 0021). A new logo is public once processed, without
+  waiting for staff: it is only shown beside the checked company name, and staff can suspend a
+  listing that misuses one. It can't change while staff check the listing.
 - **Reading limits.** At most 10 pages of 50 results per search, so catalogs are harder to copy.
 
 ## Options considered

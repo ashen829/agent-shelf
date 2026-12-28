@@ -65,7 +65,9 @@
     chooses what strangers see (prices, stock quantities, locations; custom fields one by one in
     Categories) and sends it for a check. States: draft, in review, public, taken down, suspended.
     Everything starts hidden except the fields of starter templates. A new name, website or registration
-    number of a public listing waits for staff while buyers see the old one.
+    number of a public listing waits for staff while buyers see the old one. The logo (where images are
+    switched on) goes through the photo pipeline and is public once ready; it can't change while staff
+    check the listing.
 
 Planned after M6 (see `ROADMAP.md`, M7–M10): suppliers from any industry with custom fields,
 photos, videos and locations; one marketplace connector for every listed supplier, with OAuth
@@ -153,7 +155,7 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
   waiting for its email link; deleted when used or after 24 hours)
 
 **media** (M7)
-- `media_item`: supplier_id, product_id, kind (`PHOTO`, `VIDEO`), status (`UPLOADED`, `READY`, `REJECTED`,
+- `media_item`: supplier_id, product_id (none for a logo), kind (`PHOTO`, `VIDEO`, `LOGO`), status (`UPLOADED`, `READY`, `REJECTED`,
   `DELETED`), rejection_reason, content_type, original_key, large_key, thumbnail_key,
   original_bytes, stored_bytes, width, height, sha256, alt_text, position, video_provider
   (`YOUTUBE`, `VIMEO`), video_id. A photo has the file columns; a video has only its provider and

@@ -9,6 +9,8 @@ import com.agentshelf.marketplace.internal.domain.Listing;
 import com.agentshelf.marketplace.internal.domain.ListingProfile;
 import com.agentshelf.marketplace.internal.domain.ListingStatus;
 import com.agentshelf.marketplace.internal.persistence.ListingRepository;
+import com.agentshelf.media.MediaApi;
+import com.agentshelf.media.SupplierLogo;
 import com.agentshelf.rules.PriceCalculator;
 import com.agentshelf.shared.ConflictException;
 import com.agentshelf.shared.DomainException;
@@ -36,6 +38,7 @@ public class ListingService {
   private final ListingRepository listings;
   private final CatalogApi catalog;
   private final PriceCalculator calculator;
+  private final MediaApi media;
   private final IdentityApi identity;
   private final boolean enabled;
 
@@ -43,11 +46,13 @@ public class ListingService {
       ListingRepository listings,
       CatalogApi catalog,
       PriceCalculator calculator,
+      MediaApi media,
       IdentityApi identity,
       @Value("${agentshelf.marketplace.enabled:false}") boolean enabled) {
     this.listings = listings;
     this.catalog = catalog;
     this.calculator = calculator;
+    this.media = media;
     this.identity = identity;
     this.enabled = enabled;
   }
@@ -120,6 +125,24 @@ public class ListingService {
     return change(user, version, Listing::putBack);
   }
 
+  /** Takes a new logo, shown beside the checked company name once it is processed. */
+  @Transactional
+  public SupplierLogo uploadLogo(CurrentUser user, byte[] content) {
+    requireLogoEditable(user);
+    return media.uploadLogo(user.supplierId(), content);
+  }
+
+  @Transactional
+  public void removeLogo(CurrentUser user) {
+    requireLogoEditable(user);
+    media.removeLogo(user.supplierId());
+  }
+
+  private void requireLogoEditable(CurrentUser user) {
+    requireOwner(user);
+    listings.findBySupplierId(user.supplierId()).ifPresent(Listing::requireEditable);
+  }
+
   private ListingView change(CurrentUser user, long version, Consumer<Listing> step) {
     requireOwner(user);
     Listing listing =
@@ -186,6 +209,8 @@ public class ListingService {
         calculator.rules(supplierId).deliveryAreas(),
         catalog.hasActiveProducts(supplierId),
         catalog.marketplaceFields(supplierId),
+        media.enabled(),
+        media.logo(supplierId),
         version);
   }
 }

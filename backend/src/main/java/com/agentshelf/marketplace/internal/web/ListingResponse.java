@@ -38,7 +38,9 @@ record ListingResponse(
     @Schema(description = "Custom fields that buyers see") long visibleFields,
     @Schema(description = "Custom fields that buyers don't see") long hiddenFields,
     @Schema(nullable = true, description = "Null when the listing was never saved")
-        @Nullable Long version) {
+        @Nullable Long version,
+    @Schema(description = "Whether a logo can be uploaded") boolean logosEnabled,
+    LogoResponse logo) {
 
   static ListingResponse from(ListingView view) {
     ListingProfile p = view.profile();
@@ -63,6 +65,8 @@ record ListingResponse(
         view.hasProducts(),
         view.fields().visible(),
         view.fields().hidden(),
-        view.version());
+        view.version(),
+        view.logosEnabled(),
+        LogoResponse.from(view.logo()));
   }
 }

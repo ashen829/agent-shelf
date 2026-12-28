@@ -69,6 +69,10 @@ export type { GetListing$Params as GetListing$Params } from './fn/listing/get-li
 export { getListing as getListing } from './fn/listing/get-listing';
 export type { SaveListing$Params as SaveListing$Params } from './fn/listing/save-listing';
 export { saveListing as saveListing } from './fn/listing/save-listing';
+export type { UploadLogo$Params as UploadLogo$Params } from './fn/listing/upload-logo';
+export { uploadLogo as uploadLogo } from './fn/listing/upload-logo';
+export type { DeleteLogo$Params as DeleteLogo$Params } from './fn/listing/delete-logo';
+export { deleteLogo as deleteLogo } from './fn/listing/delete-logo';
 export type { PutBackListing$Params as PutBackListing$Params } from './fn/listing/put-back-listing';
 export { putBackListing as putBackListing } from './fn/listing/put-back-listing';
 export type { SubmitListing$Params as SubmitListing$Params } from './fn/listing/submit-listing';

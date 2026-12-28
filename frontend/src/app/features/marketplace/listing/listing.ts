@@ -19,6 +19,7 @@ import { PageHeader } from '../../../shared/page-header/page-header';
 import { Panel } from '../../../shared/panel/panel';
 import { StatusChip, StatusTone } from '../../../shared/status-chip/status-chip';
 import { countryOptions } from './countries';
+import { ListingLogo } from './listing-logo';
 
 type Status = ListingResponse['status'];
 type Step = 'submit' | 'withdraw' | 'takeDown' | 'putBack';
@@ -63,6 +64,7 @@ const DONE: Record<Step, string> = {
   selector: 'app-listing',
   imports: [
     EmptyState,
+    ListingLogo,
     MatButtonModule,
     MatCheckboxModule,
     MatFormFieldModule,
