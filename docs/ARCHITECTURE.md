@@ -20,6 +20,7 @@ One deployable backend, split into modules with boundaries enforced by Spring Mo
 | `agentgateway` | MCP server, buyer agent API keys, rate limits | None (edge module) |
 | `notifications` | Email to suppliers (quote digest), the `EmailSender` port | `EmailSender` |
 | `insights` | Agent activity and demand gaps | Insight report (listens to events, reads quote counts) |
+| `marketplace` (M9) | Suppliers' public listings, what they show, and their review (ADR 0027, 0029) | None yet (slice 9f) |
 | `shared` | Tiny shared kernel: `Money`, ID types, error types | Keep it small |
 
 Dependency direction (no cycles):
@@ -29,6 +30,7 @@ Dependency direction (no cycles):
 - `quotes` uses `catalog` and `rules`.
 - `notifications` uses `quotes` and `identity` (a background job). `insights` listens to events to
   store them, and reads per-agent quote counts through `QuotesApi` to build its report (ADR 0015).
+- `marketplace` uses `catalog` and `rules` to show a supplier what buyers will see.
 - Every module may use `identity` for tenant context and `shared`.
 
 ## Inside a module

@@ -166,6 +166,16 @@ describe('ProductForm', () => {
     expect(navigateByUrl).not.toHaveBeenCalled();
   });
 
+  it('takes no input until the product has loaded, so nothing typed is overwritten', async () => {
+    const { element, fixture } = await render(SAVED.id);
+    expect(element.querySelector('form')).toBeNull();
+
+    http.expectOne(`/api/v1/products/${SAVED.id}`).flush(SAVED);
+    await answerTemplate(fixture);
+    fixture.detectChanges();
+    expect(element.querySelector('form')).not.toBeNull();
+  });
+
   it('loads a product for editing and saves it with the loaded version', async () => {
     const { loader, input, fixture } = await render(SAVED.id);
 

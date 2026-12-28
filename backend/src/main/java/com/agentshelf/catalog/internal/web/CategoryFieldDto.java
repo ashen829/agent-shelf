@@ -32,7 +32,14 @@ record CategoryFieldDto(
     @Schema(nullable = true, description = "Choice fields only: 1 to 100 choices")
         @Nullable
         @Size(max = 100)
-        List<@NotBlank @Size(max = 100) String> choices) {
+        List<@NotBlank @Size(max = 100) String> choices,
+    @Schema(
+            nullable = true,
+            defaultValue = "false",
+            description =
+                "Whether buyers in the marketplace see this field and can filter by it. Your own"
+                    + " agent keys always see it")
+        @Nullable Boolean marketplaceVisible) {
 
   static CategoryFieldDto from(FieldDefinition definition) {
     return new CategoryFieldDto(
@@ -41,7 +48,8 @@ record CategoryFieldDto(
         definition.type(),
         definition.unit(),
         definition.required(),
-        definition.choices().isEmpty() ? null : definition.choices());
+        definition.choices().isEmpty() ? null : definition.choices(),
+        definition.marketplaceVisible());
   }
 
   FieldDefinition toDefinition() {
@@ -51,6 +59,7 @@ record CategoryFieldDto(
         type,
         unit,
         Boolean.TRUE.equals(required),
-        choices == null ? List.of() : choices);
+        choices == null ? List.of() : choices,
+        Boolean.TRUE.equals(marketplaceVisible));
   }
 }

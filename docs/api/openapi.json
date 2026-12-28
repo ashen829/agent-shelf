@@ -21,6 +21,9 @@
     "description" : "The signed-in supplier's product photos (ADR 0021)",
     "name" : "Photos"
   }, {
+    "description" : "The supplier's public listing in the marketplace",
+    "name" : "Listing"
+  }, {
     "description" : "The supplier's business rules: quantity prices and order rules",
     "name" : "Rules"
   }, {
@@ -1800,6 +1803,388 @@
         },
         "summary" : "Top searches, searches with no results, activity per agent and the approval rate",
         "tags" : [ "Insights" ]
+      }
+    },
+    "/api/v1/listing" : {
+      "get" : {
+        "operationId" : "getListing",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ListingResponse"
+                }
+              }
+            },
+            "description" : "The listing, or a first suggestion if there is none yet"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          }
+        },
+        "summary" : "The supplier's listing",
+        "tags" : [ "Listing" ]
+      },
+      "put" : {
+        "operationId" : "saveListing",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ListingRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ListingResponse"
+                }
+              }
+            },
+            "description" : "Saved"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid fields"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not the account owner"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Someone saved the listing first"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "A value is invalid, or the listing can't be changed now"
+          }
+        },
+        "summary" : "Save the listing's profile and what it shows",
+        "tags" : [ "Listing" ]
+      }
+    },
+    "/api/v1/listing/put-back" : {
+      "post" : {
+        "operationId" : "putBackListing",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ListingVersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ListingResponse"
+                }
+              }
+            },
+            "description" : "The listing now"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not the account owner"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Someone changed the listing first"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The listing is not in a state that allows this"
+          }
+        },
+        "summary" : "Make a listing public again after taking it down",
+        "tags" : [ "Listing" ]
+      }
+    },
+    "/api/v1/listing/submit" : {
+      "post" : {
+        "operationId" : "submitListing",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ListingVersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ListingResponse"
+                }
+              }
+            },
+            "description" : "The listing now"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not the account owner"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Someone changed the listing first"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The listing is not in a state that allows this"
+          }
+        },
+        "summary" : "Ask our staff to check the listing and make it public",
+        "tags" : [ "Listing" ]
+      }
+    },
+    "/api/v1/listing/take-down" : {
+      "post" : {
+        "operationId" : "takeDownListing",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ListingVersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ListingResponse"
+                }
+              }
+            },
+            "description" : "The listing now"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not the account owner"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Someone changed the listing first"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The listing is not in a state that allows this"
+          }
+        },
+        "summary" : "Hide a public listing from buyers at once",
+        "tags" : [ "Listing" ]
+      }
+    },
+    "/api/v1/listing/withdraw" : {
+      "post" : {
+        "operationId" : "withdrawListing",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ListingVersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ListingResponse"
+                }
+              }
+            },
+            "description" : "The listing now"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not the account owner"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Someone changed the listing first"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The listing is not in a state that allows this"
+          }
+        },
+        "summary" : "Take the listing back from review to change it",
+        "tags" : [ "Listing" ]
       }
     },
     "/api/v1/photo-settings" : {
@@ -3728,6 +4113,11 @@
             "maxLength" : 100,
             "minLength" : 0
           },
+          "marketplaceVisible" : {
+            "type" : [ "boolean", "null" ],
+            "default" : false,
+            "description" : "Whether buyers in the marketplace see this field and can filter by it. Your own agent keys always see it"
+          },
           "required" : {
             "type" : [ "boolean", "null" ],
             "default" : false,
@@ -4570,6 +4960,167 @@
           }
         },
         "required" : [ "productId", "quantity", "unitPrice" ]
+      },
+      "ListingRequest" : {
+        "type" : "object",
+        "properties" : {
+          "city" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "contactEmail" : {
+            "type" : [ "string", "null" ],
+            "description" : "Shown to a buyer once you approve their quote",
+            "maxLength" : 254,
+            "minLength" : 0
+          },
+          "country" : {
+            "type" : [ "string", "null" ],
+            "description" : "ISO 3166 code of two letters",
+            "example" : "LK",
+            "maxLength" : 2,
+            "minLength" : 0
+          },
+          "locationsVisible" : {
+            "type" : "boolean",
+            "description" : "False: buyers don't see where a product is"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "pricesVisible" : {
+            "type" : "boolean",
+            "description" : "False: buyers ask for a quote to learn a price"
+          },
+          "registrationNumber" : {
+            "type" : [ "string", "null" ],
+            "description" : "Only for our staff, who check the company with it",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "stockVisible" : {
+            "type" : "boolean",
+            "description" : "False: buyers only see whether a product is in stock"
+          },
+          "summary" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "version" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "The version you loaded, to detect lost updates; null if never saved"
+          },
+          "website" : {
+            "type" : [ "string", "null" ],
+            "example" : "https://www.example.com",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "locationsVisible", "name", "pricesVisible", "stockVisible" ]
+      },
+      "ListingResponse" : {
+        "type" : "object",
+        "properties" : {
+          "changesInReview" : {
+            "type" : "boolean",
+            "description" : "A checked listing whose new company name, website or registration number waits for staff; buyers see the old ones until then"
+          },
+          "city" : {
+            "type" : [ "string", "null" ]
+          },
+          "contactEmail" : {
+            "type" : [ "string", "null" ]
+          },
+          "country" : {
+            "type" : [ "string", "null" ]
+          },
+          "deliveryAreas" : {
+            "type" : "array",
+            "description" : "From the rules, and public too. Empty: delivers anywhere",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "enabled" : {
+            "type" : "boolean",
+            "description" : "False while the marketplace is switched off"
+          },
+          "hasProducts" : {
+            "type" : "boolean",
+            "description" : "At least one active product, which a listing needs"
+          },
+          "hiddenFields" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Custom fields that buyers don't see"
+          },
+          "locationsVisible" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "pricesVisible" : {
+            "type" : "boolean"
+          },
+          "registrationNumber" : {
+            "type" : [ "string", "null" ]
+          },
+          "staffMessage" : {
+            "type" : [ "string", "null" ],
+            "description" : "Why staff sent the listing back or suspended it"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "DRAFT", "IN_REVIEW", "LISTED", "UNLISTED", "SUSPENDED" ]
+          },
+          "stockVisible" : {
+            "type" : "boolean"
+          },
+          "submittedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "summary" : {
+            "type" : [ "string", "null" ]
+          },
+          "verifiedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "When staff last checked the company"
+          },
+          "version" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "Null when the listing was never saved"
+          },
+          "visibleFields" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Custom fields that buyers see"
+          },
+          "website" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "changesInReview", "deliveryAreas", "enabled", "hasProducts", "hiddenFields", "locationsVisible", "name", "pricesVisible", "status", "stockVisible", "visibleFields" ]
+      },
+      "ListingVersionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The version you loaded, to detect lost updates"
+          }
+        },
+        "required" : [ "version" ]
       },
       "LoginRequest" : {
         "type" : "object",

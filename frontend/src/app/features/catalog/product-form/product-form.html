@@ -26,190 +26,193 @@
   <p class="app-alert" role="alert">{{ message }}</p>
 }
 
-<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-  <app-panel heading="Product details">
-    <div class="app-form-row">
-      <mat-form-field>
-        <mat-label>SKU</mat-label>
-        <input matInput formControlName="sku" autocomplete="off" />
-        <mat-hint>Your product code, for example PVC-20</mat-hint>
-        @if (form.controls.sku.hasError('server')) {
-          <mat-error>{{ form.controls.sku.getError('server') }}</mat-error>
-        } @else if (form.controls.sku.hasError('required')) {
-          <mat-error>Enter a SKU.</mat-error>
-        } @else if (form.controls.sku.hasError('pattern')) {
-          <mat-error>Use up to 64 letters, digits or . _ / - (no spaces).</mat-error>
-        }
-      </mat-form-field>
-
-      <mat-form-field class="wide">
-        <mat-label>Name</mat-label>
-        <input matInput formControlName="name" autocomplete="off" />
-        @if (form.controls.name.hasError('server')) {
-          <mat-error>{{ form.controls.name.getError('server') }}</mat-error>
-        } @else if (form.controls.name.hasError('required')) {
-          <mat-error>Enter a name.</mat-error>
-        } @else if (form.controls.name.hasError('maxlength')) {
-          <mat-error>Use at most 200 characters.</mat-error>
-        }
-      </mat-form-field>
-    </div>
-
-    <mat-form-field class="full">
-      <mat-label>Description</mat-label>
-      <textarea matInput formControlName="description" rows="3"></textarea>
-      @if (form.controls.description.hasError('maxlength')) {
-        <mat-error>Use at most 2000 characters.</mat-error>
-      }
-    </mat-form-field>
-
-    <div class="app-form-row">
-      <mat-form-field>
-        <mat-label>Category</mat-label>
-        <input
-          matInput
-          formControlName="category"
-          autocomplete="off"
-          [matAutocomplete]="categoryList"
-        />
-        <mat-autocomplete #categoryList="matAutocomplete">
-          @for (name of categoryOptions(); track name) {
-            <mat-option [value]="name">{{ name }}</mat-option>
+<!-- Only once loaded: filling the form would overwrite what was typed before. -->
+@if (!loading()) {
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <app-panel heading="Product details">
+      <div class="app-form-row">
+        <mat-form-field>
+          <mat-label>SKU</mat-label>
+          <input matInput formControlName="sku" autocomplete="off" />
+          <mat-hint>Your product code, for example PVC-20</mat-hint>
+          @if (form.controls.sku.hasError('server')) {
+            <mat-error>{{ form.controls.sku.getError('server') }}</mat-error>
+          } @else if (form.controls.sku.hasError('required')) {
+            <mat-error>Enter a SKU.</mat-error>
+          } @else if (form.controls.sku.hasError('pattern')) {
+            <mat-error>Use up to 64 letters, digits or . _ / - (no spaces).</mat-error>
           }
-        </mat-autocomplete>
-        <mat-hint>Optional. Pick one of yours, or type a new name to create it</mat-hint>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>Unit</mat-label>
-        <input matInput formControlName="unit" autocomplete="off" />
-        <mat-hint>Optional, for example m, kg, box</mat-hint>
-      </mat-form-field>
-    </div>
-  </app-panel>
+        </mat-form-field>
 
-  @if (dropped().length > 0) {
-    <div class="app-warning" role="status">
-      <p>
-        {{ form.controls.category.value.trim() || 'No category' }} has no field for these values.
-        Saving removes them:
-      </p>
-      <ul class="dropped">
-        @for (d of dropped(); track d.key) {
-          <li>{{ d.label }}: {{ d.value }}</li>
+        <mat-form-field class="wide">
+          <mat-label>Name</mat-label>
+          <input matInput formControlName="name" autocomplete="off" />
+          @if (form.controls.name.hasError('server')) {
+            <mat-error>{{ form.controls.name.getError('server') }}</mat-error>
+          } @else if (form.controls.name.hasError('required')) {
+            <mat-error>Enter a name.</mat-error>
+          } @else if (form.controls.name.hasError('maxlength')) {
+            <mat-error>Use at most 200 characters.</mat-error>
+          }
+        </mat-form-field>
+      </div>
+
+      <mat-form-field class="full">
+        <mat-label>Description</mat-label>
+        <textarea matInput formControlName="description" rows="3"></textarea>
+        @if (form.controls.description.hasError('maxlength')) {
+          <mat-error>Use at most 2000 characters.</mat-error>
         }
-      </ul>
-    </div>
-  }
+      </mat-form-field>
 
-  @if (matchedCategory(); as category) {
-    @if (template.isLoading()) {
-      <mat-progress-bar mode="indeterminate" aria-label="Loading the category’s fields" />
-    } @else if (template.error()) {
-      <p class="app-alert" role="alert">
-        The fields of {{ category.name }} could not be loaded. Saving keeps the product’s current
-        values.
-      </p>
-    } @else if (fields().length > 0) {
-      <app-panel
-        [heading]="category.name + ' details'"
-        description="Fields of this category. Buyers’ agents can read and filter by them."
-      >
-        <app-field-inputs [fields]="fields()" [group]="form.controls.attributes" />
-      </app-panel>
+      <div class="app-form-row">
+        <mat-form-field>
+          <mat-label>Category</mat-label>
+          <input
+            matInput
+            formControlName="category"
+            autocomplete="off"
+            [matAutocomplete]="categoryList"
+          />
+          <mat-autocomplete #categoryList="matAutocomplete">
+            @for (name of categoryOptions(); track name) {
+              <mat-option [value]="name">{{ name }}</mat-option>
+            }
+          </mat-autocomplete>
+          <mat-hint>Optional. Pick one of yours, or type a new name to create it</mat-hint>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Unit</mat-label>
+          <input matInput formControlName="unit" autocomplete="off" />
+          <mat-hint>Optional, for example m, kg, box</mat-hint>
+        </mat-form-field>
+      </div>
+    </app-panel>
+
+    @if (dropped().length > 0) {
+      <div class="app-warning" role="status">
+        <p>
+          {{ form.controls.category.value.trim() || 'No category' }} has no field for these values.
+          Saving removes them:
+        </p>
+        <ul class="dropped">
+          @for (d of dropped(); track d.key) {
+            <li>{{ d.label }}: {{ d.value }}</li>
+          }
+        </ul>
+      </div>
     }
-  }
 
-  <app-panel
-    heading="Price and stock"
-    description="The price for one unit. Add cheaper prices for larger orders under Quantity prices."
-  >
-    <div class="app-form-row">
-      <mat-form-field>
-        <mat-label>Price</mat-label>
-        <input matInput formControlName="price" inputmode="decimal" autocomplete="off" />
-        <span matTextSuffix>{{ currency() }}</span>
-        <mat-hint>Up to 4 decimals, for example 0.0125</mat-hint>
-        @if (form.controls.price.hasError('server')) {
-          <mat-error>{{ form.controls.price.getError('server') }}</mat-error>
-        } @else if (form.controls.price.hasError('required')) {
-          <mat-error>Enter a price.</mat-error>
-        } @else if (form.controls.price.hasError('pattern')) {
-          <mat-error>Use a number like 12.50, with at most 4 decimals.</mat-error>
-        }
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>Stock</mat-label>
-        <input matInput type="number" min="0" step="1" formControlName="stockQty" />
-        @if (form.controls.stockQty.invalid) {
-          <mat-error>Enter a whole number, 0 or more.</mat-error>
-        }
-      </mat-form-field>
-    </div>
-  </app-panel>
-
-  <app-panel
-    heading="Location"
-    [landmark]="true"
-    description="Optional. Buyers’ agents see it, so they can find products near them: use a shop, warehouse or business address, never a home address."
-  >
-    <div class="app-form-row" formGroupName="location">
-      <mat-form-field>
-        <mat-label>Place name</mat-label>
-        <input
-          matInput
-          formControlName="name"
-          autocomplete="off"
-          [attr.aria-invalid]="locationMissing('name') ? true : null"
-        />
-        <mat-hint>A town or street, like Peradeniya Road, Kandy</mat-hint>
-        @if (form.controls.location.controls.name.hasError('server')) {
-          <mat-error>{{ form.controls.location.controls.name.getError('server') }}</mat-error>
-        } @else if (form.controls.location.controls.name.hasError('maxlength')) {
-          <mat-error>Use at most 200 characters.</mat-error>
-        }
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>Coordinates</mat-label>
-        <input
-          matInput
-          formControlName="coordinates"
-          inputmode="decimal"
-          autocomplete="off"
-          [attr.aria-invalid]="locationMissing('coordinates') ? true : null"
-        />
-        <mat-hint>
-          Latitude, longitude. In Google Maps, right-click the place and click the numbers to copy
-          them.
-        </mat-hint>
-        @if (form.controls.location.controls.coordinates.hasError('server')) {
-          <mat-error>
-            {{ form.controls.location.controls.coordinates.getError('server') }}
-          </mat-error>
-        } @else if (form.controls.location.controls.coordinates.hasError('coordinates')) {
-          <mat-error>
-            {{ form.controls.location.controls.coordinates.getError('coordinates') }}
-          </mat-error>
-        }
-      </mat-form-field>
-    </div>
-    @if (locationMissing('name') || locationMissing('coordinates')) {
-      <p class="location-missing" role="alert">
-        {{
-          locationMissing('name')
-            ? 'Give the location a name, or clear the coordinates.'
-            : 'Add the coordinates, or clear the place name.'
-        }}
-      </p>
+    @if (matchedCategory(); as category) {
+      @if (template.isLoading()) {
+        <mat-progress-bar mode="indeterminate" aria-label="Loading the category’s fields" />
+      } @else if (template.error()) {
+        <p class="app-alert" role="alert">
+          The fields of {{ category.name }} could not be loaded. Saving keeps the product’s current
+          values.
+        </p>
+      } @else if (fields().length > 0) {
+        <app-panel
+          [heading]="category.name + ' details'"
+          description="Fields of this category. Buyers’ agents can read and filter by them."
+        >
+          <app-field-inputs [fields]="fields()" [group]="form.controls.attributes" />
+        </app-panel>
+      }
     }
-  </app-panel>
 
-  <div class="app-form-actions">
-    <button mat-flat-button type="submit" [disabled]="saving() || loading()">
-      {{ saving() ? 'Saving…' : editing() ? 'Save changes' : 'Add product' }}
-    </button>
-    <a mat-button routerLink="/catalog">Cancel</a>
-  </div>
-</form>
+    <app-panel
+      heading="Price and stock"
+      description="The price for one unit. Add cheaper prices for larger orders under Quantity prices."
+    >
+      <div class="app-form-row">
+        <mat-form-field>
+          <mat-label>Price</mat-label>
+          <input matInput formControlName="price" inputmode="decimal" autocomplete="off" />
+          <span matTextSuffix>{{ currency() }}</span>
+          <mat-hint>Up to 4 decimals, for example 0.0125</mat-hint>
+          @if (form.controls.price.hasError('server')) {
+            <mat-error>{{ form.controls.price.getError('server') }}</mat-error>
+          } @else if (form.controls.price.hasError('required')) {
+            <mat-error>Enter a price.</mat-error>
+          } @else if (form.controls.price.hasError('pattern')) {
+            <mat-error>Use a number like 12.50, with at most 4 decimals.</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Stock</mat-label>
+          <input matInput type="number" min="0" step="1" formControlName="stockQty" />
+          @if (form.controls.stockQty.invalid) {
+            <mat-error>Enter a whole number, 0 or more.</mat-error>
+          }
+        </mat-form-field>
+      </div>
+    </app-panel>
+
+    <app-panel
+      heading="Location"
+      [landmark]="true"
+      description="Optional. Buyers’ agents see it, so they can find products near them: use a shop, warehouse or business address, never a home address."
+    >
+      <div class="app-form-row" formGroupName="location">
+        <mat-form-field>
+          <mat-label>Place name</mat-label>
+          <input
+            matInput
+            formControlName="name"
+            autocomplete="off"
+            [attr.aria-invalid]="locationMissing('name') ? true : null"
+          />
+          <mat-hint>A town or street, like Peradeniya Road, Kandy</mat-hint>
+          @if (form.controls.location.controls.name.hasError('server')) {
+            <mat-error>{{ form.controls.location.controls.name.getError('server') }}</mat-error>
+          } @else if (form.controls.location.controls.name.hasError('maxlength')) {
+            <mat-error>Use at most 200 characters.</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Coordinates</mat-label>
+          <input
+            matInput
+            formControlName="coordinates"
+            inputmode="decimal"
+            autocomplete="off"
+            [attr.aria-invalid]="locationMissing('coordinates') ? true : null"
+          />
+          <mat-hint>
+            Latitude, longitude. In Google Maps, right-click the place and click the numbers to copy
+            them.
+          </mat-hint>
+          @if (form.controls.location.controls.coordinates.hasError('server')) {
+            <mat-error>
+              {{ form.controls.location.controls.coordinates.getError('server') }}
+            </mat-error>
+          } @else if (form.controls.location.controls.coordinates.hasError('coordinates')) {
+            <mat-error>
+              {{ form.controls.location.controls.coordinates.getError('coordinates') }}
+            </mat-error>
+          }
+        </mat-form-field>
+      </div>
+      @if (locationMissing('name') || locationMissing('coordinates')) {
+        <p class="location-missing" role="alert">
+          {{
+            locationMissing('name')
+              ? 'Give the location a name, or clear the coordinates.'
+              : 'Add the coordinates, or clear the place name.'
+          }}
+        </p>
+      }
+    </app-panel>
+
+    <div class="app-form-actions">
+      <button mat-flat-button type="submit" [disabled]="saving() || loading()">
+        {{ saving() ? 'Saving…' : editing() ? 'Save changes' : 'Add product' }}
+      </button>
+      <a mat-button routerLink="/catalog">Cancel</a>
+    </div>
+  </form>
+}
 
 <!-- Outside the form: Enter in an alt text box must not submit the product. -->
 @if (id(); as productId) {

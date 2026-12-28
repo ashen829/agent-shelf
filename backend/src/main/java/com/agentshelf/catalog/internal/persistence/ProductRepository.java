@@ -22,6 +22,8 @@ public interface ProductRepository
   Optional<Product> findByIdAndSupplierId(UUID id, UUID supplierId);
 
   /** Products of one supplier with a status, by SKU, at most {@code limit}. */
+  boolean existsBySupplierIdAndStatus(UUID supplierId, ProductStatus status);
+
   List<Product> findBySupplierIdAndStatusOrderBySkuAsc(
       UUID supplierId, ProductStatus status, Limit limit);
 

@@ -15,6 +15,11 @@ export interface CategoryFieldDto {
   label: string;
 
   /**
+   * Whether buyers in the marketplace see this field and can filter by it. Your own agent keys always see it
+   */
+  marketplaceVisible?: (boolean | null);
+
+  /**
    * A product must fill a required field
    */
   required?: (boolean | null);

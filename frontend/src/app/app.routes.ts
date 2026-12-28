@@ -121,6 +121,13 @@ export const routes: Routes = [
           import('./features/agents/agent-access/agent-access').then((m) => m.AgentAccess),
       },
       {
+        path: 'marketplace',
+        title: 'Marketplace · AgentShelf',
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./features/marketplace/listing/listing').then((m) => m.Listing),
+      },
+      {
         path: 'suggestions',
         title: 'AI suggestions · AgentShelf',
         loadComponent: () =>

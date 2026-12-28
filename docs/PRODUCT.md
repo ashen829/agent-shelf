@@ -60,6 +60,12 @@
     says buyers' agents see it, so it is a business address. Price lists can fill it from a name
     column with latitude and longitude columns, or one "lat, lng" column; leaving the location
     columns out keeps the products' locations. Agents search by distance (slice 7f).
+12. **Marketplace listing** (M9, slice 9b, ADR 0027 and 0029; off unless
+    `AGENTSHELF_MARKETPLACE_ENABLED=true`): on the Marketplace page the owner writes the company's profile,
+    chooses what strangers see (prices, stock quantities, locations; custom fields one by one in
+    Categories) and sends it for a check. States: draft, in review, public, taken down, suspended.
+    Everything starts hidden except the fields of starter templates. A new name, website or registration
+    number of a public listing waits for staff while buyers see the old one.
 
 Planned after M6 (see `ROADMAP.md`, M7–M10): suppliers from any industry with custom fields,
 photos, videos and locations; one marketplace connector for every listed supplier, with OAuth
@@ -98,10 +104,16 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
   latitude, longitude (all three or none), location (PostGIS point generated from them, GiST index)
 - `category`: supplier_id, name (unique per supplier, ignoring case)
 - `category_field`: supplier_id, category_id, field_key, label, field_type (`TEXT`, `LONG_TEXT`,
-  `NUMBER`, `YES_NO`, `DATE`, `CHOICE`, `MULTI_CHOICE`), unit, required, position, choices
+  `NUMBER`, `YES_NO`, `DATE`, `CHOICE`, `MULTI_CHOICE`), unit, required, position, choices,
+  marketplace_visible
 - `import_job`: supplier_id, file_name, status, rows_total, rows_failed, error_report,
   target_category_id, field_columns (JSONB: column to field key), values_skipped, and the columns
   of the location name, latitude, longitude or coordinates
+
+**marketplace**
+- `listing` (one per supplier): status (`DRAFT`, `IN_REVIEW`, `LISTED`, `UNLISTED`, `SUSPENDED`), name,
+  website and registration_number (as written, and as last verified by staff), summary, city, country,
+  contact_email, prices_visible, stock_visible, locations_visible, submitted_at, staff_message
 
 **enrichment**
 - `enrichment_job`: supplier_id, status, model, batch_id, products_total, products_failed,
