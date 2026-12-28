@@ -25,6 +25,18 @@ public interface CategoryRepository extends JpaRepository<Category, UUID> {
           + " where c.supplierId = :supplierId and c.id in :ids")
   List<Category> withFields(UUID supplierId, Collection<UUID> ids);
 
+  /** These categories with their fields loaded, if they belong to one of the suppliers. */
+  @Query(
+      "select distinct c from Category c left join fetch c.fields"
+          + " where c.supplierId in :supplierIds and c.id in :ids")
+  List<Category> withFields(Collection<UUID> supplierIds, Collection<UUID> ids);
+
+  /** The category with this name of each of these suppliers, ignoring case, with its fields. */
+  @Query(
+      "select distinct c from Category c left join fetch c.fields"
+          + " where c.supplierId in :supplierIds and lower(c.name) = lower(:name)")
+  List<Category> named(Collection<UUID> supplierIds, String name);
+
   /** Every field key used by any of the supplier's categories. */
   @Query("select distinct f.fieldKey from CategoryField f where f.supplierId = :supplierId")
   List<String> fieldKeys(UUID supplierId);

@@ -8,6 +8,11 @@ package com.agentshelf.connect.internal.security;
  */
 public record ConnectAddresses(String issuer, String resource) {
 
+  /** Where an assistant reads how to sign in for the MCP server. */
+  public String resourceMetadata() {
+    return issuer + "/.well-known/oauth-protected-resource/mcp";
+  }
+
   static ConnectAddresses of(String appUrl) {
     String issuer = appUrl.replaceAll("/+$", "");
     return new ConnectAddresses(issuer, issuer + "/mcp");

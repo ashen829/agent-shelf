@@ -1,6 +1,7 @@
 package com.agentshelf.catalog;
 
 import com.agentshelf.catalog.internal.application.CategoryService;
+import com.agentshelf.catalog.internal.application.FieldValuesView;
 import com.agentshelf.catalog.internal.application.ProductQuery;
 import com.agentshelf.catalog.internal.application.ProductSearch;
 import com.agentshelf.catalog.internal.application.ProductService;
@@ -13,7 +14,6 @@ import com.agentshelf.catalog.internal.domain.ProductStatus;
 import com.agentshelf.catalog.internal.persistence.CategoryCount;
 import com.agentshelf.catalog.internal.persistence.CategoryRepository;
 import com.agentshelf.catalog.internal.persistence.ProductRepository;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
@@ -281,28 +281,14 @@ public class CatalogApi {
           p.description(),
           p.category(),
           p.unit(),
-          fieldValues(visible, p));
+          FieldValuesView.of(visible, p));
     });
   }
 
   private List<ProductProfile.FieldValue> fieldValues(UUID supplierId, Product p) {
     return p.attributes().toApi().isEmpty()
         ? List.of()
-        : fieldValues(categoryService.fields(supplierId, p.categoryId()), p);
-  }
-
-  private static List<ProductProfile.FieldValue> fieldValues(
-      List<FieldDefinition> template, Product p) {
-    Map<String, Object> values = p.attributes().toApi();
-    List<ProductProfile.FieldValue> shown = new ArrayList<>();
-    for (FieldDefinition f : template) {
-      Object value = values.get(f.key());
-      if (value != null) {
-        shown.add(
-            new ProductProfile.FieldValue(f.key(), f.label(), f.type().name(), f.unit(), value));
-      }
-    }
-    return shown;
+        : FieldValuesView.of(categoryService.fields(supplierId, p.categoryId()), p);
   }
 
   private static ProductProfile.@Nullable Location location(Product p) {

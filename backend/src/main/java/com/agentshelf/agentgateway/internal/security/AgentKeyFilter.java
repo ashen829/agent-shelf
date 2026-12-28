@@ -2,6 +2,8 @@ package com.agentshelf.agentgateway.internal.security;
 
 import com.agentshelf.agentgateway.internal.application.AgentCallGate;
 import com.agentshelf.agentgateway.internal.application.AgentKeyService;
+import com.agentshelf.connect.ConnectApi;
+import com.agentshelf.connect.ConnectedBuyer;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -17,10 +19,11 @@ import org.springframework.security.core.context.SecurityContextHolderStrategy;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Reads {@code Authorization: Bearer <agent key>} and, if the key is known and not revoked, signs
- * the agent in for this request. A missing, malformed or revoked key leaves the request anonymous,
- * and the security chain answers 401. A key over its limit gets 429 with {@code Retry-After}. The
- * key is never logged or kept.
+ * Reads {@code Authorization: Bearer <token>}: a supplier's agent key (ADR 0009) or the access
+ * token of an assistant a buyer connected (ADR 0028), and signs the agent in for this request. A
+ * missing, malformed, expired or revoked one leaves the request anonymous, and the security chain
+ * answers 401. A key over its limit gets 429 with {@code Retry-After}. The key is never logged or
+ * kept.
  */
 final class AgentKeyFilter extends OncePerRequestFilter {
 
@@ -30,12 +33,14 @@ final class AgentKeyFilter extends OncePerRequestFilter {
   private static final String BEARER = "bearer ";
 
   private final AgentKeyService keys;
+  private final ConnectApi buyers;
   private final AgentCallGate gate;
   private final SecurityContextHolderStrategy contexts =
       SecurityContextHolder.getContextHolderStrategy();
 
-  AgentKeyFilter(AgentKeyService keys, AgentCallGate gate) {
+  AgentKeyFilter(AgentKeyService keys, ConnectApi buyers, AgentCallGate gate) {
     this.keys = keys;
+    this.buyers = buyers;
     this.gate = gate;
   }
 
@@ -43,7 +48,7 @@ final class AgentKeyFilter extends OncePerRequestFilter {
   protected void doFilterInternal(
       HttpServletRequest request, HttpServletResponse response, FilterChain chain)
       throws ServletException, IOException {
-    Optional<AgentPrincipal> agent = bearerKey(request).flatMap(keys::authenticate);
+    Optional<AgentPrincipal> agent = bearerToken(request).flatMap(this::authenticate);
     if (agent.isPresent()) {
       AgentCallGate.Decision decision = gate.admit(agent.get(), Instant.now());
       if (!decision.allowed()) {
@@ -67,12 +72,21 @@ final class AgentKeyFilter extends OncePerRequestFilter {
         .getWriter()
         .write(
             "{\"type\":\"about:blank\",\"title\":\"Too Many Requests\",\"status\":429,"
-                + "\"detail\":\"This key has made too many calls. Try again in "
+                + "\"detail\":\"Too many calls. Try again in "
                 + retryAfterSeconds
                 + " seconds.\"}");
   }
 
-  private static Optional<String> bearerKey(HttpServletRequest request) {
+  private Optional<AgentPrincipal> authenticate(String token) {
+    return keys.authenticate(token).or(() -> buyers.authenticate(token).map(AgentKeyFilter::of));
+  }
+
+  private static AgentPrincipal of(ConnectedBuyer c) {
+    return new AgentPrincipal.BuyerAssistant(
+        c.connectionId(), c.assistant(), c.buyer(), c.scopes());
+  }
+
+  static Optional<String> bearerToken(HttpServletRequest request) {
     String header = request.getHeader(HttpHeaders.AUTHORIZATION);
     if (header == null || !header.toLowerCase(Locale.ROOT).startsWith(BEARER)) {
       return Optional.empty();

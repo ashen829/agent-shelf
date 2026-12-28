@@ -3,6 +3,7 @@ package com.agentshelf.marketplace.internal.persistence;
 import com.agentshelf.marketplace.internal.domain.Listing;
 import com.agentshelf.marketplace.internal.domain.ListingStatus;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -17,6 +18,9 @@ import org.springframework.data.jpa.repository.Query;
 public interface ListingRepository extends JpaRepository<Listing, UUID> {
 
   Optional<Listing> findBySupplierId(UUID supplierId);
+
+  /** Every supplier strangers can find (index listing_status_ix). */
+  List<Listing> findByStatus(ListingStatus status);
 
   /** For staff: what waits for them first, longest wait on top; then by name. */
   @Query(

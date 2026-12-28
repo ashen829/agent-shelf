@@ -1,0 +1,236 @@
+package com.agentshelf.agentgateway.internal.application;
+
+import com.agentshelf.catalog.CatalogSearch;
+import com.agentshelf.catalog.MarketplaceCatalog;
+import com.agentshelf.catalog.MarketplaceProduct;
+import com.agentshelf.catalog.MarketplaceScope;
+import com.agentshelf.catalog.ProductDetails;
+import com.agentshelf.catalog.ProductProfile;
+import com.agentshelf.marketplace.ListedSupplier;
+import com.agentshelf.marketplace.MarketplaceApi;
+import com.agentshelf.media.MediaApi;
+import com.agentshelf.rules.PriceCalculator;
+import com.agentshelf.shared.CurrencyCode;
+import com.agentshelf.shared.DomainException;
+import com.agentshelf.shared.Money;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
+import org.springframework.data.domain.Page;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * What a buyer's assistant may read: every listed supplier, and of each only what it shows (ADR
+ * 0027). Listings are read on every call, so one that is taken down is gone at once. Never calls an
+ * LLM.
+ */
+@Service
+public class MarketplaceCatalogService {
+
+  /** Few pages, so catalogs are harder to copy: a search should be narrowed instead. */
+  public static final int MAX_PAGE = 9;
+
+  private final MarketplaceApi marketplace;
+  private final MarketplaceCatalog catalog;
+  private final AgentCatalogService answers;
+  private final PriceCalculator calculator;
+  private final MediaApi media;
+
+  MarketplaceCatalogService(
+      MarketplaceApi marketplace,
+      MarketplaceCatalog catalog,
+      AgentCatalogService answers,
+      PriceCalculator calculator,
+      MediaApi media) {
+    this.marketplace = marketplace;
+    this.catalog = catalog;
+    this.answers = answers;
+    this.calculator = calculator;
+    this.media = media;
+  }
+
+  /**
+   * Active products of listed suppliers, in the published order (ADR 0027).
+   *
+   * @throws DomainException if an input is out of range (the message is safe to show to the agent)
+   */
+  @Transactional(readOnly = true)
+  public SearchResult search(SearchRequest request) {
+    CatalogSearch query = AgentInputs.search(request);
+    String currency = currency(request);
+    int page = AgentInputs.page(request.page(), MAX_PAGE);
+    int size =
+        AgentInputs.size(
+            request.size(), AgentCatalogService.DEFAULT_SIZE, AgentCatalogService.MAX_SIZE);
+    Map<UUID, ListedSupplier> listed = listed(request.supplierId());
+    Page<MarketplaceProduct> found = catalog.search(scope(listed), query, currency, page, size);
+
+    Map<UUID, Map<UUID, Money>> bases = new HashMap<>();
+    for (MarketplaceProduct p : found) {
+      Money price = p.price();
+      if (price != null) {
+        bases.computeIfAbsent(p.supplierId(), s -> new HashMap<>()).put(p.id(), price);
+      }
+    }
+    Map<UUID, Map<UUID, Money>> from = calculator.fromPricesOfSeveral(bases);
+    Map<UUID, String> thumbnails =
+        media.thumbnails(
+            found.stream().map(MarketplaceProduct::supplierId).collect(Collectors.toSet()),
+            found.stream().map(MarketplaceProduct::id).toList());
+    List<ProductHit> hits =
+        found.stream()
+            .map(p -> {
+              Money base = p.price();
+              return new ProductHit(
+                  p.id().toString(),
+                  p.sku(),
+                  p.name(),
+                  p.category(),
+                  p.unit(),
+                  base == null ? null : PriceText.of(base),
+                  base == null
+                      ? null
+                      : PriceText.of(
+                          from.getOrDefault(p.supplierId(), Map.of()).getOrDefault(p.id(), base)),
+                  base == null,
+                  p.inStock(),
+                  thumbnails.get(p.id()),
+                  AgentInputs.rounded(p.distanceKm()),
+                  SupplierInfo.of(Objects.requireNonNull(listed.get(p.supplierId()))));
+            })
+            .toList();
+    return new SearchResult(
+        hits, found.getNumber(), found.getSize(), found.getTotalElements(), found.getTotalPages());
+  }
+
+  /** The categories of all listed suppliers by name, with the fields an agent can filter by. */
+  @Transactional(readOnly = true)
+  public CategoryList categories(@Nullable Integer page, @Nullable Integer size) {
+    return CategoryList.of(
+        catalog
+            .categories(
+                scope(listed(null)),
+                AgentInputs.page(page, AgentCatalogService.MAX_PAGE),
+                AgentInputs.size(
+                    size, AgentCatalogService.MAX_CATEGORIES, AgentCatalogService.MAX_CATEGORIES))
+            .map(c -> CategoryList.Entry.of(c.name(), c.products(), c.suppliers(), c.fields())));
+  }
+
+  /**
+   * One product in full, without what its supplier hides.
+   *
+   * @throws ProductNotFoundException if no listed supplier has such an active product
+   */
+  @Transactional(readOnly = true)
+  public ProductDetail product(String productId) {
+    Found found = found(productId);
+    ListedSupplier s = found.supplier();
+    return answers.detail(
+        s.supplierId(),
+        found.product(),
+        s.pricesVisible(),
+        s.locationsVisible(),
+        new ProductDetail.Seller(
+            SupplierInfo.of(s),
+            s.website(),
+            s.summary(),
+            calculator.rules(s.supplierId()).deliveryAreas()));
+  }
+
+  /**
+   * What a quantity costs, if the supplier shows prices.
+   *
+   * @throws DomainException if the supplier gives prices by quote only
+   */
+  @Transactional(readOnly = true)
+  public PriceResult price(String productId, @Nullable Integer quantity) {
+    int asked = AgentInputs.quantity(quantity);
+    Found found = found(productId);
+    if (!found.supplier().pricesVisible()) {
+      throw new DomainException(
+          "This supplier gives prices by quote only. Ask for one with request_quote.");
+    }
+    return answers.price(found.supplier().supplierId(), found.product().details().id(), asked);
+  }
+
+  /** Whether there is enough, or only whether there is any if the supplier hides quantities. */
+  @Transactional(readOnly = true)
+  public StockResult stock(String productId, @Nullable Integer quantity) {
+    int asked = AgentInputs.quantity(quantity);
+    Found found = found(productId);
+    ProductDetails p = found.product().details();
+    return StockResult.of(p, asked, found.supplier().stockVisible());
+  }
+
+  private record Found(ListedSupplier supplier, ProductProfile product) {}
+
+  private Found found(String productId) {
+    UUID id = AgentInputs.productId(productId);
+    return catalog
+        .supplierOf(id)
+        .flatMap(marketplace::listed)
+        .flatMap(s -> catalog.product(s.supplierId(), id).map(p -> new Found(s, p)))
+        .orElseThrow(ProductNotFoundException::new);
+  }
+
+  /** The listed suppliers, or only the one asked for. */
+  private Map<UUID, ListedSupplier> listed(@Nullable String supplierId) {
+    List<ListedSupplier> suppliers;
+    if (supplierId == null || supplierId.isBlank()) {
+      suppliers = marketplace.listed();
+    } else {
+      try {
+        suppliers = marketplace.listed(UUID.fromString(supplierId.strip())).stream().toList();
+      } catch (IllegalArgumentException e) {
+        suppliers = List.of();
+      }
+      if (suppliers.isEmpty()) {
+        throw new SupplierNotFoundException();
+      }
+    }
+    Map<UUID, ListedSupplier> byId = new LinkedHashMap<>();
+    suppliers.forEach(s -> byId.put(s.supplierId(), s));
+    return byId;
+  }
+
+  private static MarketplaceScope scope(Map<UUID, ListedSupplier> listed) {
+    return new MarketplaceScope(
+        listed.keySet(),
+        idsWhere(listed, ListedSupplier::pricesVisible),
+        idsWhere(listed, ListedSupplier::locationsVisible));
+  }
+
+  private static Set<UUID> idsWhere(
+      Map<UUID, ListedSupplier> listed, Predicate<ListedSupplier> shown) {
+    return listed.values().stream()
+        .filter(shown)
+        .map(ListedSupplier::supplierId)
+        .collect(Collectors.toSet());
+  }
+
+  /** Suppliers price in different currencies, so a price limit means nothing without one. */
+  private static @Nullable String currency(SearchRequest request) {
+    if (request.maxPrice() == null) {
+      return null;
+    }
+    String currency = request.currency();
+    if (currency == null || currency.isBlank()) {
+      throw new DomainException(
+          "Give the currency of maxPrice, like USD: suppliers price in different currencies.");
+    }
+    String code = currency.strip().toUpperCase(Locale.ROOT);
+    if (!CurrencyCode.isValid(code)) {
+      throw new DomainException("currency must be a three-letter code like USD.");
+    }
+    return code;
+  }
+}
