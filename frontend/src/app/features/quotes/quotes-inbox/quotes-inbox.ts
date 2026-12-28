@@ -22,6 +22,7 @@ import { toProblem } from '../../../core/errors/problem';
 import { PendingQuotes } from '../../../core/quotes/pending-quotes';
 import { PageHeader } from '../../../shared/page-header/page-header';
 import { quoteTone, StatusChip } from '../../../shared/status-chip/status-chip';
+import { countryName } from '../../../shared/countries';
 import { formatPrice, PRICE_PATTERN } from '../../../shared/money';
 
 type Status = QuoteResponse['status'];
@@ -102,6 +103,7 @@ export class QuotesInbox {
   protected readonly pageSize = signal(20);
   protected readonly opened = signal<string | null>(null);
   protected readonly tone = quoteTone;
+  protected readonly countryName = countryName;
 
   protected readonly quotes = resource({
     params: () => ({

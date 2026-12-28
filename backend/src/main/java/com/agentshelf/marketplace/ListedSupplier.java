@@ -18,4 +18,19 @@ public record ListedSupplier(
     @Nullable String contactEmail,
     boolean pricesVisible,
     boolean stockVisible,
-    boolean locationsVisible) {}
+    boolean locationsVisible) {
+
+  ListedSupplier withoutContact() {
+    return new ListedSupplier(
+        supplierId,
+        name,
+        website,
+        summary,
+        city,
+        country,
+        null,
+        pricesVisible,
+        stockVisible,
+        locationsVisible);
+  }
+}

@@ -7828,6 +7828,26 @@
           }
         }
       },
+      "QuoteBuyerResponse" : {
+        "type" : "object",
+        "properties" : {
+          "companyName" : {
+            "type" : "string"
+          },
+          "contactName" : {
+            "type" : "string"
+          },
+          "country" : {
+            "type" : "string",
+            "description" : "ISO 3166-1 code",
+            "example" : "LK"
+          },
+          "email" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "companyName", "contactName", "country", "email" ]
+      },
       "QuoteItemResponse" : {
         "type" : "object",
         "properties" : {
@@ -7926,7 +7946,12 @@
         "properties" : {
           "agentName" : {
             "type" : "string",
-            "description" : "The name of the agent key that asked"
+            "description" : "The name of the agent key, or of the marketplace buyer's assistant"
+          },
+          "buyer" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/QuoteBuyerResponse",
+            "description" : "Who asks, for a quote from the marketplace"
           },
           "buyerRef" : {
             "type" : "string",
@@ -7970,6 +7995,10 @@
             "type" : [ "string", "null" ],
             "description" : "A note from the agent. Untrusted text."
           },
+          "pricesHidden" : {
+            "type" : "boolean",
+            "description" : "True when the buyer sees no price until you approve"
+          },
           "status" : {
             "type" : "string",
             "description" : "A pending quote past its time reads as EXPIRED",
@@ -7988,7 +8017,7 @@
             "description" : "Send this back when deciding, to detect a lost update"
           }
         },
-        "required" : [ "agentName", "buyerRef", "createdAt", "expiresAt", "id", "itemCount", "items", "status", "subtotal", "version" ]
+        "required" : [ "agentName", "buyerRef", "createdAt", "expiresAt", "id", "itemCount", "items", "pricesHidden", "status", "subtotal", "version" ]
       },
       "RejectQuoteRequest" : {
         "type" : "object",

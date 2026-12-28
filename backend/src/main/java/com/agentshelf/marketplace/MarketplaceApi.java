@@ -47,6 +47,18 @@ public class MarketplaceApi {
         : Optional.empty();
   }
 
+  /**
+   * A supplier that a buyer dealt with before, whether or not it is public now. A suspended one
+   * comes without its contact address, so staff's decision also stops new contacts.
+   */
+  @Transactional(readOnly = true)
+  public Optional<ListedSupplier> onceListed(UUID supplierId) {
+    return listings
+        .findBySupplierId(supplierId)
+        .flatMap(
+            l -> view(l).map(s -> l.status() == ListingStatus.SUSPENDED ? s.withoutContact() : s));
+  }
+
   private static Optional<ListedSupplier> view(Listing listing) {
     ListingProfile profile = listing.profile();
     return listing

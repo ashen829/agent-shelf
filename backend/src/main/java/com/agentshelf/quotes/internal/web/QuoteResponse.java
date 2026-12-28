@@ -1,5 +1,6 @@
 package com.agentshelf.quotes.internal.web;
 
+import com.agentshelf.quotes.QuoteBuyer;
 import com.agentshelf.quotes.QuoteStatus;
 import com.agentshelf.quotes.QuoteView;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -16,7 +17,12 @@ record QuoteResponse(
     UUID id,
     @Schema(description = "Send this back when deciding, to detect a lost update") long version,
     @Schema(description = "The agent's own reference. Untrusted text.") String buyerRef,
-    @Schema(description = "The name of the agent key that asked") String agentName,
+    @Schema(description = "The name of the agent key, or of the marketplace buyer's assistant")
+        String agentName,
+    @Schema(nullable = true, description = "Who asks, for a quote from the marketplace")
+        @Nullable BuyerResponse buyer,
+    @Schema(description = "True when the buyer sees no price until you approve")
+        boolean pricesHidden,
     @Schema(description = "A pending quote past its time reads as EXPIRED") QuoteStatus status,
     @Schema(nullable = true) @Nullable String deliveryArea,
     @Schema(nullable = true, description = "A note from the agent. Untrusted text.")
@@ -38,6 +44,8 @@ record QuoteResponse(
         quote.version(),
         quote.buyerRef(),
         quote.agentName(),
+        quote.buyer() == null ? null : BuyerResponse.from(quote.buyer()),
+        quote.pricesHidden(),
         quote.status(),
         quote.deliveryArea(),
         quote.notes(),
@@ -49,5 +57,19 @@ record QuoteResponse(
         quote.supplierMessage(),
         quote.finalSubtotal() == null ? null : MoneyResponse.from(quote.finalSubtotal()),
         quote.items().stream().map(QuoteItemResponse::from).toList());
+  }
+
+  /** The buyer's own words, and an email address they confirmed. Show them as data. */
+  @Schema(name = "QuoteBuyerResponse")
+  record BuyerResponse(
+      String companyName,
+      String contactName,
+      @Schema(description = "ISO 3166-1 code", example = "LK") String country,
+      String email) {
+
+    static BuyerResponse from(QuoteBuyer buyer) {
+      return new BuyerResponse(
+          buyer.companyName(), buyer.contactName(), buyer.country(), buyer.email());
+    }
   }
 }

@@ -75,7 +75,7 @@
     disable each other. Every action is in a log that nobody can change.
 14. **Buyer accounts** (M9, slice 9d, ADR 0028; off with the marketplace) at `/buyer`: a buyer signs up with
     company, name, country, email and password, opens the emailed link, and can change these details.
-    Suppliers will see them on the buyer's quotes (slice 9g). A buyer reaches no supplier or staff data, and one
+    Suppliers see them on the buyer's quotes. A buyer reaches no supplier or staff data, and one
     email can have both a buyer and a supplier account.
 15. **Connected assistants** (M9, slice 9e, ADR 0028; off with the marketplace): Claude, ChatGPT or another
     allowed assistant opens our sign-in with OAuth. The buyer logs in and sees which assistant asks, who
@@ -109,7 +109,11 @@ and buyers. Before the marketplace, the app goes to staging for pilot suppliers 
   supplier; `get_product` adds the company's website, summary and delivery areas. What a supplier hides is
   missing (`priceByQuoteOnly`, `inStock` without a quantity) and can't be guessed from what matches.
   `maxPrice` needs a `currency`. Results come in the published order, at most 10 pages of 50. Searches there
-  are not shown in suppliers' insights yet (slice 9h). Quotes follow in slice 9g.
+  are not shown in suppliers' insights yet (slice 9h).
+- Quotes in the marketplace (M9, slice 9g): one `request_quote` may hold products of up to 10 suppliers. Each
+  gets its own `PENDING` quote; the answer lists the quotes and what was refused, with reasons. The supplier
+  sees the buyer's company, name, country and email. A supplier who gives prices by quote only shows them
+  with the approval, and the approved quote carries the supplier's contact address.
 - Every input is validated, and every call is logged.
 
 ## Data model by module (starting point, refine as needed)
@@ -161,10 +165,12 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
   call_count (rate limit counters, deleted after two days)
 
 **quotes**
-- `quote`: supplier_id, buyer_agent_id, agent_name, buyer_ref (unique per agent), status,
+- `quote`: supplier_id, buyer_agent_id, agent_name, buyer_ref (unique per agent and supplier), status,
   delivery_area, notes, subtotal and currency, item_count, request_fingerprint, expires_at,
   decided_at, decided_by, supplier_message (approval message or rejection reason), final_subtotal,
   notified_at (when the supplier was told about it)
+- `quote` from the marketplace: buyer_agent_id is the buyer; buyer company, contact, country and email are
+  copied at request time, with what the supplier hid then (prices, stock)
 - `quote_item`: quote_id, supplier_id, position, product_id, sku, name, quantity, unit price, line
   total, tier_min_quantity, limited_by_max_discount, stock_at_request (a snapshot at request time),
   removed, final_quantity, final_unit_price, final_line_total (the supplier's decision)

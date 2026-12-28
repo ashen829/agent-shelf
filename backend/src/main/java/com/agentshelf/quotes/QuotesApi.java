@@ -25,21 +25,21 @@ public class QuotesApi {
   }
 
   /**
-   * Makes a PENDING quote for an agent, or returns the one it already made with the same buyerRef
-   * and the same request. Prices come from the supplier's rules, never from the caller.
+   * Makes a PENDING quote for an agent, or returns the one it already made with this supplier, the
+   * same buyerRef and the same request. Prices come from the supplier's rules, never from the
+   * caller.
    *
    * @throws DomainException if a rule is broken or the supplier wouldn't accept the order
    * @throws NotFoundException if a product is not one of the supplier's active products
    */
   public QuoteView requestQuote(
       UUID supplierId,
-      UUID agentId,
-      String agentName,
+      QuoteRequester requester,
       String buyerRef,
       List<RequestedItem> items,
       @Nullable String deliveryArea,
       @Nullable String notes) {
-    return service.request(supplierId, agentId, agentName, buyerRef, items, deliveryArea, notes);
+    return service.request(supplierId, requester, buyerRef, items, deliveryArea, notes);
   }
 
   /**
@@ -49,6 +49,15 @@ public class QuotesApi {
    */
   public QuoteView quoteOfAgent(UUID supplierId, UUID agentId, UUID quoteId) {
     return service.getForAgent(supplierId, agentId, quoteId);
+  }
+
+  /**
+   * A quote, only if this marketplace buyer asked for it, from whichever supplier.
+   *
+   * @throws NotFoundException if there is no such quote of this buyer
+   */
+  public QuoteView quoteOfBuyer(UUID buyerId, UUID quoteId) {
+    return service.getForBuyer(buyerId, quoteId);
   }
 
   /**

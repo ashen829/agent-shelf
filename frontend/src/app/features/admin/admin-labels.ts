@@ -25,12 +25,6 @@ export function actionLabel(action: string): string {
   return ACTIONS[action] ?? action;
 }
 
-const regions = new Intl.DisplayNames(['en'], { type: 'region' });
-
-export function countryName(code: string | null | undefined): string {
-  return code ? (regions.of(code) ?? code) : '';
-}
-
 /** The exact local time: the log is evidence, so "yesterday" is not enough. */
 export function exactTime(iso: string): string {
   return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });

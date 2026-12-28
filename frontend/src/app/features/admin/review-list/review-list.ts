@@ -13,7 +13,8 @@ import { PageHeader } from '../../../shared/page-header/page-header';
 import { Panel } from '../../../shared/panel/panel';
 import { StatusChip } from '../../../shared/status-chip/status-chip';
 import { relativeTime } from '../../../shared/time';
-import { countryName, LISTING_STATUS } from '../admin-labels';
+import { countryName } from '../../../shared/countries';
+import { LISTING_STATUS } from '../admin-labels';
 
 type Filter = 'WAITING' | 'LISTED' | 'UNLISTED' | 'SUSPENDED' | 'ALL';
 

@@ -14,8 +14,12 @@ import org.springframework.data.jpa.repository.Query;
 /** Every query is scoped by supplier, or by the agent that owns the quote. */
 public interface QuoteRepository extends JpaRepository<Quote, UUID> {
 
-  /** Index quote_agent_buyer_ref_uk. */
-  Optional<Quote> findByBuyerAgentIdAndBuyerRef(UUID buyerAgentId, String buyerRef);
+  /** Index quote_agent_supplier_buyer_ref_uk. */
+  Optional<Quote> findByBuyerAgentIdAndSupplierIdAndBuyerRef(
+      UUID buyerAgentId, UUID supplierId, String buyerRef);
+
+  /** For a marketplace buyer, who asks many suppliers. Index: primary key. */
+  Optional<Quote> findByIdAndBuyerAgentId(UUID id, UUID buyerAgentId);
 
   /** Index quote_supplier_created_ix. */
   Optional<Quote> findByIdAndSupplierId(UUID id, UUID supplierId);
@@ -85,7 +89,7 @@ public interface QuoteRepository extends JpaRepository<Quote, UUID> {
       value =
           """
           SELECT buyer_agent_id AS agentId,
-                 (array_agg(agent_name ORDER BY created_at DESC))[1] AS agentName,
+                 (array_agg(coalesce(buyer_company, agent_name) ORDER BY created_at DESC))[1] AS agentName,
                  count(*) FILTER (WHERE status = 'PENDING' AND expires_at > :now) AS pending,
                  count(*) FILTER (WHERE status = 'APPROVED') AS approved,
                  count(*) FILTER (WHERE status = 'REJECTED') AS rejected,
