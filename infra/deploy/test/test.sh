@@ -48,6 +48,7 @@ SMTP_HOST=mailpit
 SMTP_PORT=1025
 SMTP_AUTH=false
 SMTP_STARTTLS=false
+SITE_ROBOTS=all
 BACKUP_AGE_RECIPIENT=$(sed -n 's/^# public key: //p' key.txt)
 BACKUP_S3_ENDPOINT=http://seaweedfs:8333
 BACKUP_S3_BUCKET=agentshelf-backups
@@ -81,6 +82,16 @@ grep -qi '^content-security-policy: ' <<< "$headers" || fail "no Content-Securit
 [ "$(curl --silent --output /dev/null --write-out '%{http_code}' http://localhost:28580/)" = 308 ] ||
   fail "http is not sent to https"
 ok "https with security headers, http redirects"
+
+grep -qi '^x-robots-tag: all' <<< "$headers" || fail "search engines may not list the website"
+get --head "$site/login" | grep -qi '^x-robots-tag: noindex' || fail "search engines may list the app"
+get "$site/for-buyers" | grep -q '<h1[^>]*>Ask your assistant' || fail "the website is not finished HTML"
+for page in / /for-buyers /login; do
+  get "$site$page" | grep -oE '<script[^>]*>' | grep -vE ' src=|application/json' && fail "$page has an inline script"
+done
+get "$site/robots.txt" | grep -qx "Sitemap: $site/sitemap.xml" || fail "robots.txt has a wrong address"
+get "$site/sitemap.xml" | grep -q "<loc>$site/for-buyers</loc>" || fail "the sitemap has a wrong address"
+ok "the website is finished HTML that search engines may list"
 
 get --head "$site/api/v1/auth/me" | grep -i '^set-cookie: XSRF-TOKEN' | grep -qi '; secure' ||
   fail "the app does not know that the browser uses https"

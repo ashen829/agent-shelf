@@ -21,7 +21,7 @@
       </svg>
     </button>
   }
-  <a class="brand" routerLink="/"><app-brand /></a>
+  <a class="brand" routerLink="/dashboard"><app-brand /></a>
   <span class="spacer"></span>
   @if (account(); as a) {
     <button
@@ -74,7 +74,6 @@
                 [routerLink]="item.path"
                 routerLinkActive="active"
                 #link="routerLinkActive"
-                [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
                 [attr.aria-current]="link.isActive ? 'page' : null"
                 [attr.aria-describedby]="
                   item.pendingBadge && pending.count() ? 'pending-quotes' : null

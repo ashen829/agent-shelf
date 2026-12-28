@@ -234,6 +234,12 @@ Scope:
 - Privacy-friendly analytics with consent, and pages that search engines can index.
 - ADR: how the website is built and hosted (separate from the dashboard or not).
 
+Slices (built ahead of M8's pilots, like M9):
+- 10a (done): the public website with setup guides (ADR 0031).
+- 10b: signed-in buyers search and request quotes on the website.
+- 10c: accepting the terms, with the version that was accepted.
+- 10d: production settings, and the material for the connector directories and the demo video.
+
 Done when:
 - A new buyer goes from the website to a connected AI assistant and a requested quote in under
   5 minutes, using only the website's instructions.

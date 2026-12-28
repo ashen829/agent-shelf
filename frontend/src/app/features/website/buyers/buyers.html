@@ -1,0 +1,145 @@
+<div class="site-page">
+  <h1>Ask your assistant to find suppliers</h1>
+  <p class="site-lead">
+    Connect Claude or ChatGPT to AgentShelf once. Then say what you need. It searches every listed
+    supplier and asks for the quotes you want. Free for buyers.
+  </p>
+
+  @if (site()?.marketplaceOpen === false) {
+    <div class="app-warning" role="status">
+      <p>
+        Buyer accounts aren’t open yet. Until then you can buy from suppliers who give you a key of
+        their own.
+      </p>
+    </div>
+  }
+
+  <section aria-labelledby="account">
+    <h2 id="account">1. Create your account</h2>
+    <p>
+      Suppliers see your company, name, country and email when you ask for a quote, so they know who
+      to answer.
+    </p>
+    @if (site()?.marketplaceOpen !== false) {
+      <div class="site-actions">
+        <a mat-flat-button routerLink="/buyer/signup">Create a buyer account</a>
+      </div>
+    }
+  </section>
+
+  <section aria-labelledby="connect">
+    <h2 id="connect">2. Connect your assistant</h2>
+    <p>You need this address:</p>
+    <div class="address">
+      <code>{{ address() || 'The address of this site, followed by /mcp' }}</code>
+      <button mat-stroked-button type="button" [disabled]="!address()" (click)="copy()">
+        Copy address
+      </button>
+      <span role="status">{{ copied() ? 'Copied.' : '' }}</span>
+    </div>
+
+    <h3>Claude</h3>
+    <ol class="site-steps">
+      <li>
+        Open
+        <a href="https://claude.ai/customize/connectors" target="_blank" rel="noopener"
+          >Connectors in Claude</a
+        >.
+      </li>
+      <li>Choose <strong>Add</strong>, then <strong>Add custom connector</strong>.</li>
+      <li>Paste the address, continue, and choose <strong>Add</strong>.</li>
+      <li>
+        Choose <strong>Connect</strong>. Log in to AgentShelf, check what Claude may do, and choose
+        <strong>Allow</strong>.
+      </li>
+      <li>
+        In a chat, open the <strong>+</strong> menu, then Connectors, and switch AgentShelf on.
+      </li>
+    </ol>
+    <p class="note">
+      Claude’s free plan allows one custom connector. In a Team or Enterprise workspace, an owner
+      adds it first.
+    </p>
+
+    <h3>ChatGPT</h3>
+    <ol class="site-steps">
+      <li>
+        Open
+        <a href="https://chatgpt.com/plugins" target="_blank" rel="noopener">Plugins in ChatGPT</a>
+        in a browser.
+      </li>
+      <li>Choose the plus button, then <strong>Add custom MCP server</strong>.</li>
+      <li>Name it AgentShelf, paste the address, and choose OAuth to sign in.</li>
+      <li>Log in to AgentShelf, check what ChatGPT may do, and choose <strong>Allow</strong>.</li>
+      <li>In a new chat, type <strong>&#64;</strong> and choose AgentShelf.</li>
+    </ol>
+    <p class="note">
+      ChatGPT allows this in Business, Enterprise and Edu workspaces. An admin may have to add it.
+    </p>
+
+    <h3>Claude Code</h3>
+    <p>Run this in a terminal, then <code>/mcp</code> in Claude Code to log in:</p>
+    <pre
+      tabindex="0"
+      aria-label="Command"
+    ><code>claude mcp add --transport http agentshelf {{ command() }}</code></pre>
+
+    <p class="note">
+      Menus change. If yours look different, follow
+      <a
+        href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp"
+        target="_blank"
+        rel="noopener"
+        >Claude’s own guide</a
+      >
+      or
+      <a
+        href="https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt"
+        target="_blank"
+        rel="noopener"
+        >ChatGPT’s</a
+      >.
+    </p>
+  </section>
+
+  <section aria-labelledby="ask">
+    <h2 id="ask">3. Ask</h2>
+    <p>Say what you need, how many and where. For example:</p>
+    <ul class="asks">
+      <li>“Use AgentShelf to find 20 mm PVC pipe near Kandy. I need 200.”</li>
+      <li>“Which suppliers have office chairs in stock? Compare the prices for 40.”</li>
+      <li>“Ask for a quote for the first two, delivered to Colombo.”</li>
+      <li>“Has anyone answered my quotes?”</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="then">
+    <h2 id="then">What happens next</h2>
+    <div class="site-points">
+      <div>
+        <h3>The supplier answers</h3>
+        <p>
+          A person at the supplier approves, changes or rejects your request. Ask your assistant for
+          the status.
+        </p>
+      </div>
+      <div>
+        <h3>You agree directly</h3>
+        <p>
+          An approved quote comes with the supplier’s contact address. You order and pay with them,
+          not here.
+        </p>
+      </div>
+      <div>
+        <h3>You stay in control</h3>
+        <p>
+          Your account page shows every connected assistant. Disconnect one and it stops at once.
+        </p>
+      </div>
+    </div>
+    <p>
+      Assistants make mistakes. Check products, quantities and prices before you order. If a listing
+      looks wrong, ask your assistant to report it, and our staff look at it.
+    </p>
+  </section>
+</div>

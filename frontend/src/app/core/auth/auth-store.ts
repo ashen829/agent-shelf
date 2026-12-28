@@ -14,11 +14,20 @@ export class AuthStore {
   private readonly api = inject(AuthApi);
   private readonly state = signal<AuthState>({ status: 'unknown' });
 
+  private loading?: Promise<void>;
+
   readonly account = computed(() => {
     const state = this.state();
     return state.status === 'signed-in' ? state.account : null;
   });
   readonly isSignedIn = computed(() => this.state().status === 'signed-in');
+
+  /** Asks who is signed in, unless that is known already. */
+  async load(): Promise<void> {
+    if (this.state().status === 'unknown') {
+      await (this.loading ??= this.refresh());
+    }
+  }
 
   /** Asks the backend who is signed in. Any failure, including no network, means signed out. */
   async refresh(): Promise<void> {

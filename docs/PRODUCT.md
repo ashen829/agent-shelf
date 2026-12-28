@@ -83,6 +83,9 @@
     allowed assistant opens our sign-in with OAuth. The buyer logs in and sees which assistant asks, who
     vouches for it, what it may do and where they go afterwards, then allows or refuses. On `/buyer/account`
     they see each connection and when it was last used, and can end it at once.
+16. **Public website** (M10, ADR 0031) at `/`: pages for suppliers and buyers, step-by-step setup for Claude,
+    ChatGPT and Claude Code, how results are ordered and suppliers are checked, and contact. It says "free
+    during the pilot"; the later price is open.
 
 Planned after M6 (see `ROADMAP.md`, M7–M10): suppliers from any industry with custom fields,
 photos, videos and locations; one marketplace connector for every listed supplier, with OAuth

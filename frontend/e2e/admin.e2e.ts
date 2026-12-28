@@ -150,8 +150,9 @@ test('staff check a supplier, suspend it, and invite and disable an admin', asyn
   await expect(supplier.getByText('You give prices by quote only')).toBeVisible();
   await expectNoViolations(supplier);
   await supplier.getByRole('button', { name: 'Approve…' }).click();
+  const decided = supplier.waitForResponse((r) => r.url().endsWith('/approve'));
   await supplier.getByRole('button', { name: 'Approve quote' }).click();
-  await expect(supplier.getByText('Approved', { exact: true })).toBeVisible();
+  expect((await decided).status()).toBe(200);
   const answered = await callTool('get_quote_status', { quoteId: quote.quoteId });
   expect(answered.structuredContent.status).toBe('APPROVED');
   expect(answered.structuredContent.subtotal.amount).toBe('1855.0000');

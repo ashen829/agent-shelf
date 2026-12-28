@@ -12,4 +12,4 @@ export const authGuard: CanActivateFn = (_route, state) => {
 
 /** Login and sign-up pages: signed-in users go straight to the app. */
 export const guestGuard: CanActivateFn = () =>
-  inject(AuthStore).isSignedIn() ? inject(Router).createUrlTree(['/']) : true;
+  inject(AuthStore).isSignedIn() ? inject(Router).createUrlTree(['/dashboard']) : true;

@@ -14,7 +14,7 @@ import {
 test('a new supplier signs up and lands on their dashboard', async ({ page }) => {
   await signUp(page, 'Lanka Pipes', uniqueEmail());
 
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL('/dashboard');
   await expect(page.getByText('Prices in LKR (Sri Lankan Rupee)')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Account menu for Lanka Pipes' })).toBeVisible();
   await expect(
@@ -31,11 +31,11 @@ test('signed-out visitors go to login and come back after signing in', async ({
   await signUp(await other.newPage(), 'Returning Ltd', email);
   await other.close();
 
-  await page.goto('/');
-  await expect(page).toHaveURL('/login?returnUrl=%2F');
+  await page.goto('/dashboard');
+  await expect(page).toHaveURL('/login?returnUrl=%2Fdashboard');
 
   await logIn(page, email);
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL('/dashboard');
   await expect(page.getByRole('heading', { name: 'Welcome, Returning Ltd' })).toBeVisible();
 });
 
@@ -85,7 +85,7 @@ test('sign-up: nothing exists until the emailed link is opened', async ({ page }
   await page.goto(link);
   await choosePassword(page);
   await expect(page.getByRole('heading', { name: 'Welcome, Pending Traders' })).toBeVisible();
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL('/dashboard');
 
   // The link works once.
   await logOut(page, 'Pending Traders');

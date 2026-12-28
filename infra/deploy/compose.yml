@@ -38,6 +38,7 @@ services:
     image: ${IMAGE_PREFIX:-ghcr.io/ashen829}/agentshelf-frontend:${IMAGE_TAG:?}
     environment:
       MEDIA_ORIGIN: ${MEDIA_ORIGIN:-}
+      SITE_ROBOTS: ${SITE_ROBOTS:-noindex}
     cap_drop: [ALL]
     networks: [web]
     depends_on:
@@ -53,6 +54,11 @@ services:
       AGENTSHELF_DB_USER: agentshelf
       AGENTSHELF_DB_PASSWORD: ${POSTGRES_PASSWORD:?}
       AGENTSHELF_APP_URL: https://${APP_DOMAIN:?}
+      AGENTSHELF_SITE_COMPANY: ${SITE_COMPANY:-}
+      AGENTSHELF_SITE_CONTACT_EMAIL: ${SITE_CONTACT_EMAIL:-}
+      AGENTSHELF_SITE_BUYER_TERMS_URL: ${SITE_BUYER_TERMS_URL:-}
+      AGENTSHELF_SITE_SUPPLIER_AGREEMENT_URL: ${SITE_SUPPLIER_AGREEMENT_URL:-}
+      AGENTSHELF_SITE_PRIVACY_URL: ${SITE_PRIVACY_URL:-}
       AGENTSHELF_EMAIL: smtp
       AGENTSHELF_EMAIL_FROM: ${EMAIL_FROM:?}
       SPRING_MAIL_HOST: ${SMTP_HOST:?}

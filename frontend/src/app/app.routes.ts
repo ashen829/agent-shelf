@@ -2,9 +2,41 @@ import { Routes } from '@angular/router';
 import { adminGuard } from './core/admin/admin-guard';
 import { buyerGuard } from './core/buyer/buyer-guard';
 import { authGuard, guestGuard } from './core/auth/auth-guards';
+import { sessionGuard } from './core/auth/session-guard';
 import { unsavedChangesGuard } from './shared/unsaved-changes/unsaved-changes-guard';
 
-export const routes: Routes = [
+/** The public website (ADR 0031): these pages are listed in app.routes.server.ts too. */
+const website: Routes = [
+  {
+    path: '',
+    pathMatch: 'full',
+    title: 'AgentShelf · Sell to buyers who use AI assistants',
+    loadComponent: () => import('./features/website/home/home').then((m) => m.Home),
+  },
+  {
+    path: 'for-suppliers',
+    title: 'For suppliers · AgentShelf',
+    loadComponent: () => import('./features/website/suppliers/suppliers').then((m) => m.Suppliers),
+  },
+  {
+    path: 'for-buyers',
+    title: 'For buyers: connect Claude or ChatGPT · AgentShelf',
+    loadComponent: () => import('./features/website/buyers/buyers').then((m) => m.Buyers),
+  },
+  {
+    path: 'how-results-work',
+    title: 'How results work · AgentShelf',
+    loadComponent: () => import('./features/website/results/results').then((m) => m.Results),
+  },
+  {
+    path: 'contact',
+    title: 'Contact · AgentShelf',
+    loadComponent: () => import('./features/website/contact/contact').then((m) => m.Contact),
+  },
+];
+
+/** Everything behind a login, and the logins themselves. */
+const app: Routes = [
   {
     path: 'login',
     title: 'Log in · AgentShelf',
@@ -155,7 +187,7 @@ export const routes: Routes = [
     canActivate: [authGuard],
     children: [
       {
-        path: '',
+        path: 'dashboard',
         title: 'Dashboard · AgentShelf',
         loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
       },
@@ -276,5 +308,19 @@ export const routes: Routes = [
       },
     ],
   },
-  { path: '**', redirectTo: '' },
+];
+
+export const routes: Routes = [
+  {
+    path: '',
+    loadComponent: () =>
+      import('./features/website/shell/website-shell').then((m) => m.WebsiteShell),
+    children: website,
+  },
+  { path: '', canActivate: [sessionGuard], children: app },
+  {
+    path: '**',
+    title: 'Page not found · AgentShelf',
+    loadComponent: () => import('./features/not-found/not-found').then((m) => m.NotFound),
+  },
 ];
