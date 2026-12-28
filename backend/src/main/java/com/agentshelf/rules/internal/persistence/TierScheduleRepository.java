@@ -13,8 +13,12 @@ public interface TierScheduleRepository extends JpaRepository<TierSchedule, UUID
 
   Optional<TierSchedule> findBySupplierIdAndProductId(UUID supplierId, UUID productId);
 
-  /** The schedules of these products (index tier_schedule_supplier_product_uk). */
-  List<TierSchedule> findBySupplierIdAndProductIdIn(UUID supplierId, Collection<UUID> productIds);
+  /**
+   * The schedules of these products, if they belong to one of the suppliers (index
+   * tier_schedule_supplier_product_uk).
+   */
+  List<TierSchedule> findBySupplierIdInAndProductIdIn(
+      Collection<UUID> supplierIds, Collection<UUID> productIds);
 
   /** Every schedule of one supplier (index tier_schedule_supplier_product_uk). */
   List<TierSchedule> findBySupplierId(UUID supplierId);

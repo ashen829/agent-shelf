@@ -91,10 +91,10 @@ and buyers. Before the marketplace, the app goes to staging for pilot suppliers 
 | Tool | Input | Returns |
 |---|---|---|
 | `list_categories` | page, size (up to 20) | Categories: name, number of products, and each field's key, label, type, unit and choices |
-| `search_products` | query?, category?, maxPrice? (per unit), filters? (by field key, needs a category), latitude, longitude and radiusKm? (1–500, together), page, size | Products: id, name, unit, from-price, in stock, thumbnail link, and the distance in km when searching near a place |
+| `search_products` | query?, category?, maxPrice? (per unit), currency? and supplierId? (marketplace), filters? (by field key, needs a category), latitude, longitude and radiusKm? (1–500, together), page, size | Products: id, name, unit, from-price, in stock, thumbnail link, and the distance in km when searching near a place |
 | `get_product` | productId | Full details, quantity prices (after the maximum discount), field values, photo and video links, and location |
 | `get_price` | productId, quantity | Unit price and total after rules |
-| `check_stock` | productId, quantity | `available` and the quantity in stock |
+| `check_stock` | productId, quantity | `inStock`, `available` and the quantity in stock |
 | `request_quote` | buyerRef, items (productId, quantity), deliveryArea, notes | quoteId and status `PENDING` |
 | `get_quote_status` | quoteId | Status. Once approved: the final lines, prices and total, the new valid-until date and the supplier's message. Once rejected: the reason |
 
@@ -103,7 +103,13 @@ and buyers. Before the marketplace, the app goes to staging for pilot suppliers 
   products come first.
 - A wrong filter is refused with the category's valid fields or choices, so the agent can correct
   itself. Long text values are cut at 2,000 characters and marked `truncated`.
-- Every call needs a buyer agent API key, which decides the supplier.
+- Every call needs a buyer agent API key, which decides the supplier, or the access token of an assistant a
+  buyer connected, which opens the marketplace.
+- In the marketplace (M9, slice 9f, ADR 0027) the same tools cover every listed supplier. Products name their
+  supplier; `get_product` adds the company's website, summary and delivery areas. What a supplier hides is
+  missing (`priceByQuoteOnly`, `inStock` without a quantity) and can't be guessed from what matches.
+  `maxPrice` needs a `currency`. Results come in the published order, at most 10 pages of 50. Searches there
+  are not shown in suppliers' insights yet (slice 9h). Quotes follow in slice 9g.
 - Every input is validated, and every call is logged.
 
 ## Data model by module (starting point, refine as needed)

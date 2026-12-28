@@ -1,0 +1,57 @@
+package com.agentshelf.catalog;
+
+import com.agentshelf.catalog.internal.application.MarketplaceSearch;
+import java.util.Optional;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.data.domain.Page;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * The catalog as buyers in the marketplace see it: several suppliers at once, and never anything a
+ * supplier keeps private. The caller says which suppliers are listed; nothing else is read.
+ */
+@Component
+public class MarketplaceCatalog {
+
+  private final MarketplaceSearch search;
+
+  MarketplaceCatalog(MarketplaceSearch search) {
+    this.search = search;
+  }
+
+  /**
+   * Active products that match, in the published order (ADR 0027). Words are looked for in the SKU,
+   * name and category only.
+   *
+   * @param currency the currency of {@code query.maxPrice()}; needed with it
+   * @throws com.agentshelf.shared.DomainException if no supplier's category accepts the filters
+   */
+  @Transactional(readOnly = true)
+  public Page<MarketplaceProduct> search(
+      MarketplaceScope scope, CatalogSearch query, @Nullable String currency, int page, int size) {
+    return search.search(scope, query, currency, page, size);
+  }
+
+  /** The category names listed suppliers have active products in, by name. */
+  @Transactional(readOnly = true)
+  public Page<MarketplaceCategory> categories(MarketplaceScope scope, int page, int size) {
+    return search.categories(scope, page, size);
+  }
+
+  /** Whose active product this is. The caller must check that the supplier is listed. */
+  @Transactional(readOnly = true)
+  public Optional<UUID> supplierOf(UUID productId) {
+    return search.supplierOf(productId);
+  }
+
+  /**
+   * One active product with only its public field values. Its price, stock and location are the
+   * real ones: the caller leaves out what the supplier hides.
+   */
+  @Transactional(readOnly = true)
+  public Optional<ProductProfile> product(UUID supplierId, UUID productId) {
+    return search.product(supplierId, productId);
+  }
+}

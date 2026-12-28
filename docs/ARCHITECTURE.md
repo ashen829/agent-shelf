@@ -21,11 +21,12 @@ One deployable backend, split into modules with boundaries enforced by Spring Mo
 | `notifications` | Email to suppliers (quote digest), the `EmailSender` port | `EmailSender` |
 | `insights` | Agent activity and demand gaps | Insight report (listens to events, reads quote counts) |
 | `connect` (M9) | Buyers' AI assistants: OAuth sign-in, consent, tokens (ADR 0028) | Who an access token belongs to |
-| `marketplace` (M9) | Suppliers' public listings, what they show, and their review (ADR 0027, 0029) | `ListingDecided` event; more in slice 9f |
+| `marketplace` (M9) | Suppliers' public listings, what they show, and their review (ADR 0027, 0029) | Which suppliers are public and what each shows; `ListingDecided` event |
 | `shared` | Tiny shared kernel: `Money`, ID types, error types | Keep it small |
 
 Dependency direction (no cycles):
-- `agentgateway` uses `catalog`, `rules` and `quotes`, and from M7 `media` (ADR 0023).
+- `agentgateway` uses `catalog`, `rules` and `quotes`, from M7 `media` (ADR 0023), and from M9 `connect` and
+  `marketplace`: an agent key opens its supplier, a buyer's access token every listed one (ADR 0027).
 - `media` uses `catalog` to check that a product belongs to the supplier. `catalog` never uses
   `media`.
 - `quotes` uses `catalog` and `rules`.
@@ -101,7 +102,7 @@ catalog/
   SHA-256 hash, shown to the supplier once, and revocable at once. `/mcp` has its own security chain
   (no session, no cookies, no CSRF) and refuses calls that carry a browser `Origin`.
 - Each call has an `AgentPrincipal` (agent and the suppliers it may read). Tools never assume one
-  supplier, so a shared marketplace connector can be added later.
+  supplier; a buyer's access token opens every listed supplier (M9).
 - Rate limit per key (60 a minute, 5,000 a day by default) counted in PostgreSQL with one atomic
   upsert per window, so limits hold across instances (ADR 0010). Over the limit: 429 with
   `Retry-After`.

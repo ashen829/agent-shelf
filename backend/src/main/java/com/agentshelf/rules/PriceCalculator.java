@@ -169,24 +169,52 @@ public class PriceCalculator {
    */
   @Transactional(readOnly = true)
   public Map<UUID, Money> fromPrices(UUID supplierId, Map<UUID, Money> basePrices) {
-    if (basePrices.isEmpty()) {
+    return basePrices.isEmpty()
+        ? Map.of()
+        : fromPricesOfSeveral(Map.of(supplierId, basePrices)).getOrDefault(supplierId, Map.of());
+  }
+
+  /**
+   * {@link #fromPrices} for products of several suppliers: each with its own supplier's limits.
+   *
+   * @param basePrices by supplier ID, the base prices by product ID, at most 100 in all
+   */
+  @Transactional(readOnly = true)
+  public Map<UUID, Map<UUID, Money>> fromPricesOfSeveral(Map<UUID, Map<UUID, Money>> basePrices) {
+    Set<UUID> ids = new HashSet<>();
+    basePrices.values().forEach(prices -> ids.addAll(prices.keySet()));
+    if (ids.isEmpty()) {
       return Map.of();
     }
-    if (basePrices.size() > MAX_FROM_PRICES) {
+    if (ids.size() > MAX_FROM_PRICES) {
       throw new DomainException("At most " + MAX_FROM_PRICES + " products at a time.");
     }
-    BigDecimal maxDiscount = rules(supplierId).maxDiscountPercent();
-    Map<UUID, List<PriceTier>> tiersByProduct = new HashMap<>();
+    Map<UUID, RuleSet> limits = new HashMap<>();
+    rules
+        .findBySupplierIdIn(basePrices.keySet())
+        .forEach(r -> limits.put(r.supplierId(), r.toRuleSet()));
+    record Owned(UUID supplierId, UUID productId) {}
+    Map<Owned, List<PriceTier>> tiers = new HashMap<>();
     for (TierSchedule schedule :
-        schedules.findBySupplierIdAndProductIdIn(supplierId, basePrices.keySet())) {
-      tiersByProduct.put(schedule.productId(), schedule.tiers());
+        schedules.findBySupplierIdInAndProductIdIn(basePrices.keySet(), ids)) {
+      tiers.put(new Owned(schedule.supplierId(), schedule.productId()), schedule.tiers());
     }
-    Map<UUID, Money> from = new HashMap<>();
-    basePrices.forEach((id, base) ->
-        from.put(
-            id,
-            calculate(base, tiersByProduct.getOrDefault(id, List.of()), maxDiscount, MAX_QUANTITY)
-                .unitPrice()));
+    Map<UUID, Map<UUID, Money>> from = new HashMap<>();
+    basePrices.forEach((supplierId, prices) -> {
+      BigDecimal maxDiscount =
+          limits.getOrDefault(supplierId, RuleSet.defaults()).maxDiscountPercent();
+      Map<UUID, Money> lowest = new HashMap<>();
+      prices.forEach((id, base) ->
+          lowest.put(
+              id,
+              calculate(
+                      base,
+                      tiers.getOrDefault(new Owned(supplierId, id), List.of()),
+                      maxDiscount,
+                      MAX_QUANTITY)
+                  .unitPrice()));
+      from.put(supplierId, Map.copyOf(lowest));
+    });
     return Map.copyOf(from);
   }
 

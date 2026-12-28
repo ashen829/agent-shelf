@@ -10,7 +10,6 @@ import com.agentshelf.identity.CurrentUser;
 import com.agentshelf.shared.NotFoundException;
 import java.time.Instant;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -66,6 +65,6 @@ public class AgentKeyService {
     return agents
         .findByKeyHash(AgentKeys.hash(key))
         .filter(a -> a.status() == AgentStatus.ACTIVE)
-        .map(a -> new AgentPrincipal(a.id(), a.name(), Set.of(a.supplierId())));
+        .map(a -> new AgentPrincipal.SupplierKey(a.id(), a.name(), a.supplierId()));
   }
 }

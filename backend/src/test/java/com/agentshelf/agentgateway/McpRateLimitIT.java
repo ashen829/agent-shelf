@@ -14,7 +14,6 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
-import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
@@ -202,6 +201,6 @@ class McpRateLimitIT {
   }
 
   private static AgentPrincipal agent() {
-    return new AgentPrincipal(UUID.randomUUID(), "t", Set.of(UUID.randomUUID()));
+    return new AgentPrincipal.SupplierKey(UUID.randomUUID(), "t", UUID.randomUUID());
   }
 }

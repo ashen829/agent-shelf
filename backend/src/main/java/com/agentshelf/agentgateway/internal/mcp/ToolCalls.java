@@ -6,12 +6,14 @@ import com.agentshelf.agentgateway.internal.application.AgentNotFoundException;
 import com.agentshelf.agentgateway.internal.application.SearchRequest;
 import com.agentshelf.agentgateway.internal.application.SearchResult;
 import com.agentshelf.agentgateway.internal.security.AgentPrincipal;
+import com.agentshelf.connect.ConnectApi;
 import com.agentshelf.shared.DomainException;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
 import io.modelcontextprotocol.common.McpTransportContext;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
@@ -38,8 +40,14 @@ class ToolCalls {
   private final JsonMapper json;
   private final ApplicationEventPublisher events;
   private final ObservationRegistry observations;
+  private final ConnectApi buyers;
 
-  ToolCalls(JsonMapper json, ApplicationEventPublisher events, ObservationRegistry observations) {
+  ToolCalls(
+      JsonMapper json,
+      ApplicationEventPublisher events,
+      ObservationRegistry observations,
+      ConnectApi buyers) {
+    this.buyers = buyers;
     this.json = json;
     this.events = events;
     this.observations = observations;
@@ -63,6 +71,11 @@ class ToolCalls {
     Observation observation =
         Observation.start("agentshelf.mcp.call", observations).lowCardinalityKeyValue("tool", tool);
     try (Observation.Scope scope = observation.openScope()) {
+      if (agent instanceof AgentPrincipal.BuyerAssistant b
+          && !b.scopes().contains(ToolScopes.of(tool))) {
+        outcome = Outcome.REFUSED;
+        return notAllowed();
+      }
       Object found = read.apply(agent);
       if (found instanceof SearchResult search) {
         count = (int) Math.min(search.totalProducts(), Integer.MAX_VALUE);
@@ -87,6 +100,16 @@ class ToolCalls {
     }
   }
 
+  /** The buyer didn't allow this. The challenge lets the assistant ask them again. */
+  private CallToolResult notAllowed() {
+    return CallToolResult.builder()
+        .addTextContent(
+            "You did not allow this assistant to do that. Connect it again and allow it.")
+        .isError(true)
+        .meta(Map.of("mcp/www_authenticate", List.of(buyers.challenge("insufficient_scope"))))
+        .build();
+  }
+
   private static CallToolResult refused(DomainException e) {
     return CallToolResult.builder().addTextContent(e.getMessage()).isError(true).build();
   }
@@ -104,12 +127,16 @@ class ToolCalls {
         tool,
         outcome,
         millis);
+    if (!(agent instanceof AgentPrincipal.SupplierKey key)) {
+      // What a buyer looks for across suppliers is not one supplier's to see.
+      return;
+    }
     try {
       events.publishEvent(
           new AgentToolCalled(
-              agent.onlySupplier(),
-              agent.agentId(),
-              agent.name(),
+              key.supplierId(),
+              key.agentId(),
+              key.name(),
               tool,
               asked == null ? null : asked.query(),
               asked == null ? null : asked.category(),

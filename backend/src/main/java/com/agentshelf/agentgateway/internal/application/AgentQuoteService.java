@@ -1,6 +1,6 @@
 package com.agentshelf.agentgateway.internal.application;
 
-import com.agentshelf.agentgateway.internal.security.AgentPrincipal;
+import com.agentshelf.agentgateway.internal.security.AgentPrincipal.SupplierKey;
 import com.agentshelf.quotes.QuoteItemView;
 import com.agentshelf.quotes.QuoteStatus;
 import com.agentshelf.quotes.QuoteView;
@@ -38,7 +38,7 @@ public class AgentQuoteService {
    *     (the message is safe to show to the agent)
    */
   public QuoteResult request(
-      AgentPrincipal agent,
+      SupplierKey agent,
       @Nullable String buyerRef,
       @Nullable List<QuoteItemInput> items,
       @Nullable String deliveryArea,
@@ -49,12 +49,14 @@ public class AgentQuoteService {
     }
     List<RequestedItem> lines = new ArrayList<>();
     for (QuoteItemInput item : items) {
-      lines.add(new RequestedItem(productId(item.productId()), quantity(item.quantity())));
+      lines.add(
+          new RequestedItem(
+              AgentInputs.productId(item.productId()), AgentInputs.quantity(item.quantity())));
     }
     try {
       return result(
           quotes.requestQuote(
-              agent.onlySupplier(),
+              agent.supplierId(),
               agent.agentId(),
               agent.name(),
               buyerRef == null ? "" : buyerRef,
@@ -71,7 +73,7 @@ public class AgentQuoteService {
    *
    * @throws QuoteNotFoundException if there is no such quote of this agent
    */
-  public QuoteResult status(AgentPrincipal agent, @Nullable String quoteId) {
+  public QuoteResult status(SupplierKey agent, @Nullable String quoteId) {
     UUID id;
     try {
       id = UUID.fromString(quoteId == null ? "" : quoteId.strip());
@@ -79,26 +81,10 @@ public class AgentQuoteService {
       throw new QuoteNotFoundException();
     }
     try {
-      return result(quotes.quoteOfAgent(agent.onlySupplier(), agent.agentId(), id));
+      return result(quotes.quoteOfAgent(agent.supplierId(), agent.agentId(), id));
     } catch (NotFoundException e) {
       throw new QuoteNotFoundException();
     }
-  }
-
-  private static UUID productId(@Nullable String value) {
-    try {
-      return UUID.fromString(value == null ? "" : value.strip());
-    } catch (IllegalArgumentException e) {
-      throw new ProductNotFoundException();
-    }
-  }
-
-  private static int quantity(@Nullable Integer quantity) {
-    if (quantity == null || quantity < 1 || quantity > PriceCalculator.MAX_QUANTITY) {
-      throw new DomainException(
-          "quantity must be a whole number between 1 and " + PriceCalculator.MAX_QUANTITY + ".");
-    }
-    return quantity;
   }
 
   private static QuoteResult result(QuoteView quote) {

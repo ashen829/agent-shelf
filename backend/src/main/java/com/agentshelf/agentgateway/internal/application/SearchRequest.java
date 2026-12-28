@@ -11,10 +11,12 @@ public record SearchRequest(
     @Nullable String query,
     @Nullable String category,
     @Nullable String maxPrice,
+    @Nullable String currency,
     @Nullable Map<String, @Nullable Object> filters,
     @Nullable Double latitude,
     @Nullable Double longitude,
     @Nullable Double radiusKm,
+    @Nullable String supplierId,
     @Nullable Integer page,
     @Nullable Integer size) {
 

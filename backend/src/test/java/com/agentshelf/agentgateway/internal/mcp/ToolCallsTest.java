@@ -2,10 +2,12 @@ package com.agentshelf.agentgateway.internal.mcp;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 
 import com.agentshelf.agentgateway.AgentToolCalled;
 import com.agentshelf.agentgateway.AgentToolCalled.Outcome;
 import com.agentshelf.agentgateway.internal.security.AgentPrincipal;
+import com.agentshelf.connect.ConnectApi;
 import com.agentshelf.shared.DomainException;
 import io.micrometer.core.instrument.observation.DefaultMeterObservationHandler;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -14,7 +16,6 @@ import io.modelcontextprotocol.common.McpTransportContext;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,7 +27,7 @@ class ToolCallsTest {
       McpTransportContext.create(
           Map.of(
               McpTransportConfig.AGENT_KEY,
-              new AgentPrincipal(UUID.randomUUID(), "Bot", Set.of(UUID.randomUUID()))));
+              new AgentPrincipal.SupplierKey(UUID.randomUUID(), "Bot", UUID.randomUUID())));
 
   private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
   private final List<Outcome> published = new ArrayList<>();
@@ -40,7 +41,8 @@ class ToolCallsTest {
         new ToolCalls(
             JsonMapper.builder().build(),
             event -> published.add(((AgentToolCalled) event).outcome()),
-            observations);
+            observations,
+            mock(ConnectApi.class));
   }
 
   private long timed(String outcome) {

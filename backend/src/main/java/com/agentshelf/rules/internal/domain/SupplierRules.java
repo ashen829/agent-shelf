@@ -45,6 +45,10 @@ public class SupplierRules {
 
   protected SupplierRules() {}
 
+  public UUID supplierId() {
+    return supplierId;
+  }
+
   public SupplierRules(UUID supplierId, CurrencyCode currency, RuleSet rules, Instant now) {
     this.id = Ids.newId();
     this.supplierId = supplierId;

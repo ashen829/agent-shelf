@@ -154,7 +154,9 @@ public class PhotoService {
   @Transactional(readOnly = true)
   public List<MediaItem> covers(CurrentUser user, Collection<UUID> productIds) {
     requireEnabled();
-    return productIds.isEmpty() ? List.of() : items.findCovers(user.supplierId(), productIds);
+    return productIds.isEmpty()
+        ? List.of()
+        : items.findCovers(List.of(user.supplierId()), productIds);
   }
 
   private MediaItem store(CurrentUser user, UUID productId, byte[] content, Instant now) {

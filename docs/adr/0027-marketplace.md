@@ -26,6 +26,7 @@ search, and the order of results must be fair and explainable.
   SKU, name, description, category, unit, photos and videos are always shown.
 - **Hidden means hidden everywhere.** A hidden value must not be guessable from which products match:
   - `maxPrice` leaves out suppliers whose prices are by quote only;
+  - `maxPrice` needs a currency, because suppliers price in different ones;
   - filters accept public fields only, and a place only finds products whose location is shown;
   - words are matched against SKU, name and category only (a column of its own), because the
     dashboard's search text includes private field values;
@@ -36,7 +37,7 @@ search, and the order of results must be fair and explainable.
   products is kept, so prices, stock and unlisting are always current.
 - **Categories match by name across suppliers,** ignoring case. A filter applies to each supplier whose
   category has that public field and accepts the value. The others are left out. If none accepts it,
-  the answer lists the fields that do exist.
+  the answer lists the public fields that do exist.
 - **Ranking,** the same for everyone and published on the website:
   1. nearest first, when searching near a place without words;
   2. otherwise products with every word in the name, before other matches;

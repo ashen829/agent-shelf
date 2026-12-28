@@ -14,13 +14,25 @@ public record ProductDetail(
     @Nullable String description,
     @Nullable String category,
     @Nullable String unit,
-    PriceText basePrice,
+    @Nullable PriceText basePrice,
+    boolean priceByQuoteOnly,
     List<QuantityPrice> quantityPrices,
     boolean inStock,
     List<FieldValue> fields,
     List<Photo> photos,
     List<Video> videos,
-    @Nullable Location location) {
+    @Nullable Location location,
+    @Nullable Seller seller) {
+
+  /**
+   * Who sells it, in the marketplace only. {@code deliveryAreas} are the areas they name; none
+   * means they didn't limit it.
+   */
+  public record Seller(
+      SupplierInfo supplier,
+      @Nullable String website,
+      @Nullable String summary,
+      List<String> deliveryAreas) {}
 
   /**
    * A value of one of the category's fields: text, plain decimal text, yes/no as a boolean, or a

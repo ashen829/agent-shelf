@@ -2,6 +2,9 @@ package com.agentshelf.agentgateway.internal.mcp;
 
 import com.agentshelf.agentgateway.internal.application.AgentQuoteService;
 import com.agentshelf.agentgateway.internal.application.QuoteItemInput;
+import com.agentshelf.agentgateway.internal.security.AgentPrincipal;
+import com.agentshelf.agentgateway.internal.security.AgentPrincipal.SupplierKey;
+import com.agentshelf.shared.DomainException;
 import io.modelcontextprotocol.common.McpTransportContext;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import java.util.List;
@@ -29,6 +32,14 @@ class QuoteTools {
 
   @McpTool(
       name = "request_quote",
+      title = "Request a quote",
+      metaProvider = ToolScopes.Quotes.class,
+      annotations =
+          @McpTool.McpAnnotations(
+              readOnlyHint = false,
+              destructiveHint = false,
+              idempotentHint = true,
+              openWorldHint = true),
       description =
           """
           Ask the supplier for a quote on an order. This does not order or reserve anything: the \
@@ -59,11 +70,19 @@ class QuoteTools {
     return calls.answer(
         context,
         "request_quote",
-        agent -> quotes.request(agent, buyerRef, items, deliveryArea, notes));
+        agent -> quotes.request(supplierKey(agent), buyerRef, items, deliveryArea, notes));
   }
 
   @McpTool(
       name = "get_quote_status",
+      title = "Get a quote's status",
+      metaProvider = ToolScopes.Quotes.class,
+      annotations =
+          @McpTool.McpAnnotations(
+              readOnlyHint = true,
+              destructiveHint = false,
+              idempotentHint = true,
+              openWorldHint = false),
       description =
           """
           Get the state of a quote you asked for (PENDING, APPROVED, REJECTED or EXPIRED), with \
@@ -73,6 +92,15 @@ class QuoteTools {
       McpTransportContext context,
       @McpToolParam(description = "The quoteId that request_quote returned", required = true)
           String quoteId) {
-    return calls.answer(context, "get_quote_status", agent -> quotes.status(agent, quoteId));
+    return calls.answer(
+        context, "get_quote_status", agent -> quotes.status(supplierKey(agent), quoteId));
+  }
+
+  /** Quotes across suppliers come with baskets (M9 slice 9g). */
+  private static SupplierKey supplierKey(AgentPrincipal agent) {
+    if (agent instanceof SupplierKey key) {
+      return key;
+    }
+    throw new DomainException("Quotes are not available in the marketplace yet.");
   }
 }

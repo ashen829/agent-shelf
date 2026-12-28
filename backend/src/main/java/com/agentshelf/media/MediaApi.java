@@ -34,11 +34,17 @@ public class MediaApi {
   /** The thumbnail link of each product's first photo. Products without a photo are missing. */
   @Transactional(readOnly = true)
   public Map<UUID, String> thumbnails(UUID supplierId, Collection<UUID> productIds) {
+    return thumbnails(List.of(supplierId), productIds);
+  }
+
+  /** The same for products of several suppliers. */
+  @Transactional(readOnly = true)
+  public Map<UUID, String> thumbnails(Collection<UUID> supplierIds, Collection<UUID> productIds) {
     Map<UUID, String> links = new HashMap<>();
-    if (!properties.enabled() || productIds.isEmpty()) {
+    if (!properties.enabled() || supplierIds.isEmpty() || productIds.isEmpty()) {
       return links;
     }
-    for (MediaItem item : items.findCovers(supplierId, productIds)) {
+    for (MediaItem item : items.findCovers(supplierIds, productIds)) {
       String key = item.thumbnailKey();
       String url = key == null ? null : properties.publicUrl(key);
       if (url != null) {
