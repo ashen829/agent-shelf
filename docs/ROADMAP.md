@@ -254,7 +254,7 @@ Done when:
 - The app runs in production, and the demo video is recorded.
 
 ## M11: Chat on the website
-Status: planned, not started (ADR 0034, proposed). Decided by the owner on 2026-12-29: open to visitors, with limits.
+Status: in progress (ADR 0034). Decided by the owner on 2026-12-29: open to visitors, with limits.
 
 Scope:
 - A chat page where buyers describe what they need and get products, prices and a suggested quote request, without
@@ -264,8 +264,8 @@ Scope:
 
 Slices:
 - 11a: ADR 0034 and this plan.
-- 11b: the `chat` module for signed-in buyers: conversations, the Claude adapter with its tools, limits, spending.
-- 11c: the chat page with streamed answers and product cards.
+- 11b: the `chat` module for signed-in buyers: conversations that are kept, the Claude adapter with its tools, limits, spending.
+- 11c: the chat page with streamed answers, product cards and past chats.
 - 11d: a suggested request from the chat goes into the buyer's request.
 - 11e: visitors: the suppliers' choice, the visitors' limits, and going on after signing up.
 - 11f: tests against the real Claude (needs the owner's OK, about $1), security review, load test with a

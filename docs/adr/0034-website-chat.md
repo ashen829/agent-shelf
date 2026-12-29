@@ -1,6 +1,6 @@
 # 0034: A chat on the website, for buyers and visitors
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-29
 
 ## Context
@@ -46,8 +46,9 @@ visitors can't be identified reliably, and product texts from suppliers go into 
 
 - **Suppliers choose** whether visitors without an account may find their products. Off by default, like the
   other choices in ADR 0027. This changes ADR 0032, where only signed-in buyers search.
-- A visitor's chat hangs on the existing session cookie, created with the first question. It goes on after
-  logging in within the same browser.
+- A visitor is known by a random value in a cookie of its own, set with the first question and kept for 400 days, the
+  longest browsers allow. We store only its hash. After logging in within the same browser, the visitor's chats move
+  to the buyer's account.
 
 **Money**
 - A monthly limit for the whole chat (default $20), of which visitors can use half, and at most $1 a day.
@@ -60,7 +61,11 @@ visitors can't be identified reliably, and product texts from suppliers go into 
 
 **Data**
 - Conversations are stored on the server, never taken from the browser: a browser could invent earlier answers.
-  They are deleted 24 hours after the last message. Only their owner can read them.
+  Only their owner can read them.
+- **Past chats are kept** (owner's decision). A buyer opens them on any device until deleting them. A visitor
+  opens them in the same browser; once the cookie is over nobody can, and a job deletes them.
+- We store which products an answer showed, not their prices. A past chat shows today's products and prices, and
+  nothing a supplier has hidden or taken down since.
 - We don't add the buyer's name, email or company to the prompt. We never log the text of messages.
 - Tokens and cost are stored per question, without the text.
 
@@ -87,6 +92,8 @@ one question is about $0.02.
   build the cards ourselves.
 - **A larger model:** better answers, at 20 times the price or more. Only if the tests show that Haiku isn't enough.
 - **A CAPTCHA:** an outside service and one more hurdle. Added only if abuse shows up.
+
+- **Deleting chats after 24 hours:** less personal data, but people expect to find past chats, as in ChatGPT and Claude.
 
 ## Consequences
 - The first feature with a running cost per visitor. The search page and the assistants still cost us nothing.
