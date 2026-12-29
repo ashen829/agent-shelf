@@ -42,6 +42,10 @@ public class AppUser {
     this.updatedAt = now;
   }
 
+  public void changePassword(String newHash) {
+    passwordHash = newHash;
+  }
+
   @PreUpdate
   void touch() {
     updatedAt = Instant.now();

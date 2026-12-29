@@ -10,10 +10,7 @@ import com.agentshelf.quotes.QuotesApi;
 import com.agentshelf.shared.Money;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,8 +23,11 @@ import org.slf4j.LoggerFactory;
  */
 class QuoteDigest {
 
-  /** At most this many quotes are announced per run; the rest follow on the next run. */
-  static final int BATCH = 200;
+  /** At most this many suppliers get a digest per run; the rest follow on the next runs. */
+  static final int SUPPLIERS = 500;
+
+  /** At most this many quotes of one supplier are announced per run. */
+  static final int QUOTES = 200;
 
   private static final int LISTED = 20;
   private static final Logger log = LoggerFactory.getLogger(QuoteDigest.class);
@@ -46,15 +46,15 @@ class QuoteDigest {
 
   /** One pass: send the digests and mark what was announced. */
   void run() {
-    Map<UUID, List<NewQuote>> bySupplier = new LinkedHashMap<>();
-    for (NewQuote quote : quotes.newQuotes(BATCH)) {
-      bySupplier.computeIfAbsent(quote.supplierId(), id -> new ArrayList<>()).add(quote);
-    }
-    bySupplier.forEach(this::notifySupplier);
+    quotes.suppliersWithNewQuotes(SUPPLIERS).forEach(this::notifySupplier);
   }
 
-  private void notifySupplier(UUID supplierId, List<NewQuote> news) {
+  private void notifySupplier(UUID supplierId) {
     try {
+      List<NewQuote> news = quotes.newQuotes(supplierId, QUOTES);
+      if (news.isEmpty()) {
+        return;
+      }
       SupplierContacts contacts = identity.contactsOf(supplierId);
       for (String to : contacts.emails()) {
         sender.send(email(to, contacts.supplierName(), news));

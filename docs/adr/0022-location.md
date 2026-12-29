@@ -69,3 +69,10 @@ of use and privacy questions.
 - An edit replaces the location: leaving it out removes it. Imports change locations only when
   location columns are chosen; a row with all location cells empty has none.
 
+## Settled while building slice 7f (2026-12-29)
+- The distance condition is part of the same criteria query as every other search filter, through
+  two registered SQL functions (`location_within`, `location_distance`), instead of a separate native
+  query. Hibernate Spatial still isn't needed: `Product` maps the point as a read-only column that
+  only queries use.
+- `latitude`, `longitude` and `radiusKm` must be given together. Results are nearest first when
+  there are no search words, and by name otherwise.

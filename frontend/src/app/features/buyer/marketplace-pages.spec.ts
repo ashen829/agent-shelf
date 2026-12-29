@@ -1,0 +1,406 @@
+import { HttpTestingController } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
+import { Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { of } from 'rxjs';
+import {
+  BuyerProduct,
+  BuyerProductHit,
+  BuyerQuote,
+  BuyerResponse,
+} from '../../api/generated/models';
+import { Basket, BasketItem } from '../../core/buyer/basket';
+import { BuyerStore } from '../../core/buyer/buyer-store';
+import { appTestProviders, problem } from '../../testing/test-setup';
+
+const API = '/api/v1/buyer/marketplace';
+const BUYER: BuyerResponse = {
+  id: 'b1',
+  companyName: 'Hotel Blue',
+  contactName: 'Nadia Perera',
+  country: 'LK',
+  email: 'nadia@hotel.example',
+  version: 0,
+};
+const SUPPLIER = { id: 's1', name: 'Lanka Pipes', city: 'Galle', country: 'LK' };
+const HIT: BuyerProductHit = {
+  id: 'p1',
+  sku: 'PVC-20',
+  name: 'PVC pipe 20 mm',
+  category: 'Pipes',
+  unit: 'm',
+  fromPrice: { amount: '170.0000', currency: 'USD' },
+  inStock: true,
+  thumbnailUrl: null,
+  supplier: SUPPLIER,
+};
+const PRODUCT: BuyerProduct = {
+  id: 'p1',
+  sku: 'PVC-20',
+  name: 'PVC pipe 20 mm',
+  description: '<b>Strong</b>',
+  category: 'Pipes',
+  unit: 'm',
+  basePrice: { amount: '185.5000', currency: 'USD' },
+  quantityPrices: [{ minQuantity: 50, unitPrice: { amount: '170.0000', currency: 'USD' } }],
+  inStock: true,
+  fields: [
+    { label: 'Pressure', type: 'NUMBER', unit: 'bar', values: ['10'] },
+    { label: 'Drinking water', type: 'YES_NO', unit: null, values: ['true'] },
+  ],
+  photos: [],
+  videos: [],
+  location: null,
+  supplier: SUPPLIER,
+  supplierSummary: 'Pipes since 1990.',
+  supplierWebsite: 'https://lanka.example',
+  deliveryAreas: ['Kandy'],
+};
+const QUOTE: BuyerQuote = {
+  id: 'q1',
+  reference: 'PO-1',
+  status: 'PENDING',
+  deliveryArea: null,
+  createdAt: '2026-12-01T08:00:00Z',
+  expiresAt: '2026-12-15T08:00:00Z',
+  decidedAt: null,
+  supplierMessage: null,
+  supplier: SUPPLIER,
+  supplierEmail: null,
+  lines: [{ productId: 'p1', sku: 'PVC-20', name: 'PVC pipe 20 mm', quantity: 200 }],
+};
+const item = (id: string, supplier = 's1'): BasketItem => ({
+  productId: id,
+  name: `Product ${id}`,
+  sku: id,
+  unit: null,
+  supplierId: supplier,
+  supplierName: `Supplier ${supplier}`,
+  quantity: 5,
+});
+
+let http: HttpTestingController;
+let harness: RouterTestingHarness;
+let page: HTMLElement;
+
+beforeEach(() => {
+  sessionStorage.clear();
+  TestBed.configureTestingModule({ providers: appTestProviders() });
+  http = TestBed.inject(HttpTestingController);
+});
+afterEach(() => http.verify());
+
+async function signIn(): Promise<void> {
+  const done = TestBed.inject(BuyerStore).refresh();
+  http.expectOne('/api/v1/buyer/me').flush(BUYER);
+  await done;
+}
+
+/** Opens a page the way a signed-in buyer does: both guards ask who is there. */
+async function open(url: string): Promise<void> {
+  const opened = RouterTestingHarness.create(url);
+  await vi.waitFor(() => {
+    const { body, options } = problem(401, 'Authentication required.');
+    http.expectOne('/api/v1/auth/me').flush(body, options);
+  });
+  await vi.waitFor(() => http.expectOne('/api/v1/buyer/me').flush(BUYER));
+  harness = await opened;
+  page = harness.fixture.nativeElement as HTMLElement;
+  harness.detectChanges();
+}
+
+async function answer(url: string, body: object): Promise<void> {
+  await vi.waitFor(() => {
+    harness.detectChanges();
+    http.expectOne(url).flush(body);
+  });
+}
+
+const shows = (text: string) =>
+  vi.waitFor(async () => {
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(page.textContent.replace(/\s+/g, ' ')).toContain(text);
+  });
+const button = (label: string) =>
+  [...page.querySelectorAll('button')].find((b) => b.textContent.trim() === label)!;
+
+describe('Basket', () => {
+  it('belongs to one buyer, survives a reload and keeps its reference until it is empty', async () => {
+    const basket = TestBed.inject(Basket);
+    basket.put(item('p1'));
+    expect(basket.count()).toBe(0); // Nobody is signed in.
+
+    await signIn();
+    basket.put(item('p1'));
+    basket.put({ ...item('p1'), quantity: 7 });
+    basket.put(item('p2'));
+    const reference = basket.reference();
+    expect(basket.items().map((i) => i.quantity)).toEqual([7, 5]);
+    expect(reference).toMatch(/^WEB-[2-9A-Z]{8}$/);
+    expect(JSON.parse(sessionStorage.getItem('agentshelf.basket')!).items).toHaveLength(2);
+
+    basket.remove(['p1']);
+    expect(basket.reference()).toBe(reference);
+    basket.clear();
+    expect(sessionStorage.getItem('agentshelf.basket')).toBeNull();
+    basket.put(item('p1'));
+    expect(basket.reference()).not.toBe(reference);
+  });
+
+  it('ignores stored text that is not a basket or is another buyer’s', async () => {
+    sessionStorage.setItem(
+      'agentshelf.basket',
+      JSON.stringify({ buyerId: 'other', reference: 'X', items: [item('p1')] }),
+    );
+    await signIn();
+    expect(TestBed.inject(Basket).count()).toBe(0);
+  });
+
+  it('starts empty when the stored text is broken', async () => {
+    sessionStorage.setItem('agentshelf.basket', '{"items":[{"name":1}]}');
+    await signIn();
+    expect(TestBed.inject(Basket).count()).toBe(0);
+  });
+
+  it('takes 50 products', async () => {
+    await signIn();
+    const basket = TestBed.inject(Basket);
+    for (let i = 0; i < 51; i++) {
+      basket.put(item(`p${i}`));
+    }
+    expect(basket.count()).toBe(50);
+    expect(basket.full()).toBe(true);
+  });
+});
+
+describe('MarketSearch', () => {
+  it('searches only when asked, and shows who sells it and what it costs', async () => {
+    await open('/buyer/search');
+    await answer(`${API}/categories`, { items: [{ name: 'Pipes', products: 3 }] });
+    await shows('What are you looking for?');
+
+    page.querySelector<HTMLInputElement>('[type=search]')!.value = ' pvc ';
+    page.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await answer(`${API}/products?q=pvc&page=0`, {
+      items: [HIT, { ...HIT, id: 'p2', fromPrice: null, inStock: false }],
+      page: 0,
+      size: 20,
+      totalItems: 900,
+      totalPages: 45,
+    });
+    await shows('Lanka Pipes · Galle, Sri Lanka');
+
+    expect(TestBed.inject(Router).url).toBe('/buyer/search?q=pvc');
+    // The product keeps the search, so its back link leads to these results.
+    expect(page.querySelector('a.name')?.getAttribute('href')).toBe('/buyer/products/p1?q=pvc');
+    expect(page.textContent).toContain('From $170.00 / m');
+    expect(page.textContent).toContain('Price by quote');
+    // Only the pages the server answers can be reached.
+    expect(page.querySelector('mat-paginator')?.textContent).toContain('of 200');
+  });
+
+  it('says when nothing matches', async () => {
+    await open('/buyer/search?q=zzz');
+    await answer(`${API}/categories`, { items: [] });
+    await answer(`${API}/products?q=zzz&page=0`, {
+      items: [],
+      page: 0,
+      size: 20,
+      totalItems: 0,
+      totalPages: 0,
+    });
+    await shows('No products match');
+  });
+
+  it('shows the reason when a search is refused', async () => {
+    await open('/buyer/search?q=a');
+    await answer(`${API}/categories`, { items: [] });
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      const { body, options } = problem(429, 'That was a lot at once.');
+      http.expectOne(`${API}/products?q=a&page=0`).flush(body, options);
+    });
+    await shows('That was a lot at once.');
+    expect(button('Try again')).toBeTruthy();
+  });
+});
+
+describe('MarketProduct', () => {
+  it('shows a product as text, checks a price and adds it to the request', async () => {
+    await open('/buyer/products/p1');
+    await answer(`${API}/products/p1`, PRODUCT);
+    await shows('<b>Strong</b>');
+    await shows('10 bar');
+    await shows('Yes');
+    await shows('From 50: $170.00');
+
+    const quantity = page.querySelector<HTMLInputElement>('[type=number]')!;
+    quantity.value = '0';
+    quantity.dispatchEvent(new Event('input'));
+    button('Add to request').click();
+    await shows('Enter a whole number');
+    expect(TestBed.inject(Basket).count()).toBe(0);
+
+    quantity.value = '200';
+    quantity.dispatchEvent(new Event('input'));
+    button('Check price').click();
+    await answer(`${API}/products/p1/price?quantity=200`, {
+      quantity: 200,
+      unitPrice: { amount: '170.0000', currency: 'USD' },
+      total: { amount: '34000.0000', currency: 'USD' },
+    });
+    await shows('200 cost $34,000.00');
+    button('Add to request').click();
+    await shows('Request (1)');
+
+    expect(TestBed.inject(Basket).items()[0]).toMatchObject({ productId: 'p1', quantity: 200 });
+  });
+
+  it('offers no price check when the supplier gives prices by quote only', async () => {
+    await open('/buyer/products/p1');
+    await answer(`${API}/products/p1`, { ...PRODUCT, basePrice: null, quantityPrices: [] });
+    await shows('Price by quote');
+    expect(button('Check price')).toBeUndefined();
+  });
+
+  it('sends a report to staff', async () => {
+    await open('/buyer/products/p1');
+    await answer(`${API}/products/p1`, PRODUCT);
+    await shows('Report this product');
+    vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({
+      afterClosed: () => of('Not a pipe'),
+    } as never);
+    button('Report this product').click();
+    await vi.waitFor(() => {
+      const sent = http.expectOne(`${API}/reports`);
+      expect(sent.request.body).toEqual({
+        productId: 'p1',
+        reason: 'OTHER',
+        details: 'Not a pipe',
+      });
+      sent.flush(null, { status: 204, statusText: 'No Content' });
+    });
+  });
+
+  it('says when the product is gone', async () => {
+    await open('/buyer/products/p9');
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      const { body, options } = problem(404, 'Product not found.');
+      http.expectOne(`${API}/products/p9`).flush(body, options);
+    });
+    await shows('Product not found.');
+  });
+});
+
+describe('MarketRequest', () => {
+  it('sends the basket and keeps only what was refused', async () => {
+    await signIn();
+    const basket = TestBed.inject(Basket);
+    basket.put(item('p1', 's1'));
+    basket.put(item('p2', 's2'));
+    const reference = basket.reference();
+    await open('/buyer/request');
+    await shows('They see who you are: Hotel Blue, Sri Lanka');
+
+    page.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await vi.waitFor(() => {
+      const sent = http.expectOne(`${API}/quotes`);
+      expect(sent.request.body).toEqual({
+        reference,
+        items: [
+          { productId: 'p1', quantity: 5 },
+          { productId: 'p2', quantity: 5 },
+        ],
+        deliveryArea: null,
+        notes: null,
+      });
+      sent.flush({
+        quotes: [QUOTE],
+        refused: [
+          {
+            supplier: { id: 's2', name: 'Supplier s2' },
+            productIds: ['p2'],
+            reason: 'The minimum order is 100.',
+          },
+        ],
+      });
+    });
+    await shows('Sent to 1 supplier');
+    await shows('Supplier s2: The minimum order is 100.');
+    expect(basket.items().map((i) => i.productId)).toEqual(['p2']);
+    expect(basket.reference()).toBe(reference);
+  });
+
+  it('keeps everything when sending fails', async () => {
+    await signIn();
+    TestBed.inject(Basket).put(item('p1'));
+    await open('/buyer/request');
+    page.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await vi.waitFor(() => {
+      const { body, options } = problem(422, 'At most 50 quotes a day.');
+      http.expectOne(`${API}/quotes`).flush(body, options);
+    });
+    await shows('At most 50 quotes a day.');
+    expect(TestBed.inject(Basket).count()).toBe(1);
+  });
+
+  it('leads to the search when it is empty', async () => {
+    await open('/buyer/request');
+    await shows('Your request is empty');
+  });
+});
+
+describe('Quotes of a buyer', () => {
+  it('lists them with status, and a missing price explained', async () => {
+    await open('/buyer/quotes');
+    await answer(`${API}/quotes?page=0&size=20`, {
+      items: [
+        {
+          id: 'q1',
+          reference: 'PO-1',
+          status: 'PENDING',
+          subtotal: null,
+          itemCount: 1,
+          supplierName: 'Lanka Pipes',
+          createdAt: QUOTE.createdAt,
+          expiresAt: QUOTE.expiresAt,
+        },
+      ],
+      page: 0,
+      size: 20,
+      totalItems: 1,
+      totalPages: 1,
+    });
+    await shows('Lanka Pipes: PO-1');
+    await shows('Price by quote');
+    await shows('Waiting for the supplier');
+  });
+
+  it('shows an approved quote with the offer and the address to order at', async () => {
+    await open('/buyer/quotes/q1');
+    await answer(`${API}/quotes/q1`, {
+      ...QUOTE,
+      status: 'APPROVED',
+      subtotal: { amount: '34000.0000', currency: 'USD' },
+      supplierEmail: 'sales@lanka.example',
+      supplierMessage: '<i>Thanks</i>',
+    });
+    await shows('Nothing is ordered yet');
+    await shows('$34,000.00');
+    await shows('<i>Thanks</i>');
+    expect(page.querySelector('a[href="mailto:sales@lanka.example"]')).not.toBeNull();
+  });
+
+  it.each([
+    ['PENDING', 'gives the prices with the answer'],
+    ['REJECTED', 'can’t offer this'],
+    ['EXPIRED', 'You can ask again'],
+  ])('explains %s', async (status, text) => {
+    await open('/buyer/quotes/q1');
+    await answer(`${API}/quotes/q1`, { ...QUOTE, status });
+    await shows(text);
+  });
+});

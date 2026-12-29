@@ -20,6 +20,13 @@ public final class QuoteRules {
   public static final int MAX_NOTES = 1_000;
   public static final int MAX_AREA = 100;
   public static final int MAX_PENDING_PER_AGENT = 100;
+
+  /** Open quotes one marketplace buyer may have with one supplier. */
+  public static final int MAX_PENDING_PER_BUYER_AND_SUPPLIER = 10;
+
+  /** Quotes one marketplace buyer may ask for in 24 hours. */
+  public static final int MAX_PER_BUYER_PER_DAY = 50;
+
   public static final int MAX_MESSAGE = 1_000;
   public static final java.math.BigDecimal MAX_TOTAL =
       new java.math.BigDecimal("9999999999999.9999");

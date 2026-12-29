@@ -12,7 +12,8 @@
 - Start with free pilots for 3–5 suppliers, then charge a monthly fee per supplier.
 
 ## Features (each one ships in a milestone, see `ROADMAP.md`)
-0. **Sign-up**: the supplier gets an email link and the account is created when it is opened.
+0. **Sign-up**: the supplier gets an email link, and choosing a password behind it creates the account.
+   A forgotten password is replaced the same way (ADR 0030).
    The form answers the same for every address, so it never reveals who has an account (ADR 0017).
 1. **Import**: CSV and Excel (.xlsx, first sheet) upload, a column-mapping screen, and an error report.
    Other columns can fill a category's fields or become new fields of it (M7 slice 7c, ADR 0024):
@@ -27,8 +28,9 @@
 5. **Approval inbox**: the supplier approves, edits or rejects quotes and gets an email digest of
    new ones (at most one every 5 minutes).
 6. **Insights** (`GET /api/v1/insights?days=30`, 1 to 90 days; the page offers 7, 30 and 90): top
-   searches, searches with no results (demand gaps), activity and quotes per agent, and the
-   approval rate. The Dashboard shows the last 7 days and links to the page.
+   searches, searches with no results (demand gaps), each with the category, field filters and
+   whether a place was used, activity and quotes per agent, and the approval rate.
+   The Dashboard shows the last 7 days and links to the page.
 7. **Categories** (M7, slice 7a, ADR 0020): every product can belong to a category, and a category
    carries a field template (type, label, unit, choices, required). Suppliers edit templates on the
    dashboard's Categories page, or copy one of seven starter templates (vehicles, groceries,
@@ -58,8 +60,41 @@
     and coordinates (pasted from a map app as "latitude, longitude", kept to 6 decimals). The form
     says buyers' agents see it, so it is a business address. Price lists can fill it from a name
     column with latitude and longitude columns, or one "lat, lng" column; leaving the location
-    columns out keeps the products' locations. Distance search for agents comes with the MCP tools
-    (slice 7f).
+    columns out keeps the products' locations. Agents search by distance (slice 7f).
+12. **Marketplace listing** (M9, slice 9b, ADR 0027 and 0029; off unless
+    `AGENTSHELF_MARKETPLACE_ENABLED=true`): on the Marketplace page the owner writes the company's profile,
+    chooses what strangers see (prices, stock quantities, locations; custom fields one by one in
+    Categories) and sends it for a check. States: draft, in review, public, taken down, suspended.
+    Everything starts hidden except the fields of starter templates. A new name, website or registration
+    number of a public listing waits for staff while buyers see the old one. The logo (where images are
+    switched on) goes through the photo pipeline and is public once ready; it can't change while staff
+    check the listing.
+13. **Staff console** (M9, slice 9c, ADR 0029) at `/admin`, for our own staff with accounts of their own.
+    They sign in with a password and an emailed code, see suppliers waiting longest first, check the
+    company against four points, and approve, send back, suspend or lift a suspension. They see only what
+    buyers could see, without prices and stock. Suppliers get an email about each decision. Admins invite and
+    disable each other. Every action is in a log that nobody can change. Staff also read and close buyers'
+    reports, and look up and suspend buyers (slice 9h).
+14. **Buyer accounts** (M9, slice 9d, ADR 0028; off with the marketplace) at `/buyer`: a buyer signs up with
+    company, name, country and email, chooses a password behind the emailed link, and can change these details.
+    Suppliers see them on the buyer's quotes. A buyer reaches no supplier or staff data, and one
+    email can have both a buyer and a supplier account.
+15. **Connected assistants** (M9, slice 9e, ADR 0028; off with the marketplace): Claude, ChatGPT or another
+    allowed assistant opens our sign-in with OAuth. The buyer logs in and sees which assistant asks, who
+    vouches for it, what it may do and where they go afterwards, then allows or refuses. On `/buyer/account`
+    they see each connection and when it was last used, and can end it at once.
+16. **Public website** (M10, ADR 0031) at `/`: pages for suppliers and buyers, step-by-step setup for Claude,
+    ChatGPT and Claude Code, how results are ordered and suppliers are checked, and contact. It says "free
+    during the pilot"; the later price is open.
+17. **Buying on the website** (M10, ADR 0032; off with the marketplace) at `/buyer`: a signed-in buyer searches
+    every listed supplier by words and category, opens a product, checks the price of a quantity where the
+    supplier shows prices, collects up to 50 products and asks each supplier for a quote in one go. What a
+    supplier can't take stays in the request with the reason. "Quotes" lists what the buyer asked for here and
+    through assistants. A product can be reported to staff. Searching by place and by custom fields works
+    only through an assistant.
+18. **Accepting the terms** (M10, ADR 0033; off until the texts are set): suppliers accept the supplier agreement
+    and buyers the buyer terms when they choose their password. We store the version and the time. A new version
+    shows a notice until it is accepted. The privacy notice is linked where we ask for personal data.
 
 Planned after M6 (see `ROADMAP.md`, M7–M10): suppliers from any industry with custom fields,
 photos, videos and locations; one marketplace connector for every listed supplier, with OAuth
@@ -69,15 +104,32 @@ and buyers. Before the marketplace, the app goes to staging for pilot suppliers 
 ## MCP tools
 | Tool | Input | Returns |
 |---|---|---|
-| `search_products` | query, category?, maxPrice? (per unit), page, size | Products: id, name, unit, from-price, in stock |
-| `get_product` | productId | Full details and quantity prices (after the maximum discount) |
+| `list_categories` | page, size (up to 20) | Categories: name, number of products, and each field's key, label, type, unit and choices |
+| `search_products` | query?, category?, maxPrice? (per unit), currency? and supplierId? (marketplace), filters? (by field key, needs a category), latitude, longitude and radiusKm? (1–500, together), page, size | Products: id, name, unit, from-price, in stock, thumbnail link, and the distance in km when searching near a place |
+| `get_product` | productId | Full details, quantity prices (after the maximum discount), field values, photo and video links, and location |
 | `get_price` | productId, quantity | Unit price and total after rules |
-| `check_stock` | productId, quantity | `available` and the quantity in stock |
+| `check_stock` | productId, quantity | `inStock`, `available` and the quantity in stock |
 | `request_quote` | buyerRef, items (productId, quantity), deliveryArea, notes | quoteId and status `PENDING` |
+| `report_listing` | reason, productId? or supplierId?, details? | Marketplace only. Tells our staff; nothing changes by itself |
 | `get_quote_status` | quoteId | Status. Once approved: the final lines, prices and total, the new valid-until date and the supplier's message. Once rejected: the reason |
 
-- Only `request_quote` writes data.
-- Every call needs a buyer agent API key, which decides the supplier.
+- `request_quote` and `report_listing` write data; no tool changes a product, price or listing.
+- `search_products` needs a query, a category or a place. Near a place without a query, the nearest
+  products come first.
+- A wrong filter is refused with the category's valid fields or choices, so the agent can correct
+  itself. Long text values are cut at 2,000 characters and marked `truncated`.
+- Every call needs a buyer agent API key, which decides the supplier, or the access token of an assistant a
+  buyer connected, which opens the marketplace.
+- In the marketplace (M9, slice 9f, ADR 0027) the same tools cover every listed supplier. Products name their
+  supplier; `get_product` adds the company's website, summary and delivery areas. What a supplier hides is
+  missing (`priceByQuoteOnly`, `inStock` without a quantity) and can't be guessed from what matches.
+  `maxPrice` needs a `currency`. Results come in the published order, at most 10 pages of 50. Searches there
+  are not shown in suppliers' insights. Opened products, price and stock checks and quotes are, for all
+  marketplace buyers together.
+- Quotes in the marketplace (M9, slice 9g): one `request_quote` may hold products of up to 10 suppliers. Each
+  gets its own `PENDING` quote; the answer lists the quotes and what was refused, with reasons. The supplier
+  sees the buyer's company, name, country and email. A supplier who gives prices by quote only shows them
+  with the approval, and the approved quote carries the supplier's contact address.
 - Every input is validated, and every call is logged.
 
 ## Data model by module (starting point, refine as needed)
@@ -93,17 +145,25 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
   latitude, longitude (all three or none), location (PostGIS point generated from them, GiST index)
 - `category`: supplier_id, name (unique per supplier, ignoring case)
 - `category_field`: supplier_id, category_id, field_key, label, field_type (`TEXT`, `LONG_TEXT`,
-  `NUMBER`, `YES_NO`, `DATE`, `CHOICE`, `MULTI_CHOICE`), unit, required, position, choices
+  `NUMBER`, `YES_NO`, `DATE`, `CHOICE`, `MULTI_CHOICE`), unit, required, position, choices,
+  marketplace_visible
 - `import_job`: supplier_id, file_name, status, rows_total, rows_failed, error_report,
   target_category_id, field_columns (JSONB: column to field key), values_skipped, and the columns
   of the location name, latitude, longitude or coordinates
+
+**marketplace**
+- `listing` (one per supplier): status (`DRAFT`, `IN_REVIEW`, `LISTED`, `UNLISTED`, `SUSPENDED`), name,
+  website and registration_number (as written, and as last verified by staff), summary, city, country,
+  contact_email, prices_visible, stock_visible, locations_visible, submitted_at, staff_message
+- `report`: listing_id, supplier_id and name, product_id and name (empty: about the supplier), buyer_id,
+  company and email, reason, details, closed_at
 
 **enrichment**
 - `enrichment_job`: supplier_id, status, model, batch_id, products_total, products_failed,
   suggestions_created, suggestions_dropped, flags_created, input/output/cache token counts,
   cost_amount and cost_currency
 - `product_suggestion`: supplier_id, enrichment_job_id, product_id, product_version, field,
-  old_value, new_value, reason, confidence, status (`PENDING`, `APPROVED`, `REJECTED`, `OUTDATED`)
+  attribute_key and attribute_label (for a custom field), old_value, new_value, reason, confidence, status (`PENDING`, `APPROVED`, `REJECTED`, `OUTDATED`)
 
 - `product_flag`: supplier_id, enrichment_job_id, product_id, other_product_id, kind
   (`DUPLICATE`, `ODD_PRICE`), reason, status (`OPEN`, `DISMISSED`)
@@ -123,20 +183,23 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
   call_count (rate limit counters, deleted after two days)
 
 **quotes**
-- `quote`: supplier_id, buyer_agent_id, agent_name, buyer_ref (unique per agent), status,
+- `quote`: supplier_id, buyer_agent_id, agent_name, buyer_ref (unique per agent and supplier), status,
   delivery_area, notes, subtotal and currency, item_count, request_fingerprint, expires_at,
   decided_at, decided_by, supplier_message (approval message or rejection reason), final_subtotal,
   notified_at (when the supplier was told about it)
+- `quote` from the marketplace: buyer_agent_id is the buyer; buyer company, contact, country and email are
+  copied at request time, with what the supplier hid then (prices, stock)
 - `quote_item`: quote_id, supplier_id, position, product_id, sku, name, quantity, unit price, line
   total, tier_min_quantity, limited_by_max_discount, stock_at_request (a snapshot at request time),
   removed, final_quantity, final_unit_price, final_line_total (the supplier's decision)
 
 **identity** (sign-up)
-- `pending_signup`: email, company_name, currency, password_hash, token_hash, expires_at (a sign-up
+- `pending_signup`: email, company_name, currency, token_hash, expires_at (a sign-up
   waiting for its email link; deleted when used or after 24 hours)
+- `password_reset`: account_kind, account_id, token_hash, expires_at (one waiting link per account, 1 hour)
 
 **media** (M7)
-- `media_item`: supplier_id, product_id, kind (`PHOTO`, `VIDEO`), status (`UPLOADED`, `READY`, `REJECTED`,
+- `media_item`: supplier_id, product_id (none for a logo), kind (`PHOTO`, `VIDEO`, `LOGO`), status (`UPLOADED`, `READY`, `REJECTED`,
   `DELETED`), rejection_reason, content_type, original_key, large_key, thumbnail_key,
   original_bytes, stored_bytes, width, height, sha256, alt_text, position, video_provider
   (`YOUTUBE`, `VIMEO`), video_id. A photo has the file columns; a video has only its provider and
@@ -145,7 +208,8 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
 - `upload_window`: supplier_id, window_start, uploads (the per-minute upload limit)
 
 **insights**
-- `agent_event`: supplier_id, buyer_agent_id, agent_name, tool, query, category, result_count, outcome (`OK`,
+- `agent_event`: supplier_id, buyer_agent_id, agent_name, tool, query, category, filters
+  (JSONB: field key to the value in words), near_place, result_count, outcome (`OK`,
   `REFUSED`, `NOT_FOUND`), duration_ms, created_at (one row per tool call; deleted after 90 days)
 
 Quote status flow: `PENDING` → `APPROVED`, `REJECTED` or `EXPIRED`.
@@ -155,7 +219,8 @@ Quote status flow: `PENDING` → `APPROVED`, `REJECTED` or `EXPIRED`.
   units, and the rule "never invent specs; mark unknowns".
 - Each product's raw fields go in. JSON suggestions come out (field, new value, reason, confidence).
 - Create a suggestion only when something actually changes.
-- Fields: name, category, unit (from a fixed list) and a short description where there is none.
+- Fields: name, category, unit (from a fixed list), a short description where there is none, and
+  values for empty custom fields of the product's category (not long texts).
   SKU, price and stock are never suggested.
 - The supplier reviews suggestions on the AI suggestions page: approve, reject, or approve all
   (optionally only one field or a minimum confidence). Approving changes one field of the
@@ -167,10 +232,18 @@ Quote status flow: `PENDING` → `APPROVED`, `REJECTED` or `EXPIRED`.
 - Each job shows what it cost.
 - The server checks every suggestion again (allowed field, length, unit list, confidence of at
   least 0.5) and drops anything that breaks a rule. A unit is only filled in or respelled
-  ("Nos" to "pcs"), never changed to a different unit.
+  ("Nos" to "pcs"), never changed to a different unit. A custom field value must fit the field's
+  type and choices, and a number or date must be written in the product's own text. Approving it
+  only fills a field that is still empty.
 
-## Demo scenario (M6)
-1. A fake wholesaler with about 500 hardware products and deliberately messy names.
+## Demo data
+`node infra/demo/load.mjs` signs up four made-up suppliers (vehicles, groceries, rooms and hardware;
+750 products), creates their categories from the starter templates, imports messy price lists and
+adds photos. It uses only the public API, so every rule applies, and ends by checking that an agent
+finds products by a custom field and by distance. It prints the logins. Local and staging only.
+
+## Demo scenario
+1. A fake wholesaler with 500 hardware products and deliberately messy names (from the demo data).
 2. Import the CSV, then approve the AI cleanup.
 3. In Claude, ask: "Find 200 PVC pipes for delivery to my area, with the best bulk price."
 4. Claude searches, gets the tier price and sends a quote request.

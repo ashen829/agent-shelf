@@ -1,0 +1,135 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  background: var(--mat-sys-surface);
+}
+
+.skip {
+  position: absolute;
+  left: var(--app-space-4);
+  z-index: 1;
+  padding: var(--app-space-2) var(--app-space-4);
+  background: var(--mat-sys-surface);
+  transform: translateY(-200%);
+
+  &:focus {
+    transform: translateY(var(--app-space-2));
+  }
+}
+
+header {
+  border-bottom: 1px solid var(--app-line);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-space-2) var(--app-space-5);
+  max-width: var(--app-content-width);
+  margin: 0 auto;
+  padding: var(--app-space-3) var(--app-space-5);
+  box-sizing: border-box;
+}
+
+.brand {
+  color: inherit;
+  text-decoration: none;
+}
+
+header nav {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 1;
+  gap: 0 var(--app-space-5);
+
+  a {
+    padding: var(--app-space-2) 0;
+    border-bottom: 2px solid transparent;
+    color: var(--mat-sys-on-surface);
+    text-decoration: none;
+
+    &:hover,
+    &.active {
+      border-color: var(--mat-sys-primary);
+    }
+  }
+}
+
+main {
+  flex: 1;
+  outline: none;
+}
+
+footer {
+  border-top: 1px solid var(--app-line);
+  background: var(--app-page);
+  color: var(--app-ink-muted);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: var(--app-space-6);
+  max-width: var(--app-content-width);
+  margin: 0 auto;
+  padding: var(--app-space-7) var(--app-space-5) var(--app-space-6);
+  box-sizing: border-box;
+
+  app-brand {
+    color: var(--mat-sys-on-surface);
+  }
+
+  p {
+    max-width: 36ch;
+    line-height: 1.5;
+  }
+
+  nav {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--app-space-2);
+  }
+
+  h2 {
+    color: var(--mat-sys-on-surface);
+    font-size: var(--app-text-md);
+  }
+}
+
+.company {
+  max-width: var(--app-content-width);
+  margin: 0 auto;
+  padding: 0 var(--app-space-5) var(--app-space-5);
+  box-sizing: border-box;
+}
+
+@media (max-width: 719.98px) {
+  .bar {
+    padding: var(--app-space-3) var(--app-space-4);
+  }
+
+  .brand {
+    flex: 1;
+  }
+
+  header nav {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .columns {
+    grid-template-columns: 1fr 1fr;
+    padding: var(--app-space-6) var(--app-space-4);
+
+    > div {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .company {
+    padding-inline: var(--app-space-4);
+  }
+}

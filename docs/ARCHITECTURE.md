@@ -11,25 +11,34 @@ One deployable backend, split into modules with boundaries enforced by Spring Mo
 ## Backend modules (`com.agentshelf.<module>`)
 | Module | Owns | Public API (used by other modules) |
 |---|---|---|
-| `identity` | Suppliers, users, login, roles, tenant context | Current supplier and user |
+| `identity` | Suppliers, users, login, roles, tenant context; from M9 also buyers (ADR 0028), platform admins and the admin log (ADR 0029) | Current supplier and user; current buyer; current admin and `logAdminAction` |
 | `catalog` | Products and import jobs; from M7 also categories with field templates and custom field values (ADR 0020) and location (ADR 0022) | Product queries; `ProductsImported` event |
-| `media` (M7) | Product photos and video links, the photos' processing and storage behind the `FileStorage` port (ADR 0021) | none yet; `MediaApi` (ready media of products) comes with the MCP tools in slice 7f |
+| `media` (M7) | Product photos and video links, the photos' processing and storage behind the `FileStorage` port (ADR 0021) | `MediaApi` (ready photos and videos of products) |
 | `enrichment` | AI cleanup jobs and suggestions | `SuggestionsReady` event |
 | `rules` | Quantity price tiers, minimum order value, maximum discount, delivery areas, quote validity | `PriceCalculator` |
 | `quotes` | Quote requests and the approval workflow | `QuotesApi` (no events: the digest job polls, ADR 0014) |
-| `agentgateway` | MCP server, buyer agent API keys, rate limits | None (edge module) |
+| `agentgateway` | MCP server, buyer agent API keys, rate limits; from M10 also the buyers' website API (ADR 0032) | None (edge module) |
 | `notifications` | Email to suppliers (quote digest), the `EmailSender` port | `EmailSender` |
 | `insights` | Agent activity and demand gaps | Insight report (listens to events, reads quote counts) |
+| `connect` (M9) | Buyers' AI assistants: OAuth sign-in, consent, tokens (ADR 0028) | Who an access token belongs to |
+| `marketplace` (M9) | Suppliers' public listings, what they show, and their review (ADR 0027, 0029) | Which suppliers are public and what each shows; `ListingDecided` event |
 | `shared` | Tiny shared kernel: `Money`, ID types, error types | Keep it small |
 
 Dependency direction (no cycles):
-- `agentgateway` uses `catalog`, `rules` and `quotes`, and from M7 `media` (ADR 0023).
+- `agentgateway` uses `catalog`, `rules` and `quotes`, from M7 `media` (ADR 0023), and from M9 `connect` and
+  `marketplace`: an agent key opens its supplier, a buyer's access token every listed one (ADR 0027).
 - `media` uses `catalog` to check that a product belongs to the supplier. `catalog` never uses
   `media`.
 - `quotes` uses `catalog` and `rules`.
-- `notifications` uses `quotes` and `identity` (a background job). `insights` listens to events to
+- `notifications` uses `quotes` and `identity` (a background job), and listens to `marketplace` to tell
+  suppliers what staff decided. `insights` listens to events to
   store them, and reads per-agent quote counts through `QuotesApi` to build its report (ADR 0015).
+- `connect` uses `identity` for the signed-in buyer. Its OAuth addresses have a security chain of their own.
+- `marketplace` uses `catalog` and `rules` to show a supplier what buyers will see, and `media` for the
+  logo.
 - Every module may use `identity` for tenant context and `shared`.
+- Each kind of account reaches only its own endpoints: `/api/v1/admin/**` is for platform admins,
+  `/api/v1/buyer/**` for buyers, the rest of `/api/**` for suppliers' users. Only code that is given a `CurrentAdmin` works across suppliers.
 
 ## Inside a module
 ```text
@@ -93,18 +102,22 @@ catalog/
   SHA-256 hash, shown to the supplier once, and revocable at once. `/mcp` has its own security chain
   (no session, no cookies, no CSRF) and refuses calls that carry a browser `Origin`.
 - Each call has an `AgentPrincipal` (agent and the suppliers it may read). Tools never assume one
-  supplier, so a shared marketplace connector can be added later.
+  supplier; a buyer's access token opens every listed supplier (M9).
 - Rate limit per key (60 a minute, 5,000 a day by default) counted in PostgreSQL with one atomic
   upsert per window, so limits hold across instances (ADR 0010). Over the limit: 429 with
   `Retry-After`.
-- Tools (`search_products`, `get_product`, `get_price`, `check_stock`) are thin adapters over the
-  `catalog`, `rules` and `quotes` public APIs. Prices come only from `PriceCalculator`, and an
+- Tools (`list_categories`, `search_products`, `get_product`, `get_price`, `check_stock`,
+  `request_quote`, `get_quote_status`) are thin adapters over the `catalog`, `media`, `rules` and
+  `quotes` public APIs. Prices come only from `PriceCalculator`, and an
   unknown, archived or other supplier's product all answer "Product not found.".
+- Field filters use the same check and query as the dashboard (`AttributeFilters`). Distance search
+  uses `ST_DWithin` on the GiST index and `ST_Distance` for the order (ADR 0022).
 - New agent protocols (ACP, UCP) are added later as new adapters in this module only.
   Core modules don't change.
 - Every tool call publishes an `AgentToolCalled` event (refused calls too). `insights` stores it
   on its own thread pool, so storing never slows or fails a call (ADR 0011). The query text is kept
-  at most 200 characters, and events are deleted after 90 days. The event carries the agent's name
+  at most 200 characters, field filters are kept in words, a place only as "near a place",
+  and events are deleted after 90 days. The event carries the agent's name
   at the time of the call, so the report keeps showing it after a key is renamed or revoked.
 
 ## AI provider
@@ -131,7 +144,7 @@ catalog/
   Details in `docs/adr/0002-authentication.md`.
 - Failed logins are limited per email and per client IP, with the counters in PostgreSQL
   (`docs/adr/0016-login-throttling.md`). Sign-up creates the account only when the emailed link
-  is opened (`docs/adr/0017-email-verification.md`); identity publishes `SignupEmailRequested`
+  is opened (`docs/adr/0017-email-verification.md`), and passwords are chosen there (`docs/adr/0030-password-reset.md`); identity publishes `AccountEmailRequested`
   and notifications sends it. The security review is in `docs/security-review.md`.
 - Roles: `OWNER` and `STAFF`.
 - The API contract is committed at `docs/api/openapi.json` and checked against the code in
@@ -145,22 +158,27 @@ catalog/
 
 ## Observability
 - Health: `/actuator/health` with liveness and readiness probes.
-- Metrics (Micrometer): HTTP latency, job durations, MCP calls per tool, AI token usage.
-- Tracing: OpenTelemetry, with the request ID in every log line.
+- Metrics (Micrometer): HTTP latency, job durations, MCP calls per tool and outcome, AI tokens.
+- Tracing: OpenTelemetry, one trace per request and per background job. Trace and request ID are in
+  every log line.
 - Logs: structured JSON in `prod`, readable text in `local`.
+- On a server, a collector sends all of it to one OTLP provider; alert rules are in
+  `infra/observability/` (ADR 0026).
 
 ## Frontend (Angular)
 ```text
 frontend/src/app/
   core/       auth, HTTP interceptors, error handling, layout
   shared/     reusable UI components (page header, panel, stat, status chip, empty state)
-  features/   catalog, review, rules, quotes, insights (lazy-loaded routes)
+  features/   catalog, review, rules, quotes, insights, website and more (lazy-loaded routes)
   api/        generated OpenAPI client (never edit by hand)
 frontend/src/styles.scss, styles/   theme and design tokens (ADR 0019)
 ```
 - Style with `--mat-sys-*` and `--app-*` variables only, and build pages from the shared pieces.
 - Everything behind sign-in is lazy-loaded, the signed-in layout included; the first download
-  stays under the 400 kB warning budget.
+  stays under the 450 kB warning budget.
+- `features/website` is written as finished HTML when the app is built (ADR 0031). Its code must also run
+  without a browser: use `afterNextRender` for anything that needs one.
 - Standalone components, signals for state, `OnPush` change detection.
 - A feature never imports another feature's internals. Shared code goes in `shared/` or `core/`.
 - Strict TypeScript with no `any`.
@@ -176,4 +194,8 @@ frontend/src/styles.scss, styles/   theme and design tokens (ADR 0019)
 ## Deployment
 - Docker images for the backend and the frontend (served by nginx).
 - Environments: `local` (Docker Compose), `staging` and `prod`.
-- CI builds, tests and publishes images. Choose the hosting target in an ADR during M6.
+- Staging and production each run on one Linux server with Docker Compose (`infra/deploy/`): Caddy
+  (HTTPS), frontend, backend, PostgreSQL and a backup job. ADR 0025; server guide in `deployment.md`.
+- CI tests the deployment itself (HTTPS, backup, restore, rollback), publishes an image of every
+  green commit on `main`, and deploys it to staging. Production is deployed by hand.
+- Backups: every 6 hours, encrypted, in storage away from the server, kept 30 days.

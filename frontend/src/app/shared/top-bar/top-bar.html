@@ -1,0 +1,25 @@
+<header class="topbar">
+  <a class="brand" [routerLink]="pages()[0].path"
+    ><app-brand /><span class="area">{{ area() }}</span></a
+  >
+  <nav aria-label="Main">
+    <ul class="items">
+      @for (page of pages(); track page.path) {
+        <li>
+          <a
+            class="item"
+            [routerLink]="page.path"
+            routerLinkActive="active"
+            #link="routerLinkActive"
+            [attr.aria-current]="link.isActive ? 'page' : null"
+            >{{ page.label }}</a
+          >
+        </li>
+      }
+    </ul>
+  </nav>
+  <div class="account">
+    <span class="email">{{ email() }}</span>
+    <button mat-button type="button" (click)="logout.emit()">Log out</button>
+  </div>
+</header>

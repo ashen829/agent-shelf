@@ -21,7 +21,7 @@
       </svg>
     </button>
   }
-  <a class="brand" routerLink="/"><app-brand /></a>
+  <a class="brand" routerLink="/dashboard"><app-brand /></a>
   <span class="spacer"></span>
   @if (account(); as a) {
     <button
@@ -62,7 +62,7 @@
     [fixedTopGap]="topbarHeight"
   >
     <nav aria-label="Main">
-      @for (group of groups; track $index) {
+      @for (group of groups(); track $index) {
         @if (group.heading) {
           <h2 class="group-heading">{{ group.heading }}</h2>
         }
@@ -74,7 +74,6 @@
                 [routerLink]="item.path"
                 routerLinkActive="active"
                 #link="routerLinkActive"
-                [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
                 [attr.aria-current]="link.isActive ? 'page' : null"
                 [attr.aria-describedby]="
                   item.pendingBadge && pending.count() ? 'pending-quotes' : null
@@ -101,6 +100,11 @@
 
   <mat-sidenav-content>
     <main class="content">
+      <app-terms-notice
+        name="supplier agreement"
+        [terms]="account()?.termsToAccept"
+        [accept]="acceptTerms"
+      />
       <router-outlet />
     </main>
   </mat-sidenav-content>

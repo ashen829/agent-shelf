@@ -187,17 +187,30 @@ jobs:
         with:
           persist-credentials: false
 
-      # Builds only, nothing is pushed: keeps the Dockerfiles and the one-command start working.
-      - name: Build backend image
-        run: docker build --tag agentshelf-backend:ci backend
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/.nvmrc
 
-      - name: Build frontend image
-        run: docker build --tag agentshelf-frontend:ci frontend
+      # Nothing is pushed here: keeps the Dockerfiles and the one-command start working.
+      - name: Build the images
+        run: |
+          docker build --tag local/agentshelf-backend:test backend
+          docker build --tag local/agentshelf-frontend:test frontend
+          docker build --tag local/agentshelf-backup:test infra/backup
 
       - name: Check the compose file
         env:
           POSTGRES_PASSWORD: ci-only-password
         run: docker compose -f infra/docker-compose.yml --profile app config --quiet
+
+      - name: Test the alert rules
+        run: >-
+          docker run --rm --volume "$PWD/infra/observability:/rules:ro" --workdir /rules
+          --entrypoint promtool prom/prometheus:v3.17.0 test rules alerts.test.yml
+
+      # The real deployment over HTTPS, a backup and a restore (ADR 0025).
+      - name: Test the deployment
+        run: infra/deploy/test/test.sh
 
   dependency-scan:
     name: Dependency vulnerability scan
@@ -235,3 +248,43 @@ jobs:
           scan-args: |-
             --lockfile=backend/target/classes/META-INF/sbom/application.cdx.json
             --lockfile=frontend/package-lock.json
+
+  # Images of every green commit on main, tagged with its SHA (ADR 0025).
+  publish-images:
+    name: Publish images
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [backend, frontend, e2e, docker-images, dependency-scan]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build and push
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REGISTRY_USER: ${{ github.actor }}
+          PREFIX: ghcr.io/${{ github.repository_owner }}
+          SOURCE: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+        run: |
+          echo "$REGISTRY_TOKEN" | docker login ghcr.io --username "$REGISTRY_USER" --password-stdin
+          for image in backend:backend frontend:frontend backup:infra/backup; do
+            name="$PREFIX/agentshelf-${image%%:*}:$GITHUB_SHA"
+            docker build --label "$SOURCE" --tag "$name" "${image#*:}"
+            docker push --quiet "$name"
+          done
+
+  # Off until the repository variable STAGING_ENABLED is "true" (docs/deployment.md).
+  deploy-staging:
+    name: Deploy to staging
+    if: vars.STAGING_ENABLED == 'true'
+    needs: publish-images
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: staging
+      image-tag: ${{ github.sha }}
+    secrets: inherit

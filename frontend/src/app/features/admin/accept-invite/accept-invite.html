@@ -1,0 +1,18 @@
+<main class="card">
+  <div class="card-body">
+    <p class="brand"><app-brand /></p>
+    <p class="tagline">Staff console</p>
+    @if (done()) {
+      <h1>You’re in</h1>
+      <p class="sent" role="status">Your password is saved. Log in with it now.</p>
+      <div class="actions"><a mat-flat-button routerLink="/admin/login">Log in</a></div>
+    } @else {
+      <h1>Choose a password</h1>
+      @if (token) {
+        <app-password-form [save]="save" />
+      } @else {
+        <p class="app-alert" role="alert">{{ missing }}</p>
+      }
+    }
+  </div>
+</main>

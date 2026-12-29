@@ -8,6 +8,7 @@ import com.agentshelf.agentgateway.AgentToolCalled.Outcome;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,7 +23,18 @@ class AgentEventStoreIT {
 
   private static AgentToolCalled call(UUID supplier, Instant at) {
     return new AgentToolCalled(
-        supplier, UUID.randomUUID(), "Bot", "search_products", "pipe", null, 3, Outcome.OK, 12, at);
+        supplier,
+        UUID.randomUUID(),
+        "Bot",
+        "search_products",
+        "pipe",
+        null,
+        Map.of(),
+        false,
+        3,
+        Outcome.OK,
+        12,
+        at);
   }
 
   /**

@@ -1,0 +1,120 @@
+<app-page-header
+  title="Find products"
+  description="Search every listed supplier, then ask for quotes. Nothing is ordered here."
+/>
+
+<app-panel>
+  <form
+    class="search"
+    role="search"
+    aria-label="Find products"
+    (submit)="$event.preventDefault(); search(box.value)"
+  >
+    <mat-form-field class="words" subscriptSizing="dynamic">
+      <mat-label>What do you need?</mat-label>
+      <input #box matInput type="search" autocomplete="off" maxlength="200" [value]="q()" />
+      <mat-hint>For example: PVC pipe 20 mm</mat-hint>
+    </mat-form-field>
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Category</mat-label>
+      <mat-select [value]="chosen()" (selectionChange)="chosen.set($event.value)">
+        <mat-option value="">All categories</mat-option>
+        @if (categories.hasValue()) {
+          @for (c of categories.value().items; track c.name) {
+            <mat-option [value]="c.name">{{ c.name }} ({{ c.products }})</mat-option>
+          }
+        }
+      </mat-select>
+    </mat-form-field>
+    <button mat-flat-button type="submit">Search</button>
+  </form>
+</app-panel>
+
+@if (supplier()) {
+  <p class="only">
+    Only products of {{ supplierName() ?? 'one supplier' }}.
+    <button mat-button type="button" (click)="everySupplier()">Search every supplier</button>
+  </p>
+}
+
+@if (products.isLoading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Searching" />
+}
+@if (error(); as message) {
+  <div class="app-alert" role="alert">
+    <p>{{ message }}</p>
+    <button mat-stroked-button type="button" (click)="products.reload()">Try again</button>
+  </div>
+} @else if (!searched()) {
+  <section class="app-empty">
+    <h2>What are you looking for?</h2>
+    <p>Type a product, or choose a category to look around.</p>
+  </section>
+} @else if (products.hasValue()) {
+  @let page = products.value();
+  @if (page.totalItems === 0) {
+    <section class="app-empty">
+      <h2>No products match</h2>
+      <p>Try fewer or other words, or all categories.</p>
+    </section>
+  } @else {
+    <p class="total" role="status">
+      {{ page.totalItems }} {{ page.totalItems === 1 ? 'product' : 'products' }}.
+      <a routerLink="/how-results-work">How results are ordered</a>
+    </p>
+    <app-panel [flush]="true">
+      <ul class="results">
+        @for (p of page.items; track p.id) {
+          <li>
+            @if (p.thumbnailUrl; as url) {
+              <img [src]="url" alt="" loading="lazy" width="56" height="56" />
+            } @else {
+              <span class="no-photo" aria-hidden="true"></span>
+            }
+            <div class="what">
+              <a
+                class="name"
+                [routerLink]="['/buyer/products', p.id]"
+                queryParamsHandling="preserve"
+                >{{ p.name }}</a
+              >
+              @if (p.supplier; as s) {
+                <p>
+                  {{ s.name }}
+                  @if (s.city || s.country) {
+                    · {{ s.city }}{{ s.city && s.country ? ', ' : ''
+                    }}{{ s.country ? countryName(s.country) : '' }}
+                  }
+                </p>
+              }
+              @if (p.category) {
+                <p>{{ p.category }}</p>
+              }
+            </div>
+            <div class="terms">
+              @if (p.fromPrice; as price) {
+                <span
+                  >From {{ formatPrice(price.amount, price.currency)
+                  }}{{ p.unit ? ' / ' + p.unit : '' }}</span
+                >
+              } @else {
+                <span>Price by quote</span>
+              }
+              <app-status-chip [tone]="p.inStock ? 'success' : 'neutral'">{{
+                p.inStock ? 'In stock' : 'Out of stock'
+              }}</app-status-chip>
+            </div>
+          </li>
+        }
+      </ul>
+      <mat-paginator
+        [length]="reachable(page.totalItems, page.size)"
+        [pageIndex]="page.page"
+        [pageSize]="page.size"
+        [hidePageSize]="true"
+        (page)="changePage($event)"
+        aria-label="Result pages"
+      />
+    </app-panel>
+  }
+}

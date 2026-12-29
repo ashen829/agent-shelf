@@ -24,8 +24,8 @@ updates:
         update-types: [minor, patch]
 
   - package-ecosystem: docker-compose
-    # infra/loadtest/compose.yml pins the k6 image.
-    directories: [/infra, /infra/loadtest]
+    # infra/loadtest/compose.yml pins the k6 image; infra/deploy/compose.yml runs on the servers.
+    directories: [/infra, /infra/loadtest, /infra/deploy, /infra/deploy/test]
     schedule:
       interval: weekly
     commit-message:
@@ -35,6 +35,13 @@ updates:
       # integration tests pin the same major. Upgrade deliberately (dump and restore), not by bot.
       - dependency-name: imresamu/postgis
         update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: docker
+    directory: /infra/backup
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "build(deps)"
 
   - package-ecosystem: npm
     directory: /frontend

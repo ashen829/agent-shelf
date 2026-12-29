@@ -85,6 +85,16 @@ table {
   .query {
     overflow-wrap: anywhere;
   }
+
+  .any,
+  .details {
+    color: var(--app-ink-muted);
+  }
+
+  .details {
+    display: block;
+    font-size: var(--app-text-sm);
+  }
 }
 
 @media (max-width: 599.98px) {
@@ -92,4 +102,11 @@ table {
   table td {
     padding: var(--app-space-2) var(--app-space-3);
   }
+}
+
+.foot {
+  margin: 0;
+  padding: var(--app-space-3) var(--app-space-5);
+  color: var(--app-ink-muted);
+  font-size: var(--app-text-sm);
 }

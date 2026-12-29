@@ -29,6 +29,7 @@ public class CategoryField {
   private @Nullable String unit;
   private boolean required;
   private int position;
+  private boolean marketplaceVisible;
 
   @JdbcTypeCode(SqlTypes.JSON)
   private @Nullable List<String> choices;
@@ -45,6 +46,7 @@ public class CategoryField {
     this.unit = definition.unit();
     this.required = definition.required();
     this.choices = choicesOf(definition);
+    this.marketplaceVisible = definition.marketplaceVisible();
   }
 
   void apply(FieldDefinition definition) {
@@ -52,6 +54,7 @@ public class CategoryField {
     fieldType = definition.type();
     unit = definition.unit();
     required = definition.required();
+    marketplaceVisible = definition.marketplaceVisible();
     choices = choicesOf(definition);
   }
 
@@ -73,7 +76,13 @@ public class CategoryField {
 
   public FieldDefinition definition() {
     return new FieldDefinition(
-        fieldKey, label, fieldType, unit, required, choices == null ? List.of() : choices);
+        fieldKey,
+        label,
+        fieldType,
+        unit,
+        required,
+        choices == null ? List.of() : choices,
+        marketplaceVisible);
   }
 
   public int position() {

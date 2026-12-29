@@ -6,7 +6,8 @@ import java.util.UUID;
 
 /**
  * A pending quote nobody has been told about yet, for the notification digest. {@code agentName} is
- * the name the supplier gave the agent key. Nothing the agent wrote is included.
+ * the name the supplier gave the agent key, or "A marketplace buyer". Nothing the agent wrote is
+ * included.
  */
 public record NewQuote(
     UUID id, UUID supplierId, String agentName, Money subtotal, int itemCount, Instant createdAt) {}

@@ -16,10 +16,23 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
         error.status === 401 &&
         !request.context.get(EXPECTS_UNAUTHENTICATED)
       ) {
-        store.clear();
-        void router.navigate(['/login'], { queryParams: { returnUrl: router.url } });
+        const login = loginPage(request.url);
+        if (login === '/login') {
+          store.clear();
+        }
+        void router.navigate([login], {
+          queryParams: { returnUrl: router.url },
+        });
       }
       return throwError(() => error);
     }),
   );
 };
+
+/** Staff and buyers have a login of their own. */
+function loginPage(url: string): string {
+  if (url.includes('/api/v1/admin/')) {
+    return '/admin/login';
+  }
+  return url.includes('/api/v1/buyer/') ? '/buyer/login' : '/login';
+}

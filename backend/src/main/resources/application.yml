@@ -41,8 +41,9 @@ spring:
           prompt: false
           completion: false
         instructions: >-
-          AgentShelf is a supplier's product catalog. Search it to find products, then use the
-          product IDs from the results. Prices and product text come from the supplier.
+          AgentShelf finds products of B2B suppliers and asks them for quotes. Search first, then
+          use the product IDs from the results. Prices and product text come from the suppliers.
+          Nothing can be ordered or paid here: a person at the supplier answers every quote.
 
 # Background jobs (ADR 0003).
 db-scheduler:
@@ -75,6 +76,18 @@ agentshelf:
     # Calls one agent key may make (ADR 0010). Over either limit: 429 with Retry-After.
     limit-per-minute: ${AGENTSHELF_MCP_LIMIT_PER_MINUTE:60}
     limit-per-day: ${AGENTSHELF_MCP_LIMIT_PER_DAY:5000}
+  admin:
+    # Invited at start-up as the first platform admin, while there is none (ADR 0029).
+    email: ${AGENTSHELF_ADMIN_EMAIL:}
+  marketplace:
+    # Public listings and the marketplace for buyers (ADR 0027). Off: suppliers can't be listed.
+    enabled: ${AGENTSHELF_MARKETPLACE_ENABLED:false}
+  connect:
+    # Hosts whose assistants buyers may connect (ADR 0028). An assistant is described by a document
+    # at an address on one of these hosts; no other address is ever fetched.
+    client-hosts: ${AGENTSHELF_OAUTH_CLIENT_HOSTS:claude.ai,chatgpt.com}
+    # Documents one network address may make us fetch in 10 minutes. Known assistants need none.
+    client-fetches-per-ip: ${AGENTSHELF_OAUTH_CLIENT_FETCHES_PER_IP:20}
   email:
     # log: only write a log line. smtp: send through the SMTP server in SPRING_MAIL_HOST,
     # SPRING_MAIL_PORT, SPRING_MAIL_USERNAME and SPRING_MAIL_PASSWORD (ADR 0014).
@@ -84,6 +97,21 @@ agentshelf:
     digest-interval: ${AGENTSHELF_EMAIL_DIGEST_INTERVAL:PT5M}
   # Where the dashboard is reached, for links in emails.
   app-url: ${AGENTSHELF_APP_URL:http://localhost:4200}
+  site:
+    # Shown on the public website when set (ADR 0031). The links are full https:// addresses.
+    company: ${AGENTSHELF_SITE_COMPANY:}
+    contact-email: ${AGENTSHELF_SITE_CONTACT_EMAIL:}
+    # A text and its version belong together (ADR 0033). When set, people accept it to sign up; a new
+    # version asks everybody again.
+    buyer-terms-url: ${AGENTSHELF_SITE_BUYER_TERMS_URL:}
+    buyer-terms-version: ${AGENTSHELF_SITE_BUYER_TERMS_VERSION:}
+    supplier-agreement-url: ${AGENTSHELF_SITE_SUPPLIER_AGREEMENT_URL:}
+    supplier-agreement-version: ${AGENTSHELF_SITE_SUPPLIER_AGREEMENT_VERSION:}
+    privacy-url: ${AGENTSHELF_SITE_PRIVACY_URL:}
+    # /.well-known/security.txt. Without it the contact address is used.
+    security-email: ${AGENTSHELF_SITE_SECURITY_EMAIL:}
+    # The token OpenAI gives when the connector is submitted (docs/connector-submission.md).
+    openai-challenge: ${AGENTSHELF_SITE_OPENAI_CHALLENGE:}
   media:
     # Product photos (ADR 0021). Off unless switched on with storage configured.
     enabled: ${AGENTSHELF_MEDIA_ENABLED:false}
@@ -147,6 +175,42 @@ management:
       probes:
         enabled: true
       show-details: never
+  # Metrics and traces go to an OpenTelemetry collector (ADR 0026). Off unless switched on; trace
+  # IDs are in the logs either way.
+  opentelemetry:
+    otlp:
+      endpoint: ${AGENTSHELF_OTLP_ENDPOINT:http://localhost:4318}
+    resource-attributes:
+      deployment.environment.name: ${AGENTSHELF_ENVIRONMENT:local}
+  otlp:
+    metrics:
+      export:
+        enabled: ${AGENTSHELF_OTLP_ENABLED:false}
+  logging:
+    export:
+      otlp:
+        # The collector reads the containers' JSON logs instead.
+        enabled: false
+  tracing:
+    export:
+      otlp:
+        enabled: ${AGENTSHELF_OTLP_ENABLED:false}
+    sampling:
+      probability: ${AGENTSHELF_TRACE_SAMPLING:1.0}
+    propagation:
+      # Every caller is outside: they may not choose trace IDs or switch tracing off for their calls.
+      consume: []
+      produce: []
+  observations:
+    enable:
+      # One span per security filter says little and costs a lot.
+      spring.security: false
+  metrics:
+    distribution:
+      # Buckets for "how many were slower than": the alerts use them.
+      slo:
+        http.server.requests: 100ms, 300ms, 1s, 3s
+        agentshelf.mcp.call: 100ms, 300ms, 1s, 3s
 
 ---
 # Local development: reads infra/.env, the same file Docker Compose uses.

@@ -61,7 +61,7 @@ describe('Login', () => {
     await submit.click();
     http.expectOne('/api/v1/auth/login').flush(ACCOUNT);
 
-    await vi.waitFor(() => expect(navigateByUrl).toHaveBeenCalledWith('/'));
+    await vi.waitFor(() => expect(navigateByUrl).toHaveBeenCalledWith('/dashboard'));
   });
 
   it('shows the server message when the password is wrong', async () => {

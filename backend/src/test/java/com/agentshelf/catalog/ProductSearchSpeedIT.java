@@ -73,18 +73,21 @@ class ProductSearchSpeedIT {
 
   @Test
   void searchIsFastAndOnlyReturnsTheSuppliersProducts() {
-    catalog.searchProducts(SUPPLIER, "warm up", 0, 20);
+    catalog.searchProducts(SUPPLIER, CatalogSearch.text("warm up"), 0, 20);
     List<Long> millis = new ArrayList<>();
     for (String text :
         new String[] {"flange 400", "valve 12", "pipe", "elbow 90", "nothing-here"}) {
       long start = System.nanoTime();
-      var page = catalog.searchProducts(SUPPLIER, text, 0, 20);
+      var page = catalog.searchProducts(SUPPLIER, CatalogSearch.text(text), 0, 20);
       millis.add(Duration.ofNanos(System.nanoTime() - start).toMillis());
       assertThat(page.getContent()).allSatisfy(p -> assertThat(p.sku()).startsWith("S1-"));
     }
     millis.sort(Long::compare);
 
-    assertThat(catalog.searchProducts(SUPPLIER, "flange 400", 0, 20).getTotalElements())
+    assertThat(
+            catalog
+                .searchProducts(SUPPLIER, CatalogSearch.text("flange 400"), 0, 20)
+                .getTotalElements())
         .isPositive();
     assertThat(millis.get(millis.size() / 2)).as("median ms of %s", millis).isLessThan(300);
   }

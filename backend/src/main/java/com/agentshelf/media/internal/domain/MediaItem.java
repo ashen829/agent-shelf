@@ -12,6 +12,7 @@ import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -29,7 +30,9 @@ public class MediaItem {
 
   @Id private UUID id;
   private UUID supplierId;
-  private UUID productId;
+
+  /** Null for a logo only. */
+  private @Nullable UUID productId;
 
   @Enumerated(EnumType.STRING)
   private MediaKind kind;
@@ -84,6 +87,29 @@ public class MediaItem {
     this.position = position;
     this.createdAt = now;
     this.updatedAt = now;
+  }
+
+  /** A supplier's logo whose original was just stored, waiting for processing. */
+  public static MediaItem logo(
+      UUID supplierId,
+      ImageFormat format,
+      String originalKey,
+      long originalBytes,
+      String sha256,
+      Instant now) {
+    MediaItem item = new MediaItem();
+    item.id = Ids.newId();
+    item.supplierId = supplierId;
+    item.kind = MediaKind.LOGO;
+    item.status = MediaStatus.UPLOADED;
+    item.contentType = format.contentType();
+    item.originalKey = originalKey;
+    item.originalBytes = originalBytes;
+    item.storedBytes = originalBytes;
+    item.sha256 = sha256;
+    item.createdAt = now;
+    item.updatedAt = now;
+    return item;
   }
 
   /** A link to a video: shown at once, nothing to store or process. */
@@ -177,8 +203,9 @@ public class MediaItem {
     return supplierId;
   }
 
+  /** The product of a photo or video. A logo has none. */
   public UUID productId() {
-    return productId;
+    return Objects.requireNonNull(productId, "A logo has no product");
   }
 
   public MediaKind kind() {

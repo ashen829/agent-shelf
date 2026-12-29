@@ -1,5 +1,6 @@
 package com.agentshelf.catalog.internal.application;
 
+import com.agentshelf.catalog.CatalogSearch;
 import com.agentshelf.catalog.internal.domain.ProductStatus;
 import java.math.BigDecimal;
 import java.util.List;
@@ -18,7 +19,9 @@ public record ProductQuery(
     @Nullable StockFilter stock,
     @Nullable BigDecimal maxPrice,
     ProductSort sort,
-    List<AttributeFilter> filters) {
+    List<AttributeFilter> filters,
+    CatalogSearch.@Nullable Near near,
+    boolean nearestFirst) {
 
   public ProductQuery {
     filters = List.copyOf(filters);
@@ -32,11 +35,18 @@ public record ProductQuery(
       @Nullable StockFilter stock,
       @Nullable BigDecimal maxPrice,
       ProductSort sort) {
-    this(status, text, category, stock, maxPrice, sort, List.of());
+    this(status, text, category, stock, maxPrice, sort, List.of(), null, false);
   }
 
   public ProductQuery withFilters(List<AttributeFilter> attributeFilters) {
-    return new ProductQuery(status, text, category, stock, maxPrice, sort, attributeFilters);
+    return new ProductQuery(
+        status, text, category, stock, maxPrice, sort, attributeFilters, near, nearestFirst);
+  }
+
+  /** Only products within a distance of a place; {@code nearest} replaces the sort order. */
+  public ProductQuery near(CatalogSearch.@Nullable Near place, boolean nearest) {
+    return new ProductQuery(
+        status, text, category, stock, maxPrice, sort, filters, place, place != null && nearest);
   }
 
   public static ProductQuery all(ProductStatus status, ProductSort sort) {

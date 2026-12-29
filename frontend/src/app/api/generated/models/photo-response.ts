@@ -6,7 +6,7 @@ export interface PhotoResponse {
   createdAt: string;
   height?: (number | null);
   id: string;
-  kind: 'PHOTO' | 'VIDEO';
+  kind: 'PHOTO' | 'VIDEO' | 'LOGO';
 
   /**
    * At most 2,000 pixels on the longest side

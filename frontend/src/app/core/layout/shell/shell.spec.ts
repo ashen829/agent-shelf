@@ -72,4 +72,22 @@ describe('Shell', () => {
     expect(link(page, 'Quotes')?.querySelector('.badge')).toBeNull();
     expect(link(page, 'Quotes')?.hasAttribute('aria-describedby')).toBe(false);
   });
+
+  it('asks to accept a new supplier agreement, and stops asking afterwards', async () => {
+    const store = TestBed.inject(AuthStore);
+    const again = store.refresh();
+    const termsToAccept = { url: 'https://legal.example/s', version: 's-3' };
+    http.expectOne('/api/v1/auth/me').flush({ ...ACCOUNT, termsToAccept });
+    await again;
+    const page = await open(0);
+    const notice = page.querySelector('app-terms-notice')!;
+    expect(notice.querySelector('a')?.getAttribute('href')).toBe('https://legal.example/s');
+
+    notice.querySelector('button')!.click();
+    const request = http.expectOne('/api/v1/auth/accept-terms');
+    expect(request.request.body).toEqual({ version: 's-3' });
+    request.flush({ ...ACCOUNT, termsToAccept: null });
+
+    await vi.waitFor(() => expect(store.account()?.termsToAccept).toBeNull());
+  });
 });

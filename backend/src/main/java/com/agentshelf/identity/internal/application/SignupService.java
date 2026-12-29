@@ -1,8 +1,9 @@
 package com.agentshelf.identity.internal.application;
 
+import com.agentshelf.identity.AccountEmailRequested;
+import com.agentshelf.identity.AccountEmailRequested.Kind;
 import com.agentshelf.identity.Role;
-import com.agentshelf.identity.SignupEmailRequested;
-import com.agentshelf.identity.SignupEmailRequested.Kind;
+import com.agentshelf.identity.internal.domain.AccountKind;
 import com.agentshelf.identity.internal.domain.AppUser;
 import com.agentshelf.identity.internal.domain.EmailAddress;
 import com.agentshelf.identity.internal.domain.SignupTokens;
@@ -16,10 +17,9 @@ import com.agentshelf.identity.internal.security.SessionUser;
 import com.agentshelf.identity.internal.security.SignupLimiter;
 import com.agentshelf.shared.DomainException;
 import com.agentshelf.shared.Ids;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -30,7 +30,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Sign-up with email verification (ADR 0017). The form never reveals whether an address has an
  * account: it always answers "check your email". The supplier and its owner are created only when
- * the emailed link is clicked, so nobody can claim an address they can't read.
+ * the emailed link is clicked, and the password is chosen there, so nobody can claim an address
+ * they can't read.
  */
 @Service
 public class SignupService {
@@ -45,6 +46,7 @@ public class SignupService {
   private final PendingSignups pending;
   private final PasswordEncoder passwordEncoder;
   private final SignupLimiter limiter;
+  private final Terms terms;
   private final ApplicationEventPublisher events;
   private final String appUrl;
 
@@ -54,6 +56,7 @@ public class SignupService {
       PendingSignups pending,
       PasswordEncoder passwordEncoder,
       SignupLimiter limiter,
+      Terms terms,
       ApplicationEventPublisher events,
       @Value("${agentshelf.app-url}") String appUrl) {
     this.suppliers = suppliers;
@@ -61,6 +64,7 @@ public class SignupService {
     this.pending = pending;
     this.passwordEncoder = passwordEncoder;
     this.limiter = limiter;
+    this.terms = terms;
     this.events = events;
     this.appUrl = appUrl.endsWith("/") ? appUrl.substring(0, appUrl.length() - 1) : appUrl;
   }
@@ -77,7 +81,7 @@ public class SignupService {
     if (users.existsByEmail(email)) {
       if (send) {
         events.publishEvent(
-            new SignupEmailRequested(email, Kind.ALREADY_REGISTERED, appUrl + "/login"));
+            new AccountEmailRequested(email, Kind.ALREADY_REGISTERED, appUrl + "/login"));
       }
       return;
     }
@@ -91,20 +95,22 @@ public class SignupService {
             email,
             command.companyName(),
             command.currency(),
-            passwordEncoder.encode(command.rawPassword()),
             now.plus(LINK_VALID_FOR)),
         SignupTokens.hash(token),
         now);
+    // The token is after "#", which browsers never send to a server.
     events.publishEvent(
-        new SignupEmailRequested(
-            email,
-            Kind.VERIFY,
-            appUrl + "/verify-email?token=" + URLEncoder.encode(token, StandardCharsets.UTF_8)));
+        new AccountEmailRequested(email, Kind.VERIFY, appUrl + "/verify-email#" + token));
   }
 
-  /** Finishes a sign-up from its link: creates the supplier and its owner. The link works once. */
+  /**
+   * Finishes a sign-up from its link: creates the supplier and its owner with the password chosen
+   * now, by the person who can read the address. The link works once.
+   */
   @Transactional
-  public SessionUser verify(String token, Instant now) {
+  public SessionUser verify(
+      String token, String password, @Nullable String termsVersion, Instant now) {
+    terms.require(AccountKind.SUPPLIER, termsVersion);
     if (!SignupTokens.looksValid(token)) {
       throw new DomainException(LINK_INVALID);
     }
@@ -120,7 +126,8 @@ public class SignupService {
         new Supplier(
             signup.companyName(), uniqueSlug(signup.companyName()), signup.currency(), now);
     AppUser owner =
-        new AppUser(supplier.id(), signup.email(), signup.passwordHash(), Role.OWNER, now);
+        new AppUser(
+            supplier.id(), signup.email(), passwordEncoder.encode(password), Role.OWNER, now);
     try {
       suppliers.saveAndFlush(supplier);
       users.saveAndFlush(owner);
@@ -131,6 +138,7 @@ public class SignupService {
       }
       throw e;
     }
+    terms.accept(AccountKind.SUPPLIER, owner.id(), termsVersion, now);
     return new SessionUser(owner.id(), supplier.id(), owner.email(), owner.role());
   }
 

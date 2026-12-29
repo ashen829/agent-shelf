@@ -5,7 +5,7 @@ import { MatButtonHarness } from '@angular/material/button/testing';
 import { MatInputHarness } from '@angular/material/input/testing';
 import { MatSelectHarness } from '@angular/material/select/testing';
 import { Router } from '@angular/router';
-import { appTestProviders, problem } from '../../../testing/test-setup';
+import { appTestProviders, problem, SITE } from '../../../testing/test-setup';
 import { Signup } from './signup';
 
 describe('Signup', () => {
@@ -22,6 +22,8 @@ describe('Signup', () => {
 
   async function fillAndSubmit() {
     const fixture = TestBed.createComponent(Signup);
+    fixture.detectChanges();
+    http.expectOne('/api/v1/site').flush(SITE);
     const loader = TestbedHarnessEnvironment.loader(fixture);
     await (
       await loader.getHarness(MatInputHarness.with({ selector: '[formControlName=companyName]' }))
@@ -32,22 +34,19 @@ describe('Signup', () => {
     await (
       await loader.getHarness(MatInputHarness.with({ selector: '[type=email]' }))
     ).setValue('owner@acme.example');
-    await (
-      await loader.getHarness(MatInputHarness.with({ selector: '[type=password]' }))
-    ).setValue('a long enough password');
-    await (await loader.getHarness(MatButtonHarness.with({ text: 'Create account' }))).click();
+    await (await loader.getHarness(MatButtonHarness.with({ text: 'Continue' }))).click();
     return { fixture, element: fixture.nativeElement as HTMLElement };
   }
 
   it('sends the form with a trimmed company name and asks to check the email', async () => {
     const { fixture, element } = await fillAndSubmit();
+    expect(element.querySelector('a[href="https://example.com/privacy"]')).not.toBeNull();
 
     const request = http.expectOne('/api/v1/auth/signup');
     expect(request.request.body).toEqual({
       companyName: 'Acme Hardware',
       currency: 'LKR',
       email: 'owner@acme.example',
-      password: 'a long enough password',
     });
     request.flush(null, { status: 202, statusText: 'Accepted' });
 

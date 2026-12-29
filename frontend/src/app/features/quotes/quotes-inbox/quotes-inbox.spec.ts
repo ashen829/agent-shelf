@@ -11,6 +11,8 @@ const PENDING: QuoteResponse = {
   version: 0,
   buyerRef: 'PO-1001',
   agentName: 'Acme buyer',
+  pricesHidden: false,
+  belowMinimum: false,
   status: 'PENDING',
   deliveryArea: 'Colombo',
   notes: 'Please <b>hurry</b>\nThanks',
@@ -167,6 +169,39 @@ describe('QuotesInbox', () => {
     (element.querySelector('.summary') as HTMLButtonElement).click();
     await settle();
     expect(element.querySelector('.detail')).toBeNull();
+  });
+
+  it('shows who asks in a quote from the marketplace', async () => {
+    const quote: QuoteResponse = {
+      ...PENDING,
+      agentName: 'Claude',
+      pricesHidden: true,
+      belowMinimum: true,
+      buyer: {
+        companyName: 'Hotel <b>Blue</b>',
+        contactName: 'Nadia Perera',
+        country: 'LK',
+        email: 'nadia@hotel.example',
+      },
+    };
+    const element = await render([{ ...quote, items: [] }]);
+    expect(element.querySelector('.agent')?.textContent).toBe('Hotel <b>Blue</b>');
+    expect(element.querySelector('.meta')?.textContent).toContain('From the marketplace');
+
+    (element.querySelector('.summary') as HTMLButtonElement).click();
+    await vi
+      .waitFor(() => {
+        fixture.detectChanges();
+        return http.expectOne(`/api/v1/quotes/${PENDING.id}`);
+      })
+      .then((request: TestRequest) => request.flush(quote));
+    await settle();
+
+    const detail = element.querySelector('.detail') as HTMLElement;
+    expect(detail.textContent).toContain('Hotel <b>Blue</b>, Sri Lanka');
+    expect(detail.textContent).toContain('Nadia Perera');
+    expect(detail.textContent).toContain('the buyer sees them when you approve');
+    expect(detail.querySelector('a')?.getAttribute('href')).toBe('mailto:nadia@hotel.example');
   });
 
   it('filters by status and goes back to the first page', async () => {

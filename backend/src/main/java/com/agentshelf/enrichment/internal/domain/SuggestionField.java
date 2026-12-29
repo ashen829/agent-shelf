@@ -7,7 +7,9 @@ public enum SuggestionField {
   NAME(200),
   CATEGORY(100),
   UNIT(30),
-  DESCRIPTION(500);
+  DESCRIPTION(500),
+  /** A custom field of the product's category (M7); the suggestion says which one. */
+  ATTRIBUTE(500);
 
   private final int maxLength;
 
@@ -23,7 +25,7 @@ public enum SuggestionField {
   /** The field for a name sent by the model ("name", "unit"), or empty if it isn't one of ours. */
   public static Optional<SuggestionField> fromModel(String name) {
     for (SuggestionField field : values()) {
-      if (field.name().equalsIgnoreCase(name)) {
+      if (field != ATTRIBUTE && field.name().equalsIgnoreCase(name)) {
         return Optional.of(field);
       }
     }

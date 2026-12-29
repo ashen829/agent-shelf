@@ -1,12 +1,12 @@
 package com.agentshelf.agentgateway.internal.application;
 
-import com.agentshelf.agentgateway.internal.security.AgentPrincipal;
+import com.agentshelf.agentgateway.internal.security.AgentPrincipal.SupplierKey;
 import com.agentshelf.quotes.QuoteItemView;
+import com.agentshelf.quotes.QuoteRequester;
 import com.agentshelf.quotes.QuoteStatus;
 import com.agentshelf.quotes.QuoteView;
 import com.agentshelf.quotes.QuotesApi;
 import com.agentshelf.quotes.RequestedItem;
-import com.agentshelf.rules.PriceCalculator;
 import com.agentshelf.shared.DomainException;
 import com.agentshelf.shared.Money;
 import com.agentshelf.shared.NotFoundException;
@@ -38,25 +38,22 @@ public class AgentQuoteService {
    *     (the message is safe to show to the agent)
    */
   public QuoteResult request(
-      AgentPrincipal agent,
+      SupplierKey agent,
       @Nullable String buyerRef,
       @Nullable List<QuoteItemInput> items,
       @Nullable String deliveryArea,
       @Nullable String notes) {
-    if (items == null || items.isEmpty() || items.size() > PriceCalculator.MAX_ORDER_LINES) {
-      throw new DomainException(
-          "items must have 1 to " + PriceCalculator.MAX_ORDER_LINES + " products.");
-    }
     List<RequestedItem> lines = new ArrayList<>();
-    for (QuoteItemInput item : items) {
-      lines.add(new RequestedItem(productId(item.productId()), quantity(item.quantity())));
+    for (QuoteItemInput item : AgentInputs.items(items)) {
+      lines.add(
+          new RequestedItem(
+              AgentInputs.productId(item.productId()), AgentInputs.quantity(item.quantity())));
     }
     try {
       return result(
           quotes.requestQuote(
-              agent.onlySupplier(),
-              agent.agentId(),
-              agent.name(),
+              agent.supplierId(),
+              QuoteRequester.key(agent.agentId(), agent.name()),
               buyerRef == null ? "" : buyerRef,
               lines,
               deliveryArea,
@@ -71,42 +68,27 @@ public class AgentQuoteService {
    *
    * @throws QuoteNotFoundException if there is no such quote of this agent
    */
-  public QuoteResult status(AgentPrincipal agent, @Nullable String quoteId) {
-    UUID id;
+  public QuoteResult status(SupplierKey agent, @Nullable String quoteId) {
+    UUID id = AgentInputs.quoteId(quoteId);
     try {
-      id = UUID.fromString(quoteId == null ? "" : quoteId.strip());
-    } catch (IllegalArgumentException e) {
-      throw new QuoteNotFoundException();
-    }
-    try {
-      return result(quotes.quoteOfAgent(agent.onlySupplier(), agent.agentId(), id));
+      return result(quotes.quoteOfAgent(agent.supplierId(), agent.agentId(), id));
     } catch (NotFoundException e) {
       throw new QuoteNotFoundException();
     }
   }
 
-  private static UUID productId(@Nullable String value) {
-    try {
-      return UUID.fromString(value == null ? "" : value.strip());
-    } catch (IllegalArgumentException e) {
-      throw new ProductNotFoundException();
-    }
-  }
-
-  private static int quantity(@Nullable Integer quantity) {
-    if (quantity == null || quantity < 1 || quantity > PriceCalculator.MAX_QUANTITY) {
-      throw new DomainException(
-          "quantity must be a whole number between 1 and " + PriceCalculator.MAX_QUANTITY + ".");
-    }
-    return quantity;
-  }
-
   private static QuoteResult result(QuoteView quote) {
+    return result(quote, null);
+  }
+
+  /** The quote as its asker may see it: without what the supplier hid when they asked. */
+  static QuoteResult result(QuoteView quote, QuoteResult.@Nullable Seller seller) {
     boolean approved = quote.status() == QuoteStatus.APPROVED;
+    boolean priced = approved || !quote.pricesHidden();
     List<QuoteResult.Line> lines =
         quote.items().stream()
             .filter(i -> !approved || !i.removed())
-            .map(i -> line(i, approved))
+            .map(i -> line(i, approved, priced, !quote.stockHidden()))
             .toList();
     Money subtotal =
         approved && quote.finalSubtotal() != null ? quote.finalSubtotal() : quote.subtotal();
@@ -115,16 +97,18 @@ public class AgentQuoteService {
         quote.buyerRef(),
         quote.status().name(),
         meaning(quote),
-        PriceText.of(subtotal),
+        priced ? PriceText.of(subtotal) : null,
         quote.deliveryArea(),
         quote.expiresAt().toString(),
         quote.createdAt().toString(),
         quote.decidedAt() == null ? null : quote.decidedAt().toString(),
         quote.supplierMessage(),
-        lines);
+        lines,
+        seller);
   }
 
-  private static QuoteResult.Line line(QuoteItemView i, boolean approved) {
+  private static QuoteResult.Line line(
+      QuoteItemView i, boolean approved, boolean priced, boolean stockShown) {
     Money unit = approved && i.finalUnitPrice() != null ? i.finalUnitPrice() : i.unitPrice();
     Money total = approved && i.finalLineTotal() != null ? i.finalLineTotal() : i.lineTotal();
     int quantity = approved && i.finalQuantity() != null ? i.finalQuantity() : i.quantity();
@@ -133,18 +117,20 @@ public class AgentQuoteService {
         i.sku(),
         i.name(),
         quantity,
-        PriceText.of(unit),
-        PriceText.of(total),
-        approved ? null : i.tierMinQuantity(),
-        approved ? false : i.limitedByMaxDiscount(),
-        i.stockAtRequest() < quantity);
+        priced ? PriceText.of(unit) : null,
+        priced ? PriceText.of(total) : null,
+        approved || !priced ? null : i.tierMinQuantity(),
+        !approved && priced && i.limitedByMaxDiscount(),
+        stockShown ? i.stockAtRequest() < quantity : null);
   }
 
   private static String meaning(QuoteView quote) {
     return switch (quote.status()) {
       case PENDING ->
-          "Waiting for the supplier to approve. The prices are indicative until then. Nothing is"
-              + " ordered or reserved.";
+          (quote.pricesHidden()
+                  ? "Waiting for the supplier, who gives the prices when they approve."
+                  : "Waiting for the supplier to approve. The prices are indicative until then.")
+              + " Nothing is ordered or reserved.";
       case APPROVED ->
           "The supplier approved this quote. The lines, quantities and prices here are final, and"
               + " valid until expiresAt. Nothing is ordered or reserved yet.";

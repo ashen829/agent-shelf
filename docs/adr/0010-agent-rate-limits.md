@@ -41,3 +41,5 @@ mechanism is wanted later for login throttling (issue #8).
 - Calls with an unknown key are not limited per IP. Guessing a 256-bit key isn't feasible, and each
   attempt costs one indexed read. Revisit with the M6 security review.
 - Login throttling (issue #8) can reuse the same table shape with another kind of key.
+- Marketplace (M9 slice 9f, ADR 0027): the calls of all assistants of one buyer are counted together, with the
+  same limits, so connecting again doesn't raise them.

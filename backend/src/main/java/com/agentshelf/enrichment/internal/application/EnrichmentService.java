@@ -128,7 +128,7 @@ public class EnrichmentService {
     Page<ProductSuggestion> found =
         suggestions.findAll(
             query.specification(user.supplierId(), jobId),
-            PageRequest.of(page, size, Sort.by("productId", "field")));
+            PageRequest.of(page, size, Sort.by("productId", "field", "attributeLabel", "id")));
     Set<UUID> productIds =
         found.getContent().stream().map(ProductSuggestion::productId).collect(Collectors.toSet());
     Map<UUID, ProductSnapshot> products =

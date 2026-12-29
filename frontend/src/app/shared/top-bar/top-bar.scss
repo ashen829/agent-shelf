@@ -1,0 +1,93 @@
+:host {
+  display: block;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--app-space-5);
+  min-height: var(--app-topbar-height);
+  padding: 0 var(--app-space-4);
+  background: var(--mat-sys-surface);
+  border-bottom: 1px solid var(--app-line);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-2);
+  color: var(--mat-sys-on-surface);
+  text-decoration: none;
+}
+
+.area {
+  padding: 2px var(--app-space-2);
+  border-radius: 999px;
+  background: var(--app-neutral-bg);
+  color: var(--app-neutral);
+  font-size: var(--app-text-xs);
+  font-weight: 500;
+}
+
+.items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 var(--app-space-3);
+  border-radius: 6px;
+  color: var(--mat-sys-on-surface);
+  text-decoration: none;
+
+  &:hover {
+    background: var(--app-neutral-bg);
+  }
+
+  &.active {
+    background: var(--app-accent-tint);
+    color: var(--app-accent-ink);
+    font-weight: 500;
+  }
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-2);
+  min-width: 0;
+  margin-left: auto;
+}
+
+.email {
+  overflow: hidden;
+  color: var(--app-ink-muted);
+  font-size: var(--app-text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 719.98px) {
+  .email {
+    display: none;
+  }
+
+  // The pages get a row of their own, below the brand and "Log out".
+  nav {
+    order: 1;
+    flex-basis: 100%;
+    padding-bottom: var(--app-space-2);
+  }
+
+  .item {
+    padding: 0 var(--app-space-2);
+  }
+}

@@ -1,0 +1,43 @@
+mat-paginator {
+  background: transparent;
+}
+
+.quotes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--app-space-2) var(--app-space-4);
+    padding: var(--app-space-3) var(--app-space-5);
+
+    & + li {
+      border-top: 1px solid var(--app-line);
+    }
+  }
+
+  a {
+    font-weight: 500;
+  }
+
+  p {
+    margin: 2px 0 0;
+    color: var(--app-ink-muted);
+    font-size: var(--app-text-sm);
+  }
+}
+
+.what {
+  flex: 1 1 260px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 599.98px) {
+  .quotes li {
+    padding: var(--app-space-3) var(--app-space-4);
+  }
+}

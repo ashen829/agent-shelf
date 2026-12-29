@@ -1,5 +1,6 @@
--- Load test data: 20 suppliers with 2,000 messy products each, quantity prices on some, order
--- rules, and 5 agent keys per supplier (100 keys). Run it with seed.sh, never by hand against a
+-- Load test data: 20 suppliers with 100,000 messy products in all (two with 23,000, the others with
+-- 3,000), custom field values on all that have a category, a location on four in ten, quantity
+-- prices on some, order rules, and 5 agent keys per supplier (100 keys). Run it with seed.sh, never by hand against a
 -- real database: it first removes the data of an earlier run (suppliers whose slug starts with
 -- "loadtest-") and leaves every other row alone.
 --
@@ -20,6 +21,7 @@ DELETE FROM agentgateway.buyer_agent WHERE supplier_id IN (SELECT id FROM old_su
 DELETE FROM rules.tier_schedule WHERE supplier_id IN (SELECT id FROM old_supplier);
 DELETE FROM rules.supplier_rules WHERE supplier_id IN (SELECT id FROM old_supplier);
 DELETE FROM catalog.product WHERE supplier_id IN (SELECT id FROM old_supplier);
+DELETE FROM catalog.category WHERE supplier_id IN (SELECT id FROM old_supplier);
 DELETE FROM identity.supplier WHERE id IN (SELECT id FROM old_supplier);
 
 -- Suppliers.
@@ -46,8 +48,27 @@ SELECT
           'Garden'] AS category,
     ARRAY['pcs', 'box', 'roll', 'm', 'kg', 'pack'] AS unit;
 
-INSERT INTO catalog.product (id, supplier_id, sku, name, description, category, unit,
-                             price_amount, price_currency, stock_qty, status,
+-- Every category has the same six fields, so any filter in lib.js fits any category.
+INSERT INTO catalog.category (id, supplier_id, name, created_at, updated_at, version)
+SELECT gen_random_uuid(), s.id, c.name, now(), now(), 0
+FROM lt_supplier s
+CROSS JOIN (SELECT unnest(category) AS name FROM lt_word) AS c;
+INSERT INTO catalog.category_field (id, supplier_id, category_id, field_key, label, field_type,
+                                    unit, required, position, choices)
+SELECT gen_random_uuid(), c.supplier_id, c.id, f.key, f.label, f.type, f.unit, false, f.position,
+       CASE WHEN f.key = 'material' THEN (SELECT to_jsonb(material) FROM lt_word) END
+FROM catalog.category c
+JOIN lt_supplier s ON s.id = c.supplier_id
+CROSS JOIN (VALUES ('material', 'Material', 'CHOICE', NULL, 0),
+                   ('size', 'Size', 'TEXT', NULL, 1),
+                   ('grade', 'Grade', 'NUMBER', NULL, 2),
+                   ('weight', 'Weight', 'NUMBER', 'kg', 3),
+                   ('certified', 'Certified', 'YES_NO', NULL, 4),
+                   ('made_on', 'Made on', 'DATE', NULL, 5)) AS f (key, label, type, unit, position);
+
+INSERT INTO catalog.product (id, supplier_id, sku, name, description, category, category_id, unit,
+                             price_amount, price_currency, stock_qty, status, attributes,
+                             location_name, latitude, longitude,
                              created_at, updated_at, version)
 SELECT gen_random_uuid(),
        s.id,
@@ -59,15 +80,26 @@ SELECT gen_random_uuid(),
            ELSE p.material || '-' || p.item || ' ' || replace(p.size, 'mm', ' mm')
        END,
        CASE WHEN i % 3 = 0 THEN NULL ELSE 'Grade ' || (i % 5 + 1) || ' ' || lower(p.item) END,
-       CASE WHEN i % 25 = 0 THEN NULL ELSE p.category END,
+       c.name,
+       c.id,
        p.unit,
        round((0.05 + random() * 250)::numeric, 4),
        'USD',
        CASE WHEN i % 10 = 0 THEN 0 ELSE (random() * 5000)::int END,
        CASE WHEN i % 50 = 0 THEN 'ARCHIVED' ELSE 'ACTIVE' END,
+       CASE WHEN c.id IS NULL THEN '{}'::jsonb ELSE jsonb_build_object(
+           'material', p.material,
+           'size', p.size,
+           'grade', i % 5 + 1,
+           'weight', round((random() * 40)::numeric, 2),
+           'certified', i % 4 = 0,
+           'made_on', to_char(date '2024-01-01' + i % 700, 'YYYY-MM-DD')) END,
+       place.name,
+       round((place.latitude + (random() - 0.5) * 0.4)::numeric, 6),
+       round((place.longitude + (random() - 0.5) * 0.4)::numeric, 6),
        now(), now(), 0
 FROM lt_supplier s
-CROSS JOIN generate_series(1, 2000) AS i
+CROSS JOIN LATERAL generate_series(1, CASE WHEN s.n <= 2 THEN 23000 ELSE 3000 END) AS i
 CROSS JOIN LATERAL (
     SELECT w.material[1 + (i * 7 + s.n) % 10] AS material,
            w.item[1 + (i * 3 + s.n) % 20] AS item,
@@ -75,7 +107,13 @@ CROSS JOIN LATERAL (
            w.category[1 + (i * 5 + s.n) % 15] AS category,
            w.unit[1 + i % 6] AS unit
     FROM lt_word w
-) AS p;
+) AS p
+LEFT JOIN catalog.category c
+       ON c.supplier_id = s.id AND c.name = p.category AND i % 25 <> 0
+-- Four in ten products are in or around one of four cities (the same as in lib.js).
+LEFT JOIN (VALUES (0, 'Colombo', 6.9271, 79.8612), (1, 'Kandy', 7.2906, 80.6337),
+                  (2, 'Galle', 6.0329, 80.2168), (3, 'Jaffna', 9.6615, 80.0255))
+       AS place (slot, name, latitude, longitude) ON place.slot = i % 10;
 
 -- Quantity prices on every third product: 5% off from 10, 10% off from 100.
 CREATE TEMP TABLE lt_schedule ON COMMIT DROP AS
@@ -110,6 +148,7 @@ SELECT gen_random_uuid(), supplier_id, 'Load test agent ' || k, left(key, 8),
        encode(sha256(convert_to(key, 'UTF8')), 'hex'), 'ACTIVE', now(), now(), 0
 FROM lt_key;
 
+ANALYZE catalog.category;
 ANALYZE catalog.product;
 ANALYZE rules.tier_schedule;
 ANALYZE rules.price_tier;

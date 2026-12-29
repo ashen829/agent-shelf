@@ -63,7 +63,7 @@ export default function (data) {
   const products = data.ids[supplier] || [];
   const roll = Math.random();
   if (roll < 0.6 || products.length === 0) {
-    callTool(key, 'search_products', searchArguments());
+    callTool(key, 'search_products', searchArguments().args);
     return;
   }
   const productId = products[Math.floor(Math.random() * products.length)];

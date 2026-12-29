@@ -9,17 +9,23 @@
     "url" : "/"
   } ],
   "tags" : [ {
+    "description" : "Accounts of companies that buy in the marketplace (ADR 0028)",
+    "name" : "Buyers"
+  }, {
     "description" : "AI cleanup of the catalog, run in the background",
     "name" : "AI suggestions"
   }, {
-    "description" : "CSV and Excel price list imports, run in the background",
-    "name" : "Imports"
+    "description" : "AI assistants a buyer connected (ADR 0028)",
+    "name" : "Connections"
   }, {
-    "description" : "Supplier sign-up, login and the current account",
-    "name" : "Auth"
+    "description" : "Platform admins and what they did (ADR 0029)",
+    "name" : "Admin"
   }, {
-    "description" : "The signed-in supplier's product photos (ADR 0021)",
-    "name" : "Photos"
+    "description" : "The supplier's public listing in the marketplace",
+    "name" : "Listing"
+  }, {
+    "description" : "What buyers reported about suppliers (ADR 0029)",
+    "name" : "Reports"
   }, {
     "description" : "The supplier's business rules: quantity prices and order rules",
     "name" : "Rules"
@@ -27,19 +33,1429 @@
     "description" : "Quotes that AI buying agents asked the supplier for",
     "name" : "Quotes"
   }, {
+    "description" : "Signing in to the staff console (ADR 0029)",
+    "name" : "Admin auth"
+  }, {
+    "description" : "What AI buying agents search for and how quotes go",
+    "name" : "Insights"
+  }, {
+    "description" : "CSV and Excel price list imports, run in the background",
+    "name" : "Imports"
+  }, {
+    "description" : "Searching listed suppliers and asking for quotes on the website (ADR 0032)",
+    "name" : "Buyer marketplace"
+  }, {
+    "description" : "Supplier sign-up, login and the current account",
+    "name" : "Auth"
+  }, {
+    "description" : "The signed-in supplier's product photos (ADR 0021)",
+    "name" : "Photos"
+  }, {
+    "description" : "Who runs this AgentShelf, and where its legal texts are",
+    "name" : "Site"
+  }, {
     "description" : "The signed-in supplier's categories and field templates",
     "name" : "Categories"
   }, {
     "description" : "The signed-in supplier's catalog",
     "name" : "Products"
   }, {
+    "description" : "Platform admins check suppliers (ADR 0029)",
+    "name" : "Listing reviews"
+  }, {
     "description" : "API keys that let AI buying agents reach the catalog",
     "name" : "Agent access"
   }, {
-    "description" : "What AI buying agents search for and how quotes go",
-    "name" : "Insights"
+    "description" : "Platform admins look up and suspend buyers (ADR 0029)",
+    "name" : "Admin buyers"
   } ],
   "paths" : {
+    "/api/v1/admin/admins" : {
+      "get" : {
+        "operationId" : "listAdmins",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 25,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminPage"
+                }
+              }
+            },
+            "description" : "A page of admins"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a platform admin"
+          }
+        },
+        "summary" : "One page of the platform admins, by email",
+        "tags" : [ "Admin" ]
+      },
+      "post" : {
+        "operationId" : "inviteAdmin",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InviteAdminRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminResponse"
+                }
+              }
+            },
+            "description" : "Invited by email"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a platform admin"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Already an admin"
+          }
+        },
+        "summary" : "Invite an admin, or send a new invitation",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/api/v1/admin/admins/{id}/disable" : {
+      "post" : {
+        "operationId" : "disableAdmin",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DisableAdminRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "Disabled; open sessions stopped working"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a platform admin"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such admin"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Yourself, or already disabled"
+          }
+        },
+        "summary" : "Turn an admin away from now on",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/api/v1/admin/auth/accept-invite" : {
+      "post" : {
+        "operationId" : "acceptAdminInvite",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AcceptInviteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "Done: log in now"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The invitation is invalid, used or expired"
+          }
+        },
+        "summary" : "Choose a password with the link from the invitation",
+        "tags" : [ "Admin auth" ]
+      }
+    },
+    "/api/v1/admin/auth/code" : {
+      "post" : {
+        "operationId" : "finishAdminLogin",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminCodeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminMe"
+                }
+              }
+            },
+            "description" : "Signed in"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The code is wrong, used up or expired"
+          }
+        },
+        "summary" : "Step two: the emailed code",
+        "tags" : [ "Admin auth" ]
+      }
+    },
+    "/api/v1/admin/auth/login" : {
+      "post" : {
+        "operationId" : "startAdminLogin",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminLoginStarted"
+                }
+              }
+            },
+            "description" : "Use the token and the code in step two"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Email or password is incorrect"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many failed attempts or codes; see the Retry-After header"
+          }
+        },
+        "summary" : "Step one: the password. A 6-digit code follows by email",
+        "tags" : [ "Admin auth" ]
+      }
+    },
+    "/api/v1/admin/auth/me" : {
+      "get" : {
+        "operationId" : "adminMe",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminMe"
+                }
+              }
+            },
+            "description" : "The admin"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          }
+        },
+        "summary" : "The signed-in admin",
+        "tags" : [ "Admin auth" ]
+      }
+    },
+    "/api/v1/admin/buyers" : {
+      "get" : {
+        "operationId" : "listBuyers",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "ACTIVE", "SUSPENDED" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 25,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminBuyerPage"
+                }
+              }
+            },
+            "description" : "A page of buyers"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a platform admin"
+          }
+        },
+        "summary" : "One page of buyers, newest first",
+        "tags" : [ "Admin buyers" ]
+      }
+    },
+    "/api/v1/admin/buyers/{id}/lift" : {
+      "post" : {
+        "operationId" : "liftBuyerSuspension",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BuyerDecisionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminBuyerResponse"
+                }
+              }
+            },
+            "description" : "The buyer now"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a platform admin"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such buyer"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The buyer changed since it was loaded"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not suspended"
+          }
+        },
+        "summary" : "Let a suspended buyer back in",
+        "tags" : [ "Admin buyers" ]
+      }
+    },
+    "/api/v1/admin/buyers/{id}/suspend" : {
+      "post" : {
+        "operationId" : "suspendBuyer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BuyerDecisionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminBuyerResponse"
+                }
+              }
+            },
+            "description" : "The buyer now"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a platform admin"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such buyer"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The buyer changed since it was loaded"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Already suspended"
+          }
+        },
+        "summary" : "Stop a buyer: no sign-in and no assistants until staff lift it",
+        "tags" : [ "Admin buyers" ]
+      }
+    },
+    "/api/v1/admin/listings" : {
+      "get" : {
+        "operationId" : "listListingReviews",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "filter",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "WAITING",
+            "enum" : [ "WAITING", "LISTED", "UNLISTED", "SUSPENDED", "ALL" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "name",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 25,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReviewPage"
+                }
+              }
+            },
+            "description" : "A page of listings"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a platform admin"
+          }
+        },
+        "summary" : "One page of listings, the longest waiting first",
+        "tags" : [ "Listing reviews" ]
+      }
+    },
+    "/api/v1/admin/listings/{id}" : {
+      "get" : {
+        "operationId" : "getListingReview",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReviewResponse"
+                }
+              }
+            },
+            "description" : "The listing"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a platform admin"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such listing"
+          }
+        },
+        "summary" : "One listing with what staff check",
+        "tags" : [ "Listing reviews" ]
+      }
+    },
+    "/api/v1/admin/listings/{id}/approve" : {
+      "post" : {
+        "operationId" : "approveListing",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ApproveListingRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReviewResponse"
+                }
+              }
+            },
+            "description" : "The listing now"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a platform admin"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such listing"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The listing changed since it was loaded"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The listing is not in a state that allows this"
+          }
+        },
+        "summary" : "Accept the company: public now, or its changed details are",
+        "tags" : [ "Listing reviews" ]
+      }
+    },
+    "/api/v1/admin/listings/{id}/lift" : {
+      "post" : {
+        "operationId" : "liftListingSuspension",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ListingDecisionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReviewResponse"
+                }
+              }
+            },
+            "description" : "The listing now"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a platform admin"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such listing"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The listing changed since it was loaded"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The listing is not in a state that allows this"
+          }
+        },
+        "summary" : "End a suspension; the supplier can then put the listing back",
+        "tags" : [ "Listing reviews" ]
+      }
+    },
+    "/api/v1/admin/listings/{id}/products" : {
+      "get" : {
+        "operationId" : "listReviewProducts",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 25,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReviewProductPage"
+                }
+              }
+            },
+            "description" : "A page of products"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a platform admin"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such listing"
+          }
+        },
+        "summary" : "The listing's products as the public may see them, by SKU",
+        "tags" : [ "Listing reviews" ]
+      }
+    },
+    "/api/v1/admin/listings/{id}/send-back" : {
+      "post" : {
+        "operationId" : "sendBackListing",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ListingDecisionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReviewResponse"
+                }
+              }
+            },
+            "description" : "The listing now"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a platform admin"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such listing"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The listing changed since it was loaded"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The listing is not in a state that allows this"
+          }
+        },
+        "summary" : "Don't accept it, and tell the supplier why",
+        "tags" : [ "Listing reviews" ]
+      }
+    },
+    "/api/v1/admin/listings/{id}/suspend" : {
+      "post" : {
+        "operationId" : "suspendListing",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ListingDecisionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReviewResponse"
+                }
+              }
+            },
+            "description" : "The listing now"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a platform admin"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such listing"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The listing changed since it was loaded"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The listing is not in a state that allows this"
+          }
+        },
+        "summary" : "Take a listing down until staff lift it",
+        "tags" : [ "Listing reviews" ]
+      }
+    },
+    "/api/v1/admin/log" : {
+      "get" : {
+        "operationId" : "listAdminActions",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "targetId",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 25,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminLogPage"
+                }
+              }
+            },
+            "description" : "A page of the log"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a platform admin"
+          }
+        },
+        "summary" : "The admin log, newest first",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/api/v1/admin/reports" : {
+      "get" : {
+        "operationId" : "listReports",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "closed",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 25,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReportPage"
+                }
+              }
+            },
+            "description" : "A page of reports"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a platform admin"
+          }
+        },
+        "summary" : "One page of reports: open ones oldest first, closed ones newest first",
+        "tags" : [ "Reports" ]
+      }
+    },
+    "/api/v1/admin/reports/{id}/close" : {
+      "post" : {
+        "operationId" : "closeReport",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CloseReportRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReportResponse"
+                }
+              }
+            },
+            "description" : "The report now"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a platform admin"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such report"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The report changed since it was loaded"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Already closed"
+          }
+        },
+        "summary" : "Mark a report as handled",
+        "tags" : [ "Reports" ]
+      }
+    },
     "/api/v1/agent-keys" : {
       "get" : {
         "operationId" : "listAgentKeys",
@@ -186,6 +1602,118 @@
         "tags" : [ "Agent access" ]
       }
     },
+    "/api/v1/auth/accept-terms" : {
+      "post" : {
+        "operationId" : "acceptTerms",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AcceptTermsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountResponse"
+                }
+              }
+            },
+            "description" : "Accepted"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Missing or invalid CSRF token"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The terms changed since they were shown"
+          }
+        },
+        "summary" : "Accept the current supplier agreement",
+        "tags" : [ "Auth" ]
+      }
+    },
+    "/api/v1/auth/forgot-password" : {
+      "post" : {
+        "description" : "Always answers 202, whether or not the email has an account.",
+        "operationId" : "forgotPassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ForgotPasswordRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Accepted: check your email"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid fields"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Missing or invalid CSRF token"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many attempts from this network; see the Retry-After header"
+          }
+        },
+        "summary" : "Email a link to choose a new password",
+        "tags" : [ "Auth" ]
+      }
+    },
     "/api/v1/auth/login" : {
       "post" : {
         "operationId" : "login",
@@ -306,6 +1834,59 @@
         "tags" : [ "Auth" ]
       }
     },
+    "/api/v1/auth/reset-password" : {
+      "post" : {
+        "description" : "Signs the account out everywhere.",
+        "operationId" : "resetPassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewPasswordRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "Saved: log in with the new password"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid fields"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Missing or invalid CSRF token"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The link is invalid, used or expired"
+          }
+        },
+        "summary" : "Choose a new password with the token from the emailed link",
+        "tags" : [ "Auth" ]
+      }
+    },
     "/api/v1/auth/signup" : {
       "post" : {
         "description" : "Always answers 202, whether or not the email already has an account, so the form never reveals who is registered. The account is created when the emailed link is opened (verifyEmail).",
@@ -366,7 +1947,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/VerifyEmailRequest"
+                "$ref" : "#/components/schemas/FinishSignupRequest"
               }
             }
           },
@@ -411,11 +1992,1240 @@
                 }
               }
             },
+            "description" : "The link is invalid, used or expired, or the terms aren't accepted"
+          }
+        },
+        "summary" : "Finish a sign-up with the token from the emailed link and a password, and sign in",
+        "tags" : [ "Auth" ]
+      }
+    },
+    "/api/v1/buyer/accept-terms" : {
+      "post" : {
+        "operationId" : "acceptBuyerTerms",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AcceptTermsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerResponse"
+                }
+              }
+            },
+            "description" : "Accepted"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a buyer"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The terms changed since they were shown"
+          }
+        },
+        "summary" : "Accept the current buyer terms",
+        "tags" : [ "Buyers" ]
+      }
+    },
+    "/api/v1/buyer/auth/forgot-password" : {
+      "post" : {
+        "description" : "Always answers 202, whether or not the email has an account.",
+        "operationId" : "forgotBuyerPassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ForgotPasswordRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Accepted: check your email"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid fields"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Missing or invalid CSRF token"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many attempts from this network; see the Retry-After header"
+          }
+        },
+        "summary" : "Email a link to choose a new password",
+        "tags" : [ "Buyers" ]
+      }
+    },
+    "/api/v1/buyer/auth/login" : {
+      "post" : {
+        "operationId" : "logInBuyer",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerResponse"
+                }
+              }
+            },
+            "description" : "Signed in"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Email or password is incorrect"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many failed attempts; see the Retry-After header"
+          }
+        },
+        "summary" : "Sign in as a buyer",
+        "tags" : [ "Buyers" ]
+      }
+    },
+    "/api/v1/buyer/auth/reset-password" : {
+      "post" : {
+        "description" : "Signs the account out everywhere and ends every connected assistant.",
+        "operationId" : "resetBuyerPassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewPasswordRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "Saved: log in with the new password"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid fields"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Missing or invalid CSRF token"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
             "description" : "The link is invalid, used or expired"
           }
         },
-        "summary" : "Finish a sign-up with the token from the emailed link, and sign in",
-        "tags" : [ "Auth" ]
+        "summary" : "Choose a new password with the token from the emailed link",
+        "tags" : [ "Buyers" ]
+      }
+    },
+    "/api/v1/buyer/auth/signup" : {
+      "post" : {
+        "description" : "Always answers 202, whether or not the email already has an account.",
+        "operationId" : "signUpBuyer",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BuyerSignupRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Check your email"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many sign-ups from this network; see the Retry-After header"
+          }
+        },
+        "summary" : "Start a buyer's sign-up: we email a link to finish it",
+        "tags" : [ "Buyers" ]
+      }
+    },
+    "/api/v1/buyer/auth/verify-email" : {
+      "post" : {
+        "operationId" : "verifyBuyerEmail",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FinishSignupRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerResponse"
+                }
+              }
+            },
+            "description" : "Account created and signed in"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The link is invalid, used or expired, or the terms aren't accepted"
+          }
+        },
+        "summary" : "Finish a sign-up with the token from the emailed link and a password, and sign in",
+        "tags" : [ "Buyers" ]
+      }
+    },
+    "/api/v1/buyer/connection-requests/{state}" : {
+      "get" : {
+        "operationId" : "getConnectionRequest",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "state",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConnectionRequestResponse"
+                }
+              }
+            },
+            "description" : "The request"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a buyer"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The request is unknown, answered or older than ten minutes"
+          }
+        },
+        "summary" : "What an assistant asks for, to show before the buyer decides",
+        "tags" : [ "Connections" ]
+      }
+    },
+    "/api/v1/buyer/connection-requests/{state}/decision" : {
+      "post" : {
+        "operationId" : "decideConnectionRequest",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "state",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConnectionDecisionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConnectionDecisionResponse"
+                }
+              }
+            },
+            "description" : "Decided"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a buyer"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The request is unknown, answered or older than ten minutes"
+          }
+        },
+        "summary" : "Allow or refuse the assistant. Either way the buyer goes back to it.",
+        "tags" : [ "Connections" ]
+      }
+    },
+    "/api/v1/buyer/connections" : {
+      "get" : {
+        "operationId" : "listConnections",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "maximum" : 100000,
+            "minimum" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConnectionPage"
+                }
+              }
+            },
+            "description" : "A page of connections"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid page or size"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a buyer"
+          }
+        },
+        "summary" : "The buyer's connected assistants, newest first",
+        "tags" : [ "Connections" ]
+      }
+    },
+    "/api/v1/buyer/connections/{id}" : {
+      "delete" : {
+        "operationId" : "endConnection",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Ended"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a buyer"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such connection"
+          }
+        },
+        "summary" : "End a connection. The assistant can't use the account from then on.",
+        "tags" : [ "Connections" ]
+      }
+    },
+    "/api/v1/buyer/marketplace/categories" : {
+      "get" : {
+        "operationId" : "listMarketplaceCategories",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerCategories"
+                }
+              }
+            },
+            "description" : "The first categories by name"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in as a buyer"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not found, or the marketplace is not open"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Refused by a rule; the detail says why"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many calls by this buyer; see the Retry-After header"
+          }
+        },
+        "summary" : "Categories to search in",
+        "tags" : [ "Buyer marketplace" ]
+      }
+    },
+    "/api/v1/buyer/marketplace/products" : {
+      "get" : {
+        "operationId" : "searchMarketplace",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "category",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "maxPrice",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "currency",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "supplierId",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "maximum" : 9,
+            "minimum" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerProductPage"
+                }
+              }
+            },
+            "description" : "A page of products"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in as a buyer"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not found, or the marketplace is not open"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Refused by a rule; the detail says why"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many calls by this buyer; see the Retry-After header"
+          }
+        },
+        "summary" : "Products of listed suppliers, in the published order. Needs words or a category",
+        "tags" : [ "Buyer marketplace" ]
+      }
+    },
+    "/api/v1/buyer/marketplace/products/{id}" : {
+      "get" : {
+        "operationId" : "getMarketplaceProduct",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerProduct"
+                }
+              }
+            },
+            "description" : "The product"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in as a buyer"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not found, or the marketplace is not open"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Refused by a rule; the detail says why"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many calls by this buyer; see the Retry-After header"
+          }
+        },
+        "summary" : "One product, as its supplier shows it",
+        "tags" : [ "Buyer marketplace" ]
+      }
+    },
+    "/api/v1/buyer/marketplace/products/{id}/price" : {
+      "get" : {
+        "operationId" : "getMarketplacePrice",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "quantity",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 10000000,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerPrice"
+                }
+              }
+            },
+            "description" : "The price"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in as a buyer"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not found, or the marketplace is not open"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Refused by a rule; the detail says why"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many calls by this buyer; see the Retry-After header"
+          }
+        },
+        "summary" : "What a quantity costs, if the supplier shows prices",
+        "tags" : [ "Buyer marketplace" ]
+      }
+    },
+    "/api/v1/buyer/marketplace/quotes" : {
+      "get" : {
+        "operationId" : "listMarketplaceQuotes",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerQuotePage"
+                }
+              }
+            },
+            "description" : "A page of quotes"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in as a buyer"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not found, or the marketplace is not open"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Refused by a rule; the detail says why"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many calls by this buyer; see the Retry-After header"
+          }
+        },
+        "summary" : "The buyer's quotes, newest first, also those an assistant asked for",
+        "tags" : [ "Buyer marketplace" ]
+      },
+      "post" : {
+        "operationId" : "requestMarketplaceQuotes",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BuyerQuoteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerBasketResult"
+                }
+              }
+            },
+            "description" : "The quotes, and what was refused"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in as a buyer"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not found, or the marketplace is not open"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Refused by a rule; the detail says why"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many calls by this buyer; see the Retry-After header"
+          }
+        },
+        "summary" : "Ask for quotes: one per supplier. A refused part doesn't stop the others",
+        "tags" : [ "Buyer marketplace" ]
+      }
+    },
+    "/api/v1/buyer/marketplace/quotes/{id}" : {
+      "get" : {
+        "operationId" : "getMarketplaceQuote",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerQuote"
+                }
+              }
+            },
+            "description" : "The quote"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in as a buyer"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not found, or the marketplace is not open"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Refused by a rule; the detail says why"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many calls by this buyer; see the Retry-After header"
+          }
+        },
+        "summary" : "One of the buyer's quotes",
+        "tags" : [ "Buyer marketplace" ]
+      }
+    },
+    "/api/v1/buyer/marketplace/reports" : {
+      "post" : {
+        "operationId" : "reportMarketplaceProduct",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BuyerReportRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "Sent to our staff"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in as a buyer"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not found, or the marketplace is not open"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Refused by a rule; the detail says why"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many calls by this buyer; see the Retry-After header"
+          }
+        },
+        "summary" : "Tell our staff about a product",
+        "tags" : [ "Buyer marketplace" ]
+      }
+    },
+    "/api/v1/buyer/me" : {
+      "get" : {
+        "operationId" : "getBuyer",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerResponse"
+                }
+              }
+            },
+            "description" : "The buyer"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a buyer"
+          }
+        },
+        "summary" : "The signed-in buyer",
+        "tags" : [ "Buyers" ]
+      },
+      "put" : {
+        "operationId" : "updateBuyer",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BuyerProfileRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerResponse"
+                }
+              }
+            },
+            "description" : "Saved"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a buyer"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Changed since it was loaded"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "A value that can't be used"
+          }
+        },
+        "summary" : "Change the company, name or country",
+        "tags" : [ "Buyers" ]
       }
     },
     "/api/v1/categories" : {
@@ -1113,7 +3923,7 @@
           "required" : false,
           "schema" : {
             "type" : [ "string", "null" ],
-            "enum" : [ "NAME", "CATEGORY", "UNIT", "DESCRIPTION" ]
+            "enum" : [ "NAME", "CATEGORY", "UNIT", "DESCRIPTION", "ATTRIBUTE" ]
           }
         }, {
           "in" : "query",
@@ -1800,6 +4610,533 @@
         },
         "summary" : "Top searches, searches with no results, activity per agent and the approval rate",
         "tags" : [ "Insights" ]
+      }
+    },
+    "/api/v1/listing" : {
+      "get" : {
+        "operationId" : "getListing",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ListingResponse"
+                }
+              }
+            },
+            "description" : "The listing, or a first suggestion if there is none yet"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          }
+        },
+        "summary" : "The supplier's listing",
+        "tags" : [ "Listing" ]
+      },
+      "put" : {
+        "operationId" : "saveListing",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ListingRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ListingResponse"
+                }
+              }
+            },
+            "description" : "Saved"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid fields"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not the account owner"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Someone saved the listing first"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "A value is invalid, or the listing can't be changed now"
+          }
+        },
+        "summary" : "Save the listing's profile and what it shows",
+        "tags" : [ "Listing" ]
+      }
+    },
+    "/api/v1/listing/logo" : {
+      "delete" : {
+        "operationId" : "deleteLogo",
+        "responses" : {
+          "204" : {
+            "description" : "Removed, or there was none"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not the account owner"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Images are switched off"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The listing can't be changed now"
+          }
+        },
+        "summary" : "Remove the logo",
+        "tags" : [ "Listing" ]
+      },
+      "post" : {
+        "operationId" : "uploadLogo",
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LogoResponse"
+                }
+              }
+            },
+            "description" : "Stored; the old logo stays until it is ready"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not the account owner"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Images are switched off"
+          },
+          "413" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "File larger than 10 MB"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a JPEG, PNG or WebP image, storage is full, or the listing can't be changed now"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many uploads in a minute"
+          }
+        },
+        "summary" : "Add or replace the logo: stored privately and processed in the background",
+        "tags" : [ "Listing" ]
+      }
+    },
+    "/api/v1/listing/put-back" : {
+      "post" : {
+        "operationId" : "putBackListing",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ListingVersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ListingResponse"
+                }
+              }
+            },
+            "description" : "The listing now"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not the account owner"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Someone changed the listing first"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The listing is not in a state that allows this"
+          }
+        },
+        "summary" : "Make a listing public again after taking it down",
+        "tags" : [ "Listing" ]
+      }
+    },
+    "/api/v1/listing/submit" : {
+      "post" : {
+        "operationId" : "submitListing",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ListingVersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ListingResponse"
+                }
+              }
+            },
+            "description" : "The listing now"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not the account owner"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Someone changed the listing first"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The listing is not in a state that allows this"
+          }
+        },
+        "summary" : "Ask our staff to check the listing and make it public",
+        "tags" : [ "Listing" ]
+      }
+    },
+    "/api/v1/listing/take-down" : {
+      "post" : {
+        "operationId" : "takeDownListing",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ListingVersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ListingResponse"
+                }
+              }
+            },
+            "description" : "The listing now"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not the account owner"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Someone changed the listing first"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The listing is not in a state that allows this"
+          }
+        },
+        "summary" : "Hide a public listing from buyers at once",
+        "tags" : [ "Listing" ]
+      }
+    },
+    "/api/v1/listing/withdraw" : {
+      "post" : {
+        "operationId" : "withdrawListing",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ListingVersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ListingResponse"
+                }
+              }
+            },
+            "description" : "The listing now"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not the account owner"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Someone changed the listing first"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The listing is not in a state that allows this"
+          }
+        },
+        "summary" : "Take the listing back from review to change it",
+        "tags" : [ "Listing" ]
       }
     },
     "/api/v1/photo-settings" : {
@@ -3501,10 +6838,56 @@
         "summary" : "Which of these products (at most 100) have quantity prices",
         "tags" : [ "Rules" ]
       }
+    },
+    "/api/v1/site" : {
+      "get" : {
+        "operationId" : "getSite",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SiteResponse"
+                }
+              }
+            },
+            "description" : "What is set; the rest is null"
+          }
+        },
+        "summary" : "Facts for the public website",
+        "tags" : [ "Site" ]
+      }
     }
   },
   "components" : {
     "schemas" : {
+      "AcceptInviteRequest" : {
+        "type" : "object",
+        "properties" : {
+          "password" : {
+            "type" : "string",
+            "maxLength" : 64,
+            "minLength" : 12
+          },
+          "token" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "password", "token" ]
+      },
+      "AcceptTermsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "version" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "version" ]
+      },
       "AccountResponse" : {
         "type" : "object",
         "properties" : {
@@ -3518,12 +6901,224 @@
           "supplier" : {
             "$ref" : "#/components/schemas/SupplierResponse"
           },
+          "termsToAccept" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/TermsResponse",
+            "description" : "Set while the current supplier agreement isn't accepted"
+          },
           "userId" : {
             "type" : "string",
             "format" : "uuid"
           }
         },
         "required" : [ "email", "role", "supplier", "userId" ]
+      },
+      "AdminActionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "action" : {
+            "type" : "string"
+          },
+          "adminEmail" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          },
+          "targetId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "targetName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "action", "adminEmail", "createdAt", "id", "targetId", "targetName" ]
+      },
+      "AdminBuyerPage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AdminBuyerResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ]
+      },
+      "AdminBuyerResponse" : {
+        "type" : "object",
+        "properties" : {
+          "companyName" : {
+            "type" : "string"
+          },
+          "contactName" : {
+            "type" : "string"
+          },
+          "country" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "ACTIVE", "SUSPENDED" ]
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "companyName", "contactName", "country", "createdAt", "email", "id", "status", "version" ]
+      },
+      "AdminCodeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "pattern" : "\\d{6}"
+          },
+          "token" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "code", "token" ]
+      },
+      "AdminLogPage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AdminActionResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ]
+      },
+      "AdminLoginStarted" : {
+        "type" : "object",
+        "properties" : {
+          "token" : {
+            "type" : "string",
+            "description" : "Belongs to the emailed code; keep it in memory only"
+          }
+        },
+        "required" : [ "token" ]
+      },
+      "AdminMe" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "email", "id" ]
+      },
+      "AdminPage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AdminResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ]
+      },
+      "AdminResponse" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "INVITED", "ACTIVE", "DISABLED" ]
+          }
+        },
+        "required" : [ "createdAt", "email", "id", "status" ]
       },
       "AgentKeyPage" : {
         "type" : "object",
@@ -3646,7 +7241,7 @@
           "field" : {
             "type" : [ "string", "null" ],
             "description" : "Only this field",
-            "enum" : [ "NAME", "CATEGORY", "UNIT", "DESCRIPTION" ]
+            "enum" : [ "NAME", "CATEGORY", "UNIT", "DESCRIPTION", "ATTRIBUTE" ]
           },
           "minConfidence" : {
             "type" : [ "number", "null" ],
@@ -3676,6 +7271,28 @@
         },
         "required" : [ "approved", "outdated", "remaining" ]
       },
+      "ApproveListingRequest" : {
+        "type" : "object",
+        "properties" : {
+          "contactChecked" : {
+            "type" : "boolean"
+          },
+          "productsChecked" : {
+            "type" : "boolean"
+          },
+          "registrationChecked" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "websiteChecked" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "contactChecked", "productsChecked", "registrationChecked", "version", "websiteChecked" ]
+      },
       "ApproveQuoteRequest" : {
         "type" : "object",
         "properties" : {
@@ -3702,6 +7319,630 @@
         },
         "required" : [ "lines", "version" ]
       },
+      "BuyerBasketResult" : {
+        "type" : "object",
+        "properties" : {
+          "quotes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BuyerQuote"
+            }
+          },
+          "refused" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BuyerRefusal"
+            }
+          }
+        },
+        "required" : [ "quotes", "refused" ]
+      },
+      "BuyerCategories" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BuyerCategory"
+            }
+          }
+        },
+        "required" : [ "items" ]
+      },
+      "BuyerCategory" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "products" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "name", "products" ]
+      },
+      "BuyerDecisionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "description" : "Goes into the admin log only",
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "reason", "version" ]
+      },
+      "BuyerFieldValue" : {
+        "type" : "object",
+        "description" : "A public field of the product; more than one value for a choice list",
+        "properties" : {
+          "label" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : [ "string", "null" ]
+          },
+          "values" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "label", "type", "values" ]
+      },
+      "BuyerMoney" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "string",
+            "description" : "Decimal, 4 places",
+            "example" : "12.5000"
+          },
+          "currency" : {
+            "type" : "string",
+            "example" : "USD"
+          }
+        },
+        "required" : [ "amount", "currency" ]
+      },
+      "BuyerPhoto" : {
+        "type" : "object",
+        "properties" : {
+          "altText" : {
+            "type" : [ "string", "null" ]
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "url" ]
+      },
+      "BuyerPrice" : {
+        "type" : "object",
+        "properties" : {
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "$ref" : "#/components/schemas/BuyerMoney"
+          },
+          "unitPrice" : {
+            "$ref" : "#/components/schemas/BuyerMoney"
+          }
+        },
+        "required" : [ "quantity", "total", "unitPrice" ]
+      },
+      "BuyerProduct" : {
+        "type" : "object",
+        "properties" : {
+          "basePrice" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/BuyerMoney",
+            "description" : "null: by quote only"
+          },
+          "category" : {
+            "type" : [ "string", "null" ]
+          },
+          "deliveryAreas" : {
+            "type" : "array",
+            "description" : "Areas the supplier delivers to; empty: not limited",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "fields" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BuyerFieldValue"
+            }
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "inStock" : {
+            "type" : "boolean"
+          },
+          "location" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "photos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BuyerPhoto"
+            }
+          },
+          "quantityPrices" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BuyerQuantityPrice"
+            }
+          },
+          "sku" : {
+            "type" : "string"
+          },
+          "supplier" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/BuyerSupplier"
+          },
+          "supplierSummary" : {
+            "type" : [ "string", "null" ]
+          },
+          "supplierWebsite" : {
+            "type" : [ "string", "null" ]
+          },
+          "unit" : {
+            "type" : [ "string", "null" ]
+          },
+          "videos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BuyerVideo"
+            }
+          }
+        },
+        "required" : [ "deliveryAreas", "fields", "id", "inStock", "name", "photos", "quantityPrices", "sku", "videos" ]
+      },
+      "BuyerProductHit" : {
+        "type" : "object",
+        "properties" : {
+          "category" : {
+            "type" : [ "string", "null" ]
+          },
+          "fromPrice" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/BuyerMoney",
+            "description" : "The lowest unit price; null: by quote only"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "inStock" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "sku" : {
+            "type" : "string"
+          },
+          "supplier" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/BuyerSupplier"
+          },
+          "thumbnailUrl" : {
+            "type" : [ "string", "null" ]
+          },
+          "unit" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "id", "inStock", "name", "sku" ]
+      },
+      "BuyerProductPage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BuyerProductHit"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ]
+      },
+      "BuyerProfileRequest" : {
+        "type" : "object",
+        "properties" : {
+          "companyName" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 2
+          },
+          "contactName" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 2
+          },
+          "country" : {
+            "type" : "string",
+            "description" : "ISO 3166 code of two letters",
+            "pattern" : "[A-Za-z]{2}"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "companyName", "contactName", "country", "version" ]
+      },
+      "BuyerQuantityPrice" : {
+        "type" : "object",
+        "properties" : {
+          "minQuantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "unitPrice" : {
+            "$ref" : "#/components/schemas/BuyerMoney"
+          }
+        },
+        "required" : [ "minQuantity", "unitPrice" ]
+      },
+      "BuyerQuote" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "decidedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "deliveryArea" : {
+            "type" : [ "string", "null" ]
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BuyerQuoteLine"
+            }
+          },
+          "reference" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "APPROVED", "REJECTED", "EXPIRED" ]
+          },
+          "subtotal" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/BuyerMoney",
+            "description" : "null: the supplier gives prices with the approval"
+          },
+          "supplier" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/BuyerSupplier"
+          },
+          "supplierEmail" : {
+            "type" : [ "string", "null" ],
+            "description" : "Set once the quote is approved"
+          },
+          "supplierMessage" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "createdAt", "expiresAt", "id", "lines", "reference", "status" ]
+      },
+      "BuyerQuoteEntry" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "itemCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reference" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "APPROVED", "REJECTED", "EXPIRED" ]
+          },
+          "subtotal" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/BuyerMoney"
+          },
+          "supplierName" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "createdAt", "expiresAt", "id", "itemCount", "reference", "status" ]
+      },
+      "BuyerQuoteItemRequest" : {
+        "type" : "object",
+        "properties" : {
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 10000000,
+            "minimum" : 1
+          }
+        },
+        "required" : [ "productId", "quantity" ]
+      },
+      "BuyerQuoteLine" : {
+        "type" : "object",
+        "properties" : {
+          "lineTotal" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/BuyerMoney"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sku" : {
+            "type" : "string"
+          },
+          "unitPrice" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/BuyerMoney"
+          }
+        },
+        "required" : [ "name", "productId", "quantity", "sku" ]
+      },
+      "BuyerQuotePage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BuyerQuoteEntry"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ]
+      },
+      "BuyerQuoteRequest" : {
+        "type" : "object",
+        "properties" : {
+          "deliveryArea" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BuyerQuoteItemRequest"
+            },
+            "maxItems" : 50,
+            "minItems" : 0
+          },
+          "notes" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "reference" : {
+            "type" : "string",
+            "description" : "The buyer's own reference. Sending it again makes nothing new",
+            "maxLength" : 64,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "items", "reference" ]
+      },
+      "BuyerRefusal" : {
+        "type" : "object",
+        "properties" : {
+          "productIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "supplier" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/BuyerSupplier"
+          }
+        },
+        "required" : [ "productIds", "reason" ]
+      },
+      "BuyerReportRequest" : {
+        "type" : "object",
+        "properties" : {
+          "details" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "reason" : {
+            "type" : "string",
+            "enum" : [ "WRONG_INFORMATION", "FAKE_COMPANY", "NOT_ALLOWED", "OFFENSIVE", "OTHER" ]
+          }
+        },
+        "required" : [ "productId", "reason" ]
+      },
+      "BuyerResponse" : {
+        "type" : "object",
+        "properties" : {
+          "companyName" : {
+            "type" : "string"
+          },
+          "contactName" : {
+            "type" : "string"
+          },
+          "country" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "termsToAccept" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/TermsResponse",
+            "description" : "Set while the current buyer terms aren't accepted"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "companyName", "contactName", "country", "email", "id", "version" ]
+      },
+      "BuyerSignupRequest" : {
+        "type" : "object",
+        "properties" : {
+          "companyName" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 2
+          },
+          "contactName" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 2
+          },
+          "country" : {
+            "type" : "string",
+            "description" : "ISO 3166 code of two letters",
+            "pattern" : "[A-Za-z]{2}"
+          },
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "companyName", "contactName", "country", "email" ]
+      },
+      "BuyerSupplier" : {
+        "type" : "object",
+        "properties" : {
+          "city" : {
+            "type" : [ "string", "null" ]
+          },
+          "country" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ]
+      },
+      "BuyerVideo" : {
+        "type" : "object",
+        "properties" : {
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "url" ]
+      },
       "CategoryFieldDto" : {
         "type" : "object",
         "properties" : {
@@ -3727,6 +7968,11 @@
             "type" : "string",
             "maxLength" : 100,
             "minLength" : 0
+          },
+          "marketplaceVisible" : {
+            "type" : [ "boolean", "null" ],
+            "default" : false,
+            "description" : "Whether buyers in the marketplace see this field and can filter by it. Your own agent keys always see it"
           },
           "required" : {
             "type" : [ "boolean", "null" ],
@@ -3940,6 +8186,40 @@
         },
         "required" : [ "items", "page", "size", "totalItems", "totalPages" ]
       },
+      "CheckedCompanyResponse" : {
+        "type" : "object",
+        "properties" : {
+          "contactEmail" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "registrationNumber" : {
+            "type" : [ "string", "null" ]
+          },
+          "website" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "name" ]
+      },
+      "CloseReportRequest" : {
+        "type" : "object",
+        "properties" : {
+          "note" : {
+            "type" : "string",
+            "description" : "What was done about it; goes into the admin log",
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "note", "version" ]
+      },
       "ColumnMappingDto" : {
         "type" : "object",
         "properties" : {
@@ -4017,6 +8297,114 @@
         },
         "required" : [ "choices", "filled", "header", "index", "suggestedType" ]
       },
+      "ConnectionDecisionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "allow" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "allow" ]
+      },
+      "ConnectionDecisionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "redirectTo" : {
+            "type" : "string",
+            "description" : "Where to send the browser now: back to the assistant"
+          }
+        },
+        "required" : [ "redirectTo" ]
+      },
+      "ConnectionPage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ConnectionResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ]
+      },
+      "ConnectionRequestResponse" : {
+        "type" : "object",
+        "description" : "An assistant that asks to be connected",
+        "properties" : {
+          "assistant" : {
+            "type" : "string",
+            "description" : "The name the assistant gives itself"
+          },
+          "assistantHost" : {
+            "type" : "string",
+            "description" : "Host that vouches for the assistant"
+          },
+          "onThisComputer" : {
+            "type" : "boolean",
+            "description" : "Whether that is a program on the buyer's own computer"
+          },
+          "redirectHost" : {
+            "type" : "string",
+            "description" : "Host the buyer is sent to afterwards"
+          },
+          "scopes" : {
+            "type" : "array",
+            "description" : "What it wants to do: catalog.read, quotes.write",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "assistant", "assistantHost", "onThisComputer", "redirectHost", "scopes" ]
+      },
+      "ConnectionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "assistant" : {
+            "type" : "string"
+          },
+          "assistantHost" : {
+            "type" : "string"
+          },
+          "connectedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lastUsedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "When it last called us (to the minute); null if it never did"
+          },
+          "scopes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "assistant", "assistantHost", "connectedAt", "id", "scopes" ]
+      },
       "CoverList" : {
         "type" : "object",
         "properties" : {
@@ -4069,6 +8457,17 @@
           }
         },
         "required" : [ "agent", "key" ]
+      },
+      "DisableAdminRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "reason" ]
       },
       "EnrichmentJobPage" : {
         "type" : "object",
@@ -4205,6 +8604,28 @@
         },
         "required" : [ "column", "key" ]
       },
+      "FinishSignupRequest" : {
+        "type" : "object",
+        "properties" : {
+          "password" : {
+            "type" : "string",
+            "maxLength" : 64,
+            "minLength" : 12
+          },
+          "termsVersion" : {
+            "type" : [ "string", "null" ],
+            "description" : "The version of the terms the person accepted (getSite); needed when one is set",
+            "maxLength" : 40,
+            "minLength" : 0
+          },
+          "token" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "password", "token" ]
+      },
       "FlagCounts" : {
         "type" : "object",
         "properties" : {
@@ -4293,6 +8714,18 @@
           }
         },
         "required" : [ "id", "kind", "productId", "reason", "status" ]
+      },
+      "ForgotPasswordRequest" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "email" ]
       },
       "ImportErrorItem" : {
         "type" : "object",
@@ -4549,6 +8982,18 @@
         },
         "required" : [ "approved", "calls", "expired", "pending", "quotes", "rejected", "searches", "searchesWithoutResults" ]
       },
+      "InviteAdminRequest" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "email" ]
+      },
       "Line" : {
         "type" : "object",
         "properties" : {
@@ -4571,6 +9016,190 @@
         },
         "required" : [ "productId", "quantity", "unitPrice" ]
       },
+      "ListingDecisionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "description" : "Goes into the admin log, and to the supplier unless it is a lift",
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "reason", "version" ]
+      },
+      "ListingRequest" : {
+        "type" : "object",
+        "properties" : {
+          "city" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "contactEmail" : {
+            "type" : [ "string", "null" ],
+            "description" : "Shown to a buyer once you approve their quote",
+            "maxLength" : 254,
+            "minLength" : 0
+          },
+          "country" : {
+            "type" : [ "string", "null" ],
+            "description" : "ISO 3166 code of two letters",
+            "example" : "LK",
+            "maxLength" : 2,
+            "minLength" : 0
+          },
+          "locationsVisible" : {
+            "type" : "boolean",
+            "description" : "False: buyers don't see where a product is"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "pricesVisible" : {
+            "type" : "boolean",
+            "description" : "False: buyers ask for a quote to learn a price"
+          },
+          "registrationNumber" : {
+            "type" : [ "string", "null" ],
+            "description" : "Only for our staff, who check the company with it",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "stockVisible" : {
+            "type" : "boolean",
+            "description" : "False: buyers only see whether a product is in stock"
+          },
+          "summary" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "version" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "The version you loaded, to detect lost updates; null if never saved"
+          },
+          "website" : {
+            "type" : [ "string", "null" ],
+            "example" : "https://www.example.com",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "locationsVisible", "name", "pricesVisible", "stockVisible" ]
+      },
+      "ListingResponse" : {
+        "type" : "object",
+        "properties" : {
+          "changesInReview" : {
+            "type" : "boolean",
+            "description" : "A checked listing whose new company name, website or registration number waits for staff; buyers see the old ones until then"
+          },
+          "city" : {
+            "type" : [ "string", "null" ]
+          },
+          "contactEmail" : {
+            "type" : [ "string", "null" ]
+          },
+          "country" : {
+            "type" : [ "string", "null" ]
+          },
+          "deliveryAreas" : {
+            "type" : "array",
+            "description" : "From the rules, and public too. Empty: delivers anywhere",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "enabled" : {
+            "type" : "boolean",
+            "description" : "False while the marketplace is switched off"
+          },
+          "hasProducts" : {
+            "type" : "boolean",
+            "description" : "At least one active product, which a listing needs"
+          },
+          "hiddenFields" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Custom fields that buyers don't see"
+          },
+          "locationsVisible" : {
+            "type" : "boolean"
+          },
+          "logo" : {
+            "$ref" : "#/components/schemas/LogoResponse"
+          },
+          "logosEnabled" : {
+            "type" : "boolean",
+            "description" : "Whether a logo can be uploaded"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "pricesVisible" : {
+            "type" : "boolean"
+          },
+          "registrationNumber" : {
+            "type" : [ "string", "null" ]
+          },
+          "staffMessage" : {
+            "type" : [ "string", "null" ],
+            "description" : "Why staff sent the listing back or suspended it"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "DRAFT", "IN_REVIEW", "LISTED", "UNLISTED", "SUSPENDED" ]
+          },
+          "stockVisible" : {
+            "type" : "boolean"
+          },
+          "submittedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "summary" : {
+            "type" : [ "string", "null" ]
+          },
+          "verifiedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "When staff last checked the company"
+          },
+          "version" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "Null when the listing was never saved"
+          },
+          "visibleFields" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Custom fields that buyers see"
+          },
+          "website" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "changesInReview", "deliveryAreas", "enabled", "hasProducts", "hiddenFields", "locationsVisible", "logo", "logosEnabled", "name", "pricesVisible", "status", "stockVisible", "visibleFields" ]
+      },
+      "ListingVersionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The version you loaded, to detect lost updates"
+          }
+        },
+        "required" : [ "version" ]
+      },
       "LoginRequest" : {
         "type" : "object",
         "properties" : {
@@ -4587,6 +9216,24 @@
         },
         "required" : [ "email", "password" ]
       },
+      "LogoResponse" : {
+        "type" : "object",
+        "properties" : {
+          "processing" : {
+            "type" : "boolean",
+            "description" : "A new logo is being processed; the old one stays until then"
+          },
+          "rejectionReason" : {
+            "type" : [ "string", "null" ],
+            "description" : "Why the last upload was refused"
+          },
+          "url" : {
+            "type" : [ "string", "null" ],
+            "description" : "At most 400 pixels on the longest side"
+          }
+        },
+        "required" : [ "processing" ]
+      },
       "MissedSearchResponse" : {
         "type" : "object",
         "properties" : {
@@ -4594,16 +9241,15 @@
             "type" : "string",
             "format" : "date-time"
           },
-          "query" : {
-            "type" : "string",
-            "description" : "What agents searched for: untrusted text, its latest spelling"
+          "terms" : {
+            "$ref" : "#/components/schemas/SearchTermsResponse"
           },
           "times" : {
             "type" : "integer",
             "format" : "int64"
           }
         },
-        "required" : [ "lastAt", "query", "times" ]
+        "required" : [ "lastAt", "terms", "times" ]
       },
       "MoneyResponse" : {
         "type" : "object",
@@ -4634,6 +9280,22 @@
           }
         },
         "required" : [ "column", "field" ]
+      },
+      "NewPasswordRequest" : {
+        "type" : "object",
+        "properties" : {
+          "password" : {
+            "type" : "string",
+            "maxLength" : 64,
+            "minLength" : 12
+          },
+          "token" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "password", "token" ]
       },
       "OrderLineRequest" : {
         "type" : "object",
@@ -4804,7 +9466,7 @@
           },
           "kind" : {
             "type" : "string",
-            "enum" : [ "PHOTO", "VIDEO" ]
+            "enum" : [ "PHOTO", "VIDEO", "LOGO" ]
           },
           "largeUrl" : {
             "type" : [ "string", "null" ],
@@ -5216,6 +9878,26 @@
           }
         }
       },
+      "QuoteBuyerResponse" : {
+        "type" : "object",
+        "properties" : {
+          "companyName" : {
+            "type" : "string"
+          },
+          "contactName" : {
+            "type" : "string"
+          },
+          "country" : {
+            "type" : "string",
+            "description" : "ISO 3166-1 code",
+            "example" : "LK"
+          },
+          "email" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "companyName", "contactName", "country", "email" ]
+      },
       "QuoteItemResponse" : {
         "type" : "object",
         "properties" : {
@@ -5314,7 +9996,16 @@
         "properties" : {
           "agentName" : {
             "type" : "string",
-            "description" : "The name of the agent key that asked"
+            "description" : "The name of the agent key, or of the marketplace buyer's assistant"
+          },
+          "belowMinimum" : {
+            "type" : "boolean",
+            "description" : "The order is below your minimum. The buyer isn't told: with hidden prices it would give your price away"
+          },
+          "buyer" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/QuoteBuyerResponse",
+            "description" : "Who asks, for a quote from the marketplace"
           },
           "buyerRef" : {
             "type" : "string",
@@ -5358,6 +10049,10 @@
             "type" : [ "string", "null" ],
             "description" : "A note from the agent. Untrusted text."
           },
+          "pricesHidden" : {
+            "type" : "boolean",
+            "description" : "True when the buyer sees no price until you approve"
+          },
           "status" : {
             "type" : "string",
             "description" : "A pending quote past its time reads as EXPIRED",
@@ -5376,7 +10071,7 @@
             "description" : "Send this back when deciding, to detect a lost update"
           }
         },
-        "required" : [ "agentName", "buyerRef", "createdAt", "expiresAt", "id", "itemCount", "items", "status", "subtotal", "version" ]
+        "required" : [ "agentName", "belowMinimum", "buyerRef", "createdAt", "expiresAt", "id", "itemCount", "items", "pricesHidden", "status", "subtotal", "version" ]
       },
       "RejectQuoteRequest" : {
         "type" : "object",
@@ -5394,6 +10089,282 @@
           }
         },
         "required" : [ "reason", "version" ]
+      },
+      "ReportPage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReportResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ]
+      },
+      "ReportResponse" : {
+        "type" : "object",
+        "properties" : {
+          "buyerCompany" : {
+            "type" : "string"
+          },
+          "buyerEmail" : {
+            "type" : "string"
+          },
+          "buyerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "closedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "details" : {
+            "type" : [ "string", "null" ],
+            "description" : "Untrusted text of the buyer or their assistant"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "listingId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productName" : {
+            "type" : [ "string", "null" ],
+            "description" : "Null when the report is about the supplier"
+          },
+          "reason" : {
+            "type" : "string",
+            "enum" : [ "WRONG_INFORMATION", "FAKE_COMPANY", "NOT_ALLOWED", "OFFENSIVE", "OTHER" ]
+          },
+          "supplierName" : {
+            "type" : "string",
+            "description" : "As it was when reported"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "buyerCompany", "buyerEmail", "buyerId", "createdAt", "id", "listingId", "reason", "supplierName", "version" ]
+      },
+      "ReviewFieldValue" : {
+        "type" : "object",
+        "properties" : {
+          "label" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : [ "string", "null" ]
+          },
+          "value" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "label", "value" ]
+      },
+      "ReviewItem" : {
+        "type" : "object",
+        "properties" : {
+          "changesInReview" : {
+            "type" : "boolean",
+            "description" : "Changed company details of a checked listing wait for staff"
+          },
+          "country" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "DRAFT", "IN_REVIEW", "LISTED", "UNLISTED", "SUSPENDED" ]
+          },
+          "submittedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "Since when it waits for staff"
+          }
+        },
+        "required" : [ "changesInReview", "id", "name", "status" ]
+      },
+      "ReviewPage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReviewItem"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ]
+      },
+      "ReviewProduct" : {
+        "type" : "object",
+        "properties" : {
+          "category" : {
+            "type" : [ "string", "null" ]
+          },
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "fields" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReviewFieldValue"
+            }
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "sku" : {
+            "type" : "string"
+          },
+          "thumbnailUrl" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "fields", "id", "name", "sku" ]
+      },
+      "ReviewProductPage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReviewProduct"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ]
+      },
+      "ReviewResponse" : {
+        "type" : "object",
+        "properties" : {
+          "accountName" : {
+            "type" : "string",
+            "description" : "The name on the supplier's account"
+          },
+          "changesInReview" : {
+            "type" : "boolean"
+          },
+          "checked" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/CheckedCompanyResponse",
+            "description" : "What buyers see now; null before the first check"
+          },
+          "city" : {
+            "type" : [ "string", "null" ]
+          },
+          "contactEmail" : {
+            "type" : [ "string", "null" ]
+          },
+          "country" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "logoUrl" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "registrationNumber" : {
+            "type" : [ "string", "null" ]
+          },
+          "staffMessage" : {
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "DRAFT", "IN_REVIEW", "LISTED", "UNLISTED", "SUSPENDED" ]
+          },
+          "submittedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "summary" : {
+            "type" : [ "string", "null" ]
+          },
+          "verifiedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "website" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "accountName", "changesInReview", "id", "name", "status", "version" ]
       },
       "SaveTiersRequest" : {
         "type" : "object",
@@ -5414,6 +10385,18 @@
         },
         "required" : [ "tiers" ]
       },
+      "SearchFilterResponse" : {
+        "type" : "object",
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "key", "value" ]
+      },
       "SearchStatResponse" : {
         "type" : "object",
         "properties" : {
@@ -5426,16 +10409,40 @@
             "type" : "string",
             "format" : "date-time"
           },
-          "query" : {
-            "type" : "string",
-            "description" : "What agents searched for: untrusted text, its latest spelling"
+          "terms" : {
+            "$ref" : "#/components/schemas/SearchTermsResponse"
           },
           "times" : {
             "type" : "integer",
             "format" : "int64"
           }
         },
-        "required" : [ "averageResults", "lastAt", "query", "times" ]
+        "required" : [ "averageResults", "lastAt", "terms", "times" ]
+      },
+      "SearchTermsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "category" : {
+            "type" : [ "string", "null" ],
+            "description" : "The category searched in"
+          },
+          "filters" : {
+            "type" : "array",
+            "description" : "The category fields filtered by",
+            "items" : {
+              "$ref" : "#/components/schemas/SearchFilterResponse"
+            }
+          },
+          "nearPlace" : {
+            "type" : "boolean",
+            "description" : "Whether the search was near a place"
+          },
+          "query" : {
+            "type" : [ "string", "null" ],
+            "description" : "The words searched for; null when none were given"
+          }
+        },
+        "required" : [ "filters", "nearPlace" ]
       },
       "SettingsRequest" : {
         "type" : "object",
@@ -5535,14 +10542,35 @@
             "format" : "email",
             "maxLength" : 254,
             "minLength" : 0
-          },
-          "password" : {
-            "type" : "string",
-            "maxLength" : 64,
-            "minLength" : 12
           }
         },
-        "required" : [ "companyName", "currency", "email", "password" ]
+        "required" : [ "companyName", "currency", "email" ]
+      },
+      "SiteResponse" : {
+        "type" : "object",
+        "properties" : {
+          "buyerTerms" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/TermsResponse"
+          },
+          "company" : {
+            "type" : [ "string", "null" ]
+          },
+          "contactEmail" : {
+            "type" : [ "string", "null" ]
+          },
+          "marketplaceOpen" : {
+            "type" : "boolean"
+          },
+          "privacyUrl" : {
+            "type" : [ "string", "null" ]
+          },
+          "supplierAgreement" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/TermsResponse"
+          }
+        },
+        "required" : [ "marketplaceOpen" ]
       },
       "SkuPhotoResponse" : {
         "type" : "object",
@@ -5659,6 +10687,16 @@
       "SuggestionResponse" : {
         "type" : "object",
         "properties" : {
+          "attributeKey" : {
+            "type" : [ "string", "null" ],
+            "description" : "The custom field's key, when field is ATTRIBUTE",
+            "example" : "mileage"
+          },
+          "attributeLabel" : {
+            "type" : [ "string", "null" ],
+            "description" : "The custom field's label and unit, when field is ATTRIBUTE",
+            "example" : "Mileage (km)"
+          },
           "confidence" : {
             "type" : "number",
             "description" : "0 to 1, how sure the model is",
@@ -5666,7 +10704,7 @@
           },
           "field" : {
             "type" : "string",
-            "enum" : [ "NAME", "CATEGORY", "UNIT", "DESCRIPTION" ]
+            "enum" : [ "NAME", "CATEGORY", "UNIT", "DESCRIPTION", "ATTRIBUTE" ]
           },
           "id" : {
             "type" : "string",
@@ -5718,6 +10756,18 @@
           }
         },
         "required" : [ "currency", "id", "name", "slug" ]
+      },
+      "TermsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "url" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "url", "version" ]
       },
       "TierRequest" : {
         "type" : "object",
@@ -5808,17 +10858,6 @@
           }
         },
         "required" : [ "importJob", "preview" ]
-      },
-      "VerifyEmailRequest" : {
-        "type" : "object",
-        "properties" : {
-          "token" : {
-            "type" : "string",
-            "maxLength" : 100,
-            "minLength" : 0
-          }
-        },
-        "required" : [ "token" ]
       },
       "VideoRequest" : {
         "type" : "object",

@@ -1,0 +1,80 @@
+# promtool test rules infra/observability/alerts.test.yml
+rule_files: [alerts.yml]
+evaluation_interval: 1m
+tests:
+  - name: a healthy app raises nothing
+    interval: 1m
+    input_series:
+      - { series: 'jvm_threads_live{job="production/agentshelf"}', values: "40x60" }
+      - { series: 'http_server_requests_milliseconds_count{job="production/agentshelf",status="200"}', values: "0+100x60" }
+      - { series: 'http_server_requests_milliseconds_count{job="production/agentshelf",status="500"}', values: "0+0x60" }
+      - { series: 'http_server_requests_milliseconds_bucket{job="production/agentshelf",le="1000.0"}', values: "0+99x60" }
+      - { series: 'agentshelf_mcp_call_milliseconds_count{job="production/agentshelf",tool="search_products",outcome="OK"}', values: "0+100x60" }
+      - { series: 'agentshelf_mcp_call_milliseconds_bucket{job="production/agentshelf",tool="search_products",outcome="OK",le="300.0"}', values: "0+97x60" }
+      - { series: 'agentshelf_job_milliseconds_count{job="production/agentshelf",task="t",error="none"}', values: "0+5x60" }
+      - { series: 'system_filesystem_usage_bytes{job="production/host",device="a",mountpoint="/",state="used"}', values: "50x60" }
+      - { series: 'system_filesystem_usage_bytes{job="production/host",device="a",mountpoint="/",state="free"}', values: "50x60" }
+    alert_rule_test:
+      - { eval_time: 50m, alertname: BackendSilent, exp_alerts: [] }
+      - { eval_time: 50m, alertname: ServerErrors, exp_alerts: [] }
+      - { eval_time: 50m, alertname: SlowRequests, exp_alerts: [] }
+      - { eval_time: 50m, alertname: SlowAgentSearch, exp_alerts: [] }
+      - { eval_time: 50m, alertname: AgentCallsFail, exp_alerts: [] }
+      - { eval_time: 50m, alertname: JobsFail, exp_alerts: [] }
+      - { eval_time: 50m, alertname: DiskAlmostFull, exp_alerts: [] }
+
+  - name: an app that stops sending
+    interval: 1m
+    input_series:
+      - { series: 'jvm_threads_live{job="staging/agentshelf"}', values: "40x10 _x30" }
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: BackendSilent
+        exp_alerts:
+          - exp_labels: { severity: critical, job: staging/agentshelf }
+            exp_annotations: { summary: "staging/agentshelf has sent no metrics for 5 minutes" }
+
+  - name: errors, slowness, broken calls, failing jobs and a full disk
+    interval: 1m
+    input_series:
+      - { series: 'http_server_requests_milliseconds_count{job="p/agentshelf",status="200"}', values: "0+90x60" }
+      - { series: 'http_server_requests_milliseconds_count{job="p/agentshelf",status="500"}', values: "0+10x60" }
+      - { series: 'http_server_requests_milliseconds_bucket{job="p/agentshelf",le="1000.0"}', values: "0+90x60" }
+      - { series: 'agentshelf_mcp_call_milliseconds_count{job="p/agentshelf",tool="search_products",outcome="FAILED"}', values: "0+100x60" }
+      - { series: 'agentshelf_mcp_call_milliseconds_bucket{job="p/agentshelf",tool="search_products",outcome="FAILED",le="300.0"}', values: "0+80x60" }
+      - { series: 'agentshelf_job_milliseconds_count{job="p/agentshelf",task="media-clean-up",error="IOException"}', values: "0+1x60" }
+      - { series: 'system_filesystem_usage_bytes{job="p/host",device="a",mountpoint="/",state="used"}', values: "50x60" }
+      - { series: 'system_filesystem_usage_bytes{job="p/host",device="a",mountpoint="/",state="free"}', values: "50x60" }
+      - { series: 'system_filesystem_usage_bytes{job="p/host",device="b",mountpoint="/data",state="used"}', values: "90x60" }
+      - { series: 'system_filesystem_usage_bytes{job="p/host",device="b",mountpoint="/data",state="free"}', values: "10x60" }
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: ServerErrors
+        exp_alerts:
+          - exp_labels: { severity: critical, job: p/agentshelf }
+            exp_annotations: { summary: "p/agentshelf: 10% of requests fail" }
+      - eval_time: 40m
+        alertname: SlowRequests
+        exp_alerts:
+          - exp_labels: { severity: warning, job: p/agentshelf }
+            exp_annotations: { summary: "p/agentshelf: 10% of requests take over 1 second" }
+      - eval_time: 40m
+        alertname: SlowAgentSearch
+        exp_alerts:
+          - exp_labels: { severity: warning, job: p/agentshelf }
+            exp_annotations: { summary: "p/agentshelf: 20% of agent searches take over 300 ms" }
+      - eval_time: 40m
+        alertname: AgentCallsFail
+        exp_alerts:
+          - exp_labels: { severity: warning, job: p/agentshelf, tool: search_products }
+            exp_annotations: { summary: "p/agentshelf: the tool search_products broke for an agent" }
+      - eval_time: 40m
+        alertname: JobsFail
+        exp_alerts:
+          - exp_labels: { severity: warning, job: p/agentshelf, task: media-clean-up }
+            exp_annotations: { summary: "p/agentshelf: the background job media-clean-up keeps failing" }
+      - eval_time: 40m
+        alertname: DiskAlmostFull
+        exp_alerts:
+          - exp_labels: { severity: critical, job: p/host }
+            exp_annotations: { summary: "p/host: the disk is 90% full" }

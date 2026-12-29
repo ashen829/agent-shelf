@@ -41,7 +41,18 @@ class InsightsIT {
   private void search(UUID supplier, UUID agent, String query, int results, Instant at) {
     store.save(
         new AgentToolCalled(
-            supplier, agent, "Bot", "search_products", query, null, results, Outcome.OK, 5, at));
+            supplier,
+            agent,
+            "Bot",
+            "search_products",
+            query,
+            null,
+            Map.of(),
+            false,
+            results,
+            Outcome.OK,
+            5,
+            at));
   }
 
   @Test
@@ -59,15 +70,61 @@ class InsightsIT {
     InsightsReport report = insights.report(supplier, 30);
 
     assertThat(report.topSearches()).hasSize(1);
-    assertThat(report.topSearches().get(0).query()).isEqualTo("pvc pipe");
+    assertThat(report.topSearches().get(0).terms().query()).isEqualTo("pvc pipe");
     assertThat(report.topSearches().get(0).times()).isEqualTo(3);
     assertThat(report.topSearches().get(0).averageResults()).isEqualTo(3.0);
     assertThat(report.missedSearches()).hasSize(1);
-    assertThat(report.missedSearches().get(0).query()).isEqualTo("Copper  Tape");
+    assertThat(report.missedSearches().get(0).terms().query()).isEqualTo("Copper  Tape");
     assertThat(report.missedSearches().get(0).times()).isEqualTo(2);
     assertThat(report.totals().searches()).isEqualTo(5);
     assertThat(report.totals().searchesWithoutResults()).isEqualTo(2);
     assertThat(insights.report(supplier, 90).topSearches()).hasSize(2);
+  }
+
+  @Test
+  void searchesAreGroupedByCategoryFiltersAndPlaceToo() {
+    UUID supplier = UUID.randomUUID();
+    UUID agent = UUID.randomUUID();
+    Map<String, String> diesel = Map.of("fuel", "Diesel", "year", "at least 2018");
+    for (String category : new String[] {"Vehicles", "vehicles"}) {
+      store.save(
+          new AgentToolCalled(
+              supplier,
+              agent,
+              "Bot",
+              "search_products",
+              null,
+              category,
+              diesel,
+              true,
+              0,
+              Outcome.OK,
+              5,
+              Instant.now()));
+    }
+    store.save(
+        new AgentToolCalled(
+            supplier,
+            agent,
+            "Bot",
+            "search_products",
+            null,
+            "Vehicles",
+            Map.of(),
+            false,
+            0,
+            Outcome.OK,
+            5,
+            Instant.now()));
+
+    InsightsReport report = insights.report(supplier, 7);
+
+    assertThat(report.missedSearches()).hasSize(2);
+    InsightsReport.MissedSearch filtered = report.missedSearches().get(0);
+    assertThat(filtered.times()).isEqualTo(2);
+    assertThat(filtered.terms())
+        .isEqualTo(new InsightsReport.SearchTerms(null, "vehicles", diesel, true));
+    assertThat(report.missedSearches().get(1).terms().filters()).isEmpty();
   }
 
   @Test
@@ -83,6 +140,8 @@ class InsightsIT {
             "get_price",
             null,
             null,
+            Map.of(),
+            false,
             null,
             Outcome.REFUSED,
             5,
@@ -141,7 +200,7 @@ class InsightsIT {
     assertThat(report.path("totals").path("approvalPercent").asInt()).isEqualTo(100);
     assertThat(report.path("topSearches")).hasSize(1);
     assertThat(report.path("missedSearches")).hasSize(1);
-    assertThat(report.path("missedSearches").get(0).path("query").asString())
+    assertThat(report.path("missedSearches").get(0).path("terms").path("query").asString())
         .isEqualTo("gold bars");
     assertThat(report.path("agents")).hasSize(1);
     assertThat(report.path("agents").get(0).path("agentName").asString()).isEqualTo("A's agent");

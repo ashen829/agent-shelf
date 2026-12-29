@@ -14,9 +14,44 @@ public record ProductDetail(
     @Nullable String description,
     @Nullable String category,
     @Nullable String unit,
-    PriceText basePrice,
+    @Nullable PriceText basePrice,
+    boolean priceByQuoteOnly,
     List<QuantityPrice> quantityPrices,
-    boolean inStock) {
+    boolean inStock,
+    List<FieldValue> fields,
+    List<Photo> photos,
+    List<Video> videos,
+    @Nullable Location location,
+    @Nullable Seller seller) {
+
+  /**
+   * Who sells it, in the marketplace only. {@code deliveryAreas} are the areas they name; none
+   * means they didn't limit it.
+   */
+  public record Seller(
+      SupplierInfo supplier,
+      @Nullable String website,
+      @Nullable String summary,
+      List<String> deliveryAreas) {}
+
+  /**
+   * A value of one of the category's fields: text, plain decimal text, yes/no as a boolean, or a
+   * list of choices. {@code truncated} marks long text that was cut.
+   */
+  public record FieldValue(
+      String key,
+      String label,
+      String type,
+      @Nullable String unit,
+      Object value,
+      boolean truncated) {}
+
+  public record Photo(String url, String thumbnailUrl, @Nullable String altText) {}
+
+  public record Video(String url, @Nullable String description) {}
+
+  /** Coordinates are plain decimal text in degrees. */
+  public record Location(String name, String latitude, String longitude) {}
 
   /** From {@code minQuantity} units each costs {@code unitPrice}. */
   public record QuantityPrice(int minQuantity, PriceText unitPrice, boolean limitedByMaxDiscount) {}

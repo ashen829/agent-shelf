@@ -11,18 +11,22 @@ import static org.awaitility.Awaitility.await;
 
 import com.agentshelf.BrowserClient;
 import com.agentshelf.TestcontainersConfiguration;
+import com.agentshelf.agentgateway.AgentToolCalled;
 import com.agentshelf.agentgateway.AgentToolCalled.Outcome;
 import io.modelcontextprotocol.client.McpSyncClient;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 
 /** Every tool call of an agent is stored, off the call's thread, for the supplier of its key. */
@@ -37,6 +41,8 @@ class AgentEventsIT {
   @LocalServerPort private int port;
   @Autowired private InsightsApi insights;
   @Autowired private JdbcClient jdbc;
+  @Autowired private ApplicationEventPublisher events;
+  @Autowired private TransactionTemplate tx;
   private BrowserClient supplier;
   private UUID supplierId;
   private UUID agentId;
@@ -87,6 +93,33 @@ class AgentEventsIT {
   }
 
   @Test
+  void aSearchStoresItsFiltersInWordsAndThatItWasNearAPlaceButNotWhere() {
+    try (McpSyncClient agent = client(port, key)) {
+      call(
+          agent,
+          "search_products",
+          "category",
+          "Pipes",
+          "filters",
+          Map.of("size", Map.of("min", 20), "colour", List.of("red", "blue")),
+          "latitude",
+          7.29,
+          "longitude",
+          80.63,
+          "radiusKm",
+          10);
+    }
+
+    AgentEvent event = eventsOf(supplierId, 1).getFirst();
+
+    assertThat(event.query()).isNull();
+    assertThat(event.outcome()).isEqualTo(Outcome.REFUSED);
+    assertThat(event.filters()).isEqualTo(Map.of("size", "at least 20", "colour", "red or blue"));
+    assertThat(event.nearPlace()).isTrue();
+    assertThat(event.toString()).doesNotContain("80.63");
+  }
+
+  @Test
   void aSearchWithResultsStoresTheirNumber() {
     try (McpSyncClient agent = client(port, key)) {
       search(agent, "pvc");
@@ -117,6 +150,27 @@ class AgentEventsIT {
         .containsExactlyInAnyOrder(
             Outcome.OK, Outcome.OK, Outcome.OK, Outcome.NOT_FOUND, Outcome.REFUSED);
     assertThat(events).allSatisfy(e -> assertThat(e.query()).isNull());
+  }
+
+  @Test
+  void aCallThatBrokeOnOurSideIsStoredAsFailed() {
+    tx.executeWithoutResult(status ->
+        events.publishEvent(
+            new AgentToolCalled(
+                supplierId,
+                agentId,
+                "Bot",
+                "get_price",
+                null,
+                null,
+                Map.of(),
+                false,
+                null,
+                Outcome.FAILED,
+                3,
+                java.time.Instant.now())));
+
+    assertThat(eventsOf(supplierId, 1).getFirst().outcome()).isEqualTo(Outcome.FAILED);
   }
 
   @Test

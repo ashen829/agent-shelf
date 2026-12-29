@@ -5,6 +5,7 @@ import com.agentshelf.quotes.internal.domain.Quote;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -14,8 +15,15 @@ import org.springframework.data.jpa.repository.Query;
 /** Every query is scoped by supplier, or by the agent that owns the quote. */
 public interface QuoteRepository extends JpaRepository<Quote, UUID> {
 
-  /** Index quote_agent_buyer_ref_uk. */
-  Optional<Quote> findByBuyerAgentIdAndBuyerRef(UUID buyerAgentId, String buyerRef);
+  /** Index quote_agent_supplier_buyer_ref_uk. */
+  Optional<Quote> findByBuyerAgentIdAndSupplierIdAndBuyerRef(
+      UUID buyerAgentId, UUID supplierId, String buyerRef);
+
+  /** For a marketplace buyer, who asks many suppliers. Index: primary key. */
+  Optional<Quote> findByIdAndBuyerAgentId(UUID id, UUID buyerAgentId);
+
+  /** Index quote_agent_created_ix. */
+  Page<Quote> findByBuyerAgentIdOrderByCreatedAtDescIdDesc(UUID buyerAgentId, Pageable pageable);
 
   /** Index quote_supplier_created_ix. */
   Optional<Quote> findByIdAndSupplierId(UUID id, UUID supplierId);
@@ -27,6 +35,21 @@ public interface QuoteRepository extends JpaRepository<Quote, UUID> {
       "select count(q) from Quote q where q.buyerAgentId = :agentId"
           + " and q.status = com.agentshelf.quotes.QuoteStatus.PENDING and q.expiresAt > :now")
   long countOpen(UUID agentId, Instant now);
+
+  @Query(
+      "select count(q) from Quote q where q.buyerAgentId = :agentId and q.supplierId = :supplierId"
+          + " and q.status = com.agentshelf.quotes.QuoteStatus.PENDING and q.expiresAt > :now")
+  long countOpenWith(UUID agentId, UUID supplierId, Instant now);
+
+  /** Index quote_agent_created_ix. */
+  long countByBuyerAgentIdAndCreatedAtAfter(UUID buyerAgentId, Instant since);
+
+  /** One request at a time per buyer or agent key, until the transaction ends. */
+  @Query(
+      value =
+          "SELECT 1 FROM pg_advisory_xact_lock(hashtextextended('quote:' || cast(:agentId as text), 0))",
+      nativeQuery = true)
+  int lockAgent(UUID agentId);
 
   /** Index quote_supplier_created_ix. */
   Page<Quote> findBySupplierIdOrderByCreatedAtDescIdDesc(UUID supplierId, Pageable pageable);
@@ -51,14 +74,27 @@ public interface QuoteRepository extends JpaRepository<Quote, UUID> {
       UUID supplierId, QuoteStatus status, Pageable pageable);
 
   /**
-   * Pending quotes nobody was told about, still open, oldest first. Across suppliers: for the
-   * notification job only. Index quote_unnotified_ix.
+   * Suppliers with open quotes nobody told them about, in random order: with more than fit in one
+   * run, or some whose email fails, everyone still gets a turn. Index quote_unnotified_ix.
    */
   @Query(
-      "select q from Quote q where q.notifiedAt is null"
+      value =
+          """
+          SELECT supplier_id FROM quotes.quote
+          WHERE notified_at IS NULL AND status = 'PENDING' AND expires_at > :now
+          GROUP BY supplier_id ORDER BY random() LIMIT :limit
+          """,
+      nativeQuery = true)
+  java.util.List<UUID> findSuppliersToNotify(Instant now, int limit);
+
+  /**
+   * This supplier's open quotes nobody told them about, oldest first. Index quote_unnotified_ix.
+   */
+  @Query(
+      "select q from Quote q where q.supplierId = :supplierId and q.notifiedAt is null"
           + " and q.status = com.agentshelf.quotes.QuoteStatus.PENDING and q.expiresAt > :now"
           + " order by q.createdAt, q.id")
-  java.util.List<Quote> findUnnotified(Instant now, Pageable pageable);
+  java.util.List<Quote> findUnnotified(UUID supplierId, Instant now, Pageable pageable);
 
   /** Marks quotes as notified. Index: primary key. */
   @Modifying
@@ -84,7 +120,7 @@ public interface QuoteRepository extends JpaRepository<Quote, UUID> {
   @Query(
       value =
           """
-          SELECT buyer_agent_id AS agentId,
+          SELECT CASE WHEN buyer_company IS NULL THEN buyer_agent_id END AS agentId,
                  (array_agg(agent_name ORDER BY created_at DESC))[1] AS agentName,
                  count(*) FILTER (WHERE status = 'PENDING' AND expires_at > :now) AS pending,
                  count(*) FILTER (WHERE status = 'APPROVED') AS approved,
@@ -93,14 +129,14 @@ public interface QuoteRepository extends JpaRepository<Quote, UUID> {
                                     OR (status = 'PENDING' AND expires_at <= :now)) AS expired
           FROM quotes.quote
           WHERE supplier_id = :supplierId AND created_at >= :since
-          GROUP BY buyer_agent_id
+          GROUP BY CASE WHEN buyer_company IS NULL THEN buyer_agent_id END
           """,
       nativeQuery = true)
   java.util.List<AgentStatsRow> statsPerAgent(UUID supplierId, Instant since, Instant now);
 
   /** One row of {@link #statsPerAgent}. */
   interface AgentStatsRow {
-    UUID getAgentId();
+    @Nullable UUID getAgentId();
 
     String getAgentName();
 

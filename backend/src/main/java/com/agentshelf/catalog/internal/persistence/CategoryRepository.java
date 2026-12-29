@@ -2,6 +2,7 @@ package com.agentshelf.catalog.internal.persistence;
 
 import com.agentshelf.catalog.internal.domain.Category;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -18,9 +19,32 @@ public interface CategoryRepository extends JpaRepository<Category, UUID> {
 
   Page<Category> findBySupplierId(UUID supplierId, Pageable page);
 
+  /** These categories of the supplier with their fields loaded. */
+  @Query(
+      "select distinct c from Category c left join fetch c.fields"
+          + " where c.supplierId = :supplierId and c.id in :ids")
+  List<Category> withFields(UUID supplierId, Collection<UUID> ids);
+
+  /** These categories with their fields loaded, if they belong to one of the suppliers. */
+  @Query(
+      "select distinct c from Category c left join fetch c.fields"
+          + " where c.supplierId in :supplierIds and c.id in :ids")
+  List<Category> withFields(Collection<UUID> supplierIds, Collection<UUID> ids);
+
+  /** The category with this name of each of these suppliers, ignoring case, with its fields. */
+  @Query(
+      "select distinct c from Category c left join fetch c.fields"
+          + " where c.supplierId in :supplierIds and lower(c.name) = lower(:name)")
+  List<Category> named(Collection<UUID> supplierIds, String name);
+
   /** Every field key used by any of the supplier's categories. */
   @Query("select distinct f.fieldKey from CategoryField f where f.supplierId = :supplierId")
   List<String> fieldKeys(UUID supplierId);
+
+  @Query(
+      "select count(f) from CategoryField f where f.supplierId = :supplierId"
+          + " and f.marketplaceVisible = :visible")
+  long countFields(UUID supplierId, boolean visible);
 
   @Query(
       "select c from Category c where c.supplierId = :supplierId and lower(c.name) = lower(:name)")

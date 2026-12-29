@@ -19,6 +19,16 @@ record SuggestionResponse(
     @Schema(nullable = true, description = "The product's name now; empty if the product is gone")
         @Nullable String productName,
     SuggestionField field,
+    @Schema(
+            nullable = true,
+            description = "The custom field's key, when field is ATTRIBUTE",
+            example = "mileage")
+        @Nullable String attributeKey,
+    @Schema(
+            nullable = true,
+            description = "The custom field's label and unit, when field is ATTRIBUTE",
+            example = "Mileage (km)")
+        @Nullable String attributeLabel,
     @Schema(nullable = true) @Nullable String oldValue,
     String newValue,
     String reason,
@@ -36,6 +46,8 @@ record SuggestionResponse(
         product == null ? null : product.sku(),
         product == null ? null : product.name(),
         s.field(),
+        s.attributeKey(),
+        s.attributeLabel(),
         s.oldValue(),
         s.newValue(),
         s.reason(),

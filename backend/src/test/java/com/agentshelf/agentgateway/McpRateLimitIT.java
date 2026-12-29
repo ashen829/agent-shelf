@@ -6,15 +6,16 @@ import static com.agentshelf.catalog.internal.web.ProductApiTestSupport.signedIn
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentshelf.BrowserClient;
+import com.agentshelf.CountingWindow;
 import com.agentshelf.TestcontainersConfiguration;
 import com.agentshelf.agentgateway.internal.application.AgentCallGate;
 import com.agentshelf.agentgateway.internal.security.AgentPrincipal;
 import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
-import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
@@ -48,6 +49,7 @@ class McpRateLimitIT {
 
   @BeforeEach
   void aSupplierWithAKey() {
+    CountingWindow.withRoomFor(Duration.ofSeconds(5), Duration.ofMinutes(1));
     supplier = signedInSupplier(port, "LKR");
     JsonNode created = newKey(supplier, "Bot");
     key = created.path("key").asString();
@@ -202,6 +204,6 @@ class McpRateLimitIT {
   }
 
   private static AgentPrincipal agent() {
-    return new AgentPrincipal(UUID.randomUUID(), "t", Set.of(UUID.randomUUID()));
+    return new AgentPrincipal.SupplierKey(UUID.randomUUID(), "t", UUID.randomUUID());
   }
 }

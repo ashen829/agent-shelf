@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import zlib from 'node:zlib';
 
@@ -16,56 +17,95 @@ interface MailpitSearch {
   messages: { ID: string; Subject: string }[];
 }
 
-/** The text of the newest email to this address with this subject, waiting for it to arrive. */
-export async function emailText(page: Page, to: string, subject: string): Promise<string> {
+/** The ID of the newest email to this address with this subject, or nothing. */
+export async function newestEmail(page: Page, to: string, subject: string): Promise<string> {
+  const response = await page.request.get(`${MAILPIT}/api/v1/search`, {
+    params: { query: `to:"${to}" subject:"${subject}"` },
+  });
+  return ((await response.json()) as MailpitSearch).messages[0]?.ID ?? '';
+}
+
+/**
+ * The text of the newest email to this address with this subject, waiting for it to arrive. Pass
+ * the ID of an earlier one to wait for a newer.
+ */
+export async function emailText(
+  page: Page,
+  to: string,
+  subject: string,
+  after = '',
+): Promise<string> {
   let id = '';
   await expect
     .poll(
       async () => {
-        const response = await page.request.get(`${MAILPIT}/api/v1/search`, {
-          params: { query: `to:"${to}" subject:"${subject}"` },
-        });
-        const found = ((await response.json()) as MailpitSearch).messages;
-        id = found[0]?.ID ?? '';
-        return id;
+        id = await newestEmail(page, to, subject);
+        return id !== '' && id !== after;
       },
       { message: `an email "${subject}" to ${to} in Mailpit (${MAILPIT})`, timeout: 15_000 },
     )
-    .not.toBe('');
+    .toBe(true);
   const message = await page.request.get(`${MAILPIT}/api/v1/message/${id}`);
   return ((await message.json()) as { Text: string }).Text;
+}
+
+/** WCAG 2.1 A and AA rules: contrast, labels, landmarks, names of buttons and links, and more. */
+export async function expectNoViolations(page: Page): Promise<void> {
+  // Contrast is only right once messages, dialogs and menus have faded in.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  const summary = results.violations.map(
+    (v) =>
+      `${v.id} (${v.impact}): ${v.help} — ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
+  );
+  expect(summary).toEqual([]);
 }
 
 /** The path of the link in the newest sign-up email, so it opens on whichever app is tested. */
 export async function signupLink(page: Page, email: string): Promise<string> {
   const text = await emailText(page, email, 'Finish signing up for AgentShelf');
-  const link = /https?:\/\/\S+\/verify-email\?token=[A-Za-z0-9_%-]+/.exec(text)?.[0] ?? '';
+  const link = /https?:\/\/\S+\/verify-email#[A-Za-z0-9_-]+/.exec(text)?.[0] ?? '';
   expect(link, 'the sign-up link in the email').not.toBe('');
   const url = new URL(link);
-  return url.pathname + url.search;
+  return url.pathname + url.hash;
 }
 
-/** Fills the sign-up form and opens the emailed link: ends signed in on the dashboard. */
+/** The last step of every sign-up, on the page the emailed link opens. */
+export async function choosePassword(page: Page, password = PASSWORD): Promise<void> {
+  await page.getByLabel('Password').fill(password);
+  // Only where the installation has terms (start-backend.sh sets them; the Docker stack doesn't).
+  const terms = page.getByRole('checkbox', { name: /^I accept/ });
+  if (await terms.count()) {
+    await terms.check();
+  }
+  await page.getByRole('button', { name: 'Create account' }).click();
+}
+
+/** Signs up, opens the emailed link and chooses a password: ends signed in on the dashboard. */
 export async function signUp(page: Page, company: string, email: string): Promise<void> {
   await submitSignup(page, company, email);
   await page.goto(await signupLink(page, email));
+  await choosePassword(page);
   await expect(page.getByRole('heading', { name: `Welcome, ${company}` })).toBeVisible();
 }
 
 /** Fills and sends the sign-up form; the page then asks to check the email. */
-export async function submitSignup(
-  page: Page,
-  company: string,
-  email: string,
-  password = PASSWORD,
-): Promise<void> {
+export async function submitSignup(page: Page, company: string, email: string): Promise<void> {
   await page.goto('/signup');
   await page.getByLabel('Company name').fill(company);
   await page.getByRole('combobox', { name: 'Currency for your prices' }).click();
   await page.getByRole('option', { name: /^LKR/ }).click();
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Create account' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
 }
 

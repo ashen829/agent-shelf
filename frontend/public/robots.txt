@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /oauth2/
+
+Sitemap: https://site.invalid/sitemap.xml

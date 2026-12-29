@@ -70,7 +70,9 @@ public class CategoryTemplates {
                           f.type(),
                           f.unit(),
                           f.required(),
-                          f.choices() == null ? List.of() : f.choices()))
+                          f.choices() == null ? List.of() : f.choices(),
+                          // Ours, so known to be harmless: public from the start (ADR 0027).
+                          true))
                   .toList();
           loaded.add(new Template(raw.id(), raw.name(), raw.description(), fields));
         }

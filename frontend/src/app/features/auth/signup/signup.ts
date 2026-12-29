@@ -8,14 +8,15 @@ import { RouterLink } from '@angular/router';
 import { AuthStore } from '../../../core/auth/auth-store';
 import { toProblem } from '../../../core/errors/problem';
 import { currencyOptions } from './currencies';
-import { maxUtf8Bytes } from './validators';
 
 import { Brand } from '../../../shared/brand/brand';
+import { PrivacyNote } from '../../../shared/privacy-note';
 
 @Component({
   selector: 'app-signup',
   imports: [
     Brand,
+    PrivacyNote,
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
@@ -39,15 +40,6 @@ export class Signup {
     email: new FormControl('', {
       nonNullable: true,
       validators: [Validators.required, Validators.email, Validators.maxLength(254)],
-    }),
-    password: new FormControl('', {
-      nonNullable: true,
-      validators: [
-        Validators.required,
-        Validators.minLength(12),
-        Validators.maxLength(64),
-        maxUtf8Bytes(72),
-      ],
     }),
   });
   /** Where the link was sent, once the form is accepted. */

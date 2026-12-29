@@ -1,0 +1,80 @@
+<app-page-header title="Buyers" description="Companies that buy through the marketplace." />
+
+<div class="tools">
+  <mat-button-toggle-group
+    aria-label="Show buyers"
+    [value]="query().status"
+    (change)="show($event.value)"
+  >
+    <mat-button-toggle value="">All</mat-button-toggle>
+    <mat-button-toggle value="ACTIVE">Active</mat-button-toggle>
+    <mat-button-toggle value="SUSPENDED">Suspended</mat-button-toggle>
+  </mat-button-toggle-group>
+  <form class="search" role="search" (submit)="$event.preventDefault(); find(words.value)">
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Company or email</mat-label>
+      <input matInput #words type="search" maxlength="100" [value]="query().search" />
+    </mat-form-field>
+    <button mat-stroked-button type="submit">Search</button>
+  </form>
+</div>
+
+@if (error(); as message) {
+  <p class="app-alert" role="alert">{{ message }}</p>
+}
+@if (buyers.isLoading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading buyers" />
+}
+@if (loadError(); as message) {
+  <div class="app-alert" role="alert">
+    <p>{{ message }}</p>
+    <button mat-stroked-button type="button" (click)="buyers.reload()">Try again</button>
+  </div>
+} @else if (buyers.hasValue()) {
+  @let page = buyers.value();
+  @if (page.totalItems === 0) {
+    <app-empty-state title="No buyers match" message="Try another name, email or status." />
+  } @else {
+    <app-panel [flush]="true">
+      <ul class="rows">
+        @for (b of page.items; track b.id) {
+          <li class="row">
+            <div class="who">
+              <strong>{{ b.companyName }}</strong>
+              <span class="meta">
+                {{ b.contactName }}, {{ b.email }} · {{ countryName(b.country) }} · joined
+                {{ relativeTime(b.createdAt) }}
+              </span>
+            </div>
+            <div class="actions">
+              <app-status-chip [tone]="b.status === 'ACTIVE' ? 'success' : 'danger'">{{
+                b.status === 'ACTIVE' ? 'Active' : 'Suspended'
+              }}</app-status-chip>
+              <button
+                mat-button
+                type="button"
+                [disabled]="busy()"
+                [attr.aria-label]="
+                  (b.status === 'ACTIVE' ? 'Suspend ' : 'Lift the suspension of ') + b.companyName
+                "
+                (click)="decide(b)"
+              >
+                {{ b.status === 'ACTIVE' ? 'Suspend' : 'Lift suspension' }}
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+      @if (page.totalPages > 1) {
+        <mat-paginator
+          [length]="page.totalItems"
+          [pageSize]="pageSize"
+          [pageIndex]="page.page"
+          [hidePageSize]="true"
+          aria-label="Buyers pages"
+          (page)="changePage($event.pageIndex)"
+        />
+      }
+    </app-panel>
+  }
+}

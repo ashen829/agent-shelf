@@ -7,7 +7,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * Real PostgreSQL for integration tests, same version as {@code infra/docker-compose.yml}, and a
- * mailbox that catches sign-up emails.
+ * mailboxes that catch emails.
  */
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
@@ -21,5 +21,10 @@ public class TestcontainersConfiguration {
   @Bean
   SignupMailbox signupMailbox() {
     return new SignupMailbox();
+  }
+
+  @Bean
+  StaffMailbox staffMailbox() {
+    return new StaffMailbox();
   }
 }

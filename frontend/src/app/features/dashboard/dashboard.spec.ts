@@ -46,6 +46,8 @@ function quote(id: string, agentName: string, amount: string): QuoteResponse {
   return {
     id,
     agentName,
+    pricesHidden: false,
+    belowMinimum: false,
     buyerRef: 'b-1',
     createdAt: new Date(Date.now() - 5 * 60_000).toISOString(),
     expiresAt: new Date(Date.now() + 3 * 86_400_000).toISOString(),
@@ -186,7 +188,13 @@ describe('Dashboard', () => {
           quotes: 2,
           approvalPercent: 50,
         },
-        missedSearches: [{ query: 'drones', times: 3, lastAt: '2026-12-18T10:00:00Z' }],
+        missedSearches: [
+          {
+            terms: { query: 'drones', category: 'Toys', filters: [], nearPlace: false },
+            times: 3,
+            lastAt: '2026-12-18T10:00:00Z',
+          },
+        ],
       },
     });
 
@@ -194,7 +202,7 @@ describe('Dashboard', () => {
       d.textContent?.trim(),
     );
     expect(numbers).toEqual(['8', '3', '2', '50%']);
-    expect(page.querySelector('.missed')?.textContent).toContain('drones');
+    expect(page.querySelector('.missed')?.textContent).toContain('drones · In Toys');
     expect(page.querySelector('.missed')?.textContent).toContain('3 times');
     expect(page.querySelector('a[href="/insights"]')).not.toBeNull();
   });

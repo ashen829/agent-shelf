@@ -1,6 +1,7 @@
 package com.agentshelf.media.internal.processing;
 
 import com.agentshelf.media.internal.domain.MediaItem;
+import com.agentshelf.media.internal.domain.MediaKind;
 import com.agentshelf.media.internal.domain.MediaStatus;
 import com.agentshelf.media.internal.persistence.MediaItemRepository;
 import com.agentshelf.media.internal.storage.FileStorage;
@@ -94,6 +95,12 @@ public class PhotoProcessing {
               processed.large().length + processed.thumbnail().length,
               processed.width(),
               processed.height());
+          if (item.kind() == MediaKind.LOGO) {
+            // The new logo is shown from now on; earlier ones go.
+            items.findLogos(item.supplierId()).stream()
+                .filter(old -> !old.id().equals(id) && old.createdAt().isBefore(item.createdAt()))
+                .forEach(MediaItem::delete);
+          }
           return true;
         });
     if (!Boolean.TRUE.equals(saved)) {

@@ -2,6 +2,7 @@ package com.agentshelf.agentgateway.internal.application;
 
 import com.agentshelf.agentgateway.internal.persistence.BuyerAgentRepository;
 import com.agentshelf.agentgateway.internal.security.AgentPrincipal;
+import java.sql.Types;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -65,7 +66,9 @@ public class AgentCallGate {
     Instant day = now.truncatedTo(ChronoUnit.DAYS);
     long inMinute = count(agent, "MINUTE", minute);
     long inDay = count(agent, "DAY", day);
-    agents.touchLastUsed(agent.agentId(), now, now.minus(Duration.ofMinutes(1)));
+    if (agent instanceof AgentPrincipal.SupplierKey key) {
+      agents.touchLastUsed(key.agentId(), now, now.minus(Duration.ofMinutes(1)));
+    }
 
     long wait = 0;
     if (inMinute > perMinute) {
@@ -88,8 +91,11 @@ public class AgentCallGate {
   private long count(AgentPrincipal agent, String kind, Instant start) {
     Long count =
         jdbc.sql(COUNT)
-            .param("agent", agent.agentId())
-            .param("supplier", agent.onlySupplier())
+            .param("agent", agent.limitedAs())
+            .param(
+                "supplier",
+                agent instanceof AgentPrincipal.SupplierKey key ? key.supplierId() : null,
+                Types.OTHER)
             .param("kind", kind)
             .param("start", at(start))
             .query(Long.class)

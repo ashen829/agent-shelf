@@ -1,8 +1,42 @@
 import { Routes } from '@angular/router';
+import { adminGuard } from './core/admin/admin-guard';
+import { buyerGuard } from './core/buyer/buyer-guard';
 import { authGuard, guestGuard } from './core/auth/auth-guards';
+import { sessionGuard } from './core/auth/session-guard';
 import { unsavedChangesGuard } from './shared/unsaved-changes/unsaved-changes-guard';
 
-export const routes: Routes = [
+/** The public website (ADR 0031): these pages are listed in app.routes.server.ts too. */
+const website: Routes = [
+  {
+    path: '',
+    pathMatch: 'full',
+    title: 'AgentShelf · Sell to buyers who use AI assistants',
+    loadComponent: () => import('./features/website/home/home').then((m) => m.Home),
+  },
+  {
+    path: 'for-suppliers',
+    title: 'For suppliers · AgentShelf',
+    loadComponent: () => import('./features/website/suppliers/suppliers').then((m) => m.Suppliers),
+  },
+  {
+    path: 'for-buyers',
+    title: 'For buyers: connect Claude or ChatGPT · AgentShelf',
+    loadComponent: () => import('./features/website/buyers/buyers').then((m) => m.Buyers),
+  },
+  {
+    path: 'how-results-work',
+    title: 'How results work · AgentShelf',
+    loadComponent: () => import('./features/website/results/results').then((m) => m.Results),
+  },
+  {
+    path: 'contact',
+    title: 'Contact · AgentShelf',
+    loadComponent: () => import('./features/website/contact/contact').then((m) => m.Contact),
+  },
+];
+
+/** Everything behind a login, and the logins themselves. */
+const app: Routes = [
   {
     path: 'login',
     title: 'Log in · AgentShelf',
@@ -22,13 +56,168 @@ export const routes: Routes = [
       import('./features/auth/verify-email/verify-email').then((m) => m.VerifyEmail),
   },
   {
+    path: 'forgot-password',
+    title: 'Forgot password · AgentShelf',
+    data: { audience: 'supplier' },
+    loadComponent: () =>
+      import('./features/auth/forgot-password/forgot-password').then((m) => m.ForgotPassword),
+  },
+  {
+    path: 'reset-password',
+    title: 'Choose a new password · AgentShelf',
+    data: { audience: 'supplier' },
+    loadComponent: () =>
+      import('./features/auth/reset-password/reset-password').then((m) => m.ResetPassword),
+  },
+  // The staff console (ADR 0029): its own accounts, login and pages, loaded only when opened.
+  {
+    path: 'admin/login',
+    title: 'Staff log in · AgentShelf',
+    loadComponent: () =>
+      import('./features/admin/admin-login/admin-login').then((m) => m.AdminLogin),
+  },
+  {
+    path: 'admin/accept-invite',
+    title: 'Join the staff · AgentShelf',
+    loadComponent: () =>
+      import('./features/admin/accept-invite/accept-invite').then((m) => m.AcceptInvite),
+  },
+  {
+    path: 'admin',
+    loadComponent: () =>
+      import('./features/admin/admin-shell/admin-shell').then((m) => m.AdminShell),
+    canActivate: [adminGuard],
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'listings' },
+      {
+        path: 'listings',
+        title: 'Listings · AgentShelf staff',
+        loadComponent: () =>
+          import('./features/admin/review-list/review-list').then((m) => m.ReviewList),
+      },
+      {
+        path: 'listings/:id',
+        title: 'Listing · AgentShelf staff',
+        loadComponent: () =>
+          import('./features/admin/review-detail/review-detail').then((m) => m.ReviewDetail),
+      },
+      {
+        path: 'reports',
+        title: 'Reports · AgentShelf staff',
+        loadComponent: () =>
+          import('./features/admin/report-list/report-list').then((m) => m.ReportList),
+      },
+      {
+        path: 'buyers',
+        title: 'Buyers · AgentShelf staff',
+        loadComponent: () =>
+          import('./features/admin/buyer-list/buyer-list').then((m) => m.BuyerList),
+      },
+      {
+        path: 'team',
+        title: 'Admins · AgentShelf staff',
+        loadComponent: () =>
+          import('./features/admin/admin-team/admin-team').then((m) => m.AdminTeam),
+      },
+      {
+        path: 'log',
+        title: 'Log · AgentShelf staff',
+        loadComponent: () => import('./features/admin/admin-log/admin-log').then((m) => m.AdminLog),
+      },
+    ],
+  },
+  // Buyers (ADR 0028): their own accounts and pages. The API answers 404 while the marketplace is off.
+  {
+    path: 'buyer/login',
+    title: 'Buyer log in · AgentShelf',
+    loadComponent: () =>
+      import('./features/buyer/buyer-login/buyer-login').then((m) => m.BuyerLogin),
+  },
+  {
+    path: 'buyer/signup',
+    title: 'Create a buyer account · AgentShelf',
+    loadComponent: () =>
+      import('./features/buyer/buyer-signup/buyer-signup').then((m) => m.BuyerSignup),
+  },
+  {
+    path: 'buyer/verify-email',
+    title: 'Finish signing up · AgentShelf',
+    loadComponent: () =>
+      import('./features/buyer/buyer-verify/buyer-verify').then((m) => m.BuyerVerify),
+  },
+  {
+    path: 'buyer/forgot-password',
+    title: 'Forgot password · AgentShelf',
+    data: { audience: 'buyer' },
+    loadComponent: () =>
+      import('./features/auth/forgot-password/forgot-password').then((m) => m.ForgotPassword),
+  },
+  {
+    path: 'buyer/reset-password',
+    title: 'Choose a new password · AgentShelf',
+    data: { audience: 'buyer' },
+    loadComponent: () =>
+      import('./features/auth/reset-password/reset-password').then((m) => m.ResetPassword),
+  },
+  {
+    path: 'buyer/connect',
+    title: 'Connect an assistant · AgentShelf',
+    loadComponent: () =>
+      import('./features/buyer/buyer-connect/buyer-connect').then((m) => m.BuyerConnect),
+  },
+  {
+    path: 'buyer',
+    loadComponent: () =>
+      import('./features/buyer/buyer-shell/buyer-shell').then((m) => m.BuyerShell),
+    canActivate: [buyerGuard],
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'search' },
+      {
+        path: 'search',
+        title: 'Find products · AgentShelf',
+        loadComponent: () =>
+          import('./features/buyer/market-search/market-search').then((m) => m.MarketSearch),
+      },
+      {
+        path: 'products/:id',
+        title: 'Product · AgentShelf',
+        loadComponent: () =>
+          import('./features/buyer/market-product/market-product').then((m) => m.MarketProduct),
+      },
+      {
+        path: 'request',
+        title: 'Your request · AgentShelf',
+        loadComponent: () =>
+          import('./features/buyer/market-request/market-request').then((m) => m.MarketRequest),
+      },
+      {
+        path: 'quotes',
+        title: 'Quotes · AgentShelf',
+        loadComponent: () =>
+          import('./features/buyer/market-quotes/market-quotes').then((m) => m.MarketQuotes),
+      },
+      {
+        path: 'quotes/:id',
+        title: 'Quote · AgentShelf',
+        loadComponent: () =>
+          import('./features/buyer/market-quote/market-quote').then((m) => m.MarketQuote),
+      },
+      {
+        path: 'account',
+        title: 'Your account · AgentShelf',
+        loadComponent: () =>
+          import('./features/buyer/buyer-account/buyer-account').then((m) => m.BuyerAccount),
+      },
+    ],
+  },
+  {
     path: '',
     // Loaded after sign-in, like the pages: the login page never downloads the menu (ADR 0019).
     loadComponent: () => import('./core/layout/shell/shell').then((m) => m.Shell),
     canActivate: [authGuard],
     children: [
       {
-        path: '',
+        path: 'dashboard',
         title: 'Dashboard · AgentShelf',
         loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
       },
@@ -121,6 +310,13 @@ export const routes: Routes = [
           import('./features/agents/agent-access/agent-access').then((m) => m.AgentAccess),
       },
       {
+        path: 'marketplace',
+        title: 'Marketplace · AgentShelf',
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./features/marketplace/listing/listing').then((m) => m.Listing),
+      },
+      {
         path: 'suggestions',
         title: 'AI suggestions · AgentShelf',
         loadComponent: () =>
@@ -142,5 +338,19 @@ export const routes: Routes = [
       },
     ],
   },
-  { path: '**', redirectTo: '' },
+];
+
+export const routes: Routes = [
+  {
+    path: '',
+    loadComponent: () =>
+      import('./features/website/shell/website-shell').then((m) => m.WebsiteShell),
+    children: website,
+  },
+  { path: '', canActivate: [sessionGuard], children: app },
+  {
+    path: '**',
+    title: 'Page not found · AgentShelf',
+    loadComponent: () => import('./features/not-found/not-found').then((m) => m.NotFound),
+  },
 ];

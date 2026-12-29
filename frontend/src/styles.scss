@@ -3,6 +3,7 @@
 // themselves only with --mat-sys-* and --app-* variables, never with fixed colours or sizes.
 @use '@angular/material' as mat;
 @use './styles/theme-colors' as palette;
+@use './styles/website';
 
 // IBM Plex Sans is served from this app (Latin subset, SIL Open Font License in
 // public/fonts/IBM-Plex-Sans-OFL.txt), so no request leaves for a font service.
@@ -99,6 +100,7 @@ html {
   --app-space-5: 24px;
   --app-space-6: 32px;
   --app-space-7: 48px;
+  --app-space-8: 80px;
   --app-content-width: 1120px;
   --app-nav-width: 248px;
   --app-topbar-height: 56px;
@@ -111,6 +113,8 @@ html {
   --app-text-lg: 1rem;
   --app-text-xl: 1.25rem;
   --app-text-2xl: 1.5rem;
+  // Page titles of the website; smaller on phones.
+  --app-text-3xl: clamp(2rem, 1.5rem + 2.2vw, 3rem);
 }
 
 body {
@@ -195,6 +199,18 @@ dd {
   display: inline-block;
   align-self: flex-start;
   margin: 0 0 var(--app-space-2) calc(-1 * var(--app-space-3));
+}
+
+// The page below the bar of a small area (staff, buyers).
+.app-area-page {
+  max-width: var(--app-content-width);
+  margin: 0 auto;
+  padding: var(--app-space-6);
+  box-sizing: border-box;
+
+  @media (max-width: 719.98px) {
+    padding: var(--app-space-5) var(--app-space-4) var(--app-space-6);
+  }
 }
 
 // A form laid out in panels: fields in rows that wrap on narrow screens.

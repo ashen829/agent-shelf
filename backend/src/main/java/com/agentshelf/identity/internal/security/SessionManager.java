@@ -2,6 +2,8 @@ package com.agentshelf.identity.internal.security;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.time.Duration;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
@@ -19,23 +21,62 @@ import org.springframework.stereotype.Component;
 @Component
 public class SessionManager {
 
+  static final Duration ADMIN_IDLE_TIMEOUT = Duration.ofMinutes(30);
+
   private final SecurityContextHolderStrategy contextHolder =
       SecurityContextHolder.getContextHolderStrategy();
   private final SessionAuthenticationStrategy sessionFixation =
       new ChangeSessionIdAuthenticationStrategy();
   private final SecurityContextRepository contextRepository;
   private final CsrfTokenRepository csrfTokens;
+  private final Duration idleTimeout;
 
-  SessionManager(SecurityContextRepository contextRepository, CsrfTokenRepository csrfTokens) {
+  SessionManager(
+      SecurityContextRepository contextRepository,
+      CsrfTokenRepository csrfTokens,
+      @Value("${spring.session.timeout}") Duration idleTimeout) {
     this.contextRepository = contextRepository;
     this.csrfTokens = csrfTokens;
+    this.idleTimeout = idleTimeout;
   }
 
-  /** Signs the user in: new session ID (no session fixation), new CSRF token, saved context. */
+  /** Signs a supplier's user in. */
   public void signIn(SessionUser user, HttpServletRequest request, HttpServletResponse response) {
-    Authentication authentication =
-        UsernamePasswordAuthenticationToken.authenticated(user, null, user.authorities());
-    request.getSession(true);
+    signIn(
+        UsernamePasswordAuthenticationToken.authenticated(user, null, user.authorities()),
+        idleTimeout,
+        request,
+        response);
+  }
+
+  /** Signs a buyer in. */
+  public void signIn(
+      BuyerSessionUser buyer, HttpServletRequest request, HttpServletResponse response) {
+    signIn(
+        UsernamePasswordAuthenticationToken.authenticated(buyer, null, buyer.authorities()),
+        idleTimeout,
+        request,
+        response);
+  }
+
+  /** Signs a platform admin in, for a shorter time without use. */
+  public void signIn(
+      AdminSessionUser admin, HttpServletRequest request, HttpServletResponse response) {
+    signIn(
+        UsernamePasswordAuthenticationToken.authenticated(admin, null, admin.authorities()),
+        ADMIN_IDLE_TIMEOUT,
+        request,
+        response);
+  }
+
+  /** New session ID (no session fixation), new CSRF token, saved context. */
+  private void signIn(
+      Authentication authentication,
+      Duration idle,
+      HttpServletRequest request,
+      HttpServletResponse response) {
+    // Always set: the browser may have had the other kind of session.
+    request.getSession(true).setMaxInactiveInterval((int) idle.toSeconds());
     sessionFixation.onAuthentication(authentication, request, response);
     renewCsrfToken(request, response);
     SecurityContext context = contextHolder.createEmptyContext();

@@ -1,0 +1,58 @@
+# Privacy notice (DRAFT, not reviewed by a lawyer)
+
+Version: draft of 2026-12-29. In force from: [date].
+
+[Company name], [address], is responsible for the personal data described here. Questions and requests:
+[privacy email].
+
+## What we store and why
+
+| Data | Why | How long |
+|---|---|---|
+| **Supplier users:** email, encrypted password (a hash), company | To run your account | Until the account is deleted |
+| **Buyers:** company, contact name, country, email, encrypted password (a hash) | To run your account, and to tell suppliers who asks for a quote | Until the account is deleted |
+| **Sign-ups that aren't finished** | To create the account when you open the link | 24 hours |
+| **Password reset links** (a hash) | To let you choose a new password | 1 hour |
+| **Sessions** | To keep you signed in | Until you log out or don't use the site for 8 hours |
+| **Connected assistants:** name, permissions, when last used, tokens (hashes) | To let your AI assistant act for you, and to show you what is connected | Until you end the connection, or 30 days after it was last renewed |
+| **Quotes:** products, amounts, notes, delivery area, the buyer's details | So the supplier can answer | As long as the supplier's account exists |
+| **Calls of AI assistants:** tool, search words, result, time | Limits, security, and reports to suppliers about demand. In the marketplace, suppliers see only totals and never who searched | 90 days |
+| **Reports about listings** | To act on abuse | [period] |
+| **Actions of our staff** | To be able to check them | [period] |
+| **Failed logins and sign-ups:** hashes of the email and network address | To stop password guessing | Less than 1 hour |
+| **Server logs:** network address, page or function used, time | Security and finding errors. Without search words, links or email addresses | [period, from the monitoring provider] |
+
+Photos are stored without the data cameras add, such as the place where they were taken.
+
+[Legal basis for each row: for the lawyer. Likely the contract for accounts and quotes, and legitimate interests
+for security and limits.]
+
+## Who receives data
+- **Suppliers you ask for a quote** get your company, name, country, email address and notes. They are responsible
+  for what they do with them.
+- **Buyers** get a supplier's public listing, and with an approved quote its contact address.
+- **Your AI assistant's provider** (for example Anthropic or OpenAI) gets the results your assistant asks for,
+  under your agreement with that provider.
+- **Providers that work for us:** hosting [name, country], email [name, country], storage of photos and backups
+  [name, country], monitoring [name, country], and Anthropic for AI cleanup, which gets product texts and no
+  account details.
+
+We don't sell personal data, show advertising or use your data to train AI models. [Owner: confirm, also for each provider.]
+
+## Cookies
+Only two, both needed for the site to work: one keeps you signed in, one protects forms against forgery.
+[Add here if the public website gets analytics.]
+
+## How we protect data
+Connections are encrypted. Passwords and access tokens are stored only as hashes. Backups are encrypted before
+they leave our server. Our staff sign in with a password and an emailed code, and their actions are recorded.
+
+## Your rights
+You can ask for a copy of your data, a correction, deletion, or that we stop using it, and object to how we use
+it. Buyers can correct their details and end connections on their account page. For everything else write to
+[privacy email]; we answer within [30 days]. Deleted data stays in encrypted backups for up to 30 days.
+Quotes that a supplier already received stay with that supplier. You can also complain to [the data protection
+authority].
+
+## Changes
+We tell you by email before an important change.

@@ -119,7 +119,8 @@ Claude, ChatGPT or any other AI assistant to search every listed supplier and re
 The golden rules still hold: no payments, and every quote needs the supplier's approval.
 
 Each milestone starts with its ADRs and a slice plan. M8 puts the app on staging for pilot
-suppliers, and the marketplace (M9) starts only if they want public listing.
+suppliers. Changed 2026-12-29: the marketplace (M9) is built without waiting for the pilots; their
+feedback shapes it before launch instead of deciding whether it is built.
 
 ## M7: Flexible product data
 Progress (ADRs 0020–0024):
@@ -130,8 +131,10 @@ Progress (ADRs 0020–0024):
   `AGENTSHELF_MEDIA_ENABLED`: done.
 - Slice 7d.2, video links, bulk photo upload by SKU and thumbnails in the product list: done.
 - Slice 7e, product location (PostGIS, product form and price list columns): done.
-- Next: the MCP tools with distance search (7f), AI cleanup of field values (7g), demo data and the load
-  test (7h).
+- Slice 7f, MCP tools with categories, field filters, distance search, media links and location: done.
+- Slice 7g, AI suggestions for empty custom fields: done.
+- Slice 7h, demo data for four industries (`infra/demo/`) and the load test with 100,000 products
+  (p95 28 ms, `docs/load-test.md`): done. M7 is finished.
 
 Scope:
 - Categories with field templates. Suppliers can edit them, and starter templates cover common
@@ -151,12 +154,12 @@ Scope:
 - ADRs: custom field storage and search, media storage and serving, location search.
 
 Done when:
-- Suppliers from three different industries (for example vehicles, groceries and hotel rooms)
+- ~~Suppliers from three different industries (for example vehicles, groceries and hotel rooms)
   set up templates, import products with custom fields and add photos, and an agent finds their
-  products by a custom field and by distance.
-- Wrong file types, oversized files and disguised files are refused, with tests for each.
-- Search keeps p95 under 300 ms at 50 requests per second with 100,000 products that have custom
-  fields.
+  products by a custom field and by distance.~~ Met: `demo-data.e2e.ts` does this on every CI run.
+- ~~Wrong file types, oversized files and disguised files are refused, with tests for each.~~ Met.
+- ~~Search keeps p95 under 300 ms at 50 requests per second with 100,000 products that have custom
+  fields.~~ Met locally (28 ms); M8 repeats it on staging.
 
 ## M8: Staging and pilot suppliers
 Scope:
@@ -165,9 +168,14 @@ Scope:
 - OpenTelemetry tracing (moved from the M0 follow-ups), with logs, metrics and traces collected
   in one place and alerts on errors and slow responses.
 - The load test runs against staging.
-- 3–5 pilot suppliers use the app on staging with their own products. Their feedback decides
-  whether and how M9 goes ahead.
+- 3–5 pilot suppliers use the app on staging with their own products. Their feedback shapes M9
+  before launch.
 - ADR: hosting, deployment and backups.
+
+Progress:
+- Slice 8a, deployment files, encrypted backups, deploys from CI (ADR 0025): done and tested in CI,
+  including a restore. Waits for a server: see `launch-checklist.md`.
+- Slice 8b, metrics, traces, logs and alerts (ADR 0026): done and tested in CI. Waits for a provider.
 
 Done when:
 - A push to `main` deploys to staging, and a restore from backup has been tested.
@@ -192,12 +200,27 @@ Scope:
 - Terms of service, a supplier listing agreement and a privacy notice, reviewed by a lawyer.
 - ADRs: marketplace scope and ranking, buyer accounts and OAuth, supplier verification.
 
+Built without waiting for the pilots (owner's decision, 2026-12-29), switched off by default
+(`AGENTSHELF_MARKETPLACE_ENABLED`). Slices:
+- 9a (done): ADRs 0027 to 0029 and this plan.
+- 9b (done): supplier listing: profile, visibility choices, public fields, review request, dashboard page.
+  9b.2 (done): the company logo, through the photo pipeline.
+- 9c (done): platform admins, review, suspension, admin log and the console at `/admin`.
+- 9d (done): buyer accounts: sign-up, login and profile at `/buyer`.
+- 9e (done): OAuth: authorization server, consent page, connected assistants.
+- 9f (done): marketplace search on `/mcp`: categories, search, product, price and stock across suppliers.
+- 9g (done): baskets: one quote per supplier, with the buyer's contact details.
+- 9h (done): limits per buyer, `report_listing`, reports in the console, insights.
+- 9i (done): security review, its fixes, and the load test with many buyers.
+- 9j (done): passwords are chosen after the emailed link, and can be reset (ADR 0030).
+- 9k (done): drafts of the legal texts for a lawyer (`docs/legal/`). Not reviewed, not published.
+
 Done when:
 - Claude and ChatGPT add the connector with OAuth, search across at least three listed suppliers,
   and request a quote that the right supplier approves.
 - Unlisted suppliers, private fields and other buyers' quotes never appear, with tests for each.
-- A security review of the public endpoint against the OWASP API Security Top 10 passes, and the
-  load test meets its target with many buyers at once.
+- ~~A security review of the public endpoint against the OWASP API Security Top 10 passes.~~ Done in 9i and 9j
+  (`docs/security-review.md`). ~~The load test meets its target with many buyers at once.~~ Met locally (50 ms).
 
 ## M10: Public website and launch
 Scope:
@@ -211,10 +234,22 @@ Scope:
 - Privacy-friendly analytics with consent, and pages that search engines can index.
 - ADR: how the website is built and hosted (separate from the dashboard or not).
 
+Slices (built ahead of M8's pilots, like M9):
+- 10a (done): the public website with setup guides (ADR 0031).
+- 10b (done): signed-in buyers search and request quotes on the website (ADR 0032).
+- 10c (done): accepting the terms, with the version that was accepted (ADR 0033).
+- 10d (done): production settings, and the material for the connector directories (`docs/connector-submission.md`)
+  and the demo video (`docs/demo-video.md`).
+
+Left for the owner, with accounts and settings only they have: the production server, trying the connector in the real
+Claude and ChatGPT, the submissions and the recording. The full list is `docs/launch-checklist.md`.
+
 Done when:
 - A new buyer goes from the website to a connected AI assistant and a requested quote in under
   5 minutes, using only the website's instructions.
-- The website meets WCAG 2.2 AA, and its performance checks pass.
+- ~~The website meets WCAG 2.2 AA, and its performance checks pass.~~ Met locally: automatic accessibility checks in the
+  end-to-end tests, and on a simulated slow phone (1.6 Mbit/s, 4 times slower CPU) the main content shows in
+  0.4 to 1.6 s with a layout shift of at most 0.022 (limits: 2.5 s and 0.1). Measure again in production.
 - The connector is submitted to at least one AI connector directory.
 - The app runs in production, and the demo video is recorded.
 
@@ -223,7 +258,7 @@ Done when:
 - ~~Email verification, so sign-up stops revealing registered emails~~: done in M6 slice 2b
   (ADR 0017).
 - ~~Self-host the Roboto and Material Symbols fonts~~: done in M6 slice 2a (ADR 0004).
-- OpenTelemetry tracing (request IDs and JSON logs are in place): moved to M8, with staging.
+- ~~OpenTelemetry tracing~~: done in M8 slice 8b (ADR 0026).
 
 ## Later (not now)
 ERP connectors (Odoo, SAP), ACP and UCP adapters, payments (AP2), semantic search,

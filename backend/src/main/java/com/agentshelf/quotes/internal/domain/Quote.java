@@ -1,6 +1,8 @@
 package com.agentshelf.quotes.internal.domain;
 
 import com.agentshelf.quotes.LineDecision;
+import com.agentshelf.quotes.QuoteBuyer;
+import com.agentshelf.quotes.QuoteRequester;
 import com.agentshelf.quotes.QuoteStatus;
 import com.agentshelf.shared.CurrencyCode;
 import com.agentshelf.shared.DomainException;
@@ -44,6 +46,13 @@ public class Quote {
   @Enumerated(EnumType.STRING)
   private QuoteStatus status;
 
+  private @Nullable String buyerCompany;
+  private @Nullable String buyerContact;
+  private @Nullable String buyerCountry;
+  private @Nullable String buyerEmail;
+  private boolean pricesHidden;
+  private boolean stockHidden;
+  private boolean belowMinimum;
   private @Nullable String deliveryArea;
   private @Nullable String notes;
   private BigDecimal subtotalAmount;
@@ -68,25 +77,35 @@ public class Quote {
 
   public Quote(
       UUID supplierId,
-      UUID buyerAgentId,
-      String agentName,
+      QuoteRequester requester,
       String buyerRef,
       @Nullable String deliveryArea,
       @Nullable String notes,
       Money subtotal,
+      boolean belowMinimum,
       String requestFingerprint,
       Instant expiresAt,
       Instant now) {
     this.id = Ids.newId();
     this.supplierId = supplierId;
-    this.buyerAgentId = buyerAgentId;
-    this.agentName = agentName;
+    this.buyerAgentId = requester.id();
+    this.agentName = requester.agentName();
+    QuoteBuyer buyer = requester.buyer();
+    if (buyer != null) {
+      this.buyerCompany = buyer.companyName();
+      this.buyerContact = buyer.contactName();
+      this.buyerCountry = buyer.country();
+      this.buyerEmail = buyer.email();
+    }
+    this.pricesHidden = requester.pricesHidden();
+    this.stockHidden = requester.stockHidden();
     this.buyerRef = buyerRef;
     this.status = QuoteStatus.PENDING;
     this.deliveryArea = deliveryArea;
     this.notes = notes;
     this.subtotalAmount = subtotal.amount();
     this.subtotalCurrency = subtotal.currency().value();
+    this.belowMinimum = belowMinimum;
     this.requestFingerprint = requestFingerprint;
     this.expiresAt = expiresAt.truncatedTo(ChronoUnit.MICROS);
     this.createdAt = now.truncatedTo(ChronoUnit.MICROS);
@@ -212,6 +231,29 @@ public class Quote {
 
   public String agentName() {
     return agentName;
+  }
+
+  /** Set for marketplace quotes. */
+  public @Nullable QuoteBuyer buyer() {
+    return buyerCompany == null
+            || buyerContact == null
+            || buyerCountry == null
+            || buyerEmail == null
+        ? null
+        : new QuoteBuyer(buyerCompany, buyerContact, buyerCountry, buyerEmail);
+  }
+
+  public boolean pricesHidden() {
+    return pricesHidden;
+  }
+
+  public boolean stockHidden() {
+    return stockHidden;
+  }
+
+  /** Only for the supplier: with hidden prices the buyer must not learn it. */
+  public boolean belowMinimum() {
+    return belowMinimum;
   }
 
   public String buyerRef() {

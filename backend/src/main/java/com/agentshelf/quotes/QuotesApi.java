@@ -25,21 +25,21 @@ public class QuotesApi {
   }
 
   /**
-   * Makes a PENDING quote for an agent, or returns the one it already made with the same buyerRef
-   * and the same request. Prices come from the supplier's rules, never from the caller.
+   * Makes a PENDING quote for an agent, or returns the one it already made with this supplier, the
+   * same buyerRef and the same request. Prices come from the supplier's rules, never from the
+   * caller.
    *
    * @throws DomainException if a rule is broken or the supplier wouldn't accept the order
    * @throws NotFoundException if a product is not one of the supplier's active products
    */
   public QuoteView requestQuote(
       UUID supplierId,
-      UUID agentId,
-      String agentName,
+      QuoteRequester requester,
       String buyerRef,
       List<RequestedItem> items,
       @Nullable String deliveryArea,
       @Nullable String notes) {
-    return service.request(supplierId, agentId, agentName, buyerRef, items, deliveryArea, notes);
+    return service.request(supplierId, requester, buyerRef, items, deliveryArea, notes);
   }
 
   /**
@@ -49,6 +49,20 @@ public class QuotesApi {
    */
   public QuoteView quoteOfAgent(UUID supplierId, UUID agentId, UUID quoteId) {
     return service.getForAgent(supplierId, agentId, quoteId);
+  }
+
+  /**
+   * A quote, only if this marketplace buyer asked for it, from whichever supplier.
+   *
+   * @throws NotFoundException if there is no such quote of this buyer
+   */
+  public QuoteView quoteOfBuyer(UUID buyerId, UUID quoteId) {
+    return service.getForBuyer(buyerId, quoteId);
+  }
+
+  /** A page of this marketplace buyer's quotes from every supplier, newest first, without lines. */
+  public Page<QuoteView> quotesOfBuyer(UUID buyerId, int page, int size) {
+    return service.listOfBuyer(buyerId, page, size);
   }
 
   /**
@@ -91,12 +105,14 @@ public class QuotesApi {
     return service.reject(supplierId, userId, quoteId, expectedVersion, reason);
   }
 
-  /**
-   * Pending quotes nobody was told about yet, oldest first, at most {@code limit}. Across
-   * suppliers: only for the notification job, which sends each supplier its own.
-   */
-  public List<NewQuote> newQuotes(int limit) {
-    return service.unnotified(limit);
+  /** Some suppliers with new quotes, in random order. Only for the notification job. */
+  public List<UUID> suppliersWithNewQuotes(int limit) {
+    return service.suppliersToNotify(limit);
+  }
+
+  /** The supplier's pending quotes nobody told them about yet, oldest first. */
+  public List<NewQuote> newQuotes(UUID supplierId, int limit) {
+    return service.unnotified(supplierId, limit);
   }
 
   /** Records that the supplier was told about these quotes, so they are not announced again. */

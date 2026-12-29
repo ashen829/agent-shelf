@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agentshelf.BrowserClient;
+import com.agentshelf.CountingWindow;
 import com.agentshelf.SignupMailbox;
 import com.agentshelf.TestcontainersConfiguration;
 import com.agentshelf.shared.TooManyRequestsException;
@@ -11,6 +12,7 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -38,6 +40,11 @@ class LoginThrottlingIT {
             (int) (Math.random() * 250) + 1,
             (int) (Math.random() * 250) + 1,
             (int) (Math.random() * 250) + 1);
+  }
+
+  @BeforeEach
+  void enoughTimeInThisWindow() {
+    CountingWindow.withRoomFor(Duration.ofSeconds(10), Duration.ofMinutes(15));
   }
 
   private BrowserClient client(String ip) {

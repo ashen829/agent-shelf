@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agentshelf.quotes.LineDecision;
+import com.agentshelf.quotes.QuoteRequester;
 import com.agentshelf.quotes.QuoteStatus;
 import com.agentshelf.shared.CurrencyCode;
 import com.agentshelf.shared.DomainException;
@@ -31,12 +32,12 @@ class QuoteTest {
     Quote quote =
         new Quote(
             UUID.randomUUID(),
-            UUID.randomUUID(),
-            "Bot",
+            QuoteRequester.key(UUID.randomUUID(), "Bot"),
             "PO-1",
             null,
             null,
             lkr("2200"),
+            false,
             "0".repeat(64),
             NOW.plus(Duration.ofDays(7)),
             NOW);

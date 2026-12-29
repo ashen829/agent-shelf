@@ -54,3 +54,10 @@ supplier to another.
   bounded.
 - Each supplier names its own fields. In the marketplace (M9), filtering across suppliers depends on
   shared keys from the starter templates and needs its own ADR.
+
+## Settled while building slice 7f (2026-12-29)
+- `query` is optional: a category or a place is enough. A search with none of them is refused.
+- Category names match ignoring case, in every search.
+- `list_categories` returns at most 20 categories a page, because templates can be long.
+- Insights keep filters in words ("at least 2018", "Diesel or Hybrid") and group searches by words,
+  category, filters and place. The coordinates are not kept: they could say where a buyer is.

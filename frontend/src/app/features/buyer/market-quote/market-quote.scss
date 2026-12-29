@@ -1,0 +1,83 @@
+.meaning {
+  margin-top: 0;
+  line-height: 1.5;
+}
+
+.message {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-3) var(--app-space-6);
+  margin: var(--app-space-4) 0 0;
+}
+
+dt,
+.sku {
+  color: var(--app-ink-muted);
+  font-size: var(--app-text-sm);
+}
+
+dd {
+  margin: 0;
+}
+
+.lines {
+  margin-top: var(--app-space-4);
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: var(--app-space-3) var(--app-space-5);
+  font-weight: 400;
+  text-align: left;
+}
+
+thead th,
+tfoot th,
+tfoot td {
+  font-weight: 600;
+}
+
+tbody tr,
+tfoot tr {
+  border-top: 1px solid var(--app-line);
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.narrow {
+  display: none;
+}
+
+// On a phone the unit price moves below the product, so the total stays in view.
+@media (max-width: 599.98px) {
+  .wide {
+    display: none;
+  }
+
+  .narrow {
+    display: block;
+  }
+
+  th,
+  td {
+    padding: var(--app-space-3);
+  }
+}

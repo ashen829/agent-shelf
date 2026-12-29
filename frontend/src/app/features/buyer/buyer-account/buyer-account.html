@@ -1,0 +1,31 @@
+<app-page-header title="Your account" [description]="'Signed in as ' + buyer()?.email" />
+
+@if (stale()) {
+  <div class="app-alert" role="alert">
+    <p>Your details changed in another window. Your changes here were not saved.</p>
+    <button mat-stroked-button type="button" (click)="reload()">Load the latest version</button>
+  </div>
+}
+@if (error(); as message) {
+  <p class="app-alert" role="alert">{{ message }}</p>
+}
+
+<app-panel
+  heading="Who you are"
+  description="Suppliers see this and your email when you ask for a quote."
+>
+  <form class="profile" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <app-buyer-fields
+      [companyName]="form.controls.companyName"
+      [contactName]="form.controls.contactName"
+      [country]="form.controls.country"
+    />
+    <div class="app-form-actions">
+      <button mat-flat-button type="submit" [disabled]="saving() || form.pristine">
+        {{ saving() ? 'Saving…' : 'Save' }}
+      </button>
+    </div>
+  </form>
+</app-panel>
+
+<app-buyer-connections />

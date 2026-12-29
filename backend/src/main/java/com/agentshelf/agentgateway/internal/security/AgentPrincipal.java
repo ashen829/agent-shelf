@@ -1,29 +1,44 @@
 package com.agentshelf.agentgateway.internal.security;
 
+import com.agentshelf.identity.CurrentBuyer;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * Who is calling the MCP server: a buyer agent, and the suppliers whose catalogs it may read. Today
- * a key opens exactly one supplier. Tools ask the principal for the supplier and never assume it,
- * so a shared marketplace connector (one buyer, many suppliers) only needs another way to build a
- * principal.
- */
-public record AgentPrincipal(UUID agentId, String name, Set<UUID> supplierIds) {
+/** Who is calling the MCP server. What they may read follows from the kind of caller. */
+public sealed interface AgentPrincipal {
 
-  public AgentPrincipal {
-    supplierIds = Set.copyOf(supplierIds);
+  /** The agent key or the connection, for the log. */
+  UUID agentId();
+
+  String name();
+
+  /** Whose calls are counted together against the limits (ADR 0010). */
+  UUID limitedAs();
+
+  /** An agent with a key that one supplier made: it opens that supplier's catalog (ADR 0009). */
+  record SupplierKey(UUID agentId, String name, UUID supplierId) implements AgentPrincipal {
+
+    @Override
+    public UUID limitedAs() {
+      return agentId;
+    }
   }
 
   /**
-   * The one supplier this agent reads. Fails if there are several: searching across suppliers is
-   * not built yet, and must not silently pick one.
+   * An assistant a buyer connected with OAuth: it opens every listed supplier (ADR 0027, 0028).
+   * {@code agentId} is the connection; {@code scopes} is what the buyer allowed.
    */
-  public UUID onlySupplier() {
-    if (supplierIds.size() != 1) {
-      throw new IllegalStateException(
-          "Agent " + agentId + " has " + supplierIds.size() + " suppliers");
+  record BuyerAssistant(UUID agentId, String name, CurrentBuyer buyer, Set<String> scopes)
+      implements AgentPrincipal {
+
+    public BuyerAssistant {
+      scopes = Set.copyOf(scopes);
     }
-    return supplierIds.iterator().next();
+
+    /** All of a buyer's assistants share one limit, so connecting again doesn't raise it. */
+    @Override
+    public UUID limitedAs() {
+      return buyer.buyerId();
+    }
   }
 }

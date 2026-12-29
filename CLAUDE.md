@@ -14,7 +14,7 @@ Goal: a production-grade, scalable and maintainable product, built one milestone
 - `docs/adr/`: architecture decision records.
 
 ## Current milestone
-M7: Flexible product data. Update this line when a milestone is finished.
+M8: Staging and pilot suppliers. Update this line when a milestone is finished.
 
 ## Golden rules
 - Enforce every business rule on the server. Never trust values from an AI agent or the browser.
@@ -92,7 +92,8 @@ This is a real product for paying customers, not a prototype. No shortcuts and n
 ```text
 backend/            Spring Boot app, modules under com.agentshelf.<module>
 frontend/           Angular dashboard
-infra/              docker-compose.yml, Dockerfiles, deployment files
+infra/              docker-compose.yml, deploy/ (servers), backup/,
+                    observability/ (alerts), loadtest/, demo/
 docs/               ROADMAP.md, ARCHITECTURE.md, PRODUCT.md, adr/
 .github/workflows/  CI pipelines
 ```
@@ -124,7 +125,7 @@ Fill these in during M0 and keep them current.
   SPRING_MAIL_PORT=1025` and read the mail at http://localhost:8025. A digest goes out at most
   every 5 minutes. By default (`AGENTSHELF_EMAIL=log`) nothing is sent. Real SMTP: `SPRING_MAIL_*`,
   `AGENTSHELF_EMAIL_FROM`, and `AGENTSHELF_APP_URL` for the links.
-- Sign-up (M6) emails a link; the account is created when it is opened. Locally run Mailpit
+- Sign-up (M6) emails a link; the password chosen behind it creates the account. "Forgot password" works the same way. Locally run Mailpit
   (`docker compose -f infra/docker-compose.yml --profile mail up -d`), start the backend with
   `AGENTSHELF_EMAIL=smtp SPRING_MAIL_HOST=localhost SPRING_MAIL_PORT=1025`, and open the link at
   http://localhost:8025. The one-command Docker stack starts Mailpit and sends to it by default.
@@ -133,9 +134,20 @@ Fill these in during M0 and keep them current.
   `Retry-After`. Change with `AGENTSHELF_LOGIN_MAX_FAILURES_PER_EMAIL` and `..._PER_IP`.
 - Load test of the MCP tools (M6, k6 in Docker; details and results in `docs/load-test.md`):
   `docker compose -f infra/docker-compose.yml -f infra/loadtest/compose.yml --profile app up --build -d --wait`,
-  then `infra/loadtest/seed.sh` (local databases only: adds 20 test suppliers and 100 agent keys),
+  then `infra/loadtest/seed.sh` (local databases only: adds 20 test suppliers, 100,000 products, 100 agent keys and 100 buyers),
   then `docker compose -f infra/docker-compose.yml -f infra/loadtest/compose.yml run --rm k6 run search.js`
-  (fails unless p95 < 300 ms at 50 calls per second). `mixed.js` covers all read tools.
+  (fails unless p95 < 300 ms at 50 calls per second). `mixed.js` covers all read tools. The marketplace (M9):
+  start the stack with `AGENTSHELF_MARKETPLACE_ENABLED=true` and run `marketplace.js`.
+- Test the deployment (M8, ADR 0025; needs Docker and Node, uses its own Docker project and ports):
+  `docker build -t local/agentshelf-backend:test backend`, the same for `frontend` and for
+  `local/agentshelf-backup:test infra/backup`, then `infra/deploy/test/test.sh`. It starts the real
+  stack over HTTPS, restores a backup and rolls back a broken version. Servers: `docs/deployment.md`.
+- Test the alert rules (M8, ADR 0026): `docker run --rm -v "$PWD/infra/observability:/r:ro" -w /r
+  --entrypoint promtool prom/prometheus:v3.17.0 test rules alerts.test.yml`. Metrics and traces are
+  sent to a collector with `AGENTSHELF_OTLP_ENABLED=true` and `AGENTSHELF_OTLP_ENDPOINT`.
+- Demo data (M7): start the Docker stack, then `node infra/demo/load.mjs` (Node 22.22+). It signs up
+  four made-up suppliers with 750 products, custom fields and photos, and prints the logins. Settings
+  are at the top of the file; staging needs `DEMO_STAGING=yes`. Never production.
 - Product photos (M7, off by default; ADR 0021): start the local S3 storage with
   `docker compose -f infra/docker-compose.yml --profile media up -d --wait` (SeaweedFS on port
   8333), then start the backend with `AGENTSHELF_MEDIA_ENABLED=true AGENTSHELF_MEDIA_S3_ENDPOINT=http://localhost:8333
@@ -143,6 +155,16 @@ Fill these in during M0 and keep them current.
   AGENTSHELF_MEDIA_S3_CREATE_BUCKETS=true AGENTSHELF_MEDIA_PUBLIC_URL=http://localhost:8333/agentshelf-public`.
   The Docker stack and the e2e backend do this already. Other settings: `AGENTSHELF_MEDIA_*` in
   `application.yml` (quota, upload rate, buckets). The keys above work only with local SeaweedFS.
+- Marketplace (M9, unfinished, off by default): start the backend with `AGENTSHELF_MARKETPLACE_ENABLED=true`
+  to see the Marketplace page. The e2e backend does this already.
+- Website (M10, ADR 0031): http://localhost:4200/ (the dashboard is at `/dashboard`). Its company, contact
+  address and legal links are `AGENTSHELF_SITE_*`; terms with a `_VERSION` must be accepted to sign up (ADR 0033). `npx ng build` writes its pages as finished HTML.
+- Connect an assistant (M9, ADR 0028): with the marketplace on, assistants sign buyers in with OAuth at
+  `/oauth2/authorize`. `AGENTSHELF_OAUTH_CLIENT_HOSTS` (default `claude.ai,chatgpt.com`) lists the hosts whose
+  assistants may connect. Hosted assistants need a public HTTPS address, so they can't reach localhost.
+- Staff console (M9, ADR 0029): start the backend with `AGENTSHELF_ADMIN_EMAIL=<address>` and Mailpit, open
+  the invitation at http://localhost:8025, choose a password, then log in at http://localhost:4200/admin.
+  Only the first admin is invited this way; admins invite the others.
 - Request bodies over 256 KB get `413` (M7); change with `AGENTSHELF_MAX_REQUEST_BODY` (file uploads
   keep their own limit).
 - Format backend code: `cd backend && ./mvnw spotless:apply`

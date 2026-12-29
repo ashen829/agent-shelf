@@ -3,8 +3,10 @@ package com.agentshelf.identity.internal.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentshelf.BrowserClient;
+import com.agentshelf.CountingWindow;
 import com.agentshelf.TestcontainersConfiguration;
 import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -26,14 +28,14 @@ class SignupIpLimitIT {
         .post(
             "/api/v1/auth/signup",
             """
-            {"companyName": "Flood Ltd", "currency": "EUR", "email": "%s",
-             "password": "a long enough password"}
+            {"companyName": "Flood Ltd", "currency": "EUR", "email": "%s"}
             """
                 .formatted("flood-" + UUID.randomUUID() + "@example.com"));
   }
 
   @Test
   void theFourthSignUpFromOneAddressIsRefused() {
+    CountingWindow.withRoomFor(Duration.ofSeconds(10), Duration.ofMinutes(15));
     String ip = "10.77.%d.%d".formatted((int) (Math.random() * 250), (int) (Math.random() * 250));
     for (int i = 0; i < 3; i++) {
       assertThat(signUp(ip).statusCode()).isEqualTo(202);

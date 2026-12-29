@@ -32,13 +32,13 @@ How a job works:
    are added up and stored on the job.
 
 Each request:
-- model `claude-haiku-5-5`, effort `low`, `max_tokens` 4096;
+- model `claude-haiku-5-5`, effort `low`, `max_tokens` 4096 (8192 since M7);
 - one system prompt, identical for every request and supplier, marked with `cache_control`;
 - the supplier's categories and the product as JSON inside `<product>` tags in the user message.
   JSON encoding escapes quotes and line breaks, and `<` and `>` are escaped too, so product text
   can't close the tags;
 - structured outputs: a strict JSON schema with `field` limited to name, category, unit and
-  description.
+  description (and, since M7, a list for custom fields).
 
 Checks on the server (`SuggestionRules`), whatever the model says:
 - only those four fields: never SKU, price or stock;
@@ -116,6 +116,27 @@ names try to give the model instructions.
   planted low prices in categories were found. The fixes (size codes, skipping products without a
   category, standard unit spellings) are covered by unit tests; the 487-product catalog was not
   run again.
+
+## Custom fields (M7 slice 7g)
+AI cleanup also suggests values for the empty custom fields (ADR 0020) of a product's category.
+- **Same job, same request.** The empty fields go into the product's own message as JSON (key,
+  label, type, unit, choices). The answer has a second list, `customFields`, next to `changes`, so a
+  supplier's field key such as `name` can't be mistaken for the product's name. The schema doesn't
+  list the keys: it stays the same for every product and the prompt stays cached.
+- **Limits per product:** 30 fields and 8,000 characters of field descriptions, in template order. A
+  later run gets the rest once the first ones are filled. `max_tokens` is now 8192.
+- **Long texts are never suggested:** a value there could only repeat or invent.
+- **Server checks:** the field must be one that was empty, and the value must pass the same type and
+  choice rules as the supplier's own input. **A number must be written in the product's SKU, name or
+  description, and so must a date's year.** This stops invented mileages and years; it also drops
+  correct conversions ("1.5 L" to 1500 cc), which is the safer mistake.
+- **Approving fills the field only while it is empty.** A value entered since then, another category
+  or a changed template makes the suggestion `OUTDATED`. Other required fields may still be empty.
+- A product without a category has no fields: approve its category first, then run the check again.
+- **Cost not measured yet.** The input grows by the field descriptions and the output by one entry
+  per value found. Even at both limits for every product (about 2,500 more input and 1,800 more
+  output tokens) 500 products stay under $0.40, below M2's $1. The first real run shows the cost on
+  the job.
 
 ## Options considered
 - **Anthropic Java SDK** (chosen): official, supports Message Batches, structured outputs, prompt

@@ -1,0 +1,45 @@
+<app-page-header
+  title="Log"
+  description="Everything staff did, newest first. It can’t be changed or deleted."
+/>
+
+@if (log.isLoading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading the log" />
+}
+@if (error(); as message) {
+  <div class="app-alert" role="alert">
+    <p>{{ message }}</p>
+    <button mat-stroked-button type="button" (click)="log.reload()">Try again</button>
+  </div>
+} @else if (log.hasValue()) {
+  @let found = log.value();
+  @if (found.totalItems === 0) {
+    <app-empty-state title="Nothing yet" message="Decisions and invitations appear here." />
+  } @else {
+    <app-panel [flush]="true">
+      <ol class="rows">
+        @for (a of found.items; track a.id) {
+          <li class="row">
+            <p>
+              <strong>{{ actionLabel(a.action) }}</strong>: {{ a.targetName }}
+            </p>
+            @if (a.reason) {
+              <p>{{ a.reason }}</p>
+            }
+            <p class="meta">{{ a.adminEmail }} · {{ exactTime(a.createdAt) }}</p>
+          </li>
+        }
+      </ol>
+      @if (found.totalPages > 1) {
+        <mat-paginator
+          [length]="found.totalItems"
+          [pageSize]="pageSize"
+          [pageIndex]="page()"
+          [hidePageSize]="true"
+          aria-label="Log pages"
+          (page)="page.set($event.pageIndex)"
+        />
+      }
+    </app-panel>
+  }
+}

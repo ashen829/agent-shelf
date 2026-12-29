@@ -1,0 +1,257 @@
+import { expect, test, type Page } from '@playwright/test';
+import { connectAssistant, signUpBuyer } from './buyers';
+import {
+  createProduct,
+  emailText,
+  expectNoViolations,
+  newestEmail,
+  PASSWORD,
+  signUp,
+  uniqueEmail,
+} from './support';
+
+/** The first admin, invited when the backend starts (AGENTSHELF_ADMIN_EMAIL). */
+const ROOT = process.env['E2E_ADMIN_EMAIL'] ?? 'root@agentshelf.test';
+
+// One admin has one open login code at a time, so these tests run one after the other.
+test.describe.configure({ mode: 'serial' });
+
+function invitePath(text: string): string {
+  const link = /https?:\/\/\S+(\/admin\/accept-invite#[A-Za-z0-9_-]+)/.exec(text);
+  expect(link, 'the link in the invitation').not.toBeNull();
+  return link![1];
+}
+
+async function choosePassword(page: Page, path: string): Promise<void> {
+  await page.goto(path);
+  await page.getByLabel('Password').fill(PASSWORD);
+  await expect(page).toHaveURL('/admin/accept-invite');
+  await page.getByRole('button', { name: 'Save password' }).click();
+  await expect(page.getByText('Your password is saved.')).toBeVisible();
+  await page.getByRole('link', { name: 'Log in' }).click();
+}
+
+async function logIn(page: Page, email: string): Promise<void> {
+  const subject = 'Your AgentShelf login code';
+  const before = await newestEmail(page, email, subject);
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('heading', { name: 'Enter your code' })).toBeVisible();
+  const code = /^\d{6}$/m.exec(await emailText(page, email, subject, before))?.[0] ?? '';
+  await page.getByLabel('Code').fill(code);
+  await page.getByRole('button', { name: 'Log in' }).click();
+}
+
+/** Signs the first admin in, choosing a password first if this database is new. */
+async function logInAsRoot(page: Page): Promise<void> {
+  const invitation = await newestEmail(page, ROOT, 'Your invitation');
+  await page.goto('/admin/login');
+  // The page's first API call has set the CSRF cookie by now.
+  await expect(page.getByRole('heading', { name: 'Staff log in' })).toBeVisible();
+  if (invitation) {
+    const text = await emailText(page, ROOT, 'Your invitation');
+    const answer = await page.request.post('/api/v1/admin/auth/accept-invite', {
+      data: { token: invitePath(text).split('#')[1], password: PASSWORD },
+      headers: { 'X-XSRF-TOKEN': await csrf(page) },
+    });
+    // 422: the link was used by an earlier run, and the password is already chosen.
+    expect([204, 422]).toContain(answer.status());
+  }
+  await logIn(page, ROOT);
+}
+
+async function csrf(page: Page): Promise<string> {
+  return (await page.context().cookies()).find((c) => c.name === 'XSRF-TOKEN')?.value ?? '';
+}
+
+/** Search, product, request and quotes on the buyer's pages, on a phone too. */
+async function askOnTheWebsite(buyer: Page, supplierId: string, owner: string): Promise<void> {
+  const heading = (name: string) => buyer.getByRole('heading', { name, level: 1 });
+  await buyer.goto(`/buyer/search?supplier=${supplierId}`);
+  await expect(heading('Find products')).toBeVisible();
+  await expectNoViolations(buyer);
+  await buyer.getByLabel('What do you need?').fill('pvc');
+  await buyer.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(buyer.getByText('Price by quote')).toBeVisible();
+  await expectNoViolations(buyer);
+  await buyer.getByRole('link', { name: 'PVC pipe 20 mm' }).click();
+  await expect(heading('PVC pipe 20 mm')).toBeVisible();
+  await expect(buyer.getByText('185.5')).toHaveCount(0);
+  await expect(buyer.getByRole('button', { name: 'Check price' })).toHaveCount(0);
+  await buyer.getByLabel('Quantity').fill('20');
+  await buyer.getByRole('button', { name: 'Add to request' }).click();
+  await expectNoViolations(buyer);
+
+  // The request survives a reload.
+  await buyer.getByRole('link', { name: 'Request (1)' }).click();
+  await expect(heading('Your request')).toBeVisible();
+  await buyer.setViewportSize({ width: 360, height: 780 });
+  await buyer.reload();
+  await expect(buyer.getByLabel('Quantity of PVC pipe 20 mm')).toHaveValue('20');
+  await expectNoViolations(buyer);
+  await buyer.getByLabel('Your reference').fill('WEB-1');
+  await buyer.getByRole('button', { name: 'Ask for quotes' }).click();
+  await expect(buyer.getByRole('heading', { name: 'Sent to 1 supplier' })).toBeVisible();
+  await expect(buyer.getByRole('link', { name: 'Request', exact: true })).toBeVisible();
+
+  // Quotes of the website and of the assistant are in one list.
+  await buyer.getByRole('navigation').getByRole('link', { name: 'Quotes' }).click();
+  await expect(buyer.getByText('Waiting for the supplier')).toHaveCount(1);
+  await expectNoViolations(buyer);
+  await buyer.getByRole('link', { name: /WEB-1/ }).click();
+  await expect(buyer.getByText('gives the prices with the answer')).toBeVisible();
+  await expectNoViolations(buyer);
+  await buyer.getByRole('link', { name: '← Quotes' }).click();
+  await buyer.getByRole('link', { name: /PO-1/ }).click();
+  await expect(buyer.getByText('Nothing is ordered yet')).toBeVisible();
+  await expect(buyer.getByRole('link', { name: owner })).toBeVisible();
+  await expectNoViolations(buyer);
+}
+
+test('staff check a supplier, suspend it, and invite and disable an admin', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const company = `Lanka Pipes ${crypto.randomUUID().slice(0, 8)}`;
+  const owner = uniqueEmail();
+  const supplier = await (await browser.newContext()).newPage();
+  await signUp(supplier, company, owner);
+  await createProduct(supplier, {
+    sku: 'PVC-20',
+    name: 'PVC pipe 20 mm',
+    price: '185.50',
+    stockQty: 10,
+  });
+  const headers = { 'X-XSRF-TOKEN': await csrf(supplier) };
+  const saved = await supplier.request.put('/api/v1/listing', {
+    headers,
+    data: {
+      name: company,
+      website: 'example.com',
+      registrationNumber: 'PV 1',
+      summary: 'Pipes.',
+      city: 'Colombo',
+      country: 'LK',
+      contactEmail: owner,
+      pricesVisible: false,
+      stockVisible: false,
+      locationsVisible: false,
+      version: null,
+    },
+  });
+  expect(saved.status()).toBe(200);
+  const { version } = (await saved.json()) as { version: number };
+  const sent = await supplier.request.post('/api/v1/listing/submit', {
+    headers,
+    data: { version },
+  });
+  expect(sent.status()).toBe(200);
+
+  // A supplier is nobody here.
+  await supplier.goto('/admin/listings');
+  await expect(supplier).toHaveURL(/\/admin\/login/);
+  await expectNoViolations(supplier);
+
+  await logInAsRoot(page);
+  await expect(page.getByRole('heading', { name: 'Listings', level: 1 })).toBeVisible();
+  await page.getByLabel('Company name').fill(company);
+  await page.getByRole('button', { name: 'Search' }).click();
+  await expectNoViolations(page);
+  await page.getByRole('link', { name: company }).click();
+
+  await expect(page.getByText('PVC pipe 20 mm')).toBeVisible();
+  await expect(page.getByText('185.5')).toHaveCount(0);
+  await expectNoViolations(page);
+  await expect(page.getByRole('button', { name: 'Approve' })).toBeDisabled();
+  for (const box of await page.getByRole('checkbox').all()) {
+    await box.check();
+  }
+  await page.getByRole('button', { name: 'Approve' }).click();
+  await expect(page.getByText('Public', { exact: true })).toBeVisible();
+  expect(await emailText(supplier, owner, 'Your listing is public')).toContain(company);
+
+  // A buyer's assistant finds the product and asks for a quote. No price is told.
+  const buyer = await (await browser.newContext()).newPage();
+  await signUpBuyer(buyer);
+  const callTool = await connectAssistant(buyer);
+  const me = await (await supplier.request.get('/api/v1/auth/me')).json();
+  const found = await callTool('search_products', { query: 'pvc', supplierId: me.supplier.id });
+  expect(found.structuredContent.products).toHaveLength(1);
+  const asked = await callTool('request_quote', {
+    buyerRef: 'PO-1',
+    items: [{ productId: found.structuredContent.products[0].id, quantity: 10 }],
+  });
+  const [quote] = asked.structuredContent.quotes;
+  expect(quote.status).toBe('PENDING');
+  expect(JSON.stringify([found, asked])).not.toMatch(/185\.5|1855\.0/);
+
+  // The supplier sees who asks, approves, and the buyer gets the price and the address.
+  await supplier.goto('/quotes');
+  await supplier.getByRole('button', { name: /Hotel Blue/ }).click();
+  await expect(supplier.getByText('Nadia Perera')).toBeVisible();
+  await expect(supplier.getByText('You give prices by quote only')).toBeVisible();
+  await expectNoViolations(supplier);
+  await supplier.getByRole('button', { name: 'Approve…' }).click();
+  const decided = supplier.waitForResponse((r) => r.url().endsWith('/approve'));
+  await supplier.getByRole('button', { name: 'Approve quote' }).click();
+  expect((await decided).status()).toBe(200);
+  const answered = await callTool('get_quote_status', { quoteId: quote.quoteId });
+  expect(answered.structuredContent.status).toBe('APPROVED');
+  expect(answered.structuredContent.subtotal.amount).toBe('1855.0000');
+  expect(answered.structuredContent.seller.contactEmail).toBe(owner);
+
+  // The same buyer does it on the website, without an assistant.
+  await askOnTheWebsite(buyer, me.supplier.id, owner);
+
+  await page.getByRole('button', { name: 'Suspend listing' }).click();
+  await page.getByLabel('Reason').fill('Reported by buyers.');
+  // Contrast is only right once the dialog has faded in.
+  await expect(page.locator('.mat-mdc-dialog-inner-container')).toHaveCSS('opacity', '1');
+  await expectNoViolations(page);
+  await page.getByRole('button', { name: 'Suspend', exact: true }).click();
+  await expect(page.getByText('Suspended', { exact: true })).toBeVisible();
+  await supplier.goto('/marketplace');
+  await expect(supplier.getByText('Reported by buyers.')).toBeVisible();
+
+  for (const name of ['Reports', 'Buyers']) {
+    await page.getByRole('link', { name, exact: true }).click();
+    await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
+    await expect(page.getByRole('progressbar')).toHaveCount(0);
+    await expectNoViolations(page);
+  }
+
+  // A second admin joins, and is out the moment they are disabled.
+  const colleague = `staff-${crypto.randomUUID()}@agentshelf.test`;
+  await page.getByRole('link', { name: 'Admins' }).click();
+  await expect(page.getByRole('heading', { name: 'Admins', level: 1 })).toBeVisible();
+  await page.getByLabel('Email').fill(colleague);
+  await page.getByRole('button', { name: 'Send invitation' }).click();
+  await expect(page.getByText(`Invitation sent to ${colleague}.`)).toBeVisible();
+  await expectNoViolations(page);
+  const second = await (await browser.newContext()).newPage();
+  await choosePassword(second, invitePath(await emailText(second, colleague, 'Your invitation')));
+  await logIn(second, colleague);
+  await expect(second.getByRole('heading', { name: 'Listings', level: 1 })).toBeVisible();
+
+  const { items } = (await (await page.request.get('/api/v1/admin/log?size=100')).json()) as {
+    items: { targetId: string; targetName: string }[];
+  };
+  const id = items.find((i) => i.targetName === colleague)!.targetId;
+  const disabled = await page.request.post(`/api/v1/admin/admins/${id}/disable`, {
+    data: { reason: 'Left the company.' },
+    headers: { 'X-XSRF-TOKEN': await csrf(page) },
+  });
+  expect(disabled.status()).toBe(204);
+  await second.getByRole('link', { name: 'Log', exact: true }).click();
+  await expect(second).toHaveURL(/\/admin\/login/);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('link', { name: 'Log', exact: true }).click();
+  await expect(page.getByText(`Disabled an admin: ${colleague}`)).toBeVisible();
+  await expect(page.getByText(`Suspended a listing: ${company}`)).toBeVisible();
+  await expectNoViolations(page);
+  await page.getByRole('button', { name: 'Log out' }).click();
+  await expect(page).toHaveURL('/admin/login');
+});

@@ -1,0 +1,177 @@
+name: agentshelf
+
+# Staging and production on one server (ADR 0025). Settings come from .env next to this file
+# (see .env.example); deploy.sh sets IMAGE_TAG. How to set up a server: docs/deployment.md.
+
+x-service: &service
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    # The tag puts the container's name in every line, for the collector.
+    options: { max-size: 20m, max-file: "5", tag: "{{.Name}}" }
+
+services:
+  caddy:
+    <<: *service
+    image: caddy:2.11-alpine
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?}
+      ACME_EMAIL: ${ACME_EMAIL:?}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      # The folder, not the file: a file mount would keep showing the version before a deploy.
+      - ./caddy:/etc/caddy:ro
+      - caddy-data:/data
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    networks: [web]
+    depends_on:
+      frontend:
+        condition: service_healthy
+
+  frontend:
+    <<: *service
+    image: ${IMAGE_PREFIX:-ghcr.io/ashen829}/agentshelf-frontend:${IMAGE_TAG:?}
+    environment:
+      MEDIA_ORIGIN: ${MEDIA_ORIGIN:-}
+      SITE_ROBOTS: ${SITE_ROBOTS:-noindex}
+    cap_drop: [ALL]
+    networks: [web]
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  backend:
+    <<: *service
+    image: ${IMAGE_PREFIX:-ghcr.io/ashen829}/agentshelf-backend:${IMAGE_TAG:?}
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      AGENTSHELF_DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-agentshelf}
+      AGENTSHELF_DB_USER: agentshelf
+      AGENTSHELF_DB_PASSWORD: ${POSTGRES_PASSWORD:?}
+      AGENTSHELF_APP_URL: https://${APP_DOMAIN:?}
+      AGENTSHELF_SITE_COMPANY: ${SITE_COMPANY:-}
+      AGENTSHELF_SITE_CONTACT_EMAIL: ${SITE_CONTACT_EMAIL:-}
+      AGENTSHELF_SITE_BUYER_TERMS_URL: ${SITE_BUYER_TERMS_URL:-}
+      AGENTSHELF_SITE_BUYER_TERMS_VERSION: ${SITE_BUYER_TERMS_VERSION:-}
+      AGENTSHELF_SITE_SUPPLIER_AGREEMENT_URL: ${SITE_SUPPLIER_AGREEMENT_URL:-}
+      AGENTSHELF_SITE_SUPPLIER_AGREEMENT_VERSION: ${SITE_SUPPLIER_AGREEMENT_VERSION:-}
+      AGENTSHELF_SITE_PRIVACY_URL: ${SITE_PRIVACY_URL:-}
+      AGENTSHELF_SITE_SECURITY_EMAIL: ${SITE_SECURITY_EMAIL:-}
+      AGENTSHELF_SITE_OPENAI_CHALLENGE: ${SITE_OPENAI_CHALLENGE:-}
+      AGENTSHELF_EMAIL: smtp
+      AGENTSHELF_EMAIL_FROM: ${EMAIL_FROM:?}
+      SPRING_MAIL_HOST: ${SMTP_HOST:?}
+      SPRING_MAIL_PORT: ${SMTP_PORT:-587}
+      SPRING_MAIL_USERNAME: ${SMTP_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SMTP_PASSWORD:-}
+      # Mail is never sent, nor the password shown, over an unencrypted connection.
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: ${SMTP_AUTH:-true}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: ${SMTP_STARTTLS:-true}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED: ${SMTP_STARTTLS:-true}
+      AGENTSHELF_MCP_ENABLED: ${MCP_ENABLED:-true}
+      AGENTSHELF_MARKETPLACE_ENABLED: ${MARKETPLACE_ENABLED:-false}
+      AGENTSHELF_OAUTH_CLIENT_HOSTS: ${OAUTH_CLIENT_HOSTS:-claude.ai,chatgpt.com}
+      AGENTSHELF_ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      AGENTSHELF_ENRICHMENT_ENABLED: ${ENRICHMENT_ENABLED:-false}
+      AGENTSHELF_CLAUDE_KEY: ${AGENTSHELF_CLAUDE_KEY:-}
+      AGENTSHELF_MEDIA_ENABLED: ${MEDIA_ENABLED:-false}
+      AGENTSHELF_MEDIA_PUBLIC_URL: ${MEDIA_ORIGIN:-}
+      AGENTSHELF_MEDIA_S3_ENDPOINT: ${MEDIA_S3_ENDPOINT:-}
+      AGENTSHELF_MEDIA_S3_REGION: ${MEDIA_S3_REGION:-us-east-1}
+      AGENTSHELF_MEDIA_S3_ACCESS_KEY: ${MEDIA_S3_ACCESS_KEY:-}
+      AGENTSHELF_MEDIA_S3_SECRET_KEY: ${MEDIA_S3_SECRET_KEY:-}
+      AGENTSHELF_MEDIA_PRIVATE_BUCKET: ${MEDIA_PRIVATE_BUCKET:-agentshelf-private}
+      AGENTSHELF_MEDIA_PUBLIC_BUCKET: ${MEDIA_PUBLIC_BUCKET:-agentshelf-public}
+      # Metrics and traces (ADR 0026): on together with the collector below.
+      AGENTSHELF_ENVIRONMENT: ${ENVIRONMENT:?}
+      AGENTSHELF_OTLP_ENABLED: ${TELEMETRY_ENABLED:-false}
+      AGENTSHELF_OTLP_ENDPOINT: http://collector:4318
+    cap_drop: [ALL]
+    mem_limit: ${BACKEND_MEMORY:-1536m}
+    # Longer than the app's graceful shutdown (30 seconds), so running requests can finish.
+    stop_grace_period: 40s
+    networks: [web, data]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    <<: *service
+    # Same image as infra/docker-compose.yml (ADR 0022).
+    image: imresamu/postgis:18-3.6-alpine@sha256:10a1b2f0af51c34166a8530e2fcb4b3335415f34ec95c8d3a3bb8e06031b2ae8
+    environment:
+      POSTGRES_DB: agentshelf
+      POSTGRES_USER: agentshelf
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    # No published port: only the backend and the backups reach it.
+    networks: [data]
+    stop_grace_period: 60s
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "agentshelf", "-d", "agentshelf"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backup:
+    <<: *service
+    image: ${IMAGE_PREFIX:-ghcr.io/ashen829}/agentshelf-backup:${IMAGE_TAG:?}
+    environment:
+      PGHOST: postgres
+      PGUSER: agentshelf
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      PGDATABASE: ${POSTGRES_DB:-agentshelf}
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:?}
+      BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:?}
+      BACKUP_S3_REGION: ${BACKUP_S3_REGION:-us-east-1}
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:?}
+      BACKUP_S3_ACCESS_KEY: ${BACKUP_S3_ACCESS_KEY:?}
+      BACKUP_S3_SECRET_KEY: ${BACKUP_S3_SECRET_KEY:?}
+      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-6}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-30}
+      BACKUP_HEARTBEAT_URL: ${BACKUP_HEARTBEAT_URL:-}
+    init: true
+    cap_drop: [ALL]
+    networks: [web, data]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Only with COMPOSE_PROFILES=telemetry in .env. Root, because Docker's log files belong to root;
+  # it can only read them, has no extra rights and no open port.
+  collector:
+    <<: *service
+    profiles: [telemetry]
+    image: otel/opentelemetry-collector-contrib:0.142.0
+    command: ["--config=/etc/otelcol/collector.yaml"]
+    user: "0"
+    read_only: true
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:?}
+      TELEMETRY_ENDPOINT: ${TELEMETRY_ENDPOINT:-}
+      TELEMETRY_AUTHORIZATION: ${TELEMETRY_AUTHORIZATION:-}
+    volumes:
+      - ./collector:/etc/otelcol:ro
+      - collector-data:/var/lib/otelcol
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /:/hostfs:ro
+    cap_drop: [ALL]
+    mem_limit: 256m
+    networks: [web]
+
+networks:
+  web:
+  # No way out to the internet from here.
+  data:
+    internal: true
+
+volumes:
+  postgres-data:
+  caddy-data:
+  collector-data:
