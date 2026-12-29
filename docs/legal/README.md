@@ -26,6 +26,10 @@ price of the service; the hosting, email, storage and monitoring providers and t
    enough that no contract of sale is made on AgentShelf?
 8. Is the list of products that aren't allowed complete for the countries we serve?
 9. Are transfers of data to providers in other countries covered?
+10. Planned (M11, not built, ADR 0034): a chat on the website, also for visitors without an account. Messages go to
+    Anthropic and are deleted from our server after 24 hours. What must we tell people before their first message, and
+    is a notice that they are talking to an AI enough? Does the session cookie for visitors need consent? The
+    drafts don't cover the chat yet.
 
 ## What the product doesn't do yet
 - **There is no button to delete or export an account.** Requests go to the privacy address and are done by

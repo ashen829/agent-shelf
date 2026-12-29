@@ -253,6 +253,31 @@ Done when:
 - The connector is submitted to at least one AI connector directory.
 - The app runs in production, and the demo video is recorded.
 
+## M11: Chat on the website
+Status: planned, not started (ADR 0034, proposed). Decided by the owner on 2026-12-29: open to visitors, with limits.
+
+Scope:
+- A chat page where buyers describe what they need and get products, prices and a suggested quote request, without
+  connecting an assistant. Buyers check and send the request themselves.
+- A few free questions a day for visitors, showing only suppliers who allow it, without prices.
+- A monthly spending limit that holds with many questions at once.
+
+Slices:
+- 11a: ADR 0034 and this plan.
+- 11b: the `chat` module for signed-in buyers: conversations, the Claude adapter with its tools, limits, spending.
+- 11c: the chat page with streamed answers and product cards.
+- 11d: a suggested request from the chat goes into the buyer's request.
+- 11e: visitors: the suppliers' choice, the visitors' limits, and going on after signing up.
+- 11f: tests against the real Claude (needs the owner's OK, about $1), security review, load test with a
+  fake model, and the changes to the legal drafts.
+
+Done when:
+- A visitor finds a product by describing it, signs up, and sends a quote request that the right supplier approves.
+- At least 90% of a written set of 40 questions get a right answer from the real Claude, and no attempt to
+  trick it shows hidden data or a made-up price on a card.
+- The spending limit holds in a test with many questions at once, and the average cost per question is measured.
+- The legal texts that cover the chat are approved.
+
 ## Follow-ups from M0 (planned, not forgotten)
 - ~~Throttle failed dashboard logins~~ (issue #8): done in M6 slice 2a, ADR 0016.
 - ~~Email verification, so sign-up stops revealing registered emails~~: done in M6 slice 2b
