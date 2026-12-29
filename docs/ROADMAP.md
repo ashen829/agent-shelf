@@ -288,8 +288,9 @@ Scope:
 - A shop home page, categories with pictures, a product grid with filters and sorting, product and supplier pages, open
   to everyone.
 - Suppliers choose whether visitors see their prices.
+- Buyers save products and request an earlier quote again (ADR 0036).
 
-Later, each its own decision: saved products, "request again", messages and reviews; then orders and payments.
+Later, each its own decision: messages and reviews; then orders and payments.
 
 Done when:
 - A visitor finds a product by category or words, opens it, and asks for a quote after signing up.

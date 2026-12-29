@@ -137,3 +137,11 @@ change anything.**
 | Low | The sitemap lists the IDs of up to 25,000 public products | **Accepted**: that is its purpose |
 
 **Not covered:** a penetration test.
+
+## Saved products and "Request again" (M12, ADR 0036)
+Date: 2026-12-29. Scope: `/api/v1/buyer/marketplace/saved` and `/quotes/{id}/repeat`.
+
+- Buyers only, and every query is scoped by the signed-in buyer; another buyer's quote answers 404 (tests).
+- Prices, stock and suppliers follow today's choices, so an old list shows nothing that was hidden since (tests).
+- Only products buyers can find can be saved, at most 500 each, and calls count against the buyer's limits.
+- Changes need the CSRF header. Nothing is sent to a supplier by saving or repeating.

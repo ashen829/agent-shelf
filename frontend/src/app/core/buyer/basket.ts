@@ -61,6 +61,20 @@ export class Basket {
     );
   }
 
+  /**
+   * Adds several products at once, or none if they don't all fit. Known ones get the new quantity.
+   */
+  putAll(items: readonly BasketItem[]): boolean {
+    const added = new Map(items.map((i) => [i.productId, i]));
+    const kept = this.items().map((i) => added.get(i.productId) ?? i);
+    const next = [...kept, ...[...added.values()].filter((i) => !this.has(i.productId))];
+    if (next.length > MAX_ITEMS) {
+      return false;
+    }
+    this.save(next);
+    return true;
+  }
+
   remove(productIds: readonly string[]): void {
     this.save(this.items().filter((i) => !productIds.includes(i.productId)));
   }

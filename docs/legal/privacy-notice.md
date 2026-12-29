@@ -17,6 +17,7 @@ Version: draft of 2026-12-29. In force from: [date].
 | **Connected assistants:** name, permissions, when last used, tokens (hashes) | To let your AI assistant act for you, and to show you what is connected | Until you end the connection, or 30 days after it was last renewed |
 | **Quotes:** products, amounts, notes, delivery area, the buyer's details | So the supplier can answer | As long as the supplier's account exists |
 | **Calls of AI assistants:** tool, search words, result, time | Limits, security, and reports to suppliers about demand. In the marketplace, suppliers see only totals and never who searched | 90 days |
+| **Saved products of buyers:** which ones, their names and when | So you find them again on any device | Until you remove them or your account is deleted |
 | **Chats of buyers:** your questions, the answers, the products they show | To answer, and so you can go back to them on any device | Until you delete the chat or your account is deleted |
 | **Chats of visitors without an account:** the same, and a hash of a random code in a cookie | To answer, and so you can go back to them in the same browser | Until you delete the chat, or 400 days after your last question |
 | **Counts of chat questions:** your account, or hashes of the visitor's code and network address | To keep to the daily limits | Up to 2 days |

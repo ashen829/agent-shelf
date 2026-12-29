@@ -36,6 +36,7 @@ export class BuyerShell {
       path: '/buyer/request',
       label: this.basket.count() ? `Request (${this.basket.count()})` : 'Request',
     },
+    { path: '/buyer/saved', label: 'Saved' },
     { path: '/buyer/quotes', label: 'Quotes' },
     { path: '/buyer/account', label: 'Account' },
   ]);
