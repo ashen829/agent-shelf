@@ -13,6 +13,7 @@ import com.agentshelf.rules.PriceCalculator;
 import com.agentshelf.shared.CurrencyCode;
 import com.agentshelf.shared.DomainException;
 import com.agentshelf.shared.Money;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -74,8 +75,22 @@ public class MarketplaceCatalogService {
     Map<UUID, ListedSupplier> listed = listed(request.supplierId());
     Page<MarketplaceProduct> found = catalog.search(scope(listed), query, currency, page, size);
 
+    List<ProductHit> hits = hits(listed, found.getContent());
+    return new SearchResult(
+        hits, found.getNumber(), found.getSize(), found.getTotalElements(), found.getTotalPages());
+  }
+
+  /** These products as a search would show them; what buyers may not see is left out. */
+  @Transactional(readOnly = true)
+  public List<ProductHit> products(Collection<UUID> ids) {
+    Map<UUID, ListedSupplier> listed = listed(null);
+    return hits(listed, catalog.products(scope(listed), ids));
+  }
+
+  private List<ProductHit> hits(
+      Map<UUID, ListedSupplier> listed, List<MarketplaceProduct> products) {
     Map<UUID, Map<UUID, Money>> bases = new HashMap<>();
-    for (MarketplaceProduct p : found) {
+    for (MarketplaceProduct p : products) {
       Money price = p.price();
       if (price != null) {
         bases.computeIfAbsent(p.supplierId(), s -> new HashMap<>()).put(p.id(), price);
@@ -84,32 +99,29 @@ public class MarketplaceCatalogService {
     Map<UUID, Map<UUID, Money>> from = calculator.fromPricesOfSeveral(bases);
     Map<UUID, String> thumbnails =
         media.thumbnails(
-            found.stream().map(MarketplaceProduct::supplierId).collect(Collectors.toSet()),
-            found.stream().map(MarketplaceProduct::id).toList());
-    List<ProductHit> hits =
-        found.stream()
-            .map(p -> {
-              Money base = p.price();
-              return new ProductHit(
-                  p.id().toString(),
-                  p.sku(),
-                  p.name(),
-                  p.category(),
-                  p.unit(),
-                  base == null ? null : PriceText.of(base),
-                  base == null
-                      ? null
-                      : PriceText.of(
-                          from.getOrDefault(p.supplierId(), Map.of()).getOrDefault(p.id(), base)),
-                  base == null,
-                  p.inStock(),
-                  thumbnails.get(p.id()),
-                  AgentInputs.rounded(p.distanceKm()),
-                  SupplierInfo.of(Objects.requireNonNull(listed.get(p.supplierId()))));
-            })
-            .toList();
-    return new SearchResult(
-        hits, found.getNumber(), found.getSize(), found.getTotalElements(), found.getTotalPages());
+            products.stream().map(MarketplaceProduct::supplierId).collect(Collectors.toSet()),
+            products.stream().map(MarketplaceProduct::id).toList());
+    return products.stream()
+        .map(p -> {
+          Money base = p.price();
+          return new ProductHit(
+              p.id().toString(),
+              p.sku(),
+              p.name(),
+              p.category(),
+              p.unit(),
+              base == null ? null : PriceText.of(base),
+              base == null
+                  ? null
+                  : PriceText.of(
+                      from.getOrDefault(p.supplierId(), Map.of()).getOrDefault(p.id(), base)),
+              base == null,
+              p.inStock(),
+              thumbnails.get(p.id()),
+              AgentInputs.rounded(p.distanceKm()),
+              SupplierInfo.of(Objects.requireNonNull(listed.get(p.supplierId()))));
+        })
+        .toList();
   }
 
   /** The categories of all listed suppliers by name, with the fields an agent can filter by. */

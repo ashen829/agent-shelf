@@ -72,7 +72,7 @@ class SecurityConfig {
                 // Each kind of account reaches its own endpoints and nothing else (ADR 0029).
                 .requestMatchers("/api/v1/admin/**")
                 .hasRole(AdminSessionUser.ROLE)
-                .requestMatchers("/api/v1/buyer/**")
+                .requestMatchers("/api/v1/buyer/**", "/api/v1/chats", "/api/v1/chats/**")
                 .hasRole(BuyerSessionUser.ROLE)
                 .requestMatchers("/api/**")
                 .hasAnyRole(Role.OWNER.name(), Role.STAFF.name())

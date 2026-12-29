@@ -1,0 +1,60 @@
+package com.agentshelf.chat.internal.model;
+
+import java.math.BigDecimal;
+import java.time.Duration;
+import org.jspecify.annotations.Nullable;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
+
+/**
+ * Settings of the chat ({@code agentshelf.chat.*}, ADR 0034). Off by default; turning it on needs
+ * the marketplace and the Claude key in {@code AGENTSHELF_CLAUDE_KEY}.
+ *
+ * @param claudeKey the Claude API key; never logged
+ * @param baseUrl only for tests against a fake API; empty means the real API
+ * @param monthlyBudgetUsd the chat pauses when a month's answers cost this much
+ * @param buyerQuestionsPerDay questions one buyer may ask in a UTC day
+ * @param questionsPerChat then a new chat is needed: the whole chat is sent again each time
+ * @param answerTime longest time for one answer
+ * @param answersAtOnce answers one instance writes at the same time
+ */
+@ConfigurationProperties("agentshelf.chat")
+public record ChatProperties(
+    @DefaultValue("false") boolean enabled,
+    @Nullable String claudeKey,
+    @DefaultValue("claude-haiku-5-5") String model,
+    @Nullable String baseUrl,
+    @DefaultValue("20") BigDecimal monthlyBudgetUsd,
+    @DefaultValue("50") int buyerQuestionsPerDay,
+    @DefaultValue("20") int questionsPerChat,
+    @DefaultValue("60s") Duration answerTime,
+    @DefaultValue("40") int answersAtOnce,
+    @DefaultValue Pricing pricing) {
+
+  public ChatProperties {
+    if (monthlyBudgetUsd.signum() < 0
+        || buyerQuestionsPerDay < 1
+        || questionsPerChat < 1
+        || answersAtOnce < 1
+        || !answerTime.isPositive()) {
+      throw new IllegalArgumentException("agentshelf.chat limits must be positive.");
+    }
+  }
+
+  /**
+   * Dollars per million tokens for the configured model (the defaults are Claude Haiku 5.5). Cached
+   * reads and writes are multiples of the input price.
+   */
+  public record Pricing(
+      @DefaultValue("0.10") BigDecimal inputPerMillion,
+      @DefaultValue("0.50") BigDecimal outputPerMillion,
+      @DefaultValue("0.10") BigDecimal cacheReadMultiplier,
+      @DefaultValue("1.25") BigDecimal cacheWriteMultiplier) {}
+
+  @Override
+  public String toString() {
+    // Keeps the key out of logs and error messages.
+    return "ChatProperties[enabled=%s, model=%s, monthlyBudgetUsd=%s]"
+        .formatted(enabled, model, monthlyBudgetUsd);
+  }
+}

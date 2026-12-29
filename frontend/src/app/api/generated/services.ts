@@ -12,6 +12,7 @@ export { BuyersApi } from './services/buyers-api';
 export { ConnectionsApi } from './services/connections-api';
 export { BuyerMarketplaceApi } from './services/buyer-marketplace-api';
 export { CategoriesApi } from './services/categories-api';
+export { ChatApi } from './services/chat-api';
 export { AiSuggestionsApi } from './services/ai-suggestions-api';
 export { ImportsApi } from './services/imports-api';
 export { InsightsApi } from './services/insights-api';

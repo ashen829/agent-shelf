@@ -131,6 +131,13 @@ agentshelf:
   enrichment:
     enabled: ${AGENTSHELF_ENRICHMENT_ENABLED:false}
     claude-key: ${AGENTSHELF_CLAUDE_KEY:}
+  chat:
+    # The chat on the website (ADR 0034). Needs the marketplace and the Claude key, and costs money
+    # per question. It pauses when a month's answers cost the budget.
+    enabled: ${AGENTSHELF_CHAT_ENABLED:false}
+    claude-key: ${AGENTSHELF_CLAUDE_KEY:}
+    monthly-budget-usd: ${AGENTSHELF_CHAT_MONTHLY_BUDGET_USD:20}
+    buyer-questions-per-day: ${AGENTSHELF_CHAT_BUYER_QUESTIONS_PER_DAY:50}
 
 springdoc:
   api-docs:

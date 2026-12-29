@@ -66,6 +66,9 @@
     "description" : "API keys that let AI buying agents reach the catalog",
     "name" : "Agent access"
   }, {
+    "description" : "Finding products by describing them (ADR 0034)",
+    "name" : "Chat"
+  }, {
     "description" : "Platform admins look up and suspend buyers (ADR 0029)",
     "name" : "Admin buyers"
   } ],
@@ -3578,6 +3581,272 @@
         },
         "summary" : "Starter templates (vehicles, groceries and more) to copy into a category",
         "tags" : [ "Categories" ]
+      }
+    },
+    "/api/v1/chats" : {
+      "get" : {
+        "operationId" : "listChats",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChatPage"
+                }
+              }
+            },
+            "description" : "A page of chats"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in as a buyer"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such chat, or the chat is not open"
+          }
+        },
+        "summary" : "Past chats, the last used first",
+        "tags" : [ "Chat" ]
+      }
+    },
+    "/api/v1/chats/allowance" : {
+      "get" : {
+        "operationId" : "getChatAllowance",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChatAllowance"
+                }
+              }
+            },
+            "description" : "The questions left"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in as a buyer"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such chat, or the chat is not open"
+          }
+        },
+        "summary" : "How many questions are left today",
+        "tags" : [ "Chat" ]
+      }
+    },
+    "/api/v1/chats/questions" : {
+      "post" : {
+        "operationId" : "askChat",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChatQuestionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "text/event-stream" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChatEvent"
+                }
+              }
+            },
+            "description" : "Events; the data of each one is a ChatEvent"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in as a buyer"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such chat, or the chat is not open"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The chat's last answer is still being written"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a question, or the chat is full; the detail says why"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "A limit is reached; the detail says which, see also Retry-After"
+          }
+        },
+        "summary" : "Ask a question. The answer arrives as server-sent events",
+        "tags" : [ "Chat" ]
+      }
+    },
+    "/api/v1/chats/{id}" : {
+      "delete" : {
+        "operationId" : "deleteChat",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Deleted"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in as a buyer"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such chat, or the chat is not open"
+          }
+        },
+        "summary" : "Delete a chat for good",
+        "tags" : [ "Chat" ]
+      },
+      "get" : {
+        "operationId" : "getChat",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChatResponse"
+                }
+              }
+            },
+            "description" : "The chat"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in as a buyer"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such chat, or the chat is not open"
+          }
+        },
+        "summary" : "One chat with all its questions and answers",
+        "tags" : [ "Chat" ]
       }
     },
     "/api/v1/enrichment" : {
@@ -8186,6 +8455,235 @@
         },
         "required" : [ "items", "page", "size", "totalItems", "totalPages" ]
       },
+      "ChatAllowance" : {
+        "type" : "object",
+        "properties" : {
+          "left" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Questions left today"
+          },
+          "perDay" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Questions a day"
+          }
+        },
+        "required" : [ "left", "perDay" ]
+      },
+      "ChatEvent" : {
+        "type" : "object",
+        "description" : "One event while an answer is written. Its type says which fields are set",
+        "properties" : {
+          "chatId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "full" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "lookup" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "PRODUCTS", "CATEGORIES", "PRODUCT", "PRICE" ]
+          },
+          "questionId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "questionsLeft" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "text" : {
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          },
+          "turn" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/ChatTurn"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "STARTED", "WORKING", "TEXT", "DONE" ]
+          }
+        },
+        "required" : [ "type" ]
+      },
+      "ChatMoney" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "string",
+            "description" : "Decimal, 4 places",
+            "example" : "12.5000"
+          },
+          "currency" : {
+            "type" : "string",
+            "example" : "USD"
+          }
+        },
+        "required" : [ "amount", "currency" ]
+      },
+      "ChatPage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ChatSummary"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ]
+      },
+      "ChatProduct" : {
+        "type" : "object",
+        "properties" : {
+          "fromPrice" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/ChatMoney",
+            "description" : "The lowest unit price; null: by quote only"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "inStock" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "supplierCity" : {
+            "type" : [ "string", "null" ]
+          },
+          "supplierId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "supplierName" : {
+            "type" : "string"
+          },
+          "thumbnailUrl" : {
+            "type" : [ "string", "null" ]
+          },
+          "unit" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "id", "inStock", "name", "supplierId", "supplierName" ]
+      },
+      "ChatQuestionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "chatId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid",
+            "description" : "The chat to go on with; empty: a new one"
+          },
+          "text" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "text" ]
+      },
+      "ChatResponse" : {
+        "type" : "object",
+        "properties" : {
+          "full" : {
+            "type" : "boolean",
+            "description" : "No more questions fit: a new chat is needed"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "turns" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ChatTurn"
+            }
+          }
+        },
+        "required" : [ "full", "id", "title", "turns" ]
+      },
+      "ChatSummary" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lastAskedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "lastAskedAt", "title" ]
+      },
+      "ChatTurn" : {
+        "type" : "object",
+        "description" : "A question and its answer",
+        "properties" : {
+          "answer" : {
+            "type" : "string"
+          },
+          "askedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "goneProducts" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Products the answer was about that can't be seen any more"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "products" : {
+            "type" : "array",
+            "description" : "The products the answer is about, as they are today",
+            "items" : {
+              "$ref" : "#/components/schemas/ChatProduct"
+            }
+          },
+          "question" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "ANSWERING", "ANSWERED", "DECLINED", "FAILED" ]
+          }
+        },
+        "required" : [ "answer", "askedAt", "goneProducts", "id", "products", "question", "status" ]
+      },
       "CheckedCompanyResponse" : {
         "type" : "object",
         "properties" : {
@@ -10553,6 +11051,9 @@
             "type" : "null",
             "$ref" : "#/components/schemas/TermsResponse"
           },
+          "chatOpen" : {
+            "type" : "boolean"
+          },
           "company" : {
             "type" : [ "string", "null" ]
           },
@@ -10570,7 +11071,7 @@
             "$ref" : "#/components/schemas/TermsResponse"
           }
         },
-        "required" : [ "marketplaceOpen" ]
+        "required" : [ "chatOpen", "marketplaceOpen" ]
       },
       "SkuPhotoResponse" : {
         "type" : "object",

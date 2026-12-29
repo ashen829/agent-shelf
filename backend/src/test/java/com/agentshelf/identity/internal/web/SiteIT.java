@@ -39,6 +39,7 @@ class SiteIT {
     assertThat(site.path("privacyUrl").asString()).isEqualTo("https://example.com/privacy");
     assertThat(site.path("contactEmail").isNull()).isTrue();
     assertThat(site.path("marketplaceOpen").asBoolean()).isFalse();
+    assertThat(site.path("chatOpen").asBoolean(true)).isFalse();
     assertThat(BrowserClient.open(port).post("/api/v1/site", "{}").statusCode()).isEqualTo(401);
   }
 

@@ -4,6 +4,7 @@
 import { TermsResponse } from '../models/terms-response';
 export interface SiteResponse {
   buyerTerms?: TermsResponse;
+  chatOpen: boolean;
   company?: (string | null);
   contactEmail?: (string | null);
   marketplaceOpen: boolean;

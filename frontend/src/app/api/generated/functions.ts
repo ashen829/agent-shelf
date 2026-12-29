@@ -115,6 +115,16 @@ export type { DeleteCategory$Params as DeleteCategory$Params } from './fn/catego
 export { deleteCategory as deleteCategory } from './fn/categories/delete-category';
 export type { ListCategoryTemplates$Params as ListCategoryTemplates$Params } from './fn/categories/list-category-templates';
 export { listCategoryTemplates as listCategoryTemplates } from './fn/categories/list-category-templates';
+export type { ListChats$Params as ListChats$Params } from './fn/chat/list-chats';
+export { listChats as listChats } from './fn/chat/list-chats';
+export type { GetChatAllowance$Params as GetChatAllowance$Params } from './fn/chat/get-chat-allowance';
+export { getChatAllowance as getChatAllowance } from './fn/chat/get-chat-allowance';
+export type { AskChat$Params as AskChat$Params } from './fn/chat/ask-chat';
+export { askChat as askChat } from './fn/chat/ask-chat';
+export type { GetChat$Params as GetChat$Params } from './fn/chat/get-chat';
+export { getChat as getChat } from './fn/chat/get-chat';
+export type { DeleteChat$Params as DeleteChat$Params } from './fn/chat/delete-chat';
+export { deleteChat as deleteChat } from './fn/chat/delete-chat';
 export type { GetEnrichmentOverview$Params as GetEnrichmentOverview$Params } from './fn/ai-suggestions/get-enrichment-overview';
 export { getEnrichmentOverview as getEnrichmentOverview } from './fn/ai-suggestions/get-enrichment-overview';
 export type { DismissEnrichmentFlag$Params as DismissEnrichmentFlag$Params } from './fn/ai-suggestions/dismiss-enrichment-flag';

@@ -1,6 +1,8 @@
 package com.agentshelf.catalog;
 
 import com.agentshelf.catalog.internal.application.MarketplaceSearch;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -32,6 +34,15 @@ public class MarketplaceCatalog {
   public Page<MarketplaceProduct> search(
       MarketplaceScope scope, CatalogSearch query, @Nullable String currency, int page, int size) {
     return search.search(scope, query, currency, page, size);
+  }
+
+  /**
+   * These products, as a search would show them, in no particular order. Those that are not active
+   * or not of a supplier in the scope are left out.
+   */
+  @Transactional(readOnly = true)
+  public List<MarketplaceProduct> products(MarketplaceScope scope, Collection<UUID> productIds) {
+    return search.products(scope, productIds);
   }
 
   /** The category names listed suppliers have active products in, by name. */

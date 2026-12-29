@@ -35,6 +35,7 @@ export const SITE: SiteResponse = {
   contactEmail: 'help@example.com',
   privacyUrl: 'https://example.com/privacy',
   marketplaceOpen: true,
+  chatOpen: true,
 };
 
 /** A Spring problem detail body as the backend sends it. */
