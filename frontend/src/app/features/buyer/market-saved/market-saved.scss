@@ -24,6 +24,7 @@ app-product-photo {
   width: 64px;
   border: 1px solid var(--app-line);
   border-radius: 6px;
+  box-sizing: border-box;
 }
 
 .what {
