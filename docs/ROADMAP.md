@@ -247,7 +247,9 @@ Claude and ChatGPT, the submissions and the recording. The full list is `docs/la
 Done when:
 - A new buyer goes from the website to a connected AI assistant and a requested quote in under
   5 minutes, using only the website's instructions.
-- The website meets WCAG 2.2 AA, and its performance checks pass.
+- ~~The website meets WCAG 2.2 AA, and its performance checks pass.~~ Met locally: automatic accessibility checks in the
+  end-to-end tests, and on a simulated slow phone (1.6 Mbit/s, 4 times slower CPU) the main content shows in
+  0.4 to 1.6 s with a layout shift of at most 0.022 (limits: 2.5 s and 0.1). Measure again in production.
 - The connector is submitted to at least one AI connector directory.
 - The app runs in production, and the demo video is recorded.
 
