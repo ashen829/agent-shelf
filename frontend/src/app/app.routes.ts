@@ -179,6 +179,11 @@ const app: Routes = [
           import('./features/buyer/market-search/market-search').then((m) => m.MarketSearch),
       },
       {
+        path: 'chat',
+        title: 'Chat · AgentShelf',
+        loadComponent: () => import('./features/chat/chat').then((m) => m.Chat),
+      },
+      {
         path: 'products/:id',
         title: 'Product · AgentShelf',
         loadComponent: () =>

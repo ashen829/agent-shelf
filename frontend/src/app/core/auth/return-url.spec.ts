@@ -29,7 +29,13 @@ describe('safeReturnUrl', () => {
 });
 
 describe('adminReturnUrl', () => {
-  it.each(['/admin/listings/42', '/admin/log?page=1', '/admin/team'])('keeps %s', (url) => {
+  it.each([
+    '/admin/listings/42',
+    '/admin/reports',
+    '/admin/buyers',
+    '/admin/log?page=1',
+    '/admin/team',
+  ])('keeps %s', (url) => {
     expect(adminReturnUrl(url)).toBe(url);
   });
 
@@ -51,6 +57,7 @@ describe('buyerReturnUrl', () => {
     expect(buyerReturnUrl('/oauth2/authorize?client_id=x')).toBe('/oauth2/authorize?client_id=x');
     expect(buyerReturnUrl('/buyer/search?q=pipe')).toBe('/buyer/search?q=pipe');
     expect(buyerReturnUrl('/buyer/quotes/q1')).toBe('/buyer/quotes/q1');
+    expect(buyerReturnUrl('/buyer/chat?chat=c1')).toBe('/buyer/chat?chat=c1');
     expect(buyerReturnUrl('/buyer/searches')).toBe('/buyer/account');
     expect(buyerReturnUrl('/oauth2/token')).toBe('/buyer/account');
     expect(buyerReturnUrl('/buyer/login')).toBe('/buyer/account');

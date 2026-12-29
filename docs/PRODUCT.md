@@ -95,6 +95,10 @@
 18. **Accepting the terms** (M10, ADR 0033; off until the texts are set): suppliers accept the supplier agreement
     and buyers the buyer terms when they choose their password. We store the version and the time. A new version
     shows a notice until it is accepted. The privacy notice is linked where we ask for personal data.
+19. **Chat** (M11, ADR 0034; off by default) at `/buyer/chat`: a buyer describes what they need, and an AI finds it with
+    the listed suppliers. The answer appears while it is written, with cards of the products it is about: price, stock
+    and supplier come from the server. Past chats are kept until the buyer deletes them and open on every device. They
+    show today's prices, and nothing a supplier hid or took down since. 50 questions a day, 20 in one chat.
 
 Planned after M6 (see `ROADMAP.md`, M7–M10): suppliers from any industry with custom fields,
 photos, videos and locations; one marketplace connector for every listed supplier, with OAuth
@@ -206,6 +210,12 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
   ID. The original is kept privately until processed; deleted and rejected rows are cleaned up by
   a job.
 - `upload_window`: supplier_id, window_start, uploads (the per-minute upload limit)
+
+**chat** (M11)
+- `conversation`: buyer_id, title, last_asked_at
+- `question`: conversation_id, place, text, status (`ANSWERING`, `ANSWERED`, `DECLINED`, `FAILED`), answer, found (product
+  IDs, numbered over the whole conversation), shown (numbers of the products in the answer), model, tokens, cost_usd
+- `daily_questions`: who, day, count. `spending`: window, amount_usd
 
 **insights**
 - `agent_event`: supplier_id, buyer_agent_id, agent_name, tool, query, category, filters

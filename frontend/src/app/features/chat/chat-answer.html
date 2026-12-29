@@ -1,0 +1,54 @@
+@let t = turn();
+@if (t.answer) {
+  <p class="text">{{ t.answer }}</p>
+}
+@switch (t.status) {
+  @case ('FAILED') {
+    <p class="app-warning">
+      The answer could not be finished. This question doesn’t count. Ask again, or
+      <a routerLink="/buyer/search">search the products yourself</a>.
+    </p>
+  }
+  @case ('DECLINED') {
+    <p class="app-warning">
+      The assistant can’t help with this question. Ask it in another way, or
+      <a routerLink="/buyer/search">search the products yourself</a>.
+    </p>
+  }
+}
+@if (t.products.length > 0) {
+  <ul class="products" aria-label="Products in this answer">
+    @for (p of t.products; track p.id) {
+      <li>
+        @if (p.thumbnailUrl; as url) {
+          <img [src]="url" alt="" loading="lazy" width="48" height="48" />
+        } @else {
+          <span class="no-photo" aria-hidden="true"></span>
+        }
+        <div class="what">
+          <a [routerLink]="['/buyer/products', p.id]">{{ p.name }}</a>
+          <p>{{ p.supplierName }}{{ p.supplierCity ? ' · ' + p.supplierCity : '' }}</p>
+        </div>
+        <div class="terms">
+          @if (p.fromPrice; as price) {
+            <span
+              >From {{ formatPrice(price.amount, price.currency)
+              }}{{ p.unit ? ' / ' + p.unit : '' }}</span
+            >
+          } @else {
+            <span>Price by quote</span>
+          }
+          <app-status-chip [tone]="p.inStock ? 'success' : 'neutral'">{{
+            p.inStock ? 'In stock' : 'Out of stock'
+          }}</app-status-chip>
+        </div>
+      </li>
+    }
+  </ul>
+}
+@if (t.goneProducts > 0) {
+  <p class="gone">
+    {{ t.goneProducts === 1 ? 'One product' : t.goneProducts + ' products' }} from this answer can’t
+    be seen any more.
+  </p>
+}

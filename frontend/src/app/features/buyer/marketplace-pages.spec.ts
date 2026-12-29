@@ -12,7 +12,7 @@ import {
 } from '../../api/generated/models';
 import { Basket, BasketItem } from '../../core/buyer/basket';
 import { BuyerStore } from '../../core/buyer/buyer-store';
-import { appTestProviders, problem } from '../../testing/test-setup';
+import { appTestProviders, problem, SITE } from '../../testing/test-setup';
 
 const API = '/api/v1/buyer/marketplace';
 const BUYER: BuyerResponse = {
@@ -106,6 +106,8 @@ async function open(url: string): Promise<void> {
   });
   await vi.waitFor(() => http.expectOne('/api/v1/buyer/me').flush(BUYER));
   harness = await opened;
+  // The menu asks whether the chat is open.
+  await vi.waitFor(() => http.expectOne('/api/v1/site').flush(SITE));
   page = harness.fixture.nativeElement as HTMLElement;
   harness.detectChanges();
 }

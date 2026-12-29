@@ -266,7 +266,7 @@ Slices:
 - ~~11a: ADR 0034 and this plan.~~ Done.
 - ~~11b: the `chat` module for signed-in buyers: conversations that are kept, the Claude adapter with its tools, limits,
   spending.~~ Done, off by default.
-- 11c: the chat page with streamed answers, product cards and past chats.
+- ~~11c: the chat page with streamed answers, product cards and past chats.~~ Done.
 - 11d: a suggested request from the chat goes into the buyer's request.
 - 11e: visitors: the suppliers' choice, the visitors' limits, and going on after signing up.
 - 11f: tests against the real Claude (needs the owner's OK, about $1), security review, load test with a

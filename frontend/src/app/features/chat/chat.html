@@ -1,0 +1,145 @@
+<app-page-header
+  title="Chat"
+  description="Describe what you need. An AI finds it with our suppliers. Nothing is ordered here."
+>
+  <ng-container actions>
+    <button
+      class="toggle"
+      mat-stroked-button
+      type="button"
+      aria-controls="past-chats"
+      [attr.aria-expanded]="showChats()"
+      (click)="showChats.set(!showChats())"
+    >
+      Past chats
+    </button>
+    <a mat-stroked-button [routerLink]="[]" [queryParams]="{ chat: null }">New chat</a>
+  </ng-container>
+</app-page-header>
+
+<div class="columns">
+  <nav id="past-chats" class="past" [class.open]="showChats()" aria-labelledby="past-title">
+    <h2 id="past-title">Past chats</h2>
+    @if (chatsError()) {
+      <p class="quiet" role="alert">Your past chats could not be loaded.</p>
+      <button mat-button type="button" (click)="more()">Try again</button>
+    } @else if (chats().length === 0) {
+      <p class="quiet">Your chats are kept here until you delete them.</p>
+    }
+    <ul>
+      @for (c of chats(); track c.id) {
+        <li>
+          <a
+            [routerLink]="[]"
+            [queryParams]="{ chat: c.id }"
+            [attr.aria-current]="c.id === id() ? 'page' : null"
+          >
+            <span class="name">{{ c.title }}</span>
+            <span class="quiet">{{ relativeTime(c.lastAskedAt) }}</span>
+          </a>
+        </li>
+      }
+    </ul>
+    @if (!chatsError() && chats().length < totalChats()) {
+      <button mat-button type="button" (click)="more()">Show older chats</button>
+    }
+  </nav>
+
+  <section class="talk" aria-label="Conversation">
+    @if (loading()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Loading the chat" />
+    }
+    @if (loadError(); as message) {
+      <div class="app-alert" role="alert">
+        <p>{{ message }}</p>
+        <button mat-stroked-button type="button" (click)="retry()">Try again</button>
+      </div>
+    }
+    @if (empty()) {
+      <div class="app-empty">
+        <h2>What are you looking for?</h2>
+        <p>Say what it is for, how much you need and where, in your own words and language.</p>
+        <div class="examples">
+          @for (e of examples; track e) {
+            <button mat-stroked-button type="button" (click)="use(e)">{{ e }}</button>
+          }
+        </div>
+      </div>
+    } @else if (title()) {
+      <header class="head">
+        <h2>{{ title() }}</h2>
+        <button mat-button type="button" (click)="remove()">Delete chat</button>
+      </header>
+    }
+
+    <ol class="turns">
+      @for (t of turns(); track t.id) {
+        <li>
+          <p class="question"><span class="visually-hidden">You: </span>{{ t.question }}</p>
+          @if (t.status === 'ANSWERING') {
+            <p class="doing">Still writing the answer…</p>
+          } @else {
+            <app-chat-answer [turn]="t" />
+          }
+        </li>
+      }
+      @if (live(); as l) {
+        <li>
+          <p class="question"><span class="visually-hidden">You: </span>{{ l.question }}</p>
+          @if (l.text) {
+            <p class="writing">{{ l.text }}</p>
+          }
+          @if (l.doing) {
+            <p class="doing">{{ l.doing }}</p>
+          }
+        </li>
+      }
+    </ol>
+    <p class="visually-hidden" role="status">{{ live()?.doing || announcement() }}</p>
+
+    <form class="ask" (submit)="$event.preventDefault(); send()">
+      @if (sendError(); as message) {
+        <p class="app-alert" role="alert">
+          {{ message }} <a routerLink="/buyer/search">Search products</a>
+        </p>
+      }
+      @if (full()) {
+        <p class="app-warning">
+          This chat is full.
+          <a [routerLink]="[]" [queryParams]="{ chat: null }">Start a new one</a> to go on.
+        </p>
+      } @else {
+        <div class="line">
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>Your question</mat-label>
+            <textarea
+              #box
+              matInput
+              cdkTextareaAutosize
+              cdkAutosizeMinRows="1"
+              cdkAutosizeMaxRows="6"
+              autocomplete="off"
+              [attr.maxlength]="max"
+              [value]="question()"
+              (input)="question.set(box.value)"
+              (keydown.enter)="enter($event)"
+            ></textarea>
+          </mat-form-field>
+          <button mat-flat-button type="submit" [disabled]="waiting() || !question().trim()">
+            Send
+          </button>
+        </div>
+      }
+      <p class="notice">
+        Answers are written by an AI and can be wrong. Check the product before you ask for a quote.
+        Don’t write anything secret.
+        @if (site()?.privacyUrl; as url) {
+          <a [href]="url" target="_blank" rel="noopener">Privacy notice</a>.
+        }
+        @if (allowance(); as a) {
+          {{ a.left }} of {{ a.perDay }} questions left today.
+        }
+      </p>
+    </form>
+  </section>
+</div>
