@@ -148,7 +148,7 @@ services:
   collector:
     <<: *service
     profiles: [telemetry]
-    image: otel/opentelemetry-collector-contrib:0.142.0
+    image: otel/opentelemetry-collector-contrib:0.167.0
     command: ["--config=/etc/otelcol/collector.yaml"]
     user: "0"
     read_only: true
