@@ -66,6 +66,8 @@ public class Quote {
   private @Nullable UUID decidedBy;
   private @Nullable String supplierMessage;
   private @Nullable BigDecimal finalSubtotalAmount;
+  private @Nullable Instant answeredAt;
+  private int offerCount;
   private Instant updatedAt;
   @Version private @Nullable Long version;
 
@@ -118,9 +120,10 @@ public class Quote {
     itemCount = items.size();
   }
 
-  /** What the quote is now: a PENDING quote past its time reads as EXPIRED. */
+  /** What the quote is now: a request or an offer nobody answered in time reads as EXPIRED. */
   public QuoteStatus effectiveStatus(Instant now) {
-    return status == QuoteStatus.PENDING && !expiresAt.isAfter(now) ? QuoteStatus.EXPIRED : status;
+    boolean waiting = status == QuoteStatus.PENDING || status == QuoteStatus.OFFERED;
+    return waiting && !expiresAt.isAfter(now) ? QuoteStatus.EXPIRED : status;
   }
 
   /**
@@ -135,9 +138,56 @@ public class Quote {
       Instant validUntil,
       UUID userId,
       Instant now) {
+    requirePending(now);
+    settle(decisions, message, validUntil);
+    decide(QuoteStatus.APPROVED, userId, now);
+  }
+
+  /**
+   * Offers the buyer other terms, which they accept or decline. A new offer replaces an open one.
+   *
+   * @throws DomainException if the quote is not open, nobody can answer an offer, there were too
+   *     many, or the lines don't fit the quote
+   */
+  public void offer(
+      List<LineDecision> decisions,
+      @Nullable String message,
+      Instant validUntil,
+      UUID userId,
+      Instant now) {
     requireOpen(now);
+    if (buyer() == null) {
+      throw new DomainException(
+          "This quote came with one of your agent keys, so nobody can answer an offer. Approve it"
+              + " with your changes instead.");
+    }
+    if (offerCount >= QuoteRules.MAX_OFFERS) {
+      throw new DomainException(
+          "You made " + QuoteRules.MAX_OFFERS + " offers on this quote, which is the most.");
+    }
+    settle(decisions, message, validUntil);
+    offerCount++;
+    decide(QuoteStatus.OFFERED, userId, now);
+  }
+
+  /** The buyer takes the supplier's offer as it is. It is valid until {@code validUntil}. */
+  public void acceptOffer(Instant validUntil, Instant now) {
+    requireOffered(now);
+    this.status = QuoteStatus.APPROVED;
+    this.answeredAt = now.truncatedTo(ChronoUnit.MICROS);
+    this.expiresAt = validUntil.truncatedTo(ChronoUnit.MICROS);
+  }
+
+  /** The buyer doesn't want the supplier's offer. */
+  public void declineOffer(Instant now) {
+    requireOffered(now);
+    this.status = QuoteStatus.DECLINED;
+    this.answeredAt = now.truncatedTo(ChronoUnit.MICROS);
+  }
+
+  private void settle(List<LineDecision> decisions, @Nullable String message, Instant validUntil) {
     if (decisions.isEmpty()) {
-      throw new DomainException("Keep at least one line to approve a quote.");
+      throw new DomainException("Keep at least one line.");
     }
     if (decisions.size() > items.size()) {
       throw new DomainException("The lines don't match this quote.");
@@ -178,11 +228,10 @@ public class Quote {
     this.finalSubtotalAmount = total;
     this.supplierMessage = QuoteRules.validMessage(message, "message");
     this.expiresAt = validUntil.truncatedTo(ChronoUnit.MICROS);
-    decide(QuoteStatus.APPROVED, userId, now);
   }
 
   /**
-   * Rejects the quote, with a reason the agent can read.
+   * Rejects the quote, with a reason the agent can read. An open offer is withdrawn by it.
    *
    * @throws DomainException if the quote is not open or there is no reason
    */
@@ -193,16 +242,34 @@ public class Quote {
       throw new DomainException("Give the agent a reason.");
     }
     this.supplierMessage = text;
+    this.finalSubtotalAmount = null;
+    items.forEach(QuoteItem::clearDecision);
     decide(QuoteStatus.REJECTED, userId, now);
+  }
+
+  private void requirePending(Instant now) {
+    requireOpen(now);
+    if (status == QuoteStatus.OFFERED) {
+      throw new DomainException("You made an offer on this quote. The buyer answers it.");
+    }
   }
 
   private void requireOpen(Instant now) {
     QuoteStatus current = effectiveStatus(now);
-    if (current != QuoteStatus.PENDING) {
+    if (current != QuoteStatus.PENDING && current != QuoteStatus.OFFERED) {
       throw new DomainException(
           current == QuoteStatus.EXPIRED
               ? "This quote has expired, so it can't be decided any more."
               : "This quote was already " + status.name().toLowerCase(Locale.ROOT) + ".");
+    }
+  }
+
+  private void requireOffered(Instant now) {
+    if (effectiveStatus(now) != QuoteStatus.OFFERED) {
+      throw new DomainException(
+          status == QuoteStatus.OFFERED || status == QuoteStatus.EXPIRED
+              ? "This offer has run out. You can ask for a new quote."
+              : "There is no open offer on this quote.");
     }
   }
 
@@ -298,6 +365,15 @@ public class Quote {
 
   public @Nullable Instant decidedAt() {
     return decidedAt;
+  }
+
+  /** When the buyer accepted or declined an offer. */
+  public @Nullable Instant answeredAt() {
+    return answeredAt;
+  }
+
+  public int offerCount() {
+    return offerCount;
   }
 
   public @Nullable String supplierMessage() {

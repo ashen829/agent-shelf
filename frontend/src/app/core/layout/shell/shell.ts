@@ -84,6 +84,17 @@ export class Shell {
       ],
     },
   ];
+  /** What the badge and the dot at "Quotes" mean, in words. */
+  protected readonly waiting = computed(() => {
+    const count = this.pending.count() ?? 0;
+    const unread = this.pending.unread();
+    return [
+      count && `${count === 1 ? '1 quote waits' : `${count} quotes wait`} for your answer`,
+      unread && `${unread === 1 ? '1 quote has' : `${unread} quotes have`} new messages`,
+    ]
+      .filter(Boolean)
+      .join(', ');
+  });
   protected readonly groups = computed(() =>
     this.allGroups.map((group) => ({
       ...group,

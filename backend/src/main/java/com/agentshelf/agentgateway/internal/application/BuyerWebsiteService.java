@@ -4,6 +4,9 @@ import com.agentshelf.agentgateway.MarketAudience;
 import com.agentshelf.agentgateway.internal.security.AgentPrincipal.BuyerAssistant;
 import com.agentshelf.catalog.SearchSuggestions;
 import com.agentshelf.identity.CurrentBuyer;
+import com.agentshelf.quotes.QuoteConversations;
+import com.agentshelf.quotes.QuoteMessage;
+import com.agentshelf.quotes.QuoteParty;
 import com.agentshelf.shared.DomainException;
 import com.agentshelf.shared.NotFoundException;
 import com.agentshelf.shared.TooManyRequestsException;
@@ -16,6 +19,7 @@ import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.QueryTimeoutException;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 
 /**
@@ -31,6 +35,7 @@ public class BuyerWebsiteService {
 
   private final MarketplaceCatalogService catalog;
   private final MarketplaceQuoteService quotes;
+  private final QuoteConversations conversations;
   private final MarketplaceReportService reports;
   private final BuyerListService lists;
   private final AgentCallGate gate;
@@ -40,6 +45,7 @@ public class BuyerWebsiteService {
   BuyerWebsiteService(
       MarketplaceCatalogService catalog,
       MarketplaceQuoteService quotes,
+      QuoteConversations conversations,
       MarketplaceReportService reports,
       BuyerListService lists,
       AgentCallGate gate,
@@ -47,6 +53,7 @@ public class BuyerWebsiteService {
       @Value("${agentshelf.marketplace.enabled:false}") boolean open) {
     this.catalog = catalog;
     this.quotes = quotes;
+    this.conversations = conversations;
     this.reports = reports;
     this.lists = lists;
     this.gate = gate;
@@ -136,6 +143,34 @@ public class BuyerWebsiteService {
 
   public QuoteResult quote(CurrentBuyer buyer, String quoteId) {
     return call(buyer, me -> quotes.status(me, quoteId));
+  }
+
+  /** Takes the supplier's offer as the buyer saw it. */
+  public QuoteResult acceptOffer(CurrentBuyer buyer, UUID quoteId, long version) {
+    return call(buyer, me -> quotes.acceptOffer(buyer, quoteId, version));
+  }
+
+  public QuoteResult declineOffer(
+      CurrentBuyer buyer, UUID quoteId, long version, @Nullable String reason) {
+    return call(buyer, me -> quotes.declineOffer(buyer, quoteId, version, reason));
+  }
+
+  /** What buyer and supplier wrote to each other on a quote, newest first. */
+  public Page<QuoteMessage> messages(CurrentBuyer buyer, UUID quoteId, int page, int size) {
+    return call(buyer, me -> conversations.messages(party(buyer), quoteId, page, size));
+  }
+
+  public QuoteMessage write(CurrentBuyer buyer, UUID quoteId, String text) {
+    return call(buyer, me -> conversations.write(party(buyer), buyer.buyerId(), quoteId, text));
+  }
+
+  /** The buyer opened the quote, so its messages are read. */
+  public void markSeen(CurrentBuyer buyer, UUID quoteId) {
+    run(buyer, me -> conversations.markSeen(party(buyer), quoteId));
+  }
+
+  private static QuoteParty party(CurrentBuyer buyer) {
+    return QuoteParty.buyer(buyer.buyerId());
   }
 
   public void report(

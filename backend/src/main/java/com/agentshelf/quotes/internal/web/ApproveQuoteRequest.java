@@ -16,10 +16,13 @@ import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
-/** The supplier approves a quote. A line of the quote that is not listed is removed. */
+/**
+ * The supplier approves a quote, or offers other terms. A line of the quote that is not listed is
+ * removed.
+ */
 record ApproveQuoteRequest(
     @Schema(description = "The version you loaded, to detect lost updates") @NotNull Long version,
-    @Schema(description = "The lines to approve, with the supplier's quantity and price")
+    @Schema(description = "The lines to approve or offer, with the supplier's quantity and price")
         @NotEmpty
         @Size(max = PriceCalculator.MAX_ORDER_LINES)
         List<@NotNull @Valid Line> lines,

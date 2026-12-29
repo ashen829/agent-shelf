@@ -21,17 +21,17 @@
   <p class="app-alert" role="alert">{{ errorMessage() }}</p>
 } @else if (quotes.hasValue()) {
   @let page = quotes.value();
-  @if (page.totalItems === 0) {
+  @if (rows().length === 0) {
     <p class="empty app-empty">
       @if (status()) {
-        No quotes with this status.
+        {{ status() === 'UNREAD' ? 'No new messages.' : 'No quotes with this status.' }}
       } @else {
         No quotes yet. They show here when an agent asks for one.
       }
     </p>
   } @else {
     <ul class="quotes">
-      @for (q of page.items; track q.id) {
+      @for (q of rows(); track q.id) {
         <li class="quote">
           <button
             type="button"
@@ -44,12 +44,17 @@
             <app-status-chip class="status" [tone]="tone(q.status)">{{
               labels[q.status]
             }}</app-status-chip>
-            <span class="total">{{ formatPrice(q.subtotal.amount, q.subtotal.currency) }}</span>
+            <!-- What you approved or offered, once there is that. -->
+            @let total = q.finalSubtotal ?? q.subtotal;
+            <span class="total">{{ formatPrice(total.amount, total.currency) }}</span>
             <span class="meta">
               {{ q.itemCount }} {{ q.itemCount === 1 ? 'line' : 'lines' }} ·
               {{ formatDate(q.createdAt) }}
               @if (q.buyer) {
                 · From the marketplace
+              }
+              @if (unread(q); as text) {
+                · <strong class="unread">{{ text }}</strong>
               }
             </span>
           </button>
@@ -75,7 +80,8 @@
                 }
                 @if (d.pricesHidden && d.status === 'PENDING') {
                   <p class="price-note">
-                    You give prices by quote only: the buyer sees them when you approve.
+                    You give prices by quote only: the buyer sees them when you approve or make an
+                    offer.
                   </p>
                 }
                 <dl>
@@ -97,11 +103,17 @@
                     <dt>From the agent: notes</dt>
                     <dd class="notes">{{ d.notes }}</dd>
                   }
-                  <dt>{{ d.status === 'APPROVED' ? 'Valid until' : 'Asked to be valid until' }}</dt>
+                  <dt>{{ d.finalSubtotal ? 'Valid until' : 'Asked to be valid until' }}</dt>
                   <dd>{{ formatDate(d.expiresAt) }}</dd>
                   @if (d.decidedAt) {
-                    <dt>Decided</dt>
+                    <dt>
+                      {{ d.finalSubtotal && d.status !== 'APPROVED' ? 'Offered' : 'Decided' }}
+                    </dt>
                     <dd>{{ formatDate(d.decidedAt) }}</dd>
+                  }
+                  @if (d.answeredAt) {
+                    <dt>{{ d.status === 'APPROVED' ? 'Buyer accepted' : 'Buyer declined' }}</dt>
+                    <dd>{{ formatDate(d.answeredAt) }}</dd>
                   }
                   @if (d.supplierMessage) {
                     <dt>{{ d.status === 'REJECTED' ? 'Your reason' : 'Your message' }}</dt>
@@ -109,17 +121,28 @@
                   }
                 </dl>
 
-                @if (mode() === 'approve') {
-                  <form class="edit" (submit)="$event.preventDefault(); approve(d)">
+                @if (mode() === 'approve' || mode() === 'offer') {
+                  <form class="edit" (submit)="$event.preventDefault(); sendLines(d)">
+                    @if (mode() === 'offer') {
+                      <p class="price-note">
+                        Change what you can offer. The buyer then accepts or declines it; until then
+                        nothing is approved.
+                      </p>
+                    }
                     <div
                       class="table-wrap"
                       tabindex="0"
                       role="region"
-                      aria-label="Lines to approve, table"
+                      [attr.aria-label]="
+                        mode() === 'offer' ? 'Lines to offer, table' : 'Lines to approve, table'
+                      "
                     >
                       <table>
                         <caption class="visually-hidden">
-                          Change the lines to approve
+                          Change the lines to
+                          {{
+                            mode()
+                          }}
                         </caption>
                         <thead>
                           <tr>
@@ -177,7 +200,7 @@
                       </table>
                     </div>
                     @if (included() === 0) {
-                      <p class="field-error">Keep at least one line to approve the quote.</p>
+                      <p class="field-error">Keep at least one line.</p>
                     }
                     <p class="total-line" role="status">
                       Total:
@@ -190,12 +213,13 @@
                     @if (belowMinimum(); as minimum) {
                       <p class="warn app-warning" role="status">
                         This is below your minimum order of
-                        {{ formatPrice(minimum.amount, minimum.currency) }}. You can still approve
-                        it.
+                        {{ formatPrice(minimum.amount, minimum.currency) }}. You can still go on.
                       </p>
                     }
                     <mat-form-field class="wide">
-                      <mat-label>Message for the agent (optional)</mat-label>
+                      <mat-label
+                        >Message for the {{ d.buyer ? 'buyer' : 'agent' }} (optional)</mat-label
+                      >
                       <textarea
                         matInput
                         rows="2"
@@ -206,12 +230,19 @@
                       @if (messageError(); as error) {
                         <mat-hint class="error-hint">{{ error }}</mat-hint>
                       } @else {
-                        <mat-hint>The agent sees this with the approved quote</mat-hint>
+                        <mat-hint
+                          >The {{ d.buyer ? 'buyer' : 'agent' }} sees this with the
+                          {{ mode() === 'offer' ? 'offer' : 'approved quote' }}</mat-hint
+                        >
                       }
                     </mat-form-field>
                     <div class="actions">
                       <button mat-flat-button type="submit" [disabled]="!canApprove()">
-                        {{ saving() ? 'Approving…' : 'Approve quote' }}
+                        @if (mode() === 'offer') {
+                          {{ saving() ? 'Sending…' : 'Send offer' }}
+                        } @else {
+                          {{ saving() ? 'Approving…' : 'Approve quote' }}
+                        }
                       </button>
                       <button mat-button type="button" (click)="cancelDecision()">Cancel</button>
                     </div>
@@ -236,8 +267,10 @@
                           <th scope="col" class="num">Quantity</th>
                           <th scope="col" class="num">Unit price</th>
                           <th scope="col" class="num">Total</th>
-                          @if (d.status === 'APPROVED') {
-                            <th scope="col" class="num">You approved</th>
+                          @if (d.finalSubtotal) {
+                            <th scope="col" class="num">
+                              {{ d.status === 'APPROVED' ? 'You approved' : 'You offered' }}
+                            </th>
                           }
                         </tr>
                       </thead>
@@ -260,7 +293,7 @@
                             <td class="num">
                               {{ formatPrice(i.lineTotal.amount, i.lineTotal.currency) }}
                             </td>
-                            @if (d.status === 'APPROVED') {
+                            @if (d.finalSubtotal) {
                               <td class="num">
                                 @if (i.removed) {
                                   Removed
@@ -279,10 +312,12 @@
                           </tr>
                         }
                       </tbody>
-                      @if (d.status === 'APPROVED' && d.finalSubtotal) {
+                      @if (d.finalSubtotal) {
                         <tfoot>
                           <tr>
-                            <th scope="row" [attr.colspan]="4" class="num">Approved total</th>
+                            <th scope="row" [attr.colspan]="4" class="num">
+                              {{ d.status === 'APPROVED' ? 'Approved total' : 'Offered total' }}
+                            </th>
                             <td class="num">
                               <strong>
                                 {{ formatPrice(d.finalSubtotal.amount, d.finalSubtotal.currency) }}
@@ -298,7 +333,7 @@
                 @if (mode() === 'reject') {
                   <form class="edit" (submit)="$event.preventDefault(); reject(d)">
                     <mat-form-field class="wide">
-                      <mat-label>Reason for the agent</mat-label>
+                      <mat-label>Reason for the {{ d.buyer ? 'buyer' : 'agent' }}</mat-label>
                       <textarea
                         matInput
                         rows="2"
@@ -309,12 +344,16 @@
                       @if (reasonError(); as error) {
                         <mat-hint class="error-hint">{{ error }}</mat-hint>
                       } @else {
-                        <mat-hint>The agent sees this reason</mat-hint>
+                        <mat-hint>The {{ d.buyer ? 'buyer' : 'agent' }} sees this reason</mat-hint>
                       }
                     </mat-form-field>
                     <div class="actions">
                       <button mat-flat-button type="submit" [disabled]="!canReject()">
-                        {{ saving() ? 'Rejecting…' : 'Reject quote' }}
+                        @if (d.status === 'OFFERED') {
+                          {{ saving() ? 'Withdrawing…' : 'Withdraw offer' }}
+                        } @else {
+                          {{ saving() ? 'Rejecting…' : 'Reject quote' }}
+                        }
                       </button>
                       <button mat-button type="button" (click)="cancelDecision()">Cancel</button>
                     </div>
@@ -335,13 +374,42 @@
 
                 @if (d.status === 'PENDING' && mode() === null) {
                   <div class="actions">
-                    <button mat-flat-button type="button" (click)="startApprove(d)">
+                    <button mat-flat-button type="button" (click)="startLines(d, 'approve')">
                       Approve…
                     </button>
+                    @if (d.canOffer) {
+                      <button mat-stroked-button type="button" (click)="startLines(d, 'offer')">
+                        Make an offer…
+                      </button>
+                    }
                     <button mat-stroked-button type="button" (click)="startReject()">
                       Reject…
                     </button>
                   </div>
+                }
+                @if (d.status === 'OFFERED' && mode() === null) {
+                  <div class="actions">
+                    @if (d.canOffer) {
+                      <button mat-stroked-button type="button" (click)="startLines(d, 'offer')">
+                        Change offer…
+                      </button>
+                    }
+                    <button mat-stroked-button type="button" (click)="startReject()">
+                      Withdraw offer…
+                    </button>
+                  </div>
+                }
+                @if (d.buyer; as buyer) {
+                  <section class="messages" [attr.aria-labelledby]="'messages-' + d.id">
+                    <h2 [id]="'messages-' + d.id">Messages</h2>
+                    <app-conversation
+                      [quoteId]="d.id"
+                      [source]="conversation"
+                      [other]="buyer.companyName"
+                      [open]="d.messagesOpen"
+                      (seen)="markRead(d.id)"
+                    />
+                  </section>
                 }
               }
             </div>

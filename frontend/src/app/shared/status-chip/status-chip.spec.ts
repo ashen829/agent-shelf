@@ -11,6 +11,8 @@ class Host {}
 describe('StatusChip', () => {
   it('gives each quote status the colour of what it asks of the supplier', () => {
     expect(quoteTone('PENDING')).toBe('waiting');
+    expect(quoteTone('OFFERED')).toBe('waiting');
+    expect(quoteTone('DECLINED')).toBe('neutral');
     expect(quoteTone('APPROVED')).toBe('success');
     expect(quoteTone('REJECTED')).toBe('danger');
     expect(quoteTone('EXPIRED')).toBe('neutral');

@@ -12,6 +12,11 @@ export interface QuoteResponse {
   agentName: string;
 
   /**
+   * When the buyer accepted or declined your offer
+   */
+  answeredAt?: (string | null);
+
+  /**
    * The order is below your minimum. The buyer isn't told: with hidden prices it would give your price away
    */
   belowMinimum: boolean;
@@ -25,18 +30,28 @@ export interface QuoteResponse {
    * The agent's own reference. Untrusted text.
    */
   buyerRef: string;
+
+  /**
+   * Whether you can offer the buyer other terms now
+   */
+  canOffer: boolean;
   createdAt: string;
   decidedAt?: (string | null);
   deliveryArea?: (string | null);
   expiresAt: string;
 
   /**
-   * The approved total
+   * The approved or offered total
    */
   finalSubtotal?: MoneyResponse;
   id: string;
   itemCount: number;
   items: Array<QuoteItemResponse>;
+
+  /**
+   * Whether you and the buyer can write to each other now
+   */
+  messagesOpen: boolean;
 
   /**
    * A note from the agent. Untrusted text.
@@ -51,13 +66,18 @@ export interface QuoteResponse {
   /**
    * A pending quote past its time reads as EXPIRED
    */
-  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'EXPIRED';
+  status: 'PENDING' | 'OFFERED' | 'APPROVED' | 'REJECTED' | 'DECLINED' | 'EXPIRED';
   subtotal: MoneyResponse;
 
   /**
-   * The supplier's message (approved) or reason (rejected)
+   * The supplier's message (approved, offered) or reason
    */
   supplierMessage?: (string | null);
+
+  /**
+   * Messages of the buyer that nobody read
+   */
+  unreadMessages: number;
 
   /**
    * Send this back when deciding, to detect a lost update

@@ -20,6 +20,7 @@ import { QuoteResponse } from '../../../api/generated/models';
 import { QuotesApi, RulesApi } from '../../../api/generated/services';
 import { toProblem } from '../../../core/errors/problem';
 import { PendingQuotes } from '../../../core/quotes/pending-quotes';
+import { Conversation, ConversationSource } from '../../../shared/conversation/conversation';
 import { PageHeader } from '../../../shared/page-header/page-header';
 import { quoteTone, StatusChip } from '../../../shared/status-chip/status-chip';
 import { countryName } from '../../../shared/countries';
@@ -29,12 +30,19 @@ type Status = QuoteResponse['status'];
 
 export const STATUS_LABELS: Record<Status, string> = {
   PENDING: 'Waiting for you',
+  OFFERED: 'Waiting for the buyer',
   APPROVED: 'Approved',
   REJECTED: 'Rejected',
+  DECLINED: 'Offer declined',
   EXPIRED: 'Expired',
 };
 
+/** The filter for quotes with messages nobody read: not a status of its own. */
+const UNREAD = 'UNREAD';
+type Filter = Status | typeof UNREAD | '';
+
 export const MAX_MESSAGE = 1000;
+type Mode = 'approve' | 'offer' | 'reject';
 const MAX_QUANTITY = 10_000_000;
 
 /** One line while the supplier edits it: text, checked before it is sent. */
@@ -66,6 +74,7 @@ function fromUnits(units: bigint): string {
 @Component({
   selector: 'app-quotes-inbox',
   imports: [
+    Conversation,
     PageHeader,
     StatusChip,
     MatButtonModule,
@@ -91,14 +100,17 @@ export class QuotesInbox {
     timeStyle: 'short',
   });
 
-  protected readonly filters: readonly { value: Status | ''; label: string }[] = [
+  protected readonly filters: readonly { value: Filter; label: string }[] = [
     { value: '', label: 'All' },
     { value: 'PENDING', label: STATUS_LABELS.PENDING },
+    { value: UNREAD, label: 'New messages' },
+    { value: 'OFFERED', label: STATUS_LABELS.OFFERED },
     { value: 'APPROVED', label: STATUS_LABELS.APPROVED },
     { value: 'REJECTED', label: STATUS_LABELS.REJECTED },
+    { value: 'DECLINED', label: STATUS_LABELS.DECLINED },
     { value: 'EXPIRED', label: STATUS_LABELS.EXPIRED },
   ];
-  protected readonly status = signal<Status | ''>('');
+  protected readonly status = signal<Filter>('');
   protected readonly pageIndex = signal(0);
   protected readonly pageSize = signal(20);
   protected readonly opened = signal<string | null>(null);
@@ -107,11 +119,22 @@ export class QuotesInbox {
 
   protected readonly quotes = resource({
     params: () => ({
-      status: this.status() || undefined,
+      ...this.filterParams(),
       page: this.pageIndex(),
       size: this.pageSize(),
     }),
     loader: ({ params }) => this.api.listQuotes(params),
+  });
+
+  /**
+   * The page of quotes. The opened quote stays, also when it isn't on this page: opened by a link,
+   * or no longer "new" because it was just read or answered.
+   */
+  protected readonly rows = computed(() => {
+    const items = this.quotes.hasValue() ? this.quotes.value().items : [];
+    const detail = this.detail.hasValue() ? this.detail.value() : undefined;
+    const opened = detail?.id === this.opened() ? detail : undefined;
+    return opened && !items.some((q) => q.id === opened.id) ? [opened, ...items] : items;
   });
 
   /** The opened quote with its lines: the list does not carry them. */
@@ -120,8 +143,17 @@ export class QuotesInbox {
     loader: ({ params }) => this.api.getQuote({ id: params }),
   });
 
+  protected readonly conversation: ConversationSource = {
+    me: 'SUPPLIER',
+    list: (id) => this.api.listQuoteMessages({ id }),
+    write: (id, text) => this.api.writeQuoteMessage({ id, body: { text } }),
+    markSeen: (id) => this.api.markQuoteSeen({ id }),
+  };
+  /** Opened since the list was loaded, so their messages are read. */
+  private readonly read = signal<ReadonlySet<string>>(new Set());
+
   // Deciding on the opened quote.
-  protected readonly mode = signal<'approve' | 'reject' | null>(null);
+  protected readonly mode = signal<Mode | null>(null);
   protected readonly draft = signal<DraftLine[]>([]);
   protected readonly message = signal('');
   protected readonly reason = signal('');
@@ -139,9 +171,9 @@ export class QuotesInbox {
     });
   }
 
-  /** The supplier's minimum order, loaded when they start approving. */
+  /** The supplier's minimum order, loaded when they start approving or offering. */
   protected readonly settings = resource({
-    params: () => (this.mode() === 'approve' ? true : undefined),
+    params: () => (this.mode() === 'approve' || this.mode() === 'offer' ? true : undefined),
     loader: () => this.rules.getRuleSettings(),
   });
 
@@ -193,19 +225,37 @@ export class QuotesInbox {
   protected readonly formatPrice = formatPrice;
   protected readonly labels = STATUS_LABELS;
 
-  protected startApprove(quote: QuoteResponse): void {
+  /** Starts from the request, or from the offer that a new one replaces. */
+  protected startLines(quote: QuoteResponse, mode: 'approve' | 'offer'): void {
     this.draft.set(
       quote.items.map((i) => ({
         productId: i.productId,
         sku: i.sku,
         name: i.name,
-        included: true,
-        quantity: String(i.quantity),
-        price: i.unitPrice.amount.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, ''),
+        included: !i.removed,
+        quantity: String(i.finalQuantity ?? i.quantity),
+        price: (i.finalUnitPrice ?? i.unitPrice).amount
+          .replace(/(\.\d*?)0+$/, '$1')
+          .replace(/\.$/, ''),
       })),
     );
-    this.message.set('');
-    this.beginDecision('approve');
+    this.message.set(quote.status === 'OFFERED' ? (quote.supplierMessage ?? '') : '');
+    this.beginDecision(mode);
+  }
+
+  protected unread(quote: QuoteResponse): string | null {
+    const count = this.read().has(quote.id) ? 0 : quote.unreadMessages;
+    return count === 0 ? null : count === 1 ? '1 new message' : `${count} new messages`;
+  }
+
+  protected markRead(id: string): void {
+    this.read.update((ids) => new Set(ids).add(id));
+    void this.pending.refresh();
+  }
+
+  private filterParams(): { status?: Status; unread?: boolean } {
+    const filter = this.status();
+    return filter === UNREAD ? { unread: true } : filter ? { status: filter } : {};
   }
 
   protected startReject(): void {
@@ -229,28 +279,30 @@ export class QuotesInbox {
     this.draft.update((lines) => lines.map((l, i) => (i === index ? { ...l, included } : l)));
   }
 
-  protected async approve(quote: QuoteResponse): Promise<void> {
+  /** Approves the lines, or sends them to the buyer as an offer. */
+  protected async sendLines(quote: QuoteResponse): Promise<void> {
     if (!this.canApprove()) {
       return;
     }
-    await this.decide(
-      () =>
-        this.api.approveQuote({
-          id: quote.id,
-          body: {
-            version: quote.version,
-            lines: this.draft()
-              .filter((l) => l.included)
-              .map((l) => ({
-                productId: l.productId,
-                quantity: Number(l.quantity),
-                unitPrice: l.price,
-              })),
-            message: this.message().trim() || null,
-          },
-        }),
-      'Approved the quote.',
-    );
+    const request = {
+      id: quote.id,
+      body: {
+        version: quote.version,
+        lines: this.draft()
+          .filter((l) => l.included)
+          .map((l) => ({
+            productId: l.productId,
+            quantity: Number(l.quantity),
+            unitPrice: l.price,
+          })),
+        message: this.message().trim() || null,
+      },
+    };
+    if (this.mode() === 'offer') {
+      await this.decide(() => this.api.offerQuote(request), 'Sent the offer to the buyer.');
+    } else {
+      await this.decide(() => this.api.approveQuote(request), 'Approved the quote.');
+    }
   }
 
   protected async reject(quote: QuoteResponse): Promise<void> {
@@ -263,7 +315,7 @@ export class QuotesInbox {
           id: quote.id,
           body: { version: quote.version, reason: this.reason().trim() },
         }),
-      'Rejected the quote.',
+      quote.status === 'OFFERED' ? 'Withdrew the offer.' : 'Rejected the quote.',
     );
   }
 
@@ -274,7 +326,7 @@ export class QuotesInbox {
   }
 
   protected filter(event: MatButtonToggleChange): void {
-    this.status.set(event.value as Status | '');
+    this.status.set(event.value as Filter);
     this.pageIndex.set(0);
     this.cancelDecision();
     this.opened.set(null);
@@ -300,7 +352,7 @@ export class QuotesInbox {
     return toProblem(this.quotes.error()).detail;
   }
 
-  private beginDecision(mode: 'approve' | 'reject'): void {
+  private beginDecision(mode: Mode): void {
     this.decideError.set(null);
     this.stale.set(false);
     this.mode.set(mode);
@@ -313,8 +365,9 @@ export class QuotesInbox {
       const decided = await send();
       this.detail.set(decided);
       this.mode.set(null);
-      if (this.status() === 'PENDING') {
-        // The quote leaves "Waiting for you": follow it, so the supplier still sees the result.
+      const filter = this.status();
+      if (filter !== '' && filter !== UNREAD && filter !== decided.status) {
+        // The quote leaves this list: follow it, so the supplier still sees the result.
         this.status.set(decided.status);
         this.pageIndex.set(0);
       } else {

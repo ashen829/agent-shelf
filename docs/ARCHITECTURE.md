@@ -16,10 +16,10 @@ One deployable backend, split into modules with boundaries enforced by Spring Mo
 | `media` (M7) | Product photos and video links, the photos' processing and storage behind the `FileStorage` port (ADR 0021) | `MediaApi` (ready photos and videos of products) |
 | `enrichment` | AI cleanup jobs and suggestions | `SuggestionsReady` event |
 | `rules` | Quantity price tiers, minimum order value, maximum discount, delivery areas, quote validity | `PriceCalculator` |
-| `quotes` | Quote requests and the approval workflow | `QuotesApi` (no events: the digest job polls, ADR 0014) |
+| `quotes` | Quote requests, the approval workflow, counter-offers and messages (ADR 0038) | `QuotesApi`, `QuoteConversations` (no events: the digest job polls, ADR 0014) |
 | `agentgateway` | MCP server, buyer agent API keys, rate limits; from M10 also the buyers' website API (ADR 0032), from M12 the public shop's (ADR 0035) | `MarketplaceReader` (the marketplace as buyers may see it, for the chat) |
 | `chat` (M11) | The chat on the website: conversations, questions and their cost, limits, the AI that answers (ADR 0034) | None (edge module) |
-| `notifications` | Email to suppliers (quote digest), the `EmailSender` port | `EmailSender` |
+| `notifications` | Email to suppliers and buyers (quote digest, news on quotes), the `EmailSender` port | `EmailSender` |
 | `insights` | Agent activity and demand gaps | Insight report (listens to events, reads quote counts) |
 | `connect` (M9) | Buyers' AI assistants: OAuth sign-in, consent, tokens (ADR 0028) | Who an access token belongs to |
 | `marketplace` (M9) | Suppliers' public listings, what they show, their review, and what buyers save (ADR 0027, 0029, 0036) | Which suppliers are public and what each shows; `SavedProducts`; `ListingDecided` event |
@@ -32,8 +32,8 @@ Dependency direction (no cycles):
   MCP tools hide the same things.
 - `media` uses `catalog` to check that a product belongs to the supplier. `catalog` never uses
   `media`.
-- `quotes` uses `catalog` and `rules`.
-- `notifications` uses `quotes` and `identity` (a background job), and listens to `marketplace` to tell
+- `quotes` uses `catalog` and `rules`, and asks `marketplace` whether a supplier is suspended.
+- `notifications` uses `quotes` and `identity` (a background job), reads suppliers' names from `marketplace`, and listens to it to tell
   suppliers what staff decided. `insights` listens to events to
   store them, and reads per-agent quote counts through `QuotesApi` to build its report (ADR 0015).
 - `connect` uses `identity` for the signed-in buyer. Its OAuth addresses have a security chain of their own.

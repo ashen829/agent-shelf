@@ -156,6 +156,70 @@ async function askOnTheWebsite(
   await expect(buyer.getByRole('heading', { name: 'Nothing saved yet' })).toBeVisible();
 }
 
+/** Buyer and supplier write to each other on WEB-1, and the buyer accepts the second offer. */
+async function bargain(supplier: Page, buyer: Page, sku: string): Promise<void> {
+  await buyer.goto('/buyer/quotes');
+  await buyer.getByRole('link', { name: /WEB-1/ }).click();
+  await buyer.getByLabel(/^Write to /).fill('Is it <b>UV</b> proof?');
+  await buyer.getByRole('button', { name: 'Send message' }).click();
+  await expect(buyer.getByRole('log')).toContainText('Is it <b>UV</b> proof?');
+  await expectNoViolations(buyer);
+
+  // The supplier sees that there is something new, answers and offers less.
+  await supplier.goto('/quotes');
+  await expect(
+    supplier.getByRole('link', { name: 'Quotes', exact: true }),
+  ).toHaveAccessibleDescription('1 quote waits for your answer, 1 quote has new messages');
+  await supplier.getByRole('radio', { name: 'New messages' }).click();
+  await supplier.getByRole('button', { name: /1 new message/ }).click();
+  await expect(supplier.getByRole('log')).toContainText('Is it <b>UV</b> proof?');
+  await expectNoViolations(supplier);
+  await supplier.getByLabel(/^Write to /).fill('Yes, it is.');
+  await supplier.getByRole('button', { name: 'Send message' }).click();
+  await expect(supplier.getByRole('log')).toContainText('Yes, it is.');
+  await expect(supplier.getByText('1 new message')).toHaveCount(0);
+  const offer = async (from: string, quantity: string, price: string) => {
+    await supplier.getByRole('button', { name: from }).click();
+    await supplier.getByLabel(`Quantity of ${sku}`).fill(quantity);
+    await supplier.getByLabel(`Unit price of ${sku}`).fill(price);
+    await supplier.getByRole('button', { name: 'Send offer' }).click();
+    await expect(supplier.getByText('Offered total')).toBeVisible();
+    await expect(supplier.locator('tfoot')).toContainText(price);
+  };
+  await offer('Make an offer…', '1', '180');
+  await expectNoViolations(supplier);
+  // On a phone the table scrolls inside the quote, and nothing is cut off.
+  await supplier.setViewportSize({ width: 360, height: 780 });
+  const card = await supplier.locator('.quote', { has: supplier.locator('.detail') }).boundingBox();
+  expect(card!.x + card!.width).toBeLessThanOrEqual(360);
+  await expectNoViolations(supplier);
+  await supplier.setViewportSize({ width: 1280, height: 720 });
+
+  // The buyer looks at it, but the supplier changes it first: only what was seen can be accepted.
+  await buyer.reload();
+  await expect(buyer.getByText('you asked for 30')).toBeVisible();
+  await expect(buyer.getByRole('log')).toContainText('Yes, it is.');
+  await expectNoViolations(buyer);
+  await offer('Change offer…', '1', '175');
+  await buyer.getByRole('button', { name: 'Accept offer' }).click();
+  await expect(buyer.getByRole('alert')).toContainText('just changed this quote');
+  await expect(buyer.locator('tfoot')).toContainText('175');
+  // Cancelling the question changes nothing.
+  await buyer.getByRole('button', { name: 'Decline…' }).click();
+  await expect(buyer.getByRole('dialog')).toBeVisible();
+  await expectNoViolations(buyer);
+  await buyer.getByRole('button', { name: 'Cancel' }).click();
+  await buyer.getByRole('button', { name: 'Accept offer' }).click();
+  await expect(buyer.getByText('You accepted the supplier’s offer.')).toBeVisible();
+  await expectNoViolations(buyer);
+  await supplier.reload();
+  await supplier
+    .getByRole('button', { name: /Hotel Blue/ })
+    .first()
+    .click();
+  await expect(supplier.getByText('Buyer accepted')).toBeVisible();
+}
+
 /**
  * The public shop, without an account: search, product and supplier. The supplier hides its prices
  * from buyers, so visitors don't see them either. Returns the product's address.
@@ -327,6 +391,7 @@ test('staff check a supplier, suspend it, and invite and disable an admin', asyn
 
   // The same buyer does it on the website, without an assistant.
   await askOnTheWebsite(buyer, me.supplier.id, owner, sku);
+  await bargain(supplier, buyer, sku);
 
   // The supplier allows visitors: they find the product, but no price or stock.
   const visitor = await (await browser.newContext()).newPage();

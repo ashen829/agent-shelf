@@ -29,6 +29,28 @@ dd {
   margin-top: var(--app-space-4);
 }
 
+.answer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-2) var(--app-space-3);
+  margin-top: var(--app-space-4);
+}
+
+.asked {
+  display: block;
+}
+
+.left-out {
+  padding: var(--app-space-3) var(--app-space-5);
+  border-top: 1px solid var(--app-line);
+  overflow-wrap: anywhere;
+
+  ul {
+    margin: var(--app-space-1) 0 0;
+    padding-left: var(--app-space-5);
+  }
+}
+
 .lines {
   margin-top: var(--app-space-4);
 }

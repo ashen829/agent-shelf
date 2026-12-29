@@ -11,6 +11,8 @@ export interface ReasonDialogData {
   /** Who reads the reason. */
   hint: string;
   confirm: string;
+  /** The reason can be left empty: the dialog then closes with ''. */
+  optional?: boolean;
 }
 
 const MAX_LENGTH = 1000;
@@ -31,7 +33,7 @@ const MAX_LENGTH = 1000;
       <mat-dialog-content>
         <p>{{ data.message }}</p>
         <mat-form-field class="reason">
-          <mat-label>Reason</mat-label>
+          <mat-label>{{ data.optional ? 'Reason (optional)' : 'Reason' }}</mat-label>
           <textarea matInput rows="4" [formControl]="reason" [maxlength]="maxLength"></textarea>
           <mat-hint>{{ data.hint }}</mat-hint>
           @if (reason.invalid) {
@@ -40,7 +42,8 @@ const MAX_LENGTH = 1000;
         </mat-form-field>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button mat-button type="button" mat-dialog-close>Cancel</button>
+        <!-- Without a value it would close with an empty text, which is an answer here. -->
+        <button mat-button type="button" [mat-dialog-close]="undefined">Cancel</button>
         <button mat-flat-button type="submit">{{ data.confirm }}</button>
       </mat-dialog-actions>
     </form>
@@ -61,7 +64,7 @@ export class ReasonDialog {
   protected readonly maxLength = MAX_LENGTH;
   protected readonly reason = new FormControl('', {
     nonNullable: true,
-    validators: [Validators.required, Validators.pattern(/\S/)],
+    validators: this.data.optional ? [] : [Validators.required, Validators.pattern(/\S/)],
   });
 
   protected confirm(): void {

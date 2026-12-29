@@ -43,7 +43,8 @@ and for who gets your agent keys. Revoke a key at once if it may be in the wrong
 
 ## 6. Quotes and buyers' data
 - An approved quote is your offer to that buyer until the date it shows. You are bound by it as the law where you
-  sell provides.
+  sell provides. The same goes for a counter-offer from the moment the buyer accepts it.
+- Messages are for the quote they belong to. No advertising, and nothing misleading.
 - You get the buyer's company, name, country and email **to answer that request**. Use them for nothing else
   without the buyer's permission, protect them, and delete them when you no longer need them.
 - Limits protect you from floods of requests, but we can't promise that every request is serious.

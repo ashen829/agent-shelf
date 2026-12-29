@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agentshelf.quotes.LineDecision;
+import com.agentshelf.quotes.QuoteBuyer;
 import com.agentshelf.quotes.QuoteRequester;
 import com.agentshelf.quotes.QuoteStatus;
 import com.agentshelf.shared.CurrencyCode;
@@ -29,10 +30,24 @@ class QuoteTest {
   }
 
   private Quote pending() {
+    return pending(QuoteRequester.key(UUID.randomUUID(), "Bot"));
+  }
+
+  private Quote fromTheMarketplace() {
+    return pending(
+        new QuoteRequester(
+            UUID.randomUUID(),
+            "Website",
+            new QuoteBuyer("Hotel Blue", "Nadia", "LK", "nadia@example.com"),
+            false,
+            false));
+  }
+
+  private Quote pending(QuoteRequester requester) {
     Quote quote =
         new Quote(
             UUID.randomUUID(),
-            QuoteRequester.key(UUID.randomUUID(), "Bot"),
+            requester,
             "PO-1",
             null,
             null,
@@ -160,5 +175,101 @@ class QuoteTest {
             pending()
                 .approve(List.of(line(pipe, 1, "1")), "a\u0000b", NOW.plusSeconds(60), USER, NOW))
         .isInstanceOf(DomainException.class);
+  }
+
+  private static final Instant LATER = NOW.plus(Duration.ofDays(3));
+
+  private Quote offered() {
+    Quote quote = fromTheMarketplace();
+    quote.offer(List.of(line(pipe, 5, "210")), "Only 5 left", LATER, USER, NOW);
+    return quote;
+  }
+
+  @Test
+  void anOfferWaitsForTheBuyerAndAcceptingItApprovesExactlyThat() {
+    Quote quote = offered();
+    assertThat(quote.effectiveStatus(NOW)).isEqualTo(QuoteStatus.OFFERED);
+    assertThat(quote.finalSubtotal()).isEqualTo(lkr("1050.0000"));
+
+    Instant validUntil = NOW.plus(Duration.ofDays(9));
+    quote.acceptOffer(validUntil, NOW.plusSeconds(60));
+
+    assertThat(quote.rawStatus()).isEqualTo(QuoteStatus.APPROVED);
+    assertThat(quote.finalSubtotal()).isEqualTo(lkr("1050.0000"));
+    assertThat(quote.items().get(1).removed()).isTrue();
+    assertThat(quote.answeredAt()).isEqualTo(NOW.plusSeconds(60));
+    assertThat(quote.decidedAt()).isEqualTo(NOW);
+    assertThat(quote.expiresAt()).isEqualTo(validUntil);
+  }
+
+  @Test
+  void aNewOfferReplacesTheOldOneAndALineCanComeBack() {
+    Quote quote = offered();
+
+    quote.offer(List.of(line(elbow, 4, "45")), null, LATER, USER, NOW);
+
+    assertThat(quote.items().get(0).removed()).isTrue();
+    assertThat(quote.items().get(0).finalQuantity()).isNull();
+    assertThat(quote.items().get(1).removed()).isFalse();
+    assertThat(quote.finalSubtotal()).isEqualTo(lkr("180.0000"));
+    assertThat(quote.supplierMessage()).isNull();
+  }
+
+  @Test
+  void aSupplierMakesAtMostTenOffers() {
+    Quote quote = fromTheMarketplace();
+    for (int i = 0; i < QuoteRules.MAX_OFFERS; i++) {
+      quote.offer(List.of(line(pipe, 5, "210")), null, LATER, USER, NOW);
+    }
+    assertThatThrownBy(() -> quote.offer(List.of(line(pipe, 5, "210")), null, LATER, USER, NOW))
+        .isInstanceOf(DomainException.class)
+        .hasMessageContaining("10 offers");
+  }
+
+  @Test
+  void nobodyCanAnswerAnOfferOnAnAgentKeysQuote() {
+    assertThatThrownBy(() -> pending().offer(List.of(line(pipe, 5, "210")), null, LATER, USER, NOW))
+        .isInstanceOf(DomainException.class)
+        .hasMessageContaining("agent keys");
+  }
+
+  @Test
+  void anOfferRunsOut() {
+    Quote quote = offered();
+    assertThat(quote.effectiveStatus(LATER)).isEqualTo(QuoteStatus.EXPIRED);
+    assertThatThrownBy(() -> quote.acceptOffer(LATER, LATER))
+        .isInstanceOf(DomainException.class)
+        .hasMessageContaining("run out");
+    assertThatThrownBy(() -> quote.reject("Too late", USER, LATER)).hasMessageContaining("expired");
+  }
+
+  @Test
+  void theSupplierCannotApproveTheirOwnOffer() {
+    assertThatThrownBy(() -> offered().approve(List.of(line(pipe, 1, "1")), null, LATER, USER, NOW))
+        .isInstanceOf(DomainException.class)
+        .hasMessageContaining("The buyer answers it");
+  }
+
+  @Test
+  void rejectingWithdrawsTheOfferAndItsPrices() {
+    Quote quote = offered();
+    quote.reject("Sold out", USER, NOW);
+
+    assertThat(quote.rawStatus()).isEqualTo(QuoteStatus.REJECTED);
+    assertThat(quote.finalSubtotal()).isNull();
+    assertThat(quote.items()).noneMatch(QuoteItem::removed);
+    assertThat(quote.items().get(0).finalUnitPrice(LKR)).isNull();
+    assertThatThrownBy(() -> quote.acceptOffer(LATER, NOW)).hasMessageContaining("no open offer");
+  }
+
+  @Test
+  void onlyAnOfferCanBeAnsweredAndOnlyOnce() {
+    assertThatThrownBy(() -> fromTheMarketplace().acceptOffer(LATER, NOW))
+        .hasMessageContaining("no open offer");
+    Quote quote = offered();
+    quote.declineOffer(NOW);
+    assertThat(quote.rawStatus()).isEqualTo(QuoteStatus.DECLINED);
+    assertThatThrownBy(() -> quote.acceptOffer(LATER, NOW)).hasMessageContaining("no open offer");
+    assertThatThrownBy(() -> quote.reject("No", USER, NOW)).hasMessageContaining("declined");
   }
 }

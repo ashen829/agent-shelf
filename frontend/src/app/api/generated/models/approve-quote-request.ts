@@ -5,7 +5,7 @@ import { Line } from '../models/line';
 export interface ApproveQuoteRequest {
 
   /**
-   * The lines to approve, with the supplier's quantity and price
+   * The lines to approve or offer, with the supplier's quantity and price
    */
   lines: Array<Line>;
 

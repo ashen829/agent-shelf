@@ -9,6 +9,8 @@
 
 .quotes {
   display: grid;
+  // A wide table scrolls inside its quote instead of widening it.
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--app-space-2);
   margin: 0;
   padding: 0;
@@ -59,6 +61,22 @@
     grid-column: 1 / -1;
     color: var(--app-ink-muted);
     font-size: var(--app-text-sm);
+  }
+}
+
+.unread {
+  color: var(--app-waiting);
+  font-weight: 600;
+}
+
+.messages {
+  margin-top: var(--app-space-5);
+  padding-top: var(--app-space-4);
+  border-top: 1px solid var(--app-line);
+
+  h2 {
+    margin: 0 0 var(--app-space-3);
+    font-size: var(--app-text-lg);
   }
 }
 
@@ -209,6 +227,7 @@ p.field-error {
 
     .status {
       grid-row: 2;
+      justify-self: start;
     }
   }
 

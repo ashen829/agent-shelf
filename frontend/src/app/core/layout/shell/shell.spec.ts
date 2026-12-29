@@ -20,18 +20,21 @@ describe('Shell', () => {
     await done;
   });
 
-  async function open(pending: number): Promise<HTMLElement> {
+  async function open(pending: number, unread = 0): Promise<HTMLElement> {
     const harness = await RouterTestingHarness.create('/insights');
-    const requests = http.match(
-      (r) => r.url === '/api/v1/quotes' && r.params.get('status') === 'PENDING',
+    const requests = http.match((r) => r.url === '/api/v1/quotes');
+    expect(requests.length).toBeGreaterThan(1);
+    requests.forEach((r) =>
+      r.flush(pendingPage(r.request.params.get('status') === 'PENDING' ? pending : unread)),
     );
-    expect(requests.length).toBeGreaterThan(0);
-    requests.forEach((r) => r.flush(pendingPage(pending)));
     // The page's own requests stay unanswered: wait for the count, not for the whole page.
     await vi.waitFor(() => {
       harness.detectChanges();
       if (pending > 0) {
         expect(harness.fixture.nativeElement.querySelector('.badge')).not.toBeNull();
+      }
+      if (unread > 0) {
+        expect(harness.fixture.nativeElement.querySelector('.dot')).not.toBeNull();
       }
     });
     return harness.fixture.nativeElement as HTMLElement;
@@ -64,6 +67,15 @@ describe('Shell', () => {
     // The description lives outside the link, so the link's name stays "Quotes".
     expect(quotes?.contains(described ?? null)).toBe(false);
     expect(quotes?.textContent?.replace(badge?.textContent ?? '', '').trim()).toBe('Quotes');
+  });
+
+  it('marks new messages with a dot, and says so', async () => {
+    const page = await open(1, 2);
+    const quotes = link(page, 'Quotes');
+    const described = page.querySelector(`#${quotes?.getAttribute('aria-describedby')}`);
+    expect(described?.textContent).toBe(
+      '1 quote waits for your answer, 2 quotes have new messages',
+    );
   });
 
   it('shows no badge when nothing waits', async () => {

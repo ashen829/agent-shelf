@@ -11,6 +11,11 @@ export interface InsightsTotalsResponse {
   calls: number;
 
   /**
+   * Offers the buyer didn't want
+   */
+  declined: number;
+
+  /**
    * Includes pending quotes that ran out of time
    */
   expired: number;

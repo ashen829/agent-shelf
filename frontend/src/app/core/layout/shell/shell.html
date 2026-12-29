@@ -75,21 +75,20 @@
                 routerLinkActive="active"
                 #link="routerLinkActive"
                 [attr.aria-current]="link.isActive ? 'page' : null"
-                [attr.aria-describedby]="
-                  item.pendingBadge && pending.count() ? 'pending-quotes' : null
-                "
+                [attr.aria-describedby]="item.pendingBadge && waiting() ? 'pending-quotes' : null"
                 (click)="compact() && nav.close()"
               >
                 <span class="label">{{ item.label }}</span>
+                @if (item.pendingBadge && pending.unread()) {
+                  <span class="dot" aria-hidden="true"></span>
+                }
                 @if (item.pendingBadge && pending.count(); as n) {
                   <span class="badge" aria-hidden="true">{{ n }}</span>
                 }
               </a>
               <!-- Outside the link: its description, not part of its name ("Quotes"). -->
-              @if (item.pendingBadge && pending.count(); as n) {
-                <span id="pending-quotes" class="visually-hidden">
-                  {{ n === 1 ? '1 quote waits' : n + ' quotes wait' }} for your answer
-                </span>
+              @if (item.pendingBadge && waiting(); as text) {
+                <span id="pending-quotes" class="visually-hidden">{{ text }}</span>
               }
             </li>
           }

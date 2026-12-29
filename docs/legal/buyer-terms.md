@@ -29,6 +29,8 @@ connect. **We are not the seller.** We don't take orders or payments, hold stock
 - A request for a quote isn't an order.
 - Every quote needs the supplier's approval. An approved quote is the supplier's offer, on the supplier's
   terms, until the date it shows.
+- A supplier can offer something else than you asked for. Accepting that offer on AgentShelf settles its quantities and
+  prices; it isn't an order either.
 - Any contract is between you and the supplier, and is made outside AgentShelf.
 
 ## 6. Information about suppliers and products
@@ -38,7 +40,7 @@ matters to you before you buy.
 
 ## 7. Fair use
 You may not:
-- ask for quotes you have no interest in, or send advertising or abuse to suppliers;
+- ask for quotes you have no interest in, or send advertising or abuse to suppliers, also in messages;
 - copy catalogs in bulk, get around limits, or try to find out what a supplier has chosen to hide;
 - try to make the chat ignore its rules, or use it for something else than finding products here;
 - pretend to be someone else, break the law, or disturb the service.

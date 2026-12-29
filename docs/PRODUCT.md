@@ -118,6 +118,9 @@
     or by a column of the price list. Buyers, visitors, assistants and the chat see it, and a quote with less is refused.
 23. **Suggestions while searching** (M12, ADR 0037): in the shop and on the buyers' search page, the box offers matching
     categories and product names after two letters.
+24. **Messages and counter-offers** (M12, ADR 0038): buyer and supplier write to each other on a marketplace quote, as plain
+    text. Instead of approving, the supplier can offer other quantities or prices, or fewer products; the buyer accepts or
+    declines that on the website. Both get an email about news, at most every 5 minutes, without the other's words.
 
 Planned after M6 (see `ROADMAP.md`, M7–M10): suppliers from any industry with custom fields,
 photos, videos and locations; one marketplace connector for every listed supplier, with OAuth
@@ -134,7 +137,7 @@ and buyers. Before the marketplace, the app goes to staging for pilot suppliers 
 | `check_stock` | productId, quantity | `inStock`, `available` and the quantity in stock |
 | `request_quote` | buyerRef, items (productId, quantity), deliveryArea, notes | quoteId and status `PENDING` |
 | `report_listing` | reason, productId? or supplierId?, details? | Marketplace only. Tells our staff; nothing changes by itself |
-| `get_quote_status` | quoteId | Status. Once approved: the final lines, prices and total, the new valid-until date and the supplier's message. Once rejected: the reason |
+| `get_quote_status` | quoteId | Status. Once approved: the final lines, prices and total, the new valid-until date and the supplier's message. Once rejected: the reason. `OFFERED`: what the supplier offers instead; only the buyer answers, on the website |
 
 - `request_quote` and `report_listing` write data; no tool changes a product, price or listing.
 - `search_products` needs a query, a category or a place. Near a place without a query, the nearest
@@ -152,7 +155,7 @@ and buyers. Before the marketplace, the app goes to staging for pilot suppliers 
 - Quotes in the marketplace (M9, slice 9g): one `request_quote` may hold products of up to 10 suppliers. Each
   gets its own `PENDING` quote; the answer lists the quotes and what was refused, with reasons. The supplier
   sees the buyer's company, name, country and email. A supplier who gives prices by quote only shows them
-  with the approval, and the approved quote carries the supplier's contact address.
+  with the approval or an offer, and the approved quote carries the supplier's contact address.
 - Every input is validated, and every call is logged.
 
 ## Data model by module (starting point, refine as needed)
@@ -214,7 +217,10 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
   copied at request time, with what the supplier hid then (prices, stock)
 - `quote_item`: quote_id, supplier_id, position, product_id, sku, name, quantity, unit price, line
   total, tier_min_quantity, limited_by_max_discount, stock_at_request (a snapshot at request time),
-  removed, final_quantity, final_unit_price, final_line_total (the supplier's decision)
+  removed, final_quantity, final_unit_price, final_line_total (the supplier's decision or offer)
+- `quote` with a counter-offer: offer_count (at most 10), answered_at (when the buyer accepted or declined)
+- `quote_message`: quote_id, supplier_id, buyer_id, author (`BUYER`, `SUPPLIER`), author_id, text, read_at
+- `quote_news`: quote_id, recipient, topic (`MESSAGE`, `STATUS`), recipient_id: who still gets an email; deleted once told
 
 **identity** (sign-up)
 - `pending_signup`: email, company_name, currency, token_hash, expires_at (a sign-up
@@ -242,7 +248,8 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
   (JSONB: field key to the value in words), near_place, result_count, outcome (`OK`,
   `REFUSED`, `NOT_FOUND`), duration_ms, created_at (one row per tool call; deleted after 90 days)
 
-Quote status flow: `PENDING` → `APPROVED`, `REJECTED` or `EXPIRED`.
+Quote status flow: `PENDING` → `APPROVED`, `REJECTED`, `EXPIRED` or, for marketplace quotes, `OFFERED`. An offer ends as
+`APPROVED` (the buyer accepted), `DECLINED`, `REJECTED` (withdrawn) or `EXPIRED`.
 
 ## AI cleanup design
 - One cached system prompt holds the role, the JSON output schema, the allowed categories and

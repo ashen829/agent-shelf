@@ -6,6 +6,8 @@ import com.agentshelf.identity.CurrentBuyer;
 import com.agentshelf.marketplace.ListedSupplier;
 import com.agentshelf.marketplace.MarketplaceApi;
 import com.agentshelf.quotes.QuoteBuyer;
+import com.agentshelf.quotes.QuoteConversations;
+import com.agentshelf.quotes.QuoteParty;
 import com.agentshelf.quotes.QuoteRequester;
 import com.agentshelf.quotes.QuoteStatus;
 import com.agentshelf.quotes.QuoteView;
@@ -38,12 +40,17 @@ public class MarketplaceQuoteService {
   private final MarketplaceApi marketplace;
   private final MarketplaceCatalog catalog;
   private final QuotesApi quotes;
+  private final QuoteConversations conversations;
 
   MarketplaceQuoteService(
-      MarketplaceApi marketplace, MarketplaceCatalog catalog, QuotesApi quotes) {
+      MarketplaceApi marketplace,
+      MarketplaceCatalog catalog,
+      QuotesApi quotes,
+      QuoteConversations conversations) {
     this.marketplace = marketplace;
     this.catalog = catalog;
     this.quotes = quotes;
+    this.conversations = conversations;
   }
 
   /** One supplier's part of the basket. */
@@ -116,18 +123,34 @@ public class MarketplaceQuoteService {
   public QuoteResult status(BuyerAssistant agent, @Nullable String quoteId) {
     UUID id = AgentInputs.quoteId(quoteId);
     try {
-      QuoteView quote = quotes.quoteOfBuyer(agent.buyer().buyerId(), id);
-      return AgentQuoteService.result(
-          quote,
-          marketplace.onceListed(quote.supplierId()).map(s -> seller(quote, s)).orElse(null));
+      return withSeller(quotes.quoteOfBuyer(agent.buyer().buyerId(), id));
     } catch (NotFoundException e) {
       throw new QuoteNotFoundException();
     }
   }
 
+  /** The buyer accepts an offer. On the website only: no MCP tool leads here (ADR 0038). */
+  QuoteResult acceptOffer(CurrentBuyer buyer, UUID quoteId, long version) {
+    return withSeller(quotes.acceptOffer(buyer.buyerId(), quoteId, version));
+  }
+
+  /** The buyer declines an offer. On the website only. */
+  QuoteResult declineOffer(
+      CurrentBuyer buyer, UUID quoteId, long version, @Nullable String reason) {
+    return withSeller(quotes.declineOffer(buyer.buyerId(), quoteId, version, reason));
+  }
+
+  private QuoteResult withSeller(QuoteView quote) {
+    return AgentQuoteService.result(
+        quote, marketplace.onceListed(quote.supplierId()).map(s -> seller(quote, s)).orElse(null));
+  }
+
   /** This buyer's quotes, newest first, through whatever they were asked. */
   public QuoteList list(BuyerAssistant agent, int page, int size) {
     Page<QuoteView> found = quotes.quotesOfBuyer(agent.buyer().buyerId(), page, size);
+    Map<UUID, Integer> unread =
+        conversations.unread(
+            QuoteParty.buyer(agent.buyer().buyerId()), found.stream().map(QuoteView::id).toList());
     Map<UUID, Optional<ListedSupplier>> suppliers = new HashMap<>();
     List<QuoteList.Entry> entries =
         found.stream()
@@ -137,7 +160,8 @@ public class MarketplaceQuoteService {
               return new QuoteList.Entry(
                   AgentQuoteService.result(q, supplier.map(s -> seller(q, s)).orElse(null)),
                   q.itemCount(),
-                  supplier.map(ListedSupplier::name).orElse(null));
+                  supplier.map(ListedSupplier::name).orElse(null),
+                  unread.getOrDefault(q.id(), 0));
             })
             .toList();
     return new QuoteList(

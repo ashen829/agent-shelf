@@ -3,7 +3,6 @@ package com.agentshelf.agentgateway.internal.application;
 import com.agentshelf.agentgateway.internal.security.AgentPrincipal.SupplierKey;
 import com.agentshelf.quotes.QuoteItemView;
 import com.agentshelf.quotes.QuoteRequester;
-import com.agentshelf.quotes.QuoteStatus;
 import com.agentshelf.quotes.QuoteView;
 import com.agentshelf.quotes.QuotesApi;
 import com.agentshelf.quotes.RequestedItem;
@@ -83,15 +82,20 @@ public class AgentQuoteService {
 
   /** The quote as its asker may see it: without what the supplier hid when they asked. */
   static QuoteResult result(QuoteView quote, QuoteResult.@Nullable Seller seller) {
-    boolean approved = quote.status() == QuoteStatus.APPROVED;
-    boolean priced = approved || !quote.pricesHidden();
+    // Approved, or an offer: the supplier set the lines and prices, so both can be told.
+    boolean settled = quote.finalSubtotal() != null;
+    boolean priced = settled || !quote.pricesHidden();
     List<QuoteResult.Line> lines =
         quote.items().stream()
-            .filter(i -> !approved || !i.removed())
-            .map(i -> line(i, approved, priced, !quote.stockHidden()))
+            .filter(i -> !settled || !i.removed())
+            .map(i -> line(i, settled, priced, quote.pricesHidden(), !quote.stockHidden()))
             .toList();
-    Money subtotal =
-        approved && quote.finalSubtotal() != null ? quote.finalSubtotal() : quote.subtotal();
+    List<QuoteResult.LeftOut> leftOut =
+        quote.items().stream()
+            .filter(QuoteItemView::removed)
+            .map(i -> new QuoteResult.LeftOut(i.sku(), i.name(), i.quantity()))
+            .toList();
+    Money subtotal = quote.finalSubtotal() != null ? quote.finalSubtotal() : quote.subtotal();
     return new QuoteResult(
         quote.id().toString(),
         quote.buyerRef(),
@@ -104,14 +108,17 @@ public class AgentQuoteService {
         quote.decidedAt() == null ? null : quote.decidedAt().toString(),
         quote.supplierMessage(),
         lines,
+        leftOut,
+        quote.answeredAt() == null ? null : quote.answeredAt().toString(),
+        quote.version(),
         seller);
   }
 
   private static QuoteResult.Line line(
-      QuoteItemView i, boolean approved, boolean priced, boolean stockShown) {
-    Money unit = approved && i.finalUnitPrice() != null ? i.finalUnitPrice() : i.unitPrice();
-    Money total = approved && i.finalLineTotal() != null ? i.finalLineTotal() : i.lineTotal();
-    int quantity = approved && i.finalQuantity() != null ? i.finalQuantity() : i.quantity();
+      QuoteItemView i, boolean settled, boolean priced, boolean pricesHidden, boolean stockShown) {
+    Money unit = settled && i.finalUnitPrice() != null ? i.finalUnitPrice() : i.unitPrice();
+    Money total = settled && i.finalLineTotal() != null ? i.finalLineTotal() : i.lineTotal();
+    int quantity = settled && i.finalQuantity() != null ? i.finalQuantity() : i.quantity();
     return new QuoteResult.Line(
         i.productId().toString(),
         i.sku(),
@@ -119,8 +126,12 @@ public class AgentQuoteService {
         quantity,
         priced ? PriceText.of(unit) : null,
         priced ? PriceText.of(total) : null,
-        approved || !priced ? null : i.tierMinQuantity(),
-        !approved && priced && i.limitedByMaxDiscount(),
+        quantity == i.quantity() ? null : i.quantity(),
+        pricesHidden || unit.amount().compareTo(i.unitPrice().amount()) == 0
+            ? null
+            : PriceText.of(i.unitPrice()),
+        settled || !priced ? null : i.tierMinQuantity(),
+        !settled && priced && i.limitedByMaxDiscount(),
         stockShown ? i.stockAtRequest() < quantity : null);
   }
 
@@ -134,8 +145,16 @@ public class AgentQuoteService {
       case APPROVED ->
           "The supplier approved this quote. The lines, quantities and prices here are final, and"
               + " valid until expiresAt. Nothing is ordered or reserved yet.";
+      case OFFERED ->
+          "The supplier offers these lines, quantities and prices instead, valid until expiresAt."
+              + " leftOut lists what they can't supply. Only the buyer can accept or decline the"
+              + " offer, on the AgentShelf website. Nothing is ordered or reserved.";
+      case DECLINED -> "The buyer declined the supplier's offer.";
       case REJECTED -> "The supplier rejected this quote. supplierMessage gives their reason.";
-      case EXPIRED -> "This quote ran out before the supplier answered. Ask for a new one.";
+      case EXPIRED ->
+          quote.finalSubtotal() == null
+              ? "This quote ran out before the supplier answered. Ask for a new one."
+              : "The supplier's offer ran out before the buyer answered. Ask for a new quote.";
     };
   }
 }

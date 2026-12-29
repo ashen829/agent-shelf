@@ -46,6 +46,7 @@ public class InsightsService {
     long quoteCount = 0;
     long approved = 0;
     long rejected = 0;
+    long declined = 0;
     long expired = 0;
     long pending = 0;
     for (AgentStat agent : all) {
@@ -53,6 +54,7 @@ public class InsightsService {
       quoteCount += agent.quotes();
       approved += agent.approved();
       rejected += agent.rejected();
+      declined += agent.declined();
       expired += agent.expired();
       pending += agent.pending();
     }
@@ -66,6 +68,7 @@ public class InsightsService {
             quoteCount,
             approved,
             rejected,
+            declined,
             expired,
             pending,
             ApprovalRate.percent(approved, rejected, expired)),
@@ -97,6 +100,7 @@ public class InsightsService {
               : c != null ? c.agentName() : q != null ? q.agentName() : "Unknown agent";
       long approved = q == null ? 0 : q.approved();
       long rejected = q == null ? 0 : q.rejected();
+      long declined = q == null ? 0 : q.declined();
       long expired = q == null ? 0 : q.expired();
       agents.add(
           new AgentStat(
@@ -108,6 +112,7 @@ public class InsightsService {
               q == null ? 0 : q.total(),
               approved,
               rejected,
+              declined,
               expired,
               q == null ? 0 : q.pending(),
               ApprovalRate.percent(approved, rejected, expired)));

@@ -154,3 +154,17 @@ Date: 2026-12-29. Scope: `min_order_qty`, `GET /api/v1/shop/suggestions` and `GE
 - Typed text is a parameter, and signs with a meaning in patterns are escaped. 2 to 100 characters, 2 seconds at most.
 - Own limits per buyer or network address. What people type is not stored.
 - Suppliers write the names: shown as text only.
+
+## Messages and counter-offers (M12, ADR 0038)
+Date: 2026-12-29. Scope: `/api/v1/quotes/{id}/offer`, `/messages`, `/seen`, and the same with `/accept` and `/decline` under
+`/api/v1/buyer/marketplace/quotes/{id}`.
+
+- Each side reaches only its own quotes; anyone else gets 404, without a session 401 (tests for every address).
+- Messages are untrusted text: 1 to 1,000 characters, no control characters, shown as text only, links aren't clickable.
+- No assistant reads or writes messages, or answers an offer: no tool leads there (test). A message can't steer one.
+- Only the exact offer that was seen can be accepted: the version is checked, a changed offer gives 409 (tests).
+- Flooding: 10 messages in a row, 100 per quote, 10 offers per quote, and the buyers' call limits. Emails: one per person in
+  5 minutes, without anything the other side wrote.
+- A suspended supplier can't write, offer or have an offer accepted; a suspended buyer has no session and gets no email (tests).
+- An offer shows its own prices, never the hidden one it replaces (test). A withdrawn offer's prices are removed.
+- Accepted risk: messages can hold contact data or a link typed as text, meant to lead elsewhere. Buyers can report a supplier.

@@ -2,17 +2,22 @@ package com.agentshelf.quotes.internal.application;
 
 import com.agentshelf.catalog.CatalogApi;
 import com.agentshelf.catalog.ProductDetails;
+import com.agentshelf.marketplace.MarketplaceApi;
 import com.agentshelf.quotes.AgentQuoteStats;
 import com.agentshelf.quotes.LineDecision;
 import com.agentshelf.quotes.NewQuote;
 import com.agentshelf.quotes.QuoteItemView;
+import com.agentshelf.quotes.QuoteParty;
 import com.agentshelf.quotes.QuoteRequester;
+import com.agentshelf.quotes.QuoteSide;
 import com.agentshelf.quotes.QuoteStatus;
+import com.agentshelf.quotes.QuoteTopic;
 import com.agentshelf.quotes.QuoteView;
 import com.agentshelf.quotes.RequestedItem;
 import com.agentshelf.quotes.internal.domain.Quote;
 import com.agentshelf.quotes.internal.domain.QuoteItem;
 import com.agentshelf.quotes.internal.domain.QuoteRules;
+import com.agentshelf.quotes.internal.persistence.QuoteNewsStore;
 import com.agentshelf.quotes.internal.persistence.QuoteRepository;
 import com.agentshelf.rules.OrderLine;
 import com.agentshelf.rules.OrderLineQuote;
@@ -54,11 +59,23 @@ public class QuoteService {
   private final QuoteRepository quotes;
   private final CatalogApi catalog;
   private final PriceCalculator calculator;
+  private final MarketplaceApi marketplace;
+  private final QuoteNewsStore news;
+  private final ConversationService conversations;
 
-  QuoteService(QuoteRepository quotes, CatalogApi catalog, PriceCalculator calculator) {
+  QuoteService(
+      QuoteRepository quotes,
+      CatalogApi catalog,
+      PriceCalculator calculator,
+      MarketplaceApi marketplace,
+      QuoteNewsStore news,
+      ConversationService conversations) {
     this.quotes = quotes;
     this.catalog = catalog;
     this.calculator = calculator;
+    this.marketplace = marketplace;
+    this.news = news;
+    this.conversations = conversations;
   }
 
   /**
@@ -201,8 +218,8 @@ public class QuoteService {
     Page<Quote> found;
     if (status == null) {
       found = quotes.findBySupplierIdOrderByCreatedAtDescIdDesc(supplierId, paging);
-    } else if (status == QuoteStatus.PENDING) {
-      found = quotes.findOpen(supplierId, now, paging);
+    } else if (status == QuoteStatus.PENDING || status == QuoteStatus.OFFERED) {
+      found = quotes.findOpen(supplierId, status, now, paging);
     } else if (status == QuoteStatus.EXPIRED) {
       found = quotes.findExpired(supplierId, now, paging);
     } else {
@@ -210,6 +227,15 @@ public class QuoteService {
           quotes.findBySupplierIdAndStatusOrderByCreatedAtDescIdDesc(supplierId, status, paging);
     }
     return found.map(q -> view(q, now, false));
+  }
+
+  /** The supplier's quotes with messages they haven't read, newest quote first. */
+  @Transactional(readOnly = true)
+  public Page<QuoteView> listUnread(UUID supplierId, int page, int size) {
+    Instant now = Instant.now();
+    return quotes
+        .findWithUnreadMessages(supplierId, PageRequest.of(page, size))
+        .map(q -> view(q, now, false));
   }
 
   /** Approves a pending quote with the supplier's lines, valid again for the supplier's days. */
@@ -223,21 +249,81 @@ public class QuoteService {
       @Nullable String message) {
     Quote quote = loadForDecision(supplierId, quoteId, expectedVersion);
     Instant now = Instant.now();
-    Instant validUntil = now.plus(Duration.ofDays(calculator.rules(supplierId).quoteExpiryDays()));
-    quote.approve(lines, message, validUntil, userId, now);
+    quote.approve(lines, message, validUntil(supplierId, now), userId, now);
+    return answered(quote, QuoteSide.BUYER, now);
+  }
+
+  /** Offers the buyer other terms on an open quote, or replaces the offer made before. */
+  @Transactional
+  public QuoteView offer(
+      UUID supplierId,
+      UUID userId,
+      UUID quoteId,
+      long expectedVersion,
+      List<LineDecision> lines,
+      @Nullable String message) {
+    Quote quote = loadForDecision(supplierId, quoteId, expectedVersion);
+    if (marketplace.isSuspended(supplierId)) {
+      throw new DomainException(ConversationService.YOU_ARE_SUSPENDED);
+    }
+    Instant now = Instant.now();
+    quote.offer(lines, message, validUntil(supplierId, now), userId, now);
+    return answered(quote, QuoteSide.BUYER, now);
+  }
+
+  /** The buyer accepts the offer they saw. */
+  @Transactional
+  public QuoteView acceptOffer(UUID buyerId, UUID quoteId, long expectedVersion) {
+    Quote quote = loadOfBuyer(buyerId, quoteId, expectedVersion);
+    if (marketplace.isSuspended(quote.supplierId())) {
+      throw new DomainException(ConversationService.SUPPLIER_SUSPENDED);
+    }
+    Instant now = Instant.now();
+    quote.acceptOffer(validUntil(quote.supplierId(), now), now);
+    return answered(quote, QuoteSide.SUPPLIER, now);
+  }
+
+  /** The buyer declines the offer they saw. A reason becomes the last message. */
+  @Transactional
+  public QuoteView declineOffer(
+      UUID buyerId, UUID quoteId, long expectedVersion, @Nullable String reason) {
+    Quote quote = loadOfBuyer(buyerId, quoteId, expectedVersion);
+    Instant now = Instant.now();
+    quote.declineOffer(now);
+    String text = QuoteRules.validMessage(reason, "reason");
+    if (text != null) {
+      conversations.addReason(quote, text, now);
+    }
+    return answered(quote, QuoteSide.SUPPLIER, now);
+  }
+
+  private Instant validUntil(UUID supplierId, Instant now) {
+    return now.plus(Duration.ofDays(calculator.rules(supplierId).quoteExpiryDays()));
+  }
+
+  /** Saves an answer and notes that the other side should hear of it. */
+  private QuoteView answered(Quote quote, QuoteSide toTell, Instant now) {
     quotes.saveAndFlush(quote);
+    if (quote.buyer() != null) {
+      news.add(quote, toTell, QuoteTopic.STATUS, now);
+      // Who just answered has seen the quote.
+      news.clear(
+          toTell == QuoteSide.BUYER
+              ? QuoteParty.supplier(quote.supplierId())
+              : QuoteParty.buyer(quote.buyerAgentId()),
+          quote.id());
+    }
     return view(quote, now, true);
   }
 
-  /** Rejects a pending quote. */
+  /** Rejects an open quote, or withdraws the offer on it. */
   @Transactional
   public QuoteView reject(
       UUID supplierId, UUID userId, UUID quoteId, long expectedVersion, String reason) {
     Quote quote = loadForDecision(supplierId, quoteId, expectedVersion);
     Instant now = Instant.now();
     quote.reject(reason, userId, now);
-    quotes.saveAndFlush(quote);
-    return view(quote, now, true);
+    return answered(quote, QuoteSide.BUYER, now);
   }
 
   /** Some suppliers with quotes nobody told them about, in random order. For the digest job. */
@@ -269,10 +355,10 @@ public class QuoteService {
     }
   }
 
-  /** Stores EXPIRED on pending quotes that ran out of time; returns how many. */
+  /** Stores EXPIRED on requests and offers that ran out of time; returns how many. */
   @Transactional
   public int expireOverdue() {
-    return quotes.expirePending(Instant.now());
+    return quotes.expireOverdue(Instant.now());
   }
 
   /** The supplier's quotes since a time, counted per agent and state. */
@@ -286,6 +372,7 @@ public class QuoteService {
                 r.getPending(),
                 r.getApproved(),
                 r.getRejected(),
+                r.getDeclined(),
                 r.getExpired()))
         .toList();
   }
@@ -295,11 +382,25 @@ public class QuoteService {
         quotes
             .findByIdAndSupplierId(quoteId, supplierId)
             .orElseThrow(() -> new NotFoundException(NOT_FOUND));
+    requireVersion(quote, expectedVersion);
+    return quote;
+  }
+
+  private Quote loadOfBuyer(UUID buyerId, UUID quoteId, long expectedVersion) {
+    Quote quote =
+        quotes
+            .findByIdAndBuyerAgentId(quoteId, buyerId)
+            .filter(q -> q.buyer() != null)
+            .orElseThrow(() -> new NotFoundException(NOT_FOUND));
+    requireVersion(quote, expectedVersion);
+    return quote;
+  }
+
+  private static void requireVersion(Quote quote, long expected) {
     Long version = quote.version();
-    if (version == null || version != expectedVersion) {
+    if (version == null || version != expected) {
       throw new OptimisticLockingFailureException("Stale quote version");
     }
-    return quote;
   }
 
   private QuoteView sameRequest(Quote earlier, String fingerprint) {
@@ -380,7 +481,7 @@ public class QuoteService {
     return money.toPlainString() + " " + money.currency().value();
   }
 
-  private static QuoteView view(Quote q, Instant now, boolean withItems) {
+  static QuoteView view(Quote q, Instant now, boolean withItems) {
     List<QuoteItemView> items =
         withItems
             ? q.items().stream()
@@ -401,6 +502,11 @@ public class QuoteService {
                         i.finalLineTotal(q.subtotal().currency())))
                 .toList()
             : List.of();
+    QuoteStatus status = q.effectiveStatus(now);
+    boolean canOffer =
+        q.buyer() != null
+            && (status == QuoteStatus.PENDING || status == QuoteStatus.OFFERED)
+            && q.offerCount() < QuoteRules.MAX_OFFERS;
     return new QuoteView(
         q.id(),
         q.supplierId(),
@@ -411,7 +517,7 @@ public class QuoteService {
         q.pricesHidden(),
         q.stockHidden(),
         q.belowMinimum(),
-        q.effectiveStatus(now),
+        status,
         q.deliveryArea(),
         q.notes(),
         q.subtotal(),
@@ -421,6 +527,8 @@ public class QuoteService {
         q.decidedAt(),
         q.supplierMessage(),
         q.finalSubtotal(),
+        q.answeredAt(),
+        canOffer,
         items);
   }
 }

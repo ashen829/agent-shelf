@@ -8,7 +8,12 @@ export interface BuyerQuoteEntry {
   id: string;
   itemCount: number;
   reference: string;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'EXPIRED';
+  status: 'PENDING' | 'OFFERED' | 'APPROVED' | 'REJECTED' | 'DECLINED' | 'EXPIRED';
   subtotal?: BuyerMoney;
   supplierName?: (string | null);
+
+  /**
+   * Messages of the supplier the buyer hasn't read
+   */
+  unreadMessages: number;
 }

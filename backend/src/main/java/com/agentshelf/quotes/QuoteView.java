@@ -11,10 +11,11 @@ import org.jspecify.annotations.Nullable;
  * status} is what the quote is now: a {@code PENDING} quote past {@code expiresAt} reads as {@code
  * EXPIRED}. After a decision {@code supplierMessage} is the supplier's message (approved) or reason
  * (rejected), and {@code finalSubtotal} is the approved total, with the final lines in {@code
- * items}. {@code notes} and {@code buyerRef} are the agent's own text, to be shown as data only.
- * {@code buyer} is set for marketplace quotes; {@code pricesHidden} and {@code stockHidden} say
- * what must not be told to the asker, prices only until the approval. {@code belowMinimum} is for
- * the supplier only.
+ * items}, both also set for an offer. {@code answeredAt} is when the buyer answered an offer, and
+ * {@code canOffer} says whether the supplier can make one now. {@code notes} and {@code buyerRef}
+ * are the agent's own text, to be shown as data only. {@code buyer} is set for marketplace quotes;
+ * {@code pricesHidden} and {@code stockHidden} say what must not be told to the asker, prices only
+ * until the approval. {@code belowMinimum} is for the supplier only.
  */
 public record QuoteView(
     UUID id,
@@ -36,4 +37,12 @@ public record QuoteView(
     @Nullable Instant decidedAt,
     @Nullable String supplierMessage,
     @Nullable Money finalSubtotal,
-    List<QuoteItemView> items) {}
+    @Nullable Instant answeredAt,
+    boolean canOffer,
+    List<QuoteItemView> items) {
+
+  /** Whether buyer and supplier can write to each other now (ADR 0038). */
+  public boolean messagesOpen() {
+    return buyer != null && status.takesMessages();
+  }
+}

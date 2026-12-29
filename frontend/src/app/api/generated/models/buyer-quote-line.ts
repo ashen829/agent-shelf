@@ -3,6 +3,16 @@
 
 import { BuyerMoney } from '../models/buyer-money';
 export interface BuyerQuoteLine {
+
+  /**
+   * What was asked for, if the supplier changed it
+   */
+  askedQuantity?: (number | null);
+
+  /**
+   * The earlier price, if it was shown and changed
+   */
+  askedUnitPrice?: BuyerMoney;
   lineTotal?: BuyerMoney;
   name: string;
   productId: string;
