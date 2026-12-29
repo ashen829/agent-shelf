@@ -111,6 +111,9 @@
     sorting, product pages with photos, quantity prices and similar products, and supplier pages. Only suppliers who
     allow visitors are in it. They choose separately whether visitors see prices and what is in stock; otherwise it says
     "Price by quote". "Ask for a quote" leads to the same product in the buyer account. Nothing is paid here.
+21. **Saved products and "Request again"** (M12, ADR 0036): buyers keep up to 500 products in their account and see them
+    with today's prices. An answered or expired quote can be asked for again: its products go into the request, what is
+    no longer offered is named, and nothing is sent before the buyer checks it.
 
 Planned after M6 (see `ROADMAP.md`, M7–M10): suppliers from any industry with custom fields,
 photos, videos and locations; one marketplace connector for every listed supplier, with OAuth

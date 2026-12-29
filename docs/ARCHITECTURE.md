@@ -22,7 +22,7 @@ One deployable backend, split into modules with boundaries enforced by Spring Mo
 | `notifications` | Email to suppliers (quote digest), the `EmailSender` port | `EmailSender` |
 | `insights` | Agent activity and demand gaps | Insight report (listens to events, reads quote counts) |
 | `connect` (M9) | Buyers' AI assistants: OAuth sign-in, consent, tokens (ADR 0028) | Who an access token belongs to |
-| `marketplace` (M9) | Suppliers' public listings, what they show, and their review (ADR 0027, 0029) | Which suppliers are public and what each shows; `ListingDecided` event |
+| `marketplace` (M9) | Suppliers' public listings, what they show, their review, and what buyers save (ADR 0027, 0029, 0036) | Which suppliers are public and what each shows; `SavedProducts`; `ListingDecided` event |
 | `shared` | Tiny shared kernel: `Money`, ID types, error types | Keep it small |
 
 Dependency direction (no cycles):

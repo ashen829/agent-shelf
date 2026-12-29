@@ -8,6 +8,8 @@ import com.agentshelf.shared.TooManyRequestsException;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
@@ -28,6 +30,7 @@ public class BuyerWebsiteService {
   private final MarketplaceCatalogService catalog;
   private final MarketplaceQuoteService quotes;
   private final MarketplaceReportService reports;
+  private final BuyerListService lists;
   private final AgentCallGate gate;
   private final MarketplaceLooks looks;
   private final boolean open;
@@ -36,12 +39,14 @@ public class BuyerWebsiteService {
       MarketplaceCatalogService catalog,
       MarketplaceQuoteService quotes,
       MarketplaceReportService reports,
+      BuyerListService lists,
       AgentCallGate gate,
       MarketplaceLooks looks,
       @Value("${agentshelf.marketplace.enabled:false}") boolean open) {
     this.catalog = catalog;
     this.quotes = quotes;
     this.reports = reports;
+    this.lists = lists;
     this.gate = gate;
     this.looks = looks;
     this.open = open;
@@ -64,8 +69,33 @@ public class BuyerWebsiteService {
     return call(buyer, me -> catalog.categories(0, AgentCatalogService.MAX_CATEGORIES));
   }
 
-  public ProductDetail product(CurrentBuyer buyer, String productId) {
-    return call(buyer, me -> looks.count("get_product", () -> catalog.product(productId)));
+  /** A product, and whether this buyer saved it. */
+  public record Opened(ProductDetail product, boolean saved) {}
+
+  public Opened product(CurrentBuyer buyer, UUID productId) {
+    return call(
+        buyer,
+        me ->
+            new Opened(
+                looks.count("get_product", () -> catalog.product(productId.toString())),
+                lists.isSaved(me, productId)));
+  }
+
+  public void save(CurrentBuyer buyer, UUID productId) {
+    run(buyer, me -> lists.save(me, productId));
+  }
+
+  public void removeSaved(CurrentBuyer buyer, UUID productId) {
+    run(buyer, me -> lists.remove(me, productId));
+  }
+
+  public SavedList saved(CurrentBuyer buyer, int page, int size) {
+    return call(buyer, me -> lists.list(me, page, size));
+  }
+
+  /** What an earlier quote asked for, to ask again. */
+  public List<RepeatItem> repeat(CurrentBuyer buyer, String quoteId) {
+    return call(buyer, me -> lists.repeat(me, quoteId));
   }
 
   public PriceResult price(CurrentBuyer buyer, String productId, int quantity) {
@@ -97,6 +127,15 @@ public class BuyerWebsiteService {
       String reason,
       @Nullable String details) {
     call(buyer, me -> reports.report(me, supplierId, productId, reason, details));
+  }
+
+  private void run(CurrentBuyer buyer, Consumer<BuyerAssistant> work) {
+    call(
+        buyer,
+        me -> {
+          work.accept(me);
+          return true;
+        });
   }
 
   private <T> T call(CurrentBuyer buyer, Function<BuyerAssistant, T> work) {

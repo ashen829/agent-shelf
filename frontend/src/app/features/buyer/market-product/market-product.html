@@ -9,7 +9,11 @@
   <p class="app-alert" role="alert">{{ message }}</p>
 } @else if (product.hasValue()) {
   @let p = product.value();
-  <app-page-header [title]="p.name" [description]="p.category ?? undefined" />
+  <app-page-header [title]="p.name" [description]="p.category ?? undefined">
+    <button actions mat-stroked-button type="button" [disabled]="busy()" (click)="toggleSaved(p)">
+      {{ saved() ? 'Remove from saved' : 'Save for later' }}
+    </button>
+  </app-page-header>
   @if (error(); as message) {
     <p class="app-alert" role="alert">{{ message }}</p>
   }

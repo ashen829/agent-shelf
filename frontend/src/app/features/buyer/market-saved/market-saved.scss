@@ -1,0 +1,65 @@
+mat-paginator {
+  background: transparent;
+}
+
+.items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--app-space-3) var(--app-space-4);
+    padding: var(--app-space-3) var(--app-space-5);
+
+    & + li {
+      border-top: 1px solid var(--app-line);
+    }
+  }
+}
+
+app-product-photo {
+  width: 64px;
+  border: 1px solid var(--app-line);
+  border-radius: 6px;
+}
+
+.what {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  a,
+  strong {
+    font-weight: 500;
+  }
+
+  p {
+    margin: 2px 0 0;
+    color: var(--app-ink-muted);
+    font-size: var(--app-text-sm);
+  }
+
+  .price {
+    color: var(--mat-sys-on-surface);
+  }
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-2);
+}
+
+@media (max-width: 599.98px) {
+  .items li {
+    padding: var(--app-space-3) var(--app-space-4);
+  }
+
+  // The photo and the text share the first row.
+  .what {
+    flex-basis: calc(100% - 64px - var(--app-space-4));
+  }
+}

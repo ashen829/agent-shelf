@@ -3066,6 +3066,74 @@
         "tags" : [ "Buyer marketplace" ]
       }
     },
+    "/api/v1/buyer/marketplace/quotes/{id}/repeat" : {
+      "get" : {
+        "operationId" : "repeatMarketplaceQuote",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerRepeat"
+                }
+              }
+            },
+            "description" : "The lines; nothing is sent to the supplier"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in as a buyer"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not found, or the marketplace is not open"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Refused by a rule; the detail says why"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many calls by this buyer; see the Retry-After header"
+          }
+        },
+        "summary" : "What one of the buyer's quotes asked for, as it can be asked for now",
+        "tags" : [ "Buyer marketplace" ]
+      }
+    },
     "/api/v1/buyer/marketplace/reports" : {
       "post" : {
         "operationId" : "reportMarketplaceProduct",
@@ -3125,6 +3193,208 @@
           }
         },
         "summary" : "Tell our staff about a product",
+        "tags" : [ "Buyer marketplace" ]
+      }
+    },
+    "/api/v1/buyer/marketplace/saved" : {
+      "get" : {
+        "operationId" : "listSavedProducts",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "maximum" : 500,
+            "minimum" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerSavedPage"
+                }
+              }
+            },
+            "description" : "A page of saved products"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in as a buyer"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not found, or the marketplace is not open"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Refused by a rule; the detail says why"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many calls by this buyer; see the Retry-After header"
+          }
+        },
+        "summary" : "The products this buyer saved, newest first",
+        "tags" : [ "Buyer marketplace" ]
+      }
+    },
+    "/api/v1/buyer/marketplace/saved/{productId}" : {
+      "delete" : {
+        "operationId" : "removeSavedProduct",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Not on the list any more"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in as a buyer"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not found, or the marketplace is not open"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Refused by a rule; the detail says why"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many calls by this buyer; see the Retry-After header"
+          }
+        },
+        "summary" : "Take a product off the list, also one that is no longer offered",
+        "tags" : [ "Buyer marketplace" ]
+      },
+      "put" : {
+        "operationId" : "saveProduct",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Saved"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in as a buyer"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not found, or the marketplace is not open"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Refused by a rule; the detail says why"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many calls by this buyer; see the Retry-After header"
+          }
+        },
+        "summary" : "Save a product for later. Saving it again changes nothing",
         "tags" : [ "Buyer marketplace" ]
       }
     },
@@ -8384,6 +8654,10 @@
               "$ref" : "#/components/schemas/BuyerQuantityPrice"
             }
           },
+          "saved" : {
+            "type" : "boolean",
+            "description" : "On this buyer's list of saved products"
+          },
           "sku" : {
             "type" : "string"
           },
@@ -8407,7 +8681,7 @@
             }
           }
         },
-        "required" : [ "deliveryAreas", "fields", "id", "inStock", "name", "photos", "quantityPrices", "sku", "videos" ]
+        "required" : [ "deliveryAreas", "fields", "id", "inStock", "name", "photos", "quantityPrices", "saved", "sku", "videos" ]
       },
       "BuyerProductHit" : {
         "type" : "object",
@@ -8724,6 +8998,41 @@
         },
         "required" : [ "productIds", "reason" ]
       },
+      "BuyerRepeat" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BuyerRepeatItem"
+            }
+          }
+        },
+        "required" : [ "items" ]
+      },
+      "BuyerRepeatItem" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "description" : "The name in the quote"
+          },
+          "product" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/BuyerProductHit",
+            "description" : "As a search shows it now; null: no longer offered"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "name", "productId", "quantity" ]
+      },
       "BuyerReportRequest" : {
         "type" : "object",
         "properties" : {
@@ -8773,6 +9082,57 @@
           }
         },
         "required" : [ "companyName", "contactName", "country", "email", "id", "version" ]
+      },
+      "BuyerSavedPage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BuyerSavedProduct"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ]
+      },
+      "BuyerSavedProduct" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "description" : "The name when it was saved"
+          },
+          "product" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/BuyerProductHit",
+            "description" : "As a search shows it now; null: no longer offered"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "savedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "name", "productId", "savedAt" ]
       },
       "BuyerSignupRequest" : {
         "type" : "object",
