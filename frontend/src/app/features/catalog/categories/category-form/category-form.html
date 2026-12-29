@@ -195,7 +195,7 @@
                     mat-button
                     type="button"
                     [disabled]="i === 0"
-                    [attr.aria-label]="'Move field ' + (i + 1) + ' up'"
+                    [attr.aria-label]="'Move up field ' + (i + 1)"
                     (click)="moveField(i, -1)"
                   >
                     Move up
@@ -204,7 +204,7 @@
                     mat-button
                     type="button"
                     [disabled]="last"
-                    [attr.aria-label]="'Move field ' + (i + 1) + ' down'"
+                    [attr.aria-label]="'Move down field ' + (i + 1)"
                     (click)="moveField(i, 1)"
                   >
                     Move down

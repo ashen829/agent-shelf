@@ -93,6 +93,17 @@ function vehicles() {
   });
 }
 
+/** Gives the first product of every size the group; copies of it stay on their own. */
+function variants() {
+  const seen = new Set();
+  return (group, size) => {
+    const key = `${group} ${size}`;
+    if (seen.has(key)) return '';
+    seen.add(key);
+    return group;
+  };
+}
+
 function groceries() {
   const next = random(2);
   const items = [
@@ -109,6 +120,7 @@ function groceries() {
     ['Chicken breast', 'Frozen', ['1 kg', '2 kg'], 1700],
     ['Mixed vegetables', 'Frozen', ['400 g', '1 kg'], 1100],
   ];
+  const variantOf = variants();
   const brands = ['Lanka Fresh', 'Island Pantry', 'Green Hill', 'Daily Basket'];
   return Array.from({ length: 150 }, (_, i) => {
     const [item, storage, sizes, perKilo] = pick(next, items);
@@ -117,6 +129,7 @@ function groceries() {
     const kilos = unit === 'g' ? Number(amount) / 1000 : Number(amount);
     const brand = pick(next, brands);
     const organic = next() < 0.2;
+    const group = variantOf(`${brand} ${item}${organic ? ' organic' : ''}`, size);
     return [
       sku('GRO', i),
       messy(next, `${brand} ${item} ${size}${organic ? ' organic' : ''}`),
@@ -125,12 +138,13 @@ function groceries() {
       Math.max(60, Math.round(perKilo * kilos * (0.9 + next() * 0.2))),
       between(next, 0, 600),
       mostly(next, 0.6, brand),
-      mostly(next, 0.5, size),
+      mostly(next, 0.5, size) || (group && size),
       kilos,
       mostly(next, 0.5, 'Sri Lanka'),
       mostly(next, 0.7, organic ? 'yes' : 'no'),
       mostly(next, 0.7, { Ambient: 365, Chilled: 14, Frozen: 180 }[storage]),
       mostly(next, 0.7, storage),
+      group,
     ];
   });
 }
@@ -183,17 +197,21 @@ function hardware() {
     ['Door hinge', 'Hardware', ['75mm', '100 mm'], ['pair', 'prs', 'pcs'], 380],
     ['Wall paint', 'Paint', ['4L', '10 L'], ['tin', 'can'], 7800],
   ];
+  const variantOf = variants();
   const brands = ['Anton', 'S-lon', 'Kelani', 'Orange', 'No brand'];
   return Array.from({ length: 500 }, (_, i) => {
     const [item, category, sizes, units, price] = pick(next, items);
+    const brand = pick(next, brands);
+    const size = pick(next, sizes);
     return [
       sku('HW', i),
-      messy(next, `${pick(next, brands)} ${item} ${pick(next, sizes)}`),
+      messy(next, `${brand} ${item} ${size}`),
       '',
       mostly(next, 0.9, pick(next, units)),
       Math.max(5, Math.round(price * (0.7 + next() * 0.8))),
       between(next, 0, 2000),
       mostly(next, 0.8, messy(next, category)),
+      variantOf(`${brand} ${item}`, size),
     ];
   });
 }
@@ -222,7 +240,7 @@ export const SUPPLIERS = [
     id: 'groceries',
     company: 'Island Pantry Wholesale (demo)',
     template: 'groceries',
-    header: [...BASE, 'brand', 'pack_size', 'net_weight', 'origin_country', 'organic', 'shelf_life_days', 'storage', 'Minimum order'],
+    header: [...BASE, 'brand', 'pack_size', 'net_weight', 'origin_country', 'organic', 'shelf_life_days', 'storage', 'Variant group', 'Minimum order'],
     rows: withMinimum(groceries()),
     photo: 'jar',
     search: { filters: { storage: 'Chilled' } },
@@ -240,8 +258,9 @@ export const SUPPLIERS = [
     id: 'hardware',
     company: 'Perera Hardware (demo)',
     template: null,
-    header: [...BASE, 'Category', 'Minimum order'],
+    header: [...BASE, 'Category', 'Variant group', 'Minimum order'],
     rows: withMinimum(hardware()),
+    subcategories: { Plumbing: ['Pipes', 'Fittings', 'Valves'] },
     photo: 'pipe',
     search: { query: 'pvc pipe' },
   },

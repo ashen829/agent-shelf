@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { browseAndCompare } from './browsing';
 import { connectAssistant, signUpBuyer } from './buyers';
 import {
   createProduct,
@@ -246,6 +247,8 @@ async function lookAround(
   await box.press('ArrowDown');
   await box.press('Enter');
   await expect(visitor).toHaveURL(/\/shop\?(q|category)=/);
+  // The address looked like this before too: only the new results say that the search has run.
+  await expect(visitor.getByRole('heading', { name: 'No products match' })).toHaveCount(0);
   await expect(visitor.getByRole('option')).toHaveCount(0);
 
   await box.fill(sku);
@@ -296,7 +299,7 @@ test('staff check a supplier, suspend it, and invite and disable an admin', asyn
   page,
   browser,
 }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   const company = `Lanka Pipes ${crypto.randomUUID().slice(0, 8)}`;
   const owner = uniqueEmail();
   const sku = `PVC-${crypto.randomUUID().slice(0, 8)}`;
@@ -406,6 +409,7 @@ test('staff check a supplier, suspend it, and invite and disable an admin', asyn
   await expectNoViolations(visitor);
 
   const product = await lookAround(visitor, buyer, company, sku);
+  await browseAndCompare(supplier, visitor, buyer);
 
   await page.getByRole('button', { name: 'Suspend listing' }).click();
   await page.getByLabel('Reason').fill('Reported by buyers.');

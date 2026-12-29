@@ -1,5 +1,6 @@
 -- Load test data: 20 suppliers with 100,000 messy products in all (two with 23,000, the others with
--- 3,000), custom field values on all that have a category, a location on four in ten, quantity
+-- 3,000), custom field values on all that have a category,
+-- a third of them in groups of up to 6 variants, a third of the categories under another one, a location on four in ten, quantity
 -- prices on some, order rules, and 5 agent keys per supplier (100 keys). Run it with seed.sh, never by hand against a
 -- real database: it first removes the data of an earlier run (suppliers whose slug starts with
 -- "loadtest-") and leaves every other row alone.
@@ -53,6 +54,12 @@ INSERT INTO catalog.category (id, supplier_id, name, created_at, updated_at, ver
 SELECT gen_random_uuid(), s.id, c.name, now(), now(), 0
 FROM lt_supplier s
 CROSS JOIN (SELECT unnest(category) AS name FROM lt_word) AS c;
+UPDATE catalog.category c SET parent_id = top.id
+FROM catalog.category top
+JOIN lt_supplier s ON s.id = top.supplier_id
+WHERE c.supplier_id = top.supplier_id
+  AND (top.name, c.name) IN (('Hardware', 'Fasteners'), ('Hardware', 'Brackets'), ('Hardware', 'Tools'),
+                             ('Plumbing', 'Pipes'), ('Plumbing', 'Valves'));
 INSERT INTO catalog.category_field (id, supplier_id, category_id, field_key, label, field_type,
                                     unit, required, position, choices)
 SELECT gen_random_uuid(), c.supplier_id, c.id, f.key, f.label, f.type, f.unit, false, f.position,
@@ -68,7 +75,7 @@ CROSS JOIN (VALUES ('material', 'Material', 'CHOICE', NULL, 0),
 
 INSERT INTO catalog.product (id, supplier_id, sku, name, description, category, category_id, unit,
                              price_amount, price_currency, stock_qty, status, attributes,
-                             location_name, latitude, longitude,
+                             location_name, latitude, longitude, variant_group,
                              created_at, updated_at, version)
 SELECT gen_random_uuid(),
        s.id,
@@ -97,6 +104,8 @@ SELECT gen_random_uuid(),
        place.name,
        round((place.latitude + (random() - 0.5) * 0.4)::numeric, 6),
        round((place.longitude + (random() - 0.5) * 0.4)::numeric, 6),
+       -- Every 60th product has the same material, item and category, in another size.
+       CASE WHEN i % 3 = 0 THEN i % 60 || '-' || i / 360 END,
        now(), now(), 0
 FROM lt_supplier s
 CROSS JOIN LATERAL generate_series(1, CASE WHEN s.n <= 2 THEN 23000 ELSE 3000 END) AS i

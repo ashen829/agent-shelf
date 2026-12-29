@@ -99,7 +99,7 @@ describe('CategoryForm', () => {
     const inputs = (name: string) =>
       loader.getAllHarnesses(MatInputHarness.with({ selector: `[formControlName=${name}]` }));
     const button = (text: string | RegExp) => loader.getHarness(MatButtonHarness.with({ text }));
-    /** A button named by its aria-label, like "Move field 2 up". */
+    /** A button named by its aria-label, like "Move up field 2". */
     const labelled = (label: string) =>
       loader.getHarness(MatButtonHarness.with({ selector: `[aria-label="${label}"]` }));
     const settle = async () => {
@@ -273,7 +273,7 @@ describe('CategoryForm', () => {
   it('moves fields up and down and removes one', async () => {
     const { button, labelled, element, settle } = await render('c1');
 
-    await (await labelled('Move field 3 up')).click();
+    await (await labelled('Move up field 3')).click();
     await settle();
     await (await labelled('Remove field 1')).click();
     await settle();
@@ -291,9 +291,9 @@ describe('CategoryForm', () => {
   it('disables moving the first field up and the last one down', async () => {
     const { labelled } = await render('c1');
 
-    expect(await (await labelled('Move field 1 up')).isDisabled()).toBe(true);
-    expect(await (await labelled('Move field 3 down')).isDisabled()).toBe(true);
-    expect(await (await labelled('Move field 2 up')).isDisabled()).toBe(false);
+    expect(await (await labelled('Move up field 1')).isDisabled()).toBe(true);
+    expect(await (await labelled('Move down field 3')).isDisabled()).toBe(true);
+    expect(await (await labelled('Move up field 2')).isDisabled()).toBe(false);
   });
 
   it('puts a category under another one, never under itself', async () => {
