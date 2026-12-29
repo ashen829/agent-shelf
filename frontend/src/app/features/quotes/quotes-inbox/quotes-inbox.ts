@@ -126,11 +126,15 @@ export class QuotesInbox {
     loader: ({ params }) => this.api.listQuotes(params),
   });
 
-  /** The page of quotes, and before it one opened by a link that is further down the list. */
+  /**
+   * The page of quotes. The opened quote stays, also when it isn't on this page: opened by a link,
+   * or no longer "new" because it was just read or answered.
+   */
   protected readonly rows = computed(() => {
     const items = this.quotes.hasValue() ? this.quotes.value().items : [];
-    const linked = this.opened() === this.open() && this.detail.hasValue() && this.detail.value();
-    return linked && !items.some((q) => q.id === linked.id) ? [linked, ...items] : items;
+    const detail = this.detail.hasValue() ? this.detail.value() : undefined;
+    const opened = detail?.id === this.opened() ? detail : undefined;
+    return opened && !items.some((q) => q.id === opened.id) ? [opened, ...items] : items;
   });
 
   /** The opened quote with its lines: the list does not carry them. */

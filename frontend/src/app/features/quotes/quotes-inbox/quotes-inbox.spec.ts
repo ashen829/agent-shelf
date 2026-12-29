@@ -656,6 +656,22 @@ describe('QuotesInbox', () => {
     expect(element.textContent).toContain('No new messages.');
   });
 
+  it('keeps an answered quote open although it is no longer in the list of new messages', async () => {
+    const element = await openRow(FROM_BUYER);
+    button(element, 'Make an offer…').click();
+    await expectSoon('/api/v1/rules/settings', SETTINGS);
+    button(element, 'Send offer').click();
+    const offered: QuoteResponse = { ...FROM_BUYER, version: 1, status: 'OFFERED' };
+    (await vi.waitFor(() => http.expectOne((r) => r.url.endsWith('/offer')))).flush(offered);
+    await vi.waitFor(() => expectList().flush(quotePage([])));
+    await settle();
+
+    expect(button(element, 'Change offer…')).toBeTruthy();
+    (element.querySelector('.summary') as HTMLButtonElement).click();
+    await settle();
+    expect(element.querySelector('.quote')).toBeNull();
+  });
+
   it('shows a linked quote that is not on this page of the list', async () => {
     fixture = TestBed.createComponent(QuotesInbox);
     fixture.componentRef.setInput('open', PENDING.id);
