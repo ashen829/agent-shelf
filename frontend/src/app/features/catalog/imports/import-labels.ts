@@ -26,6 +26,7 @@ export const FIELDS = [
   { key: 'name', label: 'Name', required: true },
   { key: 'price', label: 'Price', required: true },
   { key: 'stockQty', label: 'Stock', required: false },
+  { key: 'minOrderQty', label: 'Minimum order quantity', required: false },
   { key: 'unit', label: 'Unit', required: false },
   { key: 'category', label: 'Category', required: false },
   { key: 'description', label: 'Description', required: false },

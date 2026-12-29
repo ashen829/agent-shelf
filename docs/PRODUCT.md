@@ -114,6 +114,10 @@
 21. **Saved products and "Request again"** (M12, ADR 0036): buyers keep up to 500 products in their account and see them
     with today's prices. An answered or expired quote can be asked for again: its products go into the request, what is
     no longer offered is named, and nothing is sent before the buyer checks it.
+22. **Minimum order quantity** (M12, ADR 0037): a supplier can set the smallest quantity it sells of a product, on the form
+    or by a column of the price list. Buyers, visitors, assistants and the chat see it, and a quote with less is refused.
+23. **Suggestions while searching** (M12, ADR 0037): in the shop and on the buyers' search page, the box offers matching
+    categories and product names after two letters.
 
 Planned after M6 (see `ROADMAP.md`, M7–M10): suppliers from any industry with custom fields,
 photos, videos and locations; one marketplace connector for every listed supplier, with OAuth
@@ -124,7 +128,7 @@ and buyers. Before the marketplace, the app goes to staging for pilot suppliers 
 | Tool | Input | Returns |
 |---|---|---|
 | `list_categories` | page, size (up to 20) | Categories: name, number of products, and each field's key, label, type, unit and choices |
-| `search_products` | query?, category?, maxPrice? (per unit), currency? and supplierId? (marketplace), filters? (by field key, needs a category), latitude, longitude and radiusKm? (1–500, together), page, size | Products: id, name, unit, from-price, in stock, thumbnail link, and the distance in km when searching near a place |
+| `search_products` | query?, category?, maxPrice? (per unit), currency? and supplierId? (marketplace), filters? (by field key, needs a category), latitude, longitude and radiusKm? (1–500, together), page, size | Products: id, name, unit, from-price, in stock, minimum order quantity, thumbnail link, and the distance in km when searching near a place |
 | `get_product` | productId | Full details, quantity prices (after the maximum discount), field values, photo and video links, and location |
 | `get_price` | productId, quantity | Unit price and total after rules |
 | `check_stock` | productId, quantity | `inStock`, `available` and the quantity in stock |
@@ -160,7 +164,7 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
 
 **catalog**
 - `product`: supplier_id, sku, name, description, category (the category's name), category_id,
-  unit, base_price, stock_qty, status, attributes (JSONB: field key to value), location_name,
+  unit, base_price, stock_qty, min_order_qty, status, attributes (JSONB: field key to value), location_name,
   latitude, longitude (all three or none), location (PostGIS point generated from them, GiST index)
 - `category`: supplier_id, name (unique per supplier, ignoring case)
 - `category_field`: supplier_id, category_id, field_key, label, field_type (`TEXT`, `LONG_TEXT`,

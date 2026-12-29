@@ -3398,6 +3398,82 @@
         "tags" : [ "Buyer marketplace" ]
       }
     },
+    "/api/v1/buyer/marketplace/suggestions" : {
+      "get" : {
+        "operationId" : "suggestInMarketplace",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "description" : "Only names of this supplier",
+          "in" : "query",
+          "name" : "supplierId",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SearchSuggestions"
+                }
+              }
+            },
+            "description" : "A few categories and product names, or none"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in as a buyer"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not found, or the marketplace is not open"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Refused by a rule; the detail says why"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many calls by this buyer; see the Retry-After header"
+          }
+        },
+        "summary" : "Names that continue what the buyer types; none before the second letter",
+        "tags" : [ "Buyer marketplace" ]
+      }
+    },
     "/api/v1/buyer/me" : {
       "get" : {
         "operationId" : "getBuyer",
@@ -7683,6 +7759,63 @@
         "tags" : [ "Shop" ]
       }
     },
+    "/api/v1/shop/suggestions" : {
+      "get" : {
+        "operationId" : "suggestInShop",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SearchSuggestions"
+                }
+              }
+            },
+            "description" : "A few categories and product names, or none"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not found, or the shop is not open"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too long, or not text"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many calls from this network; see the Retry-After header"
+          }
+        },
+        "summary" : "Names that continue what a visitor types; none before the second letter",
+        "tags" : [ "Shop" ]
+      }
+    },
     "/api/v1/shop/suppliers" : {
       "get" : {
         "operationId" : "listShopSuppliers",
@@ -8639,6 +8772,11 @@
           "location" : {
             "type" : [ "string", "null" ]
           },
+          "minOrderQty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "description" : "The smallest quantity sold; null: no minimum"
+          },
           "name" : {
             "type" : "string"
           },
@@ -8700,6 +8838,11 @@
           },
           "inStock" : {
             "type" : "boolean"
+          },
+          "minOrderQty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "description" : "The smallest quantity sold; null: no minimum"
           },
           "name" : {
             "type" : "string"
@@ -9550,6 +9693,11 @@
             "type" : [ "boolean", "null" ],
             "description" : "Null: only signed-in buyers are told"
           },
+          "minOrderQty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "description" : "The smallest quantity sold; null: no minimum"
+          },
           "name" : {
             "type" : "string"
           },
@@ -9748,6 +9896,10 @@
             "format" : "int32"
           },
           "longitude" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "minOrderQty" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
           },
@@ -10836,6 +10988,14 @@
           "limitedByMaxDiscount" : {
             "type" : "boolean"
           },
+          "meetsMinimumQuantity" : {
+            "type" : "boolean"
+          },
+          "minimumQuantity" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "description" : "The smallest quantity sold; null: no minimum"
+          },
           "productId" : {
             "type" : "string",
             "format" : "uuid"
@@ -10858,7 +11018,7 @@
             "$ref" : "#/components/schemas/MoneyResponse"
           }
         },
-        "required" : [ "limitedByMaxDiscount", "productId", "quantity", "sku", "total", "unitPrice" ]
+        "required" : [ "limitedByMaxDiscount", "meetsMinimumQuantity", "productId", "quantity", "sku", "total", "unitPrice" ]
       },
       "OrderPreviewRequest" : {
         "type" : "object",
@@ -11254,6 +11414,13 @@
             "$ref" : "#/components/schemas/ProductLocation",
             "description" : "Where the product is. Replaced on every save: leave out or send null for none."
           },
+          "minOrderQty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "description" : "The smallest quantity you sell. Replaced on every save: leave out for no minimum",
+            "maximum" : 10000000,
+            "minimum" : 1
+          },
           "name" : {
             "type" : "string",
             "maxLength" : 200,
@@ -11314,6 +11481,11 @@
           "location" : {
             "type" : "null",
             "$ref" : "#/components/schemas/ProductLocation"
+          },
+          "minOrderQty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "description" : "The smallest quantity sold; null: no minimum"
           },
           "name" : {
             "type" : "string"
@@ -11936,6 +12108,25 @@
         },
         "required" : [ "averageResults", "lastAt", "terms", "times" ]
       },
+      "SearchSuggestions" : {
+        "type" : "object",
+        "description" : "Names suppliers wrote that continue what someone types: show them as text only",
+        "properties" : {
+          "categories" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "products" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "categories", "products" ]
+      },
       "SearchTermsResponse" : {
         "type" : "object",
         "properties" : {
@@ -12142,6 +12333,11 @@
           "inStock" : {
             "type" : [ "boolean", "null" ]
           },
+          "minOrderQty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "description" : "The smallest quantity sold; null: no minimum"
+          },
           "name" : {
             "type" : "string"
           },
@@ -12194,6 +12390,11 @@
           },
           "location" : {
             "type" : [ "string", "null" ]
+          },
+          "minOrderQty" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "description" : "The smallest quantity sold; null: no minimum"
           },
           "name" : {
             "type" : "string"

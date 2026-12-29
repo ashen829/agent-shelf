@@ -48,9 +48,9 @@ class QuoteTools {
           quote starts as PENDING and the supplier decides. Prices are worked out by the supplier's \
           rules, so do not send prices; the ones returned are indicative until the supplier \
           approves. Each item is {productId, quantity} (product IDs come from search_products). \
-          The order is refused with the reason when it is below the supplier's minimum order or \
-          outside the areas they deliver to. buyerRef is your own reference for this request (at \
-          most 64 characters): sending the same buyerRef and the same request again returns the \
+          The order is refused with the reason when a quantity is below that product's \
+          minOrderQty, the order is below the supplier's minimum order, or it is outside the areas \
+          they deliver to. buyerRef is your own reference for this request (at most 64 characters): sending the same buyerRef and the same request again returns the \
           same quote, so retrying is safe, but a different request needs a new buyerRef. In the \
           marketplace, items may come from up to 10 suppliers: each gets its own quote, and the \
           answer lists the quotes and what was refused, with reasons. Those suppliers see the \

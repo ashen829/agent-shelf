@@ -16,4 +16,5 @@ public record ProductSummary(
     @Nullable String unit,
     Money price,
     boolean inStock,
+    @Nullable Integer minOrderQty,
     @Nullable Double distanceKm) {}

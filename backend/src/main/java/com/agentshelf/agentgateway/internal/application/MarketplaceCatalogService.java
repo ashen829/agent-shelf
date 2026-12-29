@@ -8,6 +8,7 @@ import com.agentshelf.catalog.MarketplaceProduct;
 import com.agentshelf.catalog.MarketplaceScope;
 import com.agentshelf.catalog.ProductDetails;
 import com.agentshelf.catalog.ProductProfile;
+import com.agentshelf.catalog.SearchSuggestions;
 import com.agentshelf.marketplace.ListedSupplier;
 import com.agentshelf.marketplace.MarketplaceApi;
 import com.agentshelf.media.MediaApi;
@@ -40,6 +41,9 @@ public class MarketplaceCatalogService {
 
   /** Few pages, so catalogs are harder to copy: a search should be narrowed instead. */
   public static final int MAX_PAGE = 9;
+
+  /** The search boxes take no more. */
+  private static final int MAX_TYPED = 100;
 
   private final MarketplaceApi marketplace;
   private final MarketplaceCatalog catalog;
@@ -85,6 +89,20 @@ public class MarketplaceCatalogService {
         MarketplaceChoice.none(currency),
         page,
         size);
+  }
+
+  /**
+   * Names that continue what someone is typing; none before the second letter.
+   *
+   * @param supplierId only names of this supplier, as its search finds nothing else
+   */
+  @Transactional(readOnly = true)
+  SearchSuggestions suggest(
+      MarketAudience audience, @Nullable String typed, @Nullable String supplierId) {
+    String text = typed == null ? "" : AgentInputs.text(typed, "Your search", MAX_TYPED);
+    return text.length() < 2
+        ? SearchSuggestions.NONE
+        : catalog.suggest(scope(audience, listed(audience, supplierId)), text);
   }
 
   /** The same with a visitor's choices, among these suppliers. */
@@ -138,6 +156,7 @@ public class MarketplaceCatalogService {
                       from.getOrDefault(p.supplierId(), Map.of()).getOrDefault(p.id(), base)),
               base == null,
               p.inStock(),
+              p.minOrderQty(),
               thumbnails.get(p.id()),
               AgentInputs.rounded(p.distanceKm()),
               SupplierInfo.of(Objects.requireNonNull(listed.get(p.supplierId()))));

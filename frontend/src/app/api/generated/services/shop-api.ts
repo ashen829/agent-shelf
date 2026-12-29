@@ -23,6 +23,7 @@ import { listSimilarShopProducts } from '../fn/shop/list-similar-shop-products';
 import { ListSimilarShopProducts$Params } from '../fn/shop/list-similar-shop-products';
 import { searchShop } from '../fn/shop/search-shop';
 import { SearchShop$Params } from '../fn/shop/search-shop';
+import { SearchSuggestions } from '../models/search-suggestions';
 import { ShopHome } from '../models/shop-home';
 import { ShopOptions } from '../models/shop-options';
 import { ShopProductDetail } from '../models/shop-product-detail';
@@ -30,6 +31,8 @@ import { ShopProductPage } from '../models/shop-product-page';
 import { ShopProducts } from '../models/shop-products';
 import { ShopSupplier } from '../models/shop-supplier';
 import { ShopSupplierPage } from '../models/shop-supplier-page';
+import { suggestInShop } from '../fn/shop/suggest-in-shop';
+import { SuggestInShop$Params } from '../fn/shop/suggest-in-shop';
 
 
 /**
@@ -204,6 +207,39 @@ export class ShopApi extends BaseService {
   listSimilarShopProducts(params: ListSimilarShopProducts$Params, context?: HttpContext): Promise<ShopProducts> {
     const resp = this.listSimilarShopProducts$Response(params, context);
     return resp.then((r: StrictHttpResponse<ShopProducts>): ShopProducts => r.body);
+  }
+
+  /** Path part for operation `suggestInShop()` */
+  static readonly SuggestInShopPath = '/api/v1/shop/suggestions';
+
+  /**
+   * Names that continue what a visitor types; none before the second letter.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `suggestInShop()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  suggestInShop$Response(params?: SuggestInShop$Params, context?: HttpContext): Promise<StrictHttpResponse<SearchSuggestions>> {
+    const obs = suggestInShop(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Names that continue what a visitor types; none before the second letter.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `suggestInShop$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  suggestInShop(params?: SuggestInShop$Params, context?: HttpContext): Promise<SearchSuggestions> {
+    const resp = this.suggestInShop$Response(params, context);
+    return resp.then((r: StrictHttpResponse<SearchSuggestions>): SearchSuggestions => r.body);
   }
 
   /** Path part for operation `listShopSuppliers()` */

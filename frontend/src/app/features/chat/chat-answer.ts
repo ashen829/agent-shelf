@@ -46,6 +46,7 @@ export class ChatAnswer {
         supplierId: product.supplierId,
         supplierName: product.supplierName,
         quantity,
+        minimum: product.minOrderQty ?? null,
       });
     }
   }

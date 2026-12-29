@@ -26,6 +26,6 @@ public record OrderQuote(
 
   /** True when the supplier would accept the order as it is. */
   public boolean acceptable() {
-    return meetsMinimum && deliversThere;
+    return meetsMinimum && deliversThere && lines.stream().allMatch(OrderLineQuote::meetsMinimum);
   }
 }

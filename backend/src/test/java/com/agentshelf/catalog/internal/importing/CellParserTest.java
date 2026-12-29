@@ -49,4 +49,17 @@ class CellParserTest {
   void quotesAtMostFortyCharactersOfUntrustedText() {
     assertThat(CellParser.shorten("x".repeat(100))).hasSize(41).endsWith("…");
   }
+
+  @Test
+  void readsAMinimumOrderAndTreatsEmptyZeroAndOneAsNone() {
+    assertThat(CellParser.minOrderQty("1,200", '.')).isEqualTo(1200);
+    for (String none : new String[] {" ", "0", "1"}) {
+      assertThat(CellParser.minOrderQty(none, '.')).as(none).isNull();
+    }
+    for (String wrong : new String[] {"2.5", "-3", "ten", "10000001", "9999999999"}) {
+      assertThatThrownBy(() -> CellParser.minOrderQty(wrong, '.'))
+          .as(wrong)
+          .isInstanceOf(ProductRuleViolation.class);
+    }
+  }
 }

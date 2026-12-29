@@ -22,6 +22,7 @@ class ShopSwitchedOffIT {
     BrowserClient visitor = BrowserClient.open(port);
     assertThat(visitor.get("/api/v1/shop/home").statusCode()).isEqualTo(404);
     assertThat(visitor.get("/api/v1/shop/products").statusCode()).isEqualTo(404);
+    assertThat(visitor.get("/api/v1/shop/suggestions?q=pi").statusCode()).isEqualTo(404);
     assertThat(visitor.get("/api/v1/shop/sitemap.xml").statusCode()).isEqualTo(404);
     assertThat(visitor.get("/api/v1/site").body()).contains("\"shopOpen\":false");
   }

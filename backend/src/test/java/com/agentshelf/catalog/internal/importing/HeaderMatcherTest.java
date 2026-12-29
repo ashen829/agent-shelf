@@ -65,4 +65,13 @@ class HeaderMatcherTest {
 
     assertThat(m.stockQty()).isEqualTo(3);
   }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"MOQ", "Min. order qty", "Minimum Order Quantity", "Min Qty"})
+  void findsTheMinimumOrderColumnAndLeavesTheStockAlone(String header) {
+    ColumnMapping m = HeaderMatcher.suggest(List.of("SKU", "Name", "Price", header, "Qty"));
+
+    assertThat(m.minOrderQty()).isEqualTo(3);
+    assertThat(m.stockQty()).isEqualTo(4);
+  }
 }

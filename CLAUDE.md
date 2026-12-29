@@ -164,7 +164,8 @@ Fill these in during M0 and keep them current.
   assistants may connect. Hosted assistants need a public HTTPS address, so they can't reach localhost.
 - Public shop (M12, ADR 0035, off by default): start the backend with the marketplace on and
   `AGENTSHELF_STOREFRONT_ENABLED=true`; `/` is then the shop's home. Only suppliers who allow visitors on their Marketplace
-  page are in it. Limits per network address: `AGENTSHELF_STOREFRONT_LIMIT_PER_MINUTE`, `..._PER_DAY`. Load test: `shop.js`.
+  page are in it. Limits per network address: `AGENTSHELF_STOREFRONT_LIMIT_PER_MINUTE`, `..._PER_DAY`; suggestions while
+  typing (ADR 0037) have their own: `AGENTSHELF_SUGGESTIONS_LIMIT_PER_MINUTE`, `..._PER_DAY`. Load test: `shop.js`.
 - Chat on the website (M11, ADR 0034, off by default): start the backend with the marketplace on,
   `AGENTSHELF_CHAT_ENABLED=true` and `AGENTSHELF_CLAUDE_KEY`; every question costs money, up to
   `AGENTSHELF_CHAT_MONTHLY_BUDGET_USD` (default 20). `AGENTSHELF_CHAT_VISITORS_ENABLED=true` opens it to people

@@ -6,7 +6,7 @@ import exec from 'k6/execution';
 import { searchArguments, BASE_URL, RATE, DURATION, WARMUP } from './lib.js';
 
 const SHOP = `${BASE_URL}/api/v1/shop`;
-const KINDS = ['words', 'browse', 'price', 'home', 'options', 'product', 'similar', 'suppliers'];
+const KINDS = ['words', 'browse', 'price', 'home', 'options', 'product', 'similar', 'suppliers', 'suggest'];
 
 export const options = {
   scenarios: {
@@ -47,6 +47,9 @@ function get(path, kind) {
   return response;
 }
 
+// What people have typed when the pause is long enough to ask, from two letters on.
+const TYPED = ['pv', 'pi', 'st', 'co', 'pip', 'val', 'copp', 'pvc pi', 'steel p', 'brass va', 'zzqx'];
+
 export function setup() {
   const found = http.get(`${SHOP}/products?q=pipe`);
   const items = found.status === 200 ? found.json('items') : [];
@@ -58,7 +61,10 @@ export default function (data) {
   const roll = Math.random();
   const id = data.ids[Math.floor(Math.random() * data.ids.length)];
   const words = encodeURIComponent(searchArguments().args.query || 'pipe');
-  if (roll < 0.35) get(`/products?q=${words}`, 'words');
+  if (roll < 0.2) {
+    const typed = TYPED[Math.floor(Math.random() * TYPED.length)];
+    get(`/suggestions?q=${encodeURIComponent(typed)}`, 'suggest');
+  } else if (roll < 0.35) get(`/products?q=${words}`, 'words');
   else if (roll < 0.45) get(`/products?page=${Math.floor(Math.random() * 10)}`, 'browse');
   else if (roll < 0.6) get(`/products?q=${words}&currency=USD&maxPrice=50&sort=PRICE_LOW`, 'price');
   else if (roll < 0.7) get('/home', 'home');

@@ -1,4 +1,14 @@
-import { Component, computed, inject, input, linkedSignal, resource, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  resource,
+  signal,
+  untracked,
+} from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -58,15 +68,10 @@ export class MarketProduct {
     this.product.hasValue() ? this.product.value().saved : false,
   );
   protected readonly inBasket = computed(() => this.basket.has(this.id()));
-  protected readonly quantity = new FormControl(1, {
-    nonNullable: true,
-    validators: [
-      Validators.required,
-      Validators.min(1),
-      Validators.max(MAX_QUANTITY),
-      Validators.pattern(/^\d+$/),
-    ],
-  });
+  protected readonly minimum = computed(() =>
+    this.product.hasValue() ? (this.product.value().minOrderQty ?? 1) : 1,
+  );
+  protected readonly quantity = new FormControl(1, { nonNullable: true });
   protected readonly price = linkedSignal<string, BuyerPrice | null>({
     source: this.id,
     computation: () => null,
@@ -77,6 +82,22 @@ export class MarketProduct {
   protected readonly fieldText = fieldText;
   protected readonly formatPrice = formatPrice;
   protected readonly countryName = countryName;
+
+  constructor() {
+    // Another product, another minimum. What is in the request already keeps its quantity.
+    effect(() => {
+      const id = this.id();
+      const minimum = this.minimum();
+      this.quantity.setValidators([
+        Validators.required,
+        Validators.min(minimum),
+        Validators.max(MAX_QUANTITY),
+        Validators.pattern(/^\d+$/),
+      ]);
+      const chosen = untracked(() => this.basket.items().find((i) => i.productId === id));
+      this.quantity.reset(chosen?.quantity ?? minimum);
+    });
+  }
 
   protected async checkPrice(): Promise<void> {
     if (!this.valid() || this.busy()) {

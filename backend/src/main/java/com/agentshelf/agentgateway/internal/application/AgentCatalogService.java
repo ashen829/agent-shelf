@@ -80,6 +80,7 @@ public class AgentCatalogService {
                     PriceText.of(from.getOrDefault(p.id(), p.price())),
                     false,
                     p.inStock(),
+                    p.minOrderQty(),
                     thumbnails.get(p.id()),
                     AgentInputs.rounded(p.distanceKm()),
                     null))
@@ -145,6 +146,7 @@ public class AgentCatalogService {
         !pricesShown,
         tiers,
         p.stockQty() > 0,
+        p.minOrderQty(),
         profile.fields().stream().map(AgentCatalogService::fieldValue).toList(),
         shown.photos().stream()
             .map(m -> new ProductDetail.Photo(m.url(), m.thumbnailUrl(), m.altText()))

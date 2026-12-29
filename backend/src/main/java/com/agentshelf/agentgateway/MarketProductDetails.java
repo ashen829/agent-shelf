@@ -18,6 +18,7 @@ public record MarketProductDetails(
     @Nullable Amount basePrice,
     List<QuantityPrice> quantityPrices,
     @Nullable Boolean inStock,
+    @Nullable Integer minOrderQty,
     List<Field> fields,
     @Nullable String place,
     @Nullable Seller seller,

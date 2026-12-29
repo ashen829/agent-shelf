@@ -6,6 +6,7 @@ import com.agentshelf.catalog.MarketplaceCatalog;
 import com.agentshelf.catalog.MarketplaceChoice;
 import com.agentshelf.catalog.MarketplaceProduct;
 import com.agentshelf.catalog.MarketplaceScope;
+import com.agentshelf.catalog.SearchSuggestions;
 import com.agentshelf.marketplace.ListedSupplier;
 import com.agentshelf.media.MediaApi;
 import com.agentshelf.shared.DomainException;
@@ -265,6 +266,13 @@ public class StorefrontService {
         });
   }
 
+  /** What a visitor may be typing. Only names of what the shop shows. */
+  public SearchSuggestions suggest(String address, @Nullable String typed) {
+    return read(
+        () -> gate.admitSuggestion(NetworkAddress.hash(address), Instant.now()),
+        () -> marketplace.suggest(MarketAudience.SHOPPER, typed, null));
+  }
+
   public Product product(String address, UUID id) {
     return read(
         address,
@@ -372,11 +380,16 @@ public class StorefrontService {
   }
 
   private <T> T read(String address, Supplier<T> work) {
+    return read(
+        () -> gate.admitNetwork(NetworkAddress.hash(address), perMinute, perDay, Instant.now()),
+        work);
+  }
+
+  private <T> T read(Supplier<AgentCallGate.Decision> admission, Supplier<T> work) {
     if (!open) {
       throw new NotFoundException("The shop is not open.");
     }
-    AgentCallGate.Decision decision =
-        gate.admitNetwork(NetworkAddress.hash(address), perMinute, perDay, Instant.now());
+    AgentCallGate.Decision decision = admission.get();
     if (!decision.allowed()) {
       throw new TooManyRequestsException(
           "That was a lot at once. Wait a moment, then try again.", decision.retryAfterSeconds());

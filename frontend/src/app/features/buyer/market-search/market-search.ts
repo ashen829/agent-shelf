@@ -1,5 +1,6 @@
-import { Component, computed, inject, linkedSignal, resource } from '@angular/core';
+import { Component, computed, inject, linkedSignal, resource, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { MatAutocompleteTrigger } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -13,17 +14,20 @@ import { SiteInfo } from '../../../core/site/site-info';
 import { PageHeader } from '../../../shared/page-header/page-header';
 import { Panel } from '../../../shared/panel/panel';
 import { ProductGrid } from '../../../shared/product-grid/product-grid';
+import { SearchSuggestions } from '../../../shared/search-suggestions/search-suggestions';
 
 /** The server answers at most this many pages, so catalogs are harder to copy. */
 const MAX_PAGES = 10;
 
 /**
  * Products of every listed supplier. The search is in the URL, so back and refresh keep it, and it
- * runs when it is sent, not on every letter: each one counts against the buyer's limit.
+ * runs when it is sent, not on every letter: each one counts against the buyer's limit. Suggestions
+ * are counted on their own.
  */
 @Component({
   selector: 'app-market-search',
   imports: [
+    MatAutocompleteTrigger,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
@@ -34,6 +38,7 @@ const MAX_PAGES = 10;
     Panel,
     ProductGrid,
     RouterLink,
+    SearchSuggestions,
   ],
   templateUrl: './market-search.html',
   styleUrl: './market-search.scss',
@@ -42,6 +47,10 @@ export class MarketSearch {
   private readonly api = inject(BuyerMarketplaceApi);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly suggestions = viewChild.required(SearchSuggestions);
+  private readonly trigger = viewChild.required(MatAutocompleteTrigger);
+  protected readonly suggest = (q: string) =>
+    this.api.suggestInMarketplace({ q, supplierId: this.supplier() || undefined });
   protected readonly site = inject(SiteInfo).site;
   private readonly query = toSignal(this.route.queryParamMap, {
     initialValue: this.route.snapshot.queryParamMap,
@@ -86,7 +95,21 @@ export class MarketSearch {
   }
 
   protected search(text: string): void {
+    this.suggestions().clear();
+    this.trigger().closePanel();
     this.go({ q: text.trim() || null, category: this.chosen() || null, page: null });
+  }
+
+  /** A suggested name, from any category: a chosen one could hide it. */
+  protected find(name: string): void {
+    this.go({ q: name, category: null, page: null });
+    this.chosen.set('');
+  }
+
+  /** A suggested category: everything in it, without the letters that led there. */
+  protected look(category: string): void {
+    this.go({ q: null, category, page: null });
+    this.chosen.set(category);
   }
 
   protected everySupplier(): void {

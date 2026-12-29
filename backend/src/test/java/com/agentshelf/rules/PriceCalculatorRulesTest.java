@@ -38,11 +38,11 @@ class PriceCalculatorRulesTest {
 
   private static PriceCalculator.Line pipe(int quantity) {
     return new PriceCalculator.Line(
-        PIPE, "PVC-20", money("200"), List.of(new PriceTier(50, money("150"))), quantity);
+        PIPE, "PVC-20", money("200"), List.of(new PriceTier(50, money("150"))), null, quantity);
   }
 
   private static PriceCalculator.Line tape(int quantity) {
-    return new PriceCalculator.Line(TAPE, "TAPE-1", money("12.5"), List.of(), quantity);
+    return new PriceCalculator.Line(TAPE, "TAPE-1", money("12.5"), List.of(), null, quantity);
   }
 
   @Test
@@ -196,7 +196,8 @@ class PriceCalculatorRulesTest {
         .hasMessageContaining("1 to 50 products");
     List<PriceCalculator.Line> many = new ArrayList<>();
     for (int i = 0; i < 51; i++) {
-      many.add(new PriceCalculator.Line(UUID.randomUUID(), "S" + i, money("1"), List.of(), 1));
+      many.add(
+          new PriceCalculator.Line(UUID.randomUUID(), "S" + i, money("1"), List.of(), null, 1));
     }
     assertThatThrownBy(() -> PriceCalculator.order(many, RuleSet.defaults(), null, NOW))
         .hasMessageContaining("1 to 50 products");
@@ -213,6 +214,7 @@ class PriceCalculatorRulesTest {
             "EUR-1",
             new Money(BigDecimal.ONE, new CurrencyCode("EUR")),
             List.of(),
+            null,
             1);
 
     assertThatThrownBy(
@@ -224,5 +226,24 @@ class PriceCalculatorRulesTest {
   void checksEachLinesQuantity() {
     assertThatThrownBy(() -> PriceCalculator.order(List.of(tape(0)), RuleSet.defaults(), null, NOW))
         .hasMessageContaining("between 1 and");
+  }
+
+  @Test
+  void aQuantityBelowTheProductsMinimumMakesTheOrderUnacceptable() {
+    for (int quantity : new int[] {19, 20}) {
+      OrderQuote order =
+          PriceCalculator.order(
+              List.of(
+                  new PriceCalculator.Line(PIPE, "PVC-20", money("200"), List.of(), 20, quantity),
+                  tape(1)),
+              RuleSet.defaults(),
+              null,
+              NOW);
+
+      assertThat(order.lines().getFirst().minimumQuantity()).isEqualTo(20);
+      assertThat(order.lines().getFirst().meetsMinimum()).isEqualTo(quantity == 20);
+      assertThat(order.lines().getLast().meetsMinimum()).isTrue();
+      assertThat(order.acceptable()).isEqualTo(quantity == 20);
+    }
   }
 }

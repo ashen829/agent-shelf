@@ -59,7 +59,12 @@ public class PriceCalculator {
 
   /** One product in an order, with what the calculation needs to know about it. */
   public record Line(
-      UUID productId, String sku, Money basePrice, List<PriceTier> tiers, int quantity) {}
+      UUID productId,
+      String sku,
+      Money basePrice,
+      List<PriceTier> tiers,
+      @Nullable Integer minimumQuantity,
+      int quantity) {}
 
   /** The supplier's saved order rules, or the defaults if they never saved any. */
   @Transactional(readOnly = true)
@@ -155,6 +160,7 @@ public class PriceCalculator {
               product.sku(),
               product.price(),
               tiers(supplierId, product.id()),
+              product.minOrderQty(),
               line.quantity()));
     }
     return order(lines, rules(supplierId), deliveryArea, now);
@@ -290,7 +296,7 @@ public class PriceCalculator {
       }
       PriceQuote price =
           calculate(line.basePrice(), line.tiers(), rules.maxDiscountPercent(), line.quantity());
-      quotes.add(new OrderLineQuote(line.productId(), line.sku(), price));
+      quotes.add(new OrderLineQuote(line.productId(), line.sku(), price, line.minimumQuantity()));
       subtotal = subtotal.add(price.total().amount());
     }
     Money total = new Money(subtotal, first.currency());

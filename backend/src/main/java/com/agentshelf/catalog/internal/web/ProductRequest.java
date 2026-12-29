@@ -1,5 +1,6 @@
 package com.agentshelf.catalog.internal.web;
 
+import com.agentshelf.catalog.internal.domain.ProductDetails;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -29,6 +30,14 @@ record ProductRequest(
         @Schema(type = "string", example = "12.50")
         String price,
     @NotNull @Min(0) @Max(2_000_000_000) Integer stockQty,
+    @Schema(
+            nullable = true,
+            description =
+                "The smallest quantity you sell. Replaced on every save: leave out for no minimum")
+        @Nullable
+        @Min(1)
+        @Max(ProductDetails.MAX_MIN_ORDER_QTY)
+        Integer minOrderQty,
     @Schema(
             nullable = true,
             description =

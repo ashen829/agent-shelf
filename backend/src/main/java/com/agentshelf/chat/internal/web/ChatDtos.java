@@ -70,6 +70,8 @@ final class ChatDtos {
           @Nullable Money fromPrice,
       @Schema(nullable = true, description = "Null: only signed-in buyers are told")
           @Nullable Boolean inStock,
+      @Schema(nullable = true, description = "The smallest quantity sold; null: no minimum")
+          @Nullable Integer minOrderQty,
       @Schema(nullable = true) @Nullable String thumbnailUrl,
       UUID supplierId,
       String supplierName,
@@ -84,6 +86,7 @@ final class ChatDtos {
           p.unit(),
           price == null ? null : new Money(price.amount(), price.currency()),
           p.inStock(),
+          p.minOrderQty(),
           p.thumbnailUrl(),
           p.seller().id(),
           p.seller().name(),

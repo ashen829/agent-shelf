@@ -86,6 +86,11 @@ no errors. All 20 suppliers in the shop.
 it is PostgreSQL's own hash, one sort in memory, and only the page itself is numbered. Assistants' and buyers' searches use
 the same query.
 
+**With suggestions while typing** (ADR 0037; 15% of the calls are searches with words and 20% suggestions, two letters and
+more): two runs of 30 seconds, 1,500 calls each, no errors. Suggestions 50 and 48 ms (p95), all calls 142 and 118 ms. A run
+directly after starting the backend and reloading the data missed the target (339 ms, suggestions 253 ms); pages that
+hadn't changed were as slow in it. So don't send full traffic to an instance in its first minute.
+
 ### The chat next to the marketplace search (M11 slice 11f)
 2026-12-29, same laptop and backend size as below (2 CPUs, 1 GB). 18 visitors get answers all the time while
 buyers' assistants search at 50 calls per second; then 60 visitors ask at once. 2,230 requests, no errors.

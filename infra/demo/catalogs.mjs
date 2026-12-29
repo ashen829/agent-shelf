@@ -199,6 +199,9 @@ function hardware() {
 }
 
 const BASE = ['SKU', 'Name', 'Description', 'Unit', 'Price', 'Stock'];
+/** Wholesalers sell some products only from a certain quantity on: a last column with it. */
+const withMinimum = (rows) =>
+  rows.map((row, i) => [...row, i % 3 === 0 ? [6, 12, 24, 50][(i / 3) % 4] : '']);
 const PLACE = ['Place', 'Latitude', 'Longitude'];
 
 /**
@@ -219,8 +222,8 @@ export const SUPPLIERS = [
     id: 'groceries',
     company: 'Island Pantry Wholesale (demo)',
     template: 'groceries',
-    header: [...BASE, 'brand', 'pack_size', 'net_weight', 'origin_country', 'organic', 'shelf_life_days', 'storage'],
-    rows: groceries(),
+    header: [...BASE, 'brand', 'pack_size', 'net_weight', 'origin_country', 'organic', 'shelf_life_days', 'storage', 'Minimum order'],
+    rows: withMinimum(groceries()),
     photo: 'jar',
     search: { filters: { storage: 'Chilled' } },
   },
@@ -237,8 +240,8 @@ export const SUPPLIERS = [
     id: 'hardware',
     company: 'Perera Hardware (demo)',
     template: null,
-    header: [...BASE, 'Category'],
-    rows: hardware(),
+    header: [...BASE, 'Category', 'Minimum order'],
+    rows: withMinimum(hardware()),
     photo: 'pipe',
     search: { query: 'pvc pipe' },
   },

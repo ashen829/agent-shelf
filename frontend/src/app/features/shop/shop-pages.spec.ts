@@ -283,6 +283,73 @@ describe('Shop', () => {
     );
   });
 
+  it('shows the minimum order on cards and on the product page', async () => {
+    await open('/shop/products/p1');
+    await answer('/products/p1', { ...DETAIL, minOrderQty: 100 });
+    await answer('/products/p1/similar', { items: [{ ...SILENT, minOrderQty: 25 }] });
+    expect(text()).toContain('Minimum order: 100 m');
+    expect(text()).toContain('Minimum order: 25 m');
+  });
+
+  describe('suggestions in the header', () => {
+    const box = () =>
+      (harness.fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+        'header input',
+      )!;
+    const type = (typed: string) => {
+      box().focus();
+      box().value = typed;
+      box().dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    const offered = () =>
+      [...document.querySelectorAll<HTMLElement>('mat-option')].map((o) => o.textContent.trim());
+
+    it('asks once for a quick typist, never for one letter, and shows names as text', async () => {
+      await open('/for-buyers');
+      type('c');
+      type('co');
+      type('cop');
+      const request = await next('/suggestions');
+      expect(request.request.params.get('q')).toBe('cop');
+      request.flush({ categories: ['Pipes'], products: ['<b>Copper</b> pipe'] });
+      await settled();
+      expect(offered()).toEqual(['Pipes', '<b>Copper</b> pipe']);
+      expect(box().getAttribute('role')).toBe('combobox');
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(box().getAttribute('aria-expanded')).toBe('true');
+      });
+
+      document.querySelectorAll<HTMLElement>('mat-option')[1].click();
+      await vi.waitFor(() =>
+        expect(TestBed.inject(Router).url).toBe('/shop?q=%3Cb%3ECopper%3C%2Fb%3E%20pipe'),
+      );
+    });
+
+    it('opens a chosen category without the letters that led there', async () => {
+      await open('/for-buyers');
+      type('pip');
+      await answer('/suggestions', { categories: ['Pipes'], products: [] });
+      document.querySelector<HTMLElement>('mat-option')!.click();
+      await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/shop?category=Pipes'));
+      expect(box().value).toBe('');
+    });
+
+    it('offers nothing when it can’t, and the search still works', async () => {
+      await open('/for-buyers');
+      type('cop');
+      await refuse('/suggestions', 429, 'That was a lot at once.');
+      expect(offered()).toEqual([]);
+      type('copp');
+      await answer('/suggestions', { categories: [], products: ['Copper pipe'] });
+      expect(offered()).toEqual(['Copper pipe']);
+      box().form!.dispatchEvent(new Event('submit'));
+      await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/shop?q=copp'));
+      await settled();
+      expect(offered()).toEqual([]);
+    });
+  });
+
   it('searches from the header', async () => {
     await open('/for-buyers');
     const header = harness.fixture.nativeElement.querySelector('header') as HTMLElement;

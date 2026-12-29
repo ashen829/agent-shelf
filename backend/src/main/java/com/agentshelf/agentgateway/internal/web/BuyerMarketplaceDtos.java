@@ -70,6 +70,8 @@ final class BuyerMarketplaceDtos {
       @Schema(nullable = true, description = "The lowest unit price; null: by quote only")
           @Nullable BuyerMoney fromPrice,
       boolean inStock,
+      @Schema(nullable = true, description = "The smallest quantity sold; null: no minimum")
+          @Nullable Integer minOrderQty,
       @Schema(nullable = true) @Nullable String thumbnailUrl,
       @Schema(nullable = true) @Nullable BuyerSupplier supplier) {
 
@@ -82,6 +84,7 @@ final class BuyerMarketplaceDtos {
           p.unit(),
           BuyerMoney.of(p.fromPrice()),
           p.inStock(),
+          p.minOrderQty(),
           p.thumbnailUrl(),
           BuyerSupplier.of(p.supplier()));
     }
@@ -188,6 +191,8 @@ final class BuyerMarketplaceDtos {
       @Schema(nullable = true, description = "null: by quote only") @Nullable BuyerMoney basePrice,
       List<BuyerQuantityPrice> quantityPrices,
       boolean inStock,
+      @Schema(nullable = true, description = "The smallest quantity sold; null: no minimum")
+          @Nullable Integer minOrderQty,
       List<BuyerFieldValue> fields,
       List<BuyerPhoto> photos,
       List<BuyerVideo> videos,
@@ -217,6 +222,7 @@ final class BuyerMarketplaceDtos {
                       new BuyerMoney(q.unitPrice().amount(), q.unitPrice().currency())))
               .toList(),
           p.inStock(),
+          p.minOrderQty(),
           p.fields().stream().map(BuyerFieldValue::of).toList(),
           p.photos().stream().map(f -> new BuyerPhoto(f.url(), f.altText())).toList(),
           p.videos().stream().map(v -> new BuyerVideo(v.url(), v.description())).toList(),

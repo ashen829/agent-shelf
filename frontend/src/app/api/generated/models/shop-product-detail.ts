@@ -23,6 +23,11 @@ export interface ShopProductDetail {
   id: string;
   inStock?: (boolean | null);
   location?: (string | null);
+
+  /**
+   * The smallest quantity sold; null: no minimum
+   */
+  minOrderQty?: (number | null);
   name: string;
   photos: Array<ShopPhoto>;
   price?: BuyerMoney;

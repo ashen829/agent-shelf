@@ -13,6 +13,7 @@ import {
 import { Basket, BasketItem } from '../../core/buyer/basket';
 import { BuyerStore } from '../../core/buyer/buyer-store';
 import { appTestProviders, problem, SITE } from '../../testing/test-setup';
+import { basketItem } from './basket-item';
 
 const API = '/api/v1/buyer/marketplace';
 const BUYER: BuyerResponse = {
@@ -313,6 +314,105 @@ describe('MarketSearch', () => {
     });
     await shows('That was a lot at once.');
     expect(button('Try again')).toBeTruthy();
+  });
+});
+
+describe('MarketSearch suggestions', () => {
+  it('offers names while typing, and searches for the chosen one', async () => {
+    await open('/buyer/search');
+    await answer(`${API}/categories`, { items: [] });
+    const box = page.querySelector<HTMLInputElement>('[type=search]')!;
+    box.focus();
+    box.value = ' pip';
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+    await answer(`${API}/suggestions?q=pip`, { categories: ['Pipes'], products: ['PVC pipe'] });
+    const options = await vi.waitFor(() => {
+      harness.detectChanges();
+      const found = [...document.querySelectorAll<HTMLElement>('mat-option')];
+      expect(found.map((o) => o.textContent.trim())).toEqual(['Pipes', 'PVC pipe']);
+      return found;
+    });
+
+    options[0].click();
+    await answer(`${API}/products?category=Pipes&page=0`, {
+      items: [HIT],
+      page: 0,
+      size: 20,
+      totalItems: 1,
+      totalPages: 1,
+    });
+    await shows('1 product.');
+    expect(TestBed.inject(Router).url).toBe('/buyer/search?category=Pipes');
+    expect(box.value).toBe('');
+  });
+});
+
+describe('MarketSearch suggestions of one supplier', () => {
+  it('asks only for its names, and a chosen name leaves the category', async () => {
+    await open('/buyer/search?supplier=s1&category=Pipes');
+    await answer(`${API}/categories`, { items: [{ name: 'Pipes', products: 1 }] });
+    const none = { items: [], page: 0, size: 20, totalItems: 0, totalPages: 0 };
+    await answer(`${API}/products?category=Pipes&supplierId=s1&page=0`, none);
+    const box = page.querySelector<HTMLInputElement>('[type=search]')!;
+    box.focus();
+    box.value = 'tap';
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+    await answer(`${API}/suggestions?q=tap&supplierId=s1`, { categories: [], products: ['Tape'] });
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      document.querySelector<HTMLElement>('mat-option')!.click();
+    });
+    await answer(`${API}/products?q=Tape&supplierId=s1&page=0`, none);
+    expect(TestBed.inject(Router).url).toBe('/buyer/search?supplier=s1&q=Tape');
+  });
+});
+
+describe('Minimum order', () => {
+  const minimum = (n: number) =>
+    page.querySelector<HTMLInputElement>('[type=number]')?.value === String(n);
+
+  it('is where the quantity starts, and less is refused', async () => {
+    await open('/buyer/products/p1');
+    await answer(`${API}/products/p1`, { ...PRODUCT, minOrderQty: 100 });
+    await shows('Minimum order: 100 m');
+    await vi.waitFor(() => expect(minimum(100)).toBe(true));
+
+    const quantity = page.querySelector<HTMLInputElement>('[type=number]')!;
+    quantity.value = '99';
+    quantity.dispatchEvent(new Event('input'));
+    button('Add to request').click();
+    await shows('Enter a whole number from 100 to 10,000,000');
+    expect(TestBed.inject(Basket).count()).toBe(0);
+
+    quantity.value = '150';
+    quantity.dispatchEvent(new Event('input'));
+    button('Add to request').click();
+    expect(TestBed.inject(Basket).items()[0]).toMatchObject({ quantity: 150, minimum: 100 });
+  });
+
+  it('holds a request back until every quantity reaches it', async () => {
+    await signIn();
+    const basket = TestBed.inject(Basket);
+    basket.put({ ...item('p1'), quantity: 5, minimum: 20 });
+    await open('/buyer/request');
+    await shows('Below the minimum order of 20');
+    expect(button('Ask for quotes').disabled).toBe(true);
+    page.querySelector('form')!.dispatchEvent(new Event('submit'));
+    http.expectNone(`${API}/quotes`);
+
+    const quantity = page.querySelector<HTMLInputElement>('[type=number]')!;
+    expect(quantity.getAttribute('aria-invalid')).toBe('true');
+    quantity.value = '20';
+    quantity.dispatchEvent(new Event('change'));
+    await shows('Minimum order: 20');
+    expect(button('Ask for quotes').disabled).toBe(false);
+  });
+
+  it('is added from the saved list and to a repeated request', () => {
+    const hit = { ...HIT, minOrderQty: 30 };
+    expect(basketItem(hit, 1)).toMatchObject({ quantity: 30, minimum: 30 });
+    expect(basketItem(hit, 80)).toMatchObject({ quantity: 80, minimum: 30 });
+    expect(basketItem(HIT, 1)).toMatchObject({ quantity: 1, minimum: null });
   });
 });
 

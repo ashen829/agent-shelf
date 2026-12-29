@@ -46,6 +46,20 @@ public final class HeaderMatcher {
           "qtyinstock",
           "stocklevel");
 
+  private static final List<String> MINIMUM =
+      List.of(
+          "minorderqty",
+          "minorderquantity",
+          "minimumorderqty",
+          "minimumorderquantity",
+          "moq",
+          "minimumorder",
+          "minorder",
+          "minqty",
+          "minimumqty",
+          "minquantity",
+          "minimumquantity");
+
   private static final List<String> LOCATION_NAME =
       List.of("location", "locationname", "place", "address", "city", "town");
   private static final List<String> LATITUDE = List.of("latitude", "lat");
@@ -64,6 +78,7 @@ public final class HeaderMatcher {
     Integer unit = find(headers, UNIT, used);
     Integer price = find(headers, PRICE, used);
     Integer stock = find(headers, STOCK, used);
+    Integer minimum = find(headers, MINIMUM, used);
     Integer latitude = find(headers, LATITUDE, used);
     Integer longitude = find(headers, LONGITUDE, used);
     Integer coordinates = find(headers, COORDINATES, used);
@@ -89,6 +104,7 @@ public final class HeaderMatcher {
         unit,
         price,
         stock,
+        minimum,
         locationName,
         latitude,
         longitude,

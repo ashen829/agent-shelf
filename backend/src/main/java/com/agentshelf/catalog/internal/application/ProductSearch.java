@@ -41,7 +41,7 @@ public class ProductSearch {
   public static final int MAX_WORDS = 8;
 
   /** Words people write in a sentence, which product names rarely hold. */
-  private static final Set<String> FILLERS =
+  static final Set<String> FILLERS =
       Set.of(
           "a", "an", "and", "at", "by", "for", "from", "in", "near", "of", "on", "or", "the", "to",
           "with");
@@ -141,9 +141,12 @@ public class ProductSearch {
     if (words.size() > MAX_WORDS) {
       throw new DomainException("Search with at most 8 words.");
     }
-    return words.stream()
-        .map(w -> "%" + w.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%")
-        .toList();
+    return words.stream().map(w -> "%" + escaped(w) + "%").toList();
+  }
+
+  /** Text for a LIKE pattern in which % _ and \ only match themselves. */
+  static String escaped(String text) {
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
   }
 
   private static Predicate attributeFilter(

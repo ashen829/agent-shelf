@@ -24,6 +24,8 @@ record ProductResponse(
     @Schema(nullable = true) @Nullable LocationDto location,
     MoneyResponse price,
     int stockQty,
+    @Schema(nullable = true, description = "The smallest quantity sold; null: no minimum")
+        @Nullable Integer minOrderQty,
     ProductStatus status,
     long version,
     Instant updatedAt) {
@@ -41,6 +43,7 @@ record ProductResponse(
         LocationDto.from(p.location()),
         MoneyResponse.from(p.price()),
         p.stockQty(),
+        p.minOrderQty(),
         p.status(),
         p.version(),
         p.updatedAt());

@@ -8,6 +8,7 @@ import com.agentshelf.catalog.MarketplaceProduct;
 import com.agentshelf.catalog.MarketplaceScope;
 import com.agentshelf.catalog.ProductDetails;
 import com.agentshelf.catalog.ProductProfile;
+import com.agentshelf.catalog.SearchSuggestions;
 import com.agentshelf.catalog.internal.domain.Category;
 import com.agentshelf.catalog.internal.domain.FieldDefinition;
 import com.agentshelf.catalog.internal.domain.Product;
@@ -29,11 +30,13 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
@@ -55,6 +58,12 @@ public class MarketplaceSearch {
   private static final int DESCRIBED_CATEGORIES = 20;
 
   static final Duration TIME_LIMIT = Duration.ofSeconds(2);
+
+  private static final int SUGGESTED_CATEGORIES = 3;
+  private static final int SUGGESTED_PRODUCTS = 7;
+
+  /** Of a word many products have, this many are enough to choose the suggestions from. */
+  private static final int SUGGESTED_FROM = 500;
 
   private static final int DESCRIBED_FIELDS = 50;
   private static final int DESCRIBED_CHOICES = 100;
@@ -110,7 +119,8 @@ public class MarketplaceSearch {
                         SELECT page.*, row_number() OVER (ORDER BY %1$s) AS place FROM page
                     )
                     SELECT p.supplier_id, p.id, p.sku, p.name, p.category, p.unit, p.price_amount,
-                           p.price_currency, p.stock_qty > 0 AS in_stock, c.distance, c.total
+                           p.price_currency, p.stock_qty > 0 AS in_stock,
+                           p.min_order_qty, c.distance, c.total
                     FROM chosen c JOIN catalog.product p ON p.id = c.id
                     ORDER BY c.place
                     """
@@ -143,7 +153,7 @@ public class MarketplaceSearch {
     return jdbc.sql(
             """
             SELECT supplier_id, id, sku, name, category, unit, price_amount, price_currency,
-                   stock_qty > 0 AS in_stock
+                   stock_qty > 0 AS in_stock, min_order_qty
             FROM catalog.product
             WHERE id = ANY(:ids) AND supplier_id = ANY(:suppliers) AND status = 'ACTIVE'
             """)
@@ -163,7 +173,7 @@ public class MarketplaceSearch {
             SELECT p.*
             FROM unnest(:suppliers) AS s(id) CROSS JOIN LATERAL (
                 SELECT supplier_id, id, sku, name, category, unit, price_amount, price_currency,
-                       stock_qty > 0 AS in_stock
+                       stock_qty > 0 AS in_stock, min_order_qty
                 FROM catalog.product
                 WHERE supplier_id = s.id AND status = 'ACTIVE'
                 ORDER BY created_at DESC, id
@@ -175,6 +185,87 @@ public class MarketplaceSearch {
         .query((rs, i) -> shown(scope, rs, null))
         .list();
   }
+
+  /**
+   * Every word but the last has to be in the name; the last one, still being typed, has to start a
+   * word of it. Names that start with the text come first, then those of most products.
+   */
+  public SearchSuggestions suggest(MarketplaceScope scope, String typed) {
+    String text = typed.strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+    if (scope.suppliers().isEmpty() || text.isEmpty()) {
+      return SearchSuggestions.NONE;
+    }
+    List<String> words = new ArrayList<>(ProductSearch.words(text));
+    String[] typedWords = text.split("\\s+");
+    String last = typedWords[typedWords.length - 1];
+    Map<String, Object> params = new LinkedHashMap<>();
+    params.put("suppliers", uuids(scope.suppliers()));
+    params.put("start", ProductSearch.escaped(text) + "%");
+    List<String> conditions = new ArrayList<>();
+    for (int i = 0; i < words.size(); i++) {
+      params.put("word" + i, words.get(i));
+      // Exactly the indexed expression (product_name_trgm_ix, V9).
+      conditions.add("lower(name) LIKE :word" + i);
+    }
+    // "pipes for": a search leaves the small word out, so it may be missing here too.
+    if (typedWords.length == 1 || !ProductSearch.FILLERS.contains(last)) {
+      params.put("last", startOfWord(last));
+      conditions.add("lower(name) LIKE :lastAnywhere AND lower(name) ~ :last");
+      params.put("lastAnywhere", "%" + ProductSearch.escaped(last) + "%");
+    }
+    String matching = String.join(" AND ", conditions);
+    limitQueries();
+    List<String> categoryNames =
+        jdbc.sql(
+                """
+                SELECT min(name) AS name
+                FROM catalog.category c
+                WHERE supplier_id = ANY(:suppliers) AND %s
+                  AND EXISTS (SELECT 1 FROM catalog.product p
+                              WHERE p.category_id = c.id AND p.status = 'ACTIVE')
+                GROUP BY lower(name)
+                ORDER BY lower(name) LIKE :start DESC, count(*) DESC, lower(name)
+                LIMIT :size
+                """
+                    .formatted(matching))
+            .params(params)
+            .param("size", SUGGESTED_CATEGORIES)
+            .query((rs, i) -> rs.getString("name"))
+            .list();
+    List<String> productNames =
+        jdbc.sql(
+                """
+                WITH found AS (
+                    SELECT regexp_replace(trim(name), '\\s+', ' ', 'g') AS name
+                    FROM catalog.product
+                    WHERE supplier_id = ANY(:suppliers) AND status = 'ACTIVE' AND %s
+                      -- Longer names can't be searched for.
+                      AND length(name) <= 100
+                      AND cardinality(regexp_split_to_array(trim(name), '\\s+')) <= 8
+                    LIMIT :from
+                )
+                SELECT min(name) AS name
+                FROM found
+                GROUP BY lower(name)
+                ORDER BY lower(name) LIKE :start DESC, count(*) DESC, length(lower(name)), lower(name)
+                LIMIT :size
+                """
+                    .formatted(matching))
+            .params(params)
+            .param("from", SUGGESTED_FROM)
+            .param("size", SUGGESTED_PRODUCTS)
+            .query((rs, i) -> rs.getString("name"))
+            .list();
+    return new SearchSuggestions(categoryNames, productNames);
+  }
+
+  /** A pattern for this text at the start of a word. Every sign in it only matches itself. */
+  private static String startOfWord(String text) {
+    String literal = SIGN.matcher(text).replaceAll("\\\\$0");
+    return Character.isLetterOrDigit(text.codePointAt(0)) ? "\\m" + literal : literal;
+  }
+
+  private static final Pattern SIGN = Pattern.compile("[\\p{ASCII}&&[^A-Za-z0-9]]");
 
   public List<String> currencies(MarketplaceScope scope) {
     if (scope.pricesShown().isEmpty()) {
@@ -208,6 +299,7 @@ public class MarketplaceSearch {
                 rs.getBigDecimal("price_amount"), new CurrencyCode(rs.getString("price_currency")))
             : null,
         rs.getBoolean("in_stock"),
+        rs.getObject("min_order_qty", Integer.class),
         distanceKm);
   }
 
@@ -539,7 +631,8 @@ public class MarketplaceSearch {
                   p.category(),
                   p.unit(),
                   p.price(),
-                  p.stockQty()),
+                  p.stockQty(),
+                  p.minOrderQty()),
               FieldValuesView.of(visible, p),
               at == null
                   ? null

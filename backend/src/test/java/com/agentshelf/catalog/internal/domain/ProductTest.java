@@ -9,6 +9,7 @@ import com.agentshelf.shared.Money;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -18,13 +19,13 @@ class ProductTest {
   private static final Money PRICE = new Money(new BigDecimal("4.50"), new CurrencyCode("LKR"));
 
   private static ProductDetails details(String sku) {
-    return new ProductDetails(sku, "PVC pipe 20 mm", null, "Pipes", "m", PRICE, 100);
+    return new ProductDetails(sku, "PVC pipe 20 mm", null, "Pipes", "m", PRICE, 100, null);
   }
 
   @Test
   void trimsTextAndTurnsBlankOptionalFieldsIntoNothing() {
     ProductDetails d =
-        new ProductDetails("  PVC-20 ", "  PVC pipe  ", "   ", " Pipes ", "", PRICE, 0);
+        new ProductDetails("  PVC-20 ", "  PVC pipe  ", "   ", " Pipes ", "", PRICE, 0, null);
 
     assertThat(d.sku()).isEqualTo("PVC-20");
     assertThat(d.name()).isEqualTo("PVC pipe");
@@ -48,7 +49,7 @@ class ProductTest {
   @Test
   void rejectsTooLongSkuAndNegativeStock() {
     assertThatThrownBy(() -> details("A".repeat(65))).isInstanceOf(DomainException.class);
-    assertThatThrownBy(() -> new ProductDetails("A", "B", null, null, null, PRICE, -1))
+    assertThatThrownBy(() -> new ProductDetails("A", "B", null, null, null, PRICE, -1, null))
         .isInstanceOf(DomainException.class);
   }
 
@@ -70,7 +71,36 @@ class ProductTest {
     Money dollars = new Money(new BigDecimal("1"), new CurrencyCode("USD"));
 
     assertThatThrownBy(() ->
-            product.update(new ProductDetails("PVC-20", "Pipe", null, null, null, dollars, 1)))
+            product.update(
+                new ProductDetails("PVC-20", "Pipe", null, null, null, dollars, 1, null)))
         .isInstanceOf(DomainException.class);
+  }
+
+  private static ProductDetails minimum(@Nullable Integer minOrderQty) {
+    return new ProductDetails("PVC-20", "Pipe", null, null, null, PRICE, 1, minOrderQty);
+  }
+
+  @Test
+  void aMinimumOfOneIsNoMinimumAndOthersAreBounded() {
+    assertThat(minimum(null).minOrderQty()).isNull();
+    assertThat(minimum(1).minOrderQty()).isNull();
+    assertThat(minimum(100).minOrderQty()).isEqualTo(100);
+    assertThat(minimum(100).withCategory("Pipes").minOrderQty()).isEqualTo(100);
+    for (int wrong : new int[] {-5, 0, ProductDetails.MAX_MIN_ORDER_QTY + 1}) {
+      assertThatThrownBy(() -> minimum(wrong))
+          .isInstanceOf(ProductRuleViolation.class)
+          .satisfies(e -> assertThat(((ProductRuleViolation) e).field()).isEqualTo("minOrderQty"));
+    }
+  }
+
+  @Test
+  void aChangedMinimumIsAChange() {
+    Product product =
+        new Product(java.util.UUID.randomUUID(), minimum(null), java.time.Instant.now());
+
+    assertThat(product.hasDetails(minimum(10))).isFalse();
+    product.update(minimum(10));
+    assertThat(product.minOrderQty()).isEqualTo(10);
+    assertThat(product.hasDetails(minimum(10))).isTrue();
   }
 }

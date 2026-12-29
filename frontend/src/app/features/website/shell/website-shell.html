@@ -9,6 +9,8 @@
       <form class="find" role="search" action="/shop" (submit)="search($event, box.value)">
         <input
           #box
+          [matAutocomplete]="suggestions.panel()"
+          (input)="suggestions.typed(box.value)"
           type="search"
           name="q"
           aria-label="Search products"
@@ -18,6 +20,12 @@
           [value]="words()"
         />
         <button mat-flat-button type="submit">Search</button>
+        <app-search-suggestions
+          #suggestions
+          [load]="suggest"
+          (words)="find({ q: $event })"
+          (category)="find({ category: $event })"
+        />
       </form>
     }
     <div class="accounts">

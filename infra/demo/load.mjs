@@ -117,6 +117,7 @@ async function importPriceList(session, supplier, category) {
       unit: column('Unit'),
       price: column('Price'),
       stockQty: column('Stock'),
+      minOrderQty: column('Minimum order'),
       category: column('Category'),
       locationName: column('Place'),
       latitude: column('Latitude'),

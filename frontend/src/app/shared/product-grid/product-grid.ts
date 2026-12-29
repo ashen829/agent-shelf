@@ -21,6 +21,8 @@ export interface GridProduct {
   fromPrice?: Price | null;
   /** Null: the supplier doesn't tell. */
   inStock?: boolean | null;
+  /** The smallest quantity sold; null: no minimum. */
+  minOrderQty?: number | null;
   thumbnailUrl?: string | null;
   supplier?: { name: string; city?: string | null; country?: string | null } | null;
 }

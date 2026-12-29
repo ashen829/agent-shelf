@@ -36,6 +36,7 @@ public class Product {
   private BigDecimal priceAmount;
   private String priceCurrency;
   private int stockQty;
+  private @Nullable Integer minOrderQty;
 
   @Enumerated(EnumType.STRING)
   private ProductStatus status;
@@ -95,7 +96,8 @@ public class Product {
         && Objects.equals(category, details.category())
         && Objects.equals(unit, details.unit())
         && price().equals(details.price())
-        && stockQty == details.stockQty();
+        && stockQty == details.stockQty()
+        && Objects.equals(minOrderQty, details.minOrderQty());
   }
 
   /**
@@ -163,6 +165,7 @@ public class Product {
     priceAmount = details.price().amount();
     priceCurrency = details.price().currency().value();
     stockQty = details.stockQty();
+    minOrderQty = details.minOrderQty();
   }
 
   @PreUpdate
@@ -204,6 +207,11 @@ public class Product {
 
   public int stockQty() {
     return stockQty;
+  }
+
+  /** The smallest quantity the supplier sells; null for no minimum. */
+  public @Nullable Integer minOrderQty() {
+    return minOrderQty;
   }
 
   public ProductStatus status() {

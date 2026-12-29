@@ -17,6 +17,11 @@ export interface ProductRequest {
    * Where the product is. Replaced on every save: leave out or send null for none.
    */
   location?: ProductLocation;
+
+  /**
+   * The smallest quantity you sell. Replaced on every save: leave out for no minimum
+   */
+  minOrderQty?: (number | null);
   name: string;
   price: string;
   sku: string;

@@ -283,6 +283,10 @@ public class ProductImporter {
         mapping.stockQty() != null
             ? CellParser.stock(cell(row, mapping.stockQty()), decimalSeparator)
             : current != null ? current.stockQty() : 0;
+    Integer minimum =
+        mapping.minOrderQty() != null
+            ? CellParser.minOrderQty(cell(row, mapping.minOrderQty()), decimalSeparator)
+            : current != null ? current.minOrderQty() : null;
     return new ProductDetails(
         cell(row, mapping.sku()),
         cell(row, mapping.name()),
@@ -290,7 +294,8 @@ public class ProductImporter {
         optional(row, mapping.category(), current == null ? null : current.category()),
         optional(row, mapping.unit(), current == null ? null : current.unit()),
         price,
-        stock);
+        stock,
+        minimum);
   }
 
   private static @Nullable String optional(
