@@ -38,3 +38,17 @@ pre {
   gap: var(--app-space-3);
   padding-left: var(--app-space-5);
 }
+
+.help {
+  max-width: 70ch;
+  margin: 0;
+
+  dt {
+    margin-top: var(--app-space-4);
+    font-weight: 600;
+  }
+
+  dd {
+    margin: var(--app-space-1) 0 0;
+  }
+}

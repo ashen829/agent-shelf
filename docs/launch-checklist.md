@@ -23,7 +23,11 @@ filled in later. Never put a secret in this file or anywhere else in the reposit
 | The approved legal texts at public addresses, and the version of each. **Set them before the first real customer signs up** | Sign-up (M10, ADR 0033) | `SITE_*_URL`, `SITE_*_VERSION` |
 | Permission for search engines, in production only | Public website (M10) | `SITE_ROBOTS=all` |
 | The price after the pilot | "Price" on the page for suppliers | `features/website/suppliers/suppliers.html` |
-| Claude and ChatGPT accounts able to add and submit connectors | M9 check, M10 submission | – |
+| An address for security reports that somebody reads | `/.well-known/security.txt` (M10) | `SITE_SECURITY_EMAIL` |
+| Claude (paid plan) and ChatGPT accounts able to add and submit connectors, and a verified identity at OpenAI | M9 check, M10 submission | `docs/connector-submission.md` |
+| OpenAI's domain token | ChatGPT submission (M10) | `SITE_OPENAI_CHALLENGE` |
+| The recorded demo video | ChatGPT submission, website (M10) | `docs/demo-video.md` |
+| "Private vulnerability reporting" switched on in GitHub | `SECURITY.md` | Repository settings, Security |
 
 ## To check on the real server
 - Open the site over IPv6 and IPv4 and compare the client addresses in the backend's log. If every IPv6

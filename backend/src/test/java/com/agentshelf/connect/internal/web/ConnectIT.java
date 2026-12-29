@@ -244,6 +244,26 @@ class ConnectIT {
         .hasSize(2);
   }
 
+  @ParameterizedTest
+  @CsvSource({"catalog.read offline_access, 1", "offline_access, 2"})
+  void stayingConnectedIsNotAPermissionOfItsOwn(String scope, int shown) {
+    OAuthTestClient assistant = assistant();
+    Map<String, String> parameters = assistant.parameters();
+    parameters.put("scope", scope);
+    BrowserClient buyer = signedInBuyer(port, "Hotel");
+
+    String state = assistant.ask(buyer, parameters);
+
+    JsonNode asked = json(buyer.get("/api/v1/buyer/connection-requests/" + state));
+    assertThat(asked.path("scopes")).hasSize(shown);
+    assertThat(asked.path("scopes").toString()).doesNotContain("offline");
+    String code = param(json(decide(buyer, state, true)).path("redirectTo").asString(), "code");
+    assertThat(json(assistant.redeem(code)).path("refresh_token").asString()).isNotEmpty();
+    JsonNode metadata =
+        json(BrowserClient.open(port).get("/.well-known/oauth-authorization-server"));
+    assertThat(metadata.path("scopes_supported").toString()).contains("offline_access");
+  }
+
   @Test
   void nobodyElseCanAnswerForTheBuyer() {
     BrowserClient buyer = signedInBuyer(port, "Hotel Blue");

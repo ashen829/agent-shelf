@@ -238,12 +238,18 @@ Slices (built ahead of M8's pilots, like M9):
 - 10a (done): the public website with setup guides (ADR 0031).
 - 10b (done): signed-in buyers search and request quotes on the website (ADR 0032).
 - 10c (done): accepting the terms, with the version that was accepted (ADR 0033).
-- 10d: production settings, and the material for the connector directories and the demo video.
+- 10d (done): production settings, and the material for the connector directories (`docs/connector-submission.md`)
+  and the demo video (`docs/demo-video.md`).
+
+Left for the owner, with accounts and settings only they have: the production server, trying the connector in the real
+Claude and ChatGPT, the submissions and the recording. The full list is `docs/launch-checklist.md`.
 
 Done when:
 - A new buyer goes from the website to a connected AI assistant and a requested quote in under
   5 minutes, using only the website's instructions.
-- The website meets WCAG 2.2 AA, and its performance checks pass.
+- ~~The website meets WCAG 2.2 AA, and its performance checks pass.~~ Met locally: automatic accessibility checks in the
+  end-to-end tests, and on a simulated slow phone (1.6 Mbit/s, 4 times slower CPU) the main content shows in
+  0.4 to 1.6 s with a layout shift of at most 0.022 (limits: 2.5 s and 0.1). Measure again in production.
 - The connector is submitted to at least one AI connector directory.
 - The app runs in production, and the demo video is recorded.
 
