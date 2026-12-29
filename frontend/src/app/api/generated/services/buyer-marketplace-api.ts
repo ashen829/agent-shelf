@@ -9,15 +9,21 @@ import { BaseService } from '../base-service';
 import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
+import { acceptMarketplaceOffer } from '../fn/buyer-marketplace/accept-marketplace-offer';
+import { AcceptMarketplaceOffer$Params } from '../fn/buyer-marketplace/accept-marketplace-offer';
 import { BuyerBasketResult } from '../models/buyer-basket-result';
 import { BuyerCategories } from '../models/buyer-categories';
 import { BuyerPrice } from '../models/buyer-price';
 import { BuyerProduct } from '../models/buyer-product';
 import { BuyerProductPage } from '../models/buyer-product-page';
 import { BuyerQuote } from '../models/buyer-quote';
+import { BuyerQuoteMessage } from '../models/buyer-quote-message';
+import { BuyerQuoteMessagePage } from '../models/buyer-quote-message-page';
 import { BuyerQuotePage } from '../models/buyer-quote-page';
 import { BuyerRepeat } from '../models/buyer-repeat';
 import { BuyerSavedPage } from '../models/buyer-saved-page';
+import { declineMarketplaceOffer } from '../fn/buyer-marketplace/decline-marketplace-offer';
+import { DeclineMarketplaceOffer$Params } from '../fn/buyer-marketplace/decline-marketplace-offer';
 import { getMarketplacePrice } from '../fn/buyer-marketplace/get-marketplace-price';
 import { GetMarketplacePrice$Params } from '../fn/buyer-marketplace/get-marketplace-price';
 import { getMarketplaceProduct } from '../fn/buyer-marketplace/get-marketplace-product';
@@ -26,10 +32,14 @@ import { getMarketplaceQuote } from '../fn/buyer-marketplace/get-marketplace-quo
 import { GetMarketplaceQuote$Params } from '../fn/buyer-marketplace/get-marketplace-quote';
 import { listMarketplaceCategories } from '../fn/buyer-marketplace/list-marketplace-categories';
 import { ListMarketplaceCategories$Params } from '../fn/buyer-marketplace/list-marketplace-categories';
+import { listMarketplaceQuoteMessages } from '../fn/buyer-marketplace/list-marketplace-quote-messages';
+import { ListMarketplaceQuoteMessages$Params } from '../fn/buyer-marketplace/list-marketplace-quote-messages';
 import { listMarketplaceQuotes } from '../fn/buyer-marketplace/list-marketplace-quotes';
 import { ListMarketplaceQuotes$Params } from '../fn/buyer-marketplace/list-marketplace-quotes';
 import { listSavedProducts } from '../fn/buyer-marketplace/list-saved-products';
 import { ListSavedProducts$Params } from '../fn/buyer-marketplace/list-saved-products';
+import { markMarketplaceQuoteSeen } from '../fn/buyer-marketplace/mark-marketplace-quote-seen';
+import { MarkMarketplaceQuoteSeen$Params } from '../fn/buyer-marketplace/mark-marketplace-quote-seen';
 import { removeSavedProduct } from '../fn/buyer-marketplace/remove-saved-product';
 import { RemoveSavedProduct$Params } from '../fn/buyer-marketplace/remove-saved-product';
 import { repeatMarketplaceQuote } from '../fn/buyer-marketplace/repeat-marketplace-quote';
@@ -45,6 +55,8 @@ import { SearchMarketplace$Params } from '../fn/buyer-marketplace/search-marketp
 import { SearchSuggestions } from '../models/search-suggestions';
 import { suggestInMarketplace } from '../fn/buyer-marketplace/suggest-in-marketplace';
 import { SuggestInMarketplace$Params } from '../fn/buyer-marketplace/suggest-in-marketplace';
+import { writeMarketplaceQuoteMessage } from '../fn/buyer-marketplace/write-marketplace-quote-message';
+import { WriteMarketplaceQuoteMessage$Params } from '../fn/buyer-marketplace/write-marketplace-quote-message';
 
 
 /**
@@ -287,6 +299,138 @@ export class BuyerMarketplaceApi extends BaseService {
     return resp.then((r: StrictHttpResponse<BuyerQuote>): BuyerQuote => r.body);
   }
 
+  /** Path part for operation `acceptMarketplaceOffer()` */
+  static readonly AcceptMarketplaceOfferPath = '/api/v1/buyer/marketplace/quotes/{id}/accept';
+
+  /**
+   * Accept the supplier's offer as it was shown. Not an order and no payment.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `acceptMarketplaceOffer()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  acceptMarketplaceOffer$Response(params: AcceptMarketplaceOffer$Params, context?: HttpContext): Promise<StrictHttpResponse<BuyerQuote>> {
+    const obs = acceptMarketplaceOffer(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Accept the supplier's offer as it was shown. Not an order and no payment.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `acceptMarketplaceOffer$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  acceptMarketplaceOffer(params: AcceptMarketplaceOffer$Params, context?: HttpContext): Promise<BuyerQuote> {
+    const resp = this.acceptMarketplaceOffer$Response(params, context);
+    return resp.then((r: StrictHttpResponse<BuyerQuote>): BuyerQuote => r.body);
+  }
+
+  /** Path part for operation `declineMarketplaceOffer()` */
+  static readonly DeclineMarketplaceOfferPath = '/api/v1/buyer/marketplace/quotes/{id}/decline';
+
+  /**
+   * Decline the supplier's offer.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `declineMarketplaceOffer()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  declineMarketplaceOffer$Response(params: DeclineMarketplaceOffer$Params, context?: HttpContext): Promise<StrictHttpResponse<BuyerQuote>> {
+    const obs = declineMarketplaceOffer(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Decline the supplier's offer.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `declineMarketplaceOffer$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  declineMarketplaceOffer(params: DeclineMarketplaceOffer$Params, context?: HttpContext): Promise<BuyerQuote> {
+    const resp = this.declineMarketplaceOffer$Response(params, context);
+    return resp.then((r: StrictHttpResponse<BuyerQuote>): BuyerQuote => r.body);
+  }
+
+  /** Path part for operation `listMarketplaceQuoteMessages()` */
+  static readonly ListMarketplaceQuoteMessagesPath = '/api/v1/buyer/marketplace/quotes/{id}/messages';
+
+  /**
+   * The messages on one of the buyer's quotes, newest first.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `listMarketplaceQuoteMessages()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  listMarketplaceQuoteMessages$Response(params: ListMarketplaceQuoteMessages$Params, context?: HttpContext): Promise<StrictHttpResponse<BuyerQuoteMessagePage>> {
+    const obs = listMarketplaceQuoteMessages(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * The messages on one of the buyer's quotes, newest first.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `listMarketplaceQuoteMessages$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  listMarketplaceQuoteMessages(params: ListMarketplaceQuoteMessages$Params, context?: HttpContext): Promise<BuyerQuoteMessagePage> {
+    const resp = this.listMarketplaceQuoteMessages$Response(params, context);
+    return resp.then((r: StrictHttpResponse<BuyerQuoteMessagePage>): BuyerQuoteMessagePage => r.body);
+  }
+
+  /** Path part for operation `writeMarketplaceQuoteMessage()` */
+  static readonly WriteMarketplaceQuoteMessagePath = '/api/v1/buyer/marketplace/quotes/{id}/messages';
+
+  /**
+   * Write to the supplier.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `writeMarketplaceQuoteMessage()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  writeMarketplaceQuoteMessage$Response(params: WriteMarketplaceQuoteMessage$Params, context?: HttpContext): Promise<StrictHttpResponse<BuyerQuoteMessage>> {
+    const obs = writeMarketplaceQuoteMessage(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Write to the supplier.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `writeMarketplaceQuoteMessage$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  writeMarketplaceQuoteMessage(params: WriteMarketplaceQuoteMessage$Params, context?: HttpContext): Promise<BuyerQuoteMessage> {
+    const resp = this.writeMarketplaceQuoteMessage$Response(params, context);
+    return resp.then((r: StrictHttpResponse<BuyerQuoteMessage>): BuyerQuoteMessage => r.body);
+  }
+
   /** Path part for operation `repeatMarketplaceQuote()` */
   static readonly RepeatMarketplaceQuotePath = '/api/v1/buyer/marketplace/quotes/{id}/repeat';
 
@@ -318,6 +462,39 @@ export class BuyerMarketplaceApi extends BaseService {
   repeatMarketplaceQuote(params: RepeatMarketplaceQuote$Params, context?: HttpContext): Promise<BuyerRepeat> {
     const resp = this.repeatMarketplaceQuote$Response(params, context);
     return resp.then((r: StrictHttpResponse<BuyerRepeat>): BuyerRepeat => r.body);
+  }
+
+  /** Path part for operation `markMarketplaceQuoteSeen()` */
+  static readonly MarkMarketplaceQuoteSeenPath = '/api/v1/buyer/marketplace/quotes/{id}/seen';
+
+  /**
+   * The buyer opened the quote: its messages count as read.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `markMarketplaceQuoteSeen()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  markMarketplaceQuoteSeen$Response(params: MarkMarketplaceQuoteSeen$Params, context?: HttpContext): Promise<StrictHttpResponse<void>> {
+    const obs = markMarketplaceQuoteSeen(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * The buyer opened the quote: its messages count as read.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `markMarketplaceQuoteSeen$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  markMarketplaceQuoteSeen(params: MarkMarketplaceQuoteSeen$Params, context?: HttpContext): Promise<void> {
+    const resp = this.markMarketplaceQuoteSeen$Response(params, context);
+    return resp.then((r: StrictHttpResponse<void>): void => r.body);
   }
 
   /** Path part for operation `reportMarketplaceProduct()` */

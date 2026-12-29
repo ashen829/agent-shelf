@@ -37,13 +37,19 @@ record QuoteResponse(
     Instant expiresAt,
     Instant createdAt,
     @Schema(nullable = true) @Nullable Instant decidedAt,
-    @Schema(nullable = true, description = "The supplier's message (approved) or reason (rejected)")
+    @Schema(nullable = true, description = "The supplier's message (approved, offered) or reason")
         @Nullable String supplierMessage,
-    @Schema(nullable = true, description = "The approved total")
+    @Schema(nullable = true, description = "The approved or offered total")
         @Nullable MoneyResponse finalSubtotal,
+    @Schema(nullable = true, description = "When the buyer accepted or declined your offer")
+        @Nullable Instant answeredAt,
+    @Schema(description = "Whether you can offer the buyer other terms now") boolean canOffer,
+    @Schema(description = "Whether you and the buyer can write to each other now")
+        boolean messagesOpen,
+    @Schema(description = "Messages of the buyer that nobody read") int unreadMessages,
     List<QuoteItemResponse> items) {
 
-  static QuoteResponse from(QuoteView quote) {
+  static QuoteResponse from(QuoteView quote, int unreadMessages) {
     return new QuoteResponse(
         quote.id(),
         quote.version(),
@@ -62,6 +68,10 @@ record QuoteResponse(
         quote.decidedAt(),
         quote.supplierMessage(),
         quote.finalSubtotal() == null ? null : MoneyResponse.from(quote.finalSubtotal()),
+        quote.answeredAt(),
+        quote.canOffer(),
+        quote.messagesOpen(),
+        unreadMessages,
         quote.items().stream().map(QuoteItemResponse::from).toList());
   }
 

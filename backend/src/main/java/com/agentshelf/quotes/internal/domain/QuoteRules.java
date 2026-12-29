@@ -28,6 +28,16 @@ public final class QuoteRules {
   public static final int MAX_PER_BUYER_PER_DAY = 50;
 
   public static final int MAX_MESSAGE = 1_000;
+
+  /** Counter-offers a supplier can make on one quote. */
+  public static final int MAX_OFFERS = 10;
+
+  /** Messages on one quote, from both sides together. */
+  public static final int MAX_MESSAGES_PER_QUOTE = 100;
+
+  /** Messages one side can write before the other answers. */
+  public static final int MAX_MESSAGES_IN_A_ROW = 10;
+
   public static final java.math.BigDecimal MAX_TOTAL =
       new java.math.BigDecimal("9999999999999.9999");
 

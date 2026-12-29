@@ -12,6 +12,7 @@ record InsightsTotalsResponse(
     @Schema(description = "Quotes asked for in the period") long quotes,
     long approved,
     long rejected,
+    @Schema(description = "Offers the buyer didn't want") long declined,
     @Schema(description = "Includes pending quotes that ran out of time") long expired,
     long pending,
     @Schema(
@@ -28,6 +29,7 @@ record InsightsTotalsResponse(
         t.quotes(),
         t.approved(),
         t.rejected(),
+        t.declined(),
         t.expired(),
         t.pending(),
         t.approvalPercent());

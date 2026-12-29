@@ -5,17 +5,17 @@ import { MoneyResponse } from '../models/money-response';
 export interface QuoteItemResponse {
 
   /**
-   * The line total the supplier approved
+   * The line total approved or offered
    */
   finalLineTotal?: MoneyResponse;
 
   /**
-   * The quantity the supplier approved
+   * The quantity approved or offered
    */
   finalQuantity?: (number | null);
 
   /**
-   * The unit price the supplier approved
+   * The unit price approved or offered
    */
   finalUnitPrice?: MoneyResponse;
 
@@ -33,7 +33,7 @@ export interface QuoteItemResponse {
   quantity: number;
 
   /**
-   * True when the supplier left this line out when approving
+   * True when the supplier left this line out of the approval or offer
    */
   removed: boolean;
 

@@ -3,6 +3,7 @@ package com.agentshelf.agentgateway.internal.web;
 import com.agentshelf.agentgateway.internal.application.BuyerWebsiteService;
 import com.agentshelf.agentgateway.internal.application.MarketplaceCatalogService;
 import com.agentshelf.agentgateway.internal.application.SearchRequest;
+import com.agentshelf.agentgateway.internal.web.BuyerMarketplaceDtos.AcceptOfferRequest;
 import com.agentshelf.agentgateway.internal.web.BuyerMarketplaceDtos.BasketRequest;
 import com.agentshelf.agentgateway.internal.web.BuyerMarketplaceDtos.BuyerBasketResult;
 import com.agentshelf.agentgateway.internal.web.BuyerMarketplaceDtos.BuyerCategories;
@@ -10,10 +11,14 @@ import com.agentshelf.agentgateway.internal.web.BuyerMarketplaceDtos.BuyerPrice;
 import com.agentshelf.agentgateway.internal.web.BuyerMarketplaceDtos.BuyerProduct;
 import com.agentshelf.agentgateway.internal.web.BuyerMarketplaceDtos.BuyerProductPage;
 import com.agentshelf.agentgateway.internal.web.BuyerMarketplaceDtos.BuyerQuote;
+import com.agentshelf.agentgateway.internal.web.BuyerMarketplaceDtos.BuyerQuoteMessage;
+import com.agentshelf.agentgateway.internal.web.BuyerMarketplaceDtos.BuyerQuoteMessagePage;
 import com.agentshelf.agentgateway.internal.web.BuyerMarketplaceDtos.BuyerQuotePage;
 import com.agentshelf.agentgateway.internal.web.BuyerMarketplaceDtos.BuyerRepeat;
 import com.agentshelf.agentgateway.internal.web.BuyerMarketplaceDtos.BuyerSavedPage;
+import com.agentshelf.agentgateway.internal.web.BuyerMarketplaceDtos.DeclineOfferRequest;
 import com.agentshelf.agentgateway.internal.web.BuyerMarketplaceDtos.ItemRequest;
+import com.agentshelf.agentgateway.internal.web.BuyerMarketplaceDtos.MessageRequest;
 import com.agentshelf.agentgateway.internal.web.BuyerMarketplaceDtos.ReportRequest;
 import com.agentshelf.identity.CurrentBuyer;
 import com.agentshelf.identity.IdentityApi;
@@ -189,6 +194,52 @@ class BuyerMarketplaceController {
   @GetMapping("/quotes/{id}")
   BuyerQuote quote(@PathVariable UUID id) {
     return BuyerQuote.of(marketplace.quote(buyer(), id.toString()));
+  }
+
+  @Operation(
+      operationId = "acceptMarketplaceOffer",
+      summary = "Accept the supplier's offer as it was shown. Not an order and no payment")
+  @ApiResponse(responseCode = "200", description = "The approved quote")
+  @PostMapping("/quotes/{id}/accept")
+  BuyerQuote accept(@PathVariable UUID id, @Valid @RequestBody AcceptOfferRequest body) {
+    return BuyerQuote.of(marketplace.acceptOffer(buyer(), id, body.version()));
+  }
+
+  @Operation(operationId = "declineMarketplaceOffer", summary = "Decline the supplier's offer")
+  @ApiResponse(responseCode = "200", description = "The declined quote")
+  @PostMapping("/quotes/{id}/decline")
+  BuyerQuote decline(@PathVariable UUID id, @Valid @RequestBody DeclineOfferRequest body) {
+    return BuyerQuote.of(marketplace.declineOffer(buyer(), id, body.version(), body.reason()));
+  }
+
+  @Operation(
+      operationId = "listMarketplaceQuoteMessages",
+      summary = "The messages on one of the buyer's quotes, newest first")
+  @ApiResponse(responseCode = "200", description = "A page of messages")
+  @GetMapping("/quotes/{id}/messages")
+  BuyerQuoteMessagePage messages(
+      @PathVariable UUID id,
+      @RequestParam(defaultValue = "0") @Min(0) @Max(1000) int page,
+      @RequestParam(defaultValue = "100") @Min(1) @Max(100) int size) {
+    return BuyerQuoteMessagePage.of(marketplace.messages(buyer(), id, page, size));
+  }
+
+  @Operation(operationId = "writeMarketplaceQuoteMessage", summary = "Write to the supplier")
+  @ApiResponse(responseCode = "201", description = "The message")
+  @PostMapping("/quotes/{id}/messages")
+  @ResponseStatus(HttpStatus.CREATED)
+  BuyerQuoteMessage write(@PathVariable UUID id, @Valid @RequestBody MessageRequest body) {
+    return BuyerQuoteMessage.of(marketplace.write(buyer(), id, body.text()));
+  }
+
+  @Operation(
+      operationId = "markMarketplaceQuoteSeen",
+      summary = "The buyer opened the quote: its messages count as read")
+  @ApiResponse(responseCode = "204", description = "Nothing is unread")
+  @PostMapping("/quotes/{id}/seen")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void seen(@PathVariable UUID id) {
+    marketplace.markSeen(buyer(), id);
   }
 
   @Operation(

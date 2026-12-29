@@ -13,12 +13,22 @@ import { approveQuote } from '../fn/quotes/approve-quote';
 import { ApproveQuote$Params } from '../fn/quotes/approve-quote';
 import { getQuote } from '../fn/quotes/get-quote';
 import { GetQuote$Params } from '../fn/quotes/get-quote';
+import { listQuoteMessages } from '../fn/quotes/list-quote-messages';
+import { ListQuoteMessages$Params } from '../fn/quotes/list-quote-messages';
 import { listQuotes } from '../fn/quotes/list-quotes';
 import { ListQuotes$Params } from '../fn/quotes/list-quotes';
+import { markQuoteSeen } from '../fn/quotes/mark-quote-seen';
+import { MarkQuoteSeen$Params } from '../fn/quotes/mark-quote-seen';
+import { offerQuote } from '../fn/quotes/offer-quote';
+import { OfferQuote$Params } from '../fn/quotes/offer-quote';
+import { QuoteMessagePage } from '../models/quote-message-page';
+import { QuoteMessageResponse } from '../models/quote-message-response';
 import { QuotePage } from '../models/quote-page';
 import { QuoteResponse } from '../models/quote-response';
 import { rejectQuote } from '../fn/quotes/reject-quote';
 import { RejectQuote$Params } from '../fn/quotes/reject-quote';
+import { writeQuoteMessage } from '../fn/quotes/write-quote-message';
+import { WriteQuoteMessage$Params } from '../fn/quotes/write-quote-message';
 
 
 /**
@@ -129,11 +139,110 @@ export class QuotesApi extends BaseService {
     return resp.then((r: StrictHttpResponse<QuoteResponse>): QuoteResponse => r.body);
   }
 
+  /** Path part for operation `listQuoteMessages()` */
+  static readonly ListQuoteMessagesPath = '/api/v1/quotes/{id}/messages';
+
+  /**
+   * The messages on a quote, newest first.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `listQuoteMessages()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  listQuoteMessages$Response(params: ListQuoteMessages$Params, context?: HttpContext): Promise<StrictHttpResponse<QuoteMessagePage>> {
+    const obs = listQuoteMessages(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * The messages on a quote, newest first.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `listQuoteMessages$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  listQuoteMessages(params: ListQuoteMessages$Params, context?: HttpContext): Promise<QuoteMessagePage> {
+    const resp = this.listQuoteMessages$Response(params, context);
+    return resp.then((r: StrictHttpResponse<QuoteMessagePage>): QuoteMessagePage => r.body);
+  }
+
+  /** Path part for operation `writeQuoteMessage()` */
+  static readonly WriteQuoteMessagePath = '/api/v1/quotes/{id}/messages';
+
+  /**
+   * Write to the marketplace buyer.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `writeQuoteMessage()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  writeQuoteMessage$Response(params: WriteQuoteMessage$Params, context?: HttpContext): Promise<StrictHttpResponse<QuoteMessageResponse>> {
+    const obs = writeQuoteMessage(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Write to the marketplace buyer.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `writeQuoteMessage$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  writeQuoteMessage(params: WriteQuoteMessage$Params, context?: HttpContext): Promise<QuoteMessageResponse> {
+    const resp = this.writeQuoteMessage$Response(params, context);
+    return resp.then((r: StrictHttpResponse<QuoteMessageResponse>): QuoteMessageResponse => r.body);
+  }
+
+  /** Path part for operation `offerQuote()` */
+  static readonly OfferQuotePath = '/api/v1/quotes/{id}/offer';
+
+  /**
+   * Offer a marketplace buyer other quantities or prices, or replace the open offer.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `offerQuote()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  offerQuote$Response(params: OfferQuote$Params, context?: HttpContext): Promise<StrictHttpResponse<QuoteResponse>> {
+    const obs = offerQuote(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Offer a marketplace buyer other quantities or prices, or replace the open offer.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `offerQuote$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  offerQuote(params: OfferQuote$Params, context?: HttpContext): Promise<QuoteResponse> {
+    const resp = this.offerQuote$Response(params, context);
+    return resp.then((r: StrictHttpResponse<QuoteResponse>): QuoteResponse => r.body);
+  }
+
   /** Path part for operation `rejectQuote()` */
   static readonly RejectQuotePath = '/api/v1/quotes/{id}/reject';
 
   /**
-   * Reject a pending quote, with a reason.
+   * Reject an open quote, or withdraw your offer, with a reason.
    *
    *
    *
@@ -148,7 +257,7 @@ export class QuotesApi extends BaseService {
   }
 
   /**
-   * Reject a pending quote, with a reason.
+   * Reject an open quote, or withdraw your offer, with a reason.
    *
    *
    *
@@ -160,6 +269,39 @@ export class QuotesApi extends BaseService {
   rejectQuote(params: RejectQuote$Params, context?: HttpContext): Promise<QuoteResponse> {
     const resp = this.rejectQuote$Response(params, context);
     return resp.then((r: StrictHttpResponse<QuoteResponse>): QuoteResponse => r.body);
+  }
+
+  /** Path part for operation `markQuoteSeen()` */
+  static readonly MarkQuoteSeenPath = '/api/v1/quotes/{id}/seen';
+
+  /**
+   * The supplier opened the quote: its messages count as read.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `markQuoteSeen()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  markQuoteSeen$Response(params: MarkQuoteSeen$Params, context?: HttpContext): Promise<StrictHttpResponse<void>> {
+    const obs = markQuoteSeen(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * The supplier opened the quote: its messages count as read.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `markQuoteSeen$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  markQuoteSeen(params: MarkQuoteSeen$Params, context?: HttpContext): Promise<void> {
+    const resp = this.markQuoteSeen$Response(params, context);
+    return resp.then((r: StrictHttpResponse<void>): void => r.body);
   }
 
 }

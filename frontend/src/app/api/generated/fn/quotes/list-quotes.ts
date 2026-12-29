@@ -10,7 +10,12 @@ import { RequestBuilder } from '../../request-builder';
 import { QuotePage } from '../../models/quote-page';
 
 export interface ListQuotes$Params {
-  status?: ('PENDING' | 'APPROVED' | 'REJECTED' | 'EXPIRED' | null);
+  status?: ('PENDING' | 'OFFERED' | 'APPROVED' | 'REJECTED' | 'DECLINED' | 'EXPIRED' | null);
+
+/**
+ * Only quotes with messages nobody read; status is then ignored
+ */
+  unread?: boolean;
   page?: number;
   size?: number;
 }
@@ -19,6 +24,7 @@ export function listQuotes(http: HttpClient, rootUrl: string, params?: ListQuote
   const rb = new RequestBuilder(rootUrl, listQuotes.PATH, 'get');
   if (params) {
     rb.query('status', params.status, {});
+    rb.query('unread', params.unread, {});
     rb.query('page', params.page, {});
     rb.query('size', params.size, {});
   }

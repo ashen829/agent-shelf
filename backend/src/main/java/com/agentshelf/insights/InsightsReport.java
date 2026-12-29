@@ -35,6 +35,7 @@ public record InsightsReport(
       long quotes,
       long approved,
       long rejected,
+      long declined,
       long expired,
       long pending,
       @Nullable Integer approvalPercent) {}
@@ -65,6 +66,7 @@ public record InsightsReport(
       long quotes,
       long approved,
       long rejected,
+      long declined,
       long expired,
       long pending,
       @Nullable Integer approvalPercent) {}

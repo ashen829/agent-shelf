@@ -1,7 +1,9 @@
 package com.agentshelf.notifications.internal;
 
 import com.agentshelf.identity.IdentityApi;
+import com.agentshelf.marketplace.MarketplaceApi;
 import com.agentshelf.notifications.EmailSender;
+import com.agentshelf.quotes.QuoteConversations;
 import com.agentshelf.quotes.QuotesApi;
 import com.github.kagkarlsson.scheduler.task.helper.RecurringTask;
 import com.github.kagkarlsson.scheduler.task.helper.Tasks;
@@ -66,9 +68,24 @@ class NotificationsConfig {
   }
 
   @Bean
+  QuoteNewsEmails quoteNewsEmails(
+      QuoteConversations conversations,
+      IdentityApi identity,
+      MarketplaceApi marketplace,
+      EmailSender sender,
+      @Value("${agentshelf.app-url}") String appUrl) {
+    return new QuoteNewsEmails(conversations, identity, marketplace, sender, appUrl);
+  }
+
+  @Bean
   RecurringTask<Void> quoteDigestTask(
-      QuoteDigest digest, @Value("${agentshelf.email.digest-interval}") Duration interval) {
+      QuoteDigest digest,
+      QuoteNewsEmails news,
+      @Value("${agentshelf.email.digest-interval}") Duration interval) {
     return Tasks.recurring(DIGEST, Schedules.fixedDelay(interval))
-        .execute((instance, context) -> digest.run());
+        .execute((instance, context) -> {
+          digest.run();
+          news.run();
+        });
   }
 }

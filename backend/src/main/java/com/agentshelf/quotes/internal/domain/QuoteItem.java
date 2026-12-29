@@ -113,9 +113,14 @@ public class QuoteItem {
     this.finalLineTotalAmount = lineTotal.amount();
   }
 
-  /** The supplier left this line out of the approved quote. */
+  /** The supplier left this line out of the approved quote or the offer. */
   void remove() {
+    clearDecision();
     this.removed = true;
+  }
+
+  void clearDecision() {
+    this.removed = false;
     this.finalQuantity = null;
     this.finalUnitPriceAmount = null;
     this.finalLineTotalAmount = null;

@@ -80,6 +80,11 @@ public class QuotesApi {
     return service.list(supplierId, status, page, size);
   }
 
+  /** A page of the supplier's quotes with messages they haven't read, newest quote first. */
+  public Page<QuoteView> quotesWithUnreadMessages(UUID supplierId, int page, int size) {
+    return service.listUnread(supplierId, page, size);
+  }
+
   /**
    * Approves a pending quote with the supplier's lines (a line left out is removed) and restarts
    * its validity from now.
@@ -103,6 +108,40 @@ public class QuotesApi {
   public QuoteView reject(
       UUID supplierId, UUID userId, UUID quoteId, long expectedVersion, String reason) {
     return service.reject(supplierId, userId, quoteId, expectedVersion, reason);
+  }
+
+  /**
+   * Offers a marketplace buyer other terms, or replaces the open offer (ADR 0038). Errors as in
+   * {@link #approve}.
+   */
+  public QuoteView offer(
+      UUID supplierId,
+      UUID userId,
+      UUID quoteId,
+      long expectedVersion,
+      List<LineDecision> lines,
+      @Nullable String message) {
+    return service.offer(supplierId, userId, quoteId, expectedVersion, lines, message);
+  }
+
+  /**
+   * The marketplace buyer accepts exactly the offer they saw: the quote is then approved. Only for
+   * a person on the website, never for an assistant.
+   *
+   * @throws NotFoundException if there is no such quote of this buyer
+   * @throws DomainException if there is no open offer
+   * @throws org.springframework.dao.OptimisticLockingFailureException if the offer changed
+   */
+  public QuoteView acceptOffer(UUID buyerId, UUID quoteId, long expectedVersion) {
+    return service.acceptOffer(buyerId, quoteId, expectedVersion);
+  }
+
+  /**
+   * The buyer declines the offer, with a reason if they like. Errors as in {@link #acceptOffer}.
+   */
+  public QuoteView declineOffer(
+      UUID buyerId, UUID quoteId, long expectedVersion, @Nullable String reason) {
+    return service.declineOffer(buyerId, quoteId, expectedVersion, reason);
   }
 
   /** Some suppliers with new quotes, in random order. Only for the notification job. */

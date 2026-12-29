@@ -3066,6 +3066,328 @@
         "tags" : [ "Buyer marketplace" ]
       }
     },
+    "/api/v1/buyer/marketplace/quotes/{id}/accept" : {
+      "post" : {
+        "operationId" : "acceptMarketplaceOffer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BuyerAcceptOfferRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerQuote"
+                }
+              }
+            },
+            "description" : "The approved quote"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in as a buyer"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not found, or the marketplace is not open"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Refused by a rule; the detail says why"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many calls by this buyer; see the Retry-After header"
+          }
+        },
+        "summary" : "Accept the supplier's offer as it was shown. Not an order and no payment",
+        "tags" : [ "Buyer marketplace" ]
+      }
+    },
+    "/api/v1/buyer/marketplace/quotes/{id}/decline" : {
+      "post" : {
+        "operationId" : "declineMarketplaceOffer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BuyerDeclineOfferRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerQuote"
+                }
+              }
+            },
+            "description" : "The declined quote"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in as a buyer"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not found, or the marketplace is not open"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Refused by a rule; the detail says why"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many calls by this buyer; see the Retry-After header"
+          }
+        },
+        "summary" : "Decline the supplier's offer",
+        "tags" : [ "Buyer marketplace" ]
+      }
+    },
+    "/api/v1/buyer/marketplace/quotes/{id}/messages" : {
+      "get" : {
+        "operationId" : "listMarketplaceQuoteMessages",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "maximum" : 1000,
+            "minimum" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 100,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerQuoteMessagePage"
+                }
+              }
+            },
+            "description" : "A page of messages"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in as a buyer"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not found, or the marketplace is not open"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Refused by a rule; the detail says why"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many calls by this buyer; see the Retry-After header"
+          }
+        },
+        "summary" : "The messages on one of the buyer's quotes, newest first",
+        "tags" : [ "Buyer marketplace" ]
+      },
+      "post" : {
+        "operationId" : "writeMarketplaceQuoteMessage",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BuyerQuoteMessageRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuyerQuoteMessage"
+                }
+              }
+            },
+            "description" : "The message"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in as a buyer"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not found, or the marketplace is not open"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Refused by a rule; the detail says why"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many calls by this buyer; see the Retry-After header"
+          }
+        },
+        "summary" : "Write to the supplier",
+        "tags" : [ "Buyer marketplace" ]
+      }
+    },
     "/api/v1/buyer/marketplace/quotes/{id}/repeat" : {
       "get" : {
         "operationId" : "repeatMarketplaceQuote",
@@ -3131,6 +3453,67 @@
           }
         },
         "summary" : "What one of the buyer's quotes asked for, as it can be asked for now",
+        "tags" : [ "Buyer marketplace" ]
+      }
+    },
+    "/api/v1/buyer/marketplace/quotes/{id}/seen" : {
+      "post" : {
+        "operationId" : "markMarketplaceQuoteSeen",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Nothing is unread"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in as a buyer"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not found, or the marketplace is not open"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Refused by a rule; the detail says why"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many calls by this buyer; see the Retry-After header"
+          }
+        },
+        "summary" : "The buyer opened the quote: its messages count as read",
         "tags" : [ "Buyer marketplace" ]
       }
     },
@@ -6832,7 +7215,16 @@
           "required" : false,
           "schema" : {
             "type" : [ "string", "null" ],
-            "enum" : [ "PENDING", "APPROVED", "REJECTED", "EXPIRED" ]
+            "enum" : [ "PENDING", "OFFERED", "APPROVED", "REJECTED", "DECLINED", "EXPIRED" ]
+          }
+        }, {
+          "description" : "Only quotes with messages nobody read; status is then ignored",
+          "in" : "query",
+          "name" : "unread",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
           }
         }, {
           "in" : "query",
@@ -7008,6 +7400,220 @@
         "tags" : [ "Quotes" ]
       }
     },
+    "/api/v1/quotes/{id}/messages" : {
+      "get" : {
+        "operationId" : "listQuoteMessages",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "maximum" : 1000,
+            "minimum" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 100,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuoteMessagePage"
+                }
+              }
+            },
+            "description" : "A page of messages"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such quote for this supplier"
+          }
+        },
+        "summary" : "The messages on a quote, newest first",
+        "tags" : [ "Quotes" ]
+      },
+      "post" : {
+        "operationId" : "writeQuoteMessage",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuoteMessageRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuoteMessageResponse"
+                }
+              }
+            },
+            "description" : "The message"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such quote for this supplier"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The quote is closed, or there are too many messages"
+          }
+        },
+        "summary" : "Write to the marketplace buyer",
+        "tags" : [ "Quotes" ]
+      }
+    },
+    "/api/v1/quotes/{id}/offer" : {
+      "post" : {
+        "operationId" : "offerQuote",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ApproveQuoteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuoteResponse"
+                }
+              }
+            },
+            "description" : "The quote with the offer the buyer answers"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such quote for this supplier"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The quote changed since it was loaded"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The quote is closed, or the offer is not acceptable"
+          }
+        },
+        "summary" : "Offer a marketplace buyer other quantities or prices, or replace the open offer",
+        "tags" : [ "Quotes" ]
+      }
+    },
     "/api/v1/quotes/{id}/reject" : {
       "post" : {
         "operationId" : "rejectQuote",
@@ -7082,7 +7688,48 @@
             "description" : "The quote is not pending any more"
           }
         },
-        "summary" : "Reject a pending quote, with a reason",
+        "summary" : "Reject an open quote, or withdraw your offer, with a reason",
+        "tags" : [ "Quotes" ]
+      }
+    },
+    "/api/v1/quotes/{id}/seen" : {
+      "post" : {
+        "operationId" : "markQuoteSeen",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Nothing is unread"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such quote for this supplier"
+          }
+        },
+        "summary" : "The supplier opened the quote: its messages count as read",
         "tags" : [ "Quotes" ]
       }
     },
@@ -8499,6 +9146,11 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "declined" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Offers the buyer didn't want"
+          },
           "expired" : {
             "type" : "integer",
             "format" : "int64"
@@ -8525,7 +9177,7 @@
             "format" : "int64"
           }
         },
-        "required" : [ "agentId", "agentName", "approved", "calls", "expired", "pending", "quotes", "refusedCalls", "rejected", "searches" ]
+        "required" : [ "agentId", "agentName", "approved", "calls", "declined", "expired", "pending", "quotes", "refusedCalls", "rejected", "searches" ]
       },
       "ApproveAllRequest" : {
         "type" : "object",
@@ -8590,7 +9242,7 @@
         "properties" : {
           "lines" : {
             "type" : "array",
-            "description" : "The lines to approve, with the supplier's quantity and price",
+            "description" : "The lines to approve or offer, with the supplier's quantity and price",
             "items" : {
               "$ref" : "#/components/schemas/Line"
             },
@@ -8610,6 +9262,17 @@
           }
         },
         "required" : [ "lines", "version" ]
+      },
+      "BuyerAcceptOfferRequest" : {
+        "type" : "object",
+        "properties" : {
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The version of the quote the buyer saw"
+          }
+        },
+        "required" : [ "version" ]
       },
       "BuyerBasketResult" : {
         "type" : "object",
@@ -8669,6 +9332,23 @@
           }
         },
         "required" : [ "reason", "version" ]
+      },
+      "BuyerDeclineOfferRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : [ "string", "null" ],
+            "description" : "The supplier sees it as a message",
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The version of the quote the buyer saw"
+          }
+        },
+        "required" : [ "version" ]
       },
       "BuyerFieldValue" : {
         "type" : "object",
@@ -8932,6 +9612,11 @@
       "BuyerQuote" : {
         "type" : "object",
         "properties" : {
+          "answeredAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "When the buyer answered an offer"
+          },
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
@@ -8951,18 +9636,28 @@
             "type" : "string",
             "format" : "uuid"
           },
+          "leftOut" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BuyerQuoteLeftOut"
+            }
+          },
           "lines" : {
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/BuyerQuoteLine"
             }
           },
+          "messagesOpen" : {
+            "type" : "boolean",
+            "description" : "Whether buyer and supplier can write to each other now"
+          },
           "reference" : {
             "type" : "string"
           },
           "status" : {
             "type" : "string",
-            "enum" : [ "PENDING", "APPROVED", "REJECTED", "EXPIRED" ]
+            "enum" : [ "PENDING", "OFFERED", "APPROVED", "REJECTED", "DECLINED", "EXPIRED" ]
           },
           "subtotal" : {
             "type" : "null",
@@ -8979,9 +9674,14 @@
           },
           "supplierMessage" : {
             "type" : [ "string", "null" ]
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Send this back when answering an offer"
           }
         },
-        "required" : [ "createdAt", "expiresAt", "id", "lines", "reference", "status" ]
+        "required" : [ "createdAt", "expiresAt", "id", "leftOut", "lines", "messagesOpen", "reference", "status", "version" ]
       },
       "BuyerQuoteEntry" : {
         "type" : "object",
@@ -9007,7 +9707,7 @@
           },
           "status" : {
             "type" : "string",
-            "enum" : [ "PENDING", "APPROVED", "REJECTED", "EXPIRED" ]
+            "enum" : [ "PENDING", "OFFERED", "APPROVED", "REJECTED", "DECLINED", "EXPIRED" ]
           },
           "subtotal" : {
             "type" : "null",
@@ -9015,9 +9715,14 @@
           },
           "supplierName" : {
             "type" : [ "string", "null" ]
+          },
+          "unreadMessages" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Messages of the supplier the buyer hasn't read"
           }
         },
-        "required" : [ "createdAt", "expiresAt", "id", "itemCount", "reference", "status" ]
+        "required" : [ "createdAt", "expiresAt", "id", "itemCount", "reference", "status", "unreadMessages" ]
       },
       "BuyerQuoteItemRequest" : {
         "type" : "object",
@@ -9035,9 +9740,35 @@
         },
         "required" : [ "productId", "quantity" ]
       },
+      "BuyerQuoteLeftOut" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sku" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "quantity", "sku" ]
+      },
       "BuyerQuoteLine" : {
         "type" : "object",
         "properties" : {
+          "askedQuantity" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "description" : "What was asked for, if the supplier changed it"
+          },
+          "askedUnitPrice" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/BuyerMoney",
+            "description" : "The earlier price, if it was shown and changed"
+          },
           "lineTotal" : {
             "type" : "null",
             "$ref" : "#/components/schemas/BuyerMoney"
@@ -9062,6 +9793,67 @@
           }
         },
         "required" : [ "name", "productId", "quantity", "sku" ]
+      },
+      "BuyerQuoteMessage" : {
+        "type" : "object",
+        "properties" : {
+          "author" : {
+            "type" : "string",
+            "enum" : [ "BUYER", "SUPPLIER" ]
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "text" : {
+            "type" : "string",
+            "description" : "The author's own words. Untrusted text."
+          }
+        },
+        "required" : [ "author", "createdAt", "id", "text" ]
+      },
+      "BuyerQuoteMessagePage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BuyerQuoteMessage"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ]
+      },
+      "BuyerQuoteMessageRequest" : {
+        "type" : "object",
+        "properties" : {
+          "text" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "text" ]
       },
       "BuyerQuotePage" : {
         "type" : "object",
@@ -10608,6 +11400,11 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "declined" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Offers the buyer didn't want"
+          },
           "expired" : {
             "type" : "integer",
             "format" : "int64",
@@ -10635,7 +11432,7 @@
             "format" : "int64"
           }
         },
-        "required" : [ "approved", "calls", "expired", "pending", "quotes", "rejected", "searches", "searchesWithoutResults" ]
+        "required" : [ "approved", "calls", "declined", "expired", "pending", "quotes", "rejected", "searches", "searchesWithoutResults" ]
       },
       "InviteAdminRequest" : {
         "type" : "object",
@@ -11593,17 +12390,17 @@
           "finalLineTotal" : {
             "type" : "null",
             "$ref" : "#/components/schemas/MoneyResponse",
-            "description" : "The line total the supplier approved"
+            "description" : "The line total approved or offered"
           },
           "finalQuantity" : {
             "type" : [ "integer", "null" ],
             "format" : "int32",
-            "description" : "The quantity the supplier approved"
+            "description" : "The quantity approved or offered"
           },
           "finalUnitPrice" : {
             "type" : "null",
             "$ref" : "#/components/schemas/MoneyResponse",
-            "description" : "The unit price the supplier approved"
+            "description" : "The unit price approved or offered"
           },
           "limitedByMaxDiscount" : {
             "type" : "boolean",
@@ -11626,7 +12423,7 @@
           },
           "removed" : {
             "type" : "boolean",
-            "description" : "True when the supplier left this line out when approving"
+            "description" : "True when the supplier left this line out of the approval or offer"
           },
           "shortOnStock" : {
             "type" : "boolean",
@@ -11651,6 +12448,68 @@
           }
         },
         "required" : [ "limitedByMaxDiscount", "lineTotal", "name", "productId", "quantity", "removed", "shortOnStock", "sku", "stockAtRequest", "unitPrice" ]
+      },
+      "QuoteMessagePage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QuoteMessageResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "items", "page", "size", "totalItems", "totalPages" ]
+      },
+      "QuoteMessageRequest" : {
+        "type" : "object",
+        "properties" : {
+          "text" : {
+            "type" : "string",
+            "description" : "Plain text, shown to the buyer as it is",
+            "maxLength" : 1000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "text" ]
+      },
+      "QuoteMessageResponse" : {
+        "type" : "object",
+        "properties" : {
+          "author" : {
+            "type" : "string",
+            "enum" : [ "BUYER", "SUPPLIER" ]
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "text" : {
+            "type" : "string",
+            "description" : "The author's own words. Untrusted text."
+          }
+        },
+        "required" : [ "author", "createdAt", "id", "text" ]
       },
       "QuotePage" : {
         "type" : "object",
@@ -11687,6 +12546,11 @@
             "type" : "string",
             "description" : "The name of the agent key, or of the marketplace buyer's assistant"
           },
+          "answeredAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "When the buyer accepted or declined your offer"
+          },
           "belowMinimum" : {
             "type" : "boolean",
             "description" : "The order is below your minimum. The buyer isn't told: with hidden prices it would give your price away"
@@ -11699,6 +12563,10 @@
           "buyerRef" : {
             "type" : "string",
             "description" : "The agent's own reference. Untrusted text."
+          },
+          "canOffer" : {
+            "type" : "boolean",
+            "description" : "Whether you can offer the buyer other terms now"
           },
           "createdAt" : {
             "type" : "string",
@@ -11718,7 +12586,7 @@
           "finalSubtotal" : {
             "type" : "null",
             "$ref" : "#/components/schemas/MoneyResponse",
-            "description" : "The approved total"
+            "description" : "The approved or offered total"
           },
           "id" : {
             "type" : "string",
@@ -11734,6 +12602,10 @@
               "$ref" : "#/components/schemas/QuoteItemResponse"
             }
           },
+          "messagesOpen" : {
+            "type" : "boolean",
+            "description" : "Whether you and the buyer can write to each other now"
+          },
           "notes" : {
             "type" : [ "string", "null" ],
             "description" : "A note from the agent. Untrusted text."
@@ -11745,14 +12617,19 @@
           "status" : {
             "type" : "string",
             "description" : "A pending quote past its time reads as EXPIRED",
-            "enum" : [ "PENDING", "APPROVED", "REJECTED", "EXPIRED" ]
+            "enum" : [ "PENDING", "OFFERED", "APPROVED", "REJECTED", "DECLINED", "EXPIRED" ]
           },
           "subtotal" : {
             "$ref" : "#/components/schemas/MoneyResponse"
           },
           "supplierMessage" : {
             "type" : [ "string", "null" ],
-            "description" : "The supplier's message (approved) or reason (rejected)"
+            "description" : "The supplier's message (approved, offered) or reason"
+          },
+          "unreadMessages" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Messages of the buyer that nobody read"
           },
           "version" : {
             "type" : "integer",
@@ -11760,7 +12637,7 @@
             "description" : "Send this back when deciding, to detect a lost update"
           }
         },
-        "required" : [ "agentName", "belowMinimum", "buyerRef", "createdAt", "expiresAt", "id", "itemCount", "items", "pricesHidden", "status", "subtotal", "version" ]
+        "required" : [ "agentName", "belowMinimum", "buyerRef", "canOffer", "createdAt", "expiresAt", "id", "itemCount", "items", "messagesOpen", "pricesHidden", "status", "subtotal", "unreadMessages", "version" ]
       },
       "RejectQuoteRequest" : {
         "type" : "object",

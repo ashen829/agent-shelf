@@ -67,6 +67,15 @@ public class MarketplaceApi {
             l -> view(l).map(s -> l.status() == ListingStatus.SUSPENDED ? s.withoutContact() : s));
   }
 
+  /** Whether staff suspended this supplier: it then can't be in touch with buyers. */
+  @Transactional(readOnly = true)
+  public boolean isSuspended(UUID supplierId) {
+    return listings
+        .findBySupplierId(supplierId)
+        .filter(l -> l.status() == ListingStatus.SUSPENDED)
+        .isPresent();
+  }
+
   /**
    * Tells staff about a public supplier or one of its products. It changes nothing by itself.
    *

@@ -15,6 +15,7 @@ record AgentStatResponse(
     long quotes,
     long approved,
     long rejected,
+    @Schema(description = "Offers the buyer didn't want") long declined,
     long expired,
     long pending,
     @Schema(nullable = true, description = "As in the totals") @Nullable Integer approvalPercent) {
@@ -29,6 +30,7 @@ record AgentStatResponse(
         a.quotes(),
         a.approved(),
         a.rejected(),
+        a.declined(),
         a.expired(),
         a.pending(),
         a.approvalPercent());

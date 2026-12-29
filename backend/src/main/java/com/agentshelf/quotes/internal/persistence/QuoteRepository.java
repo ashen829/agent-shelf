@@ -54,18 +54,37 @@ public interface QuoteRepository extends JpaRepository<Quote, UUID> {
   /** Index quote_supplier_created_ix. */
   Page<Quote> findBySupplierIdOrderByCreatedAtDescIdDesc(UUID supplierId, Pageable pageable);
 
-  /** Index quote_supplier_status_created_ix. */
+  /** Requests or offers that still wait for an answer. Index quote_supplier_status_created_ix. */
   @Query(
       "select q from Quote q where q.supplierId = :supplierId"
-          + " and q.status = com.agentshelf.quotes.QuoteStatus.PENDING and q.expiresAt > :now"
+          + " and q.status = :status and q.expiresAt > :now"
           + " order by q.createdAt desc, q.id desc")
-  Page<Quote> findOpen(UUID supplierId, Instant now, Pageable pageable);
+  Page<Quote> findOpen(UUID supplierId, QuoteStatus status, Instant now, Pageable pageable);
 
-  /** Quotes that read as EXPIRED: marked so, or PENDING past their time. */
+  /** Quotes with messages of the buyer that nobody read. Index quote_message_unread_ix. */
+  @Query(
+      value =
+          """
+          SELECT q.* FROM quotes.quote q
+          WHERE q.supplier_id = :supplierId AND q.id IN (
+            SELECT m.quote_id FROM quotes.quote_message m
+            WHERE m.supplier_id = :supplierId AND m.author = 'BUYER' AND m.read_at IS NULL)
+          ORDER BY q.created_at DESC, q.id DESC
+          """,
+      countQuery =
+          """
+          SELECT count(DISTINCT m.quote_id) FROM quotes.quote_message m
+          WHERE m.supplier_id = :supplierId AND m.author = 'BUYER' AND m.read_at IS NULL
+          """,
+      nativeQuery = true)
+  Page<Quote> findWithUnreadMessages(UUID supplierId, Pageable pageable);
+
+  /** Quotes that read as EXPIRED: marked so, or waiting for an answer past their time. */
   @Query(
       "select q from Quote q where q.supplierId = :supplierId"
           + " and (q.status = com.agentshelf.quotes.QuoteStatus.EXPIRED"
-          + " or (q.status = com.agentshelf.quotes.QuoteStatus.PENDING and q.expiresAt <= :now))"
+          + " or (q.status in (com.agentshelf.quotes.QuoteStatus.PENDING,"
+          + " com.agentshelf.quotes.QuoteStatus.OFFERED) and q.expiresAt <= :now))"
           + " order by q.createdAt desc, q.id desc")
   Page<Quote> findExpired(UUID supplierId, Instant now, Pageable pageable);
 
@@ -102,31 +121,35 @@ public interface QuoteRepository extends JpaRepository<Quote, UUID> {
   int markNotified(java.util.Collection<UUID> ids, Instant now);
 
   /**
-   * Stores EXPIRED on pending quotes past their time, and bumps the version so a supplier who has
-   * one open gets a conflict instead of overwriting it. Across suppliers: for the expiry job only.
-   * Index quote_pending_expires_ix.
+   * Stores EXPIRED on requests and offers past their time, and bumps the version so a supplier who
+   * has one open gets a conflict instead of overwriting it. Across suppliers: for the expiry job
+   * only. Index quote_open_expires_ix.
    */
   @Modifying
   @Query(
       "update versioned Quote q set q.status = com.agentshelf.quotes.QuoteStatus.EXPIRED,"
-          + " q.updatedAt = :now where q.status = com.agentshelf.quotes.QuoteStatus.PENDING"
+          + " q.updatedAt = :now where q.status in (com.agentshelf.quotes.QuoteStatus.PENDING,"
+          + " com.agentshelf.quotes.QuoteStatus.OFFERED)"
           + " and q.expiresAt <= :now")
-  int expirePending(Instant now);
+  int expireOverdue(Instant now);
 
   /**
-   * Quotes of one supplier created since a time, counted per agent and state. A pending quote past
-   * its time counts as expired. Index quote_supplier_created_ix.
+   * Quotes of one supplier created since a time, counted per agent and state. A request or offer
+   * past its time counts as expired. Index quote_supplier_created_ix.
    */
   @Query(
       value =
           """
           SELECT CASE WHEN buyer_company IS NULL THEN buyer_agent_id END AS agentId,
                  (array_agg(agent_name ORDER BY created_at DESC))[1] AS agentName,
-                 count(*) FILTER (WHERE status = 'PENDING' AND expires_at > :now) AS pending,
+                 count(*) FILTER (WHERE status IN ('PENDING', 'OFFERED') AND expires_at > :now)
+                   AS pending,
                  count(*) FILTER (WHERE status = 'APPROVED') AS approved,
                  count(*) FILTER (WHERE status = 'REJECTED') AS rejected,
+                 count(*) FILTER (WHERE status = 'DECLINED') AS declined,
                  count(*) FILTER (WHERE status = 'EXPIRED'
-                                    OR (status = 'PENDING' AND expires_at <= :now)) AS expired
+                                    OR (status IN ('PENDING', 'OFFERED')
+                                        AND expires_at <= :now)) AS expired
           FROM quotes.quote
           WHERE supplier_id = :supplierId AND created_at >= :since
           GROUP BY CASE WHEN buyer_company IS NULL THEN buyer_agent_id END
@@ -145,6 +168,8 @@ public interface QuoteRepository extends JpaRepository<Quote, UUID> {
     long getApproved();
 
     long getRejected();
+
+    long getDeclined();
 
     long getExpired();
   }

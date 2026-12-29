@@ -15,6 +15,11 @@ export interface AgentStatResponse {
   approvalPercent?: (number | null);
   approved: number;
   calls: number;
+
+  /**
+   * Offers the buyer didn't want
+   */
+  declined: number;
   expired: number;
   pending: number;
   quotes: number;

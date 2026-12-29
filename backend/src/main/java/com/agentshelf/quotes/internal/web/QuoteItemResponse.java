@@ -20,13 +20,13 @@ record QuoteItemResponse(
     @Schema(description = "Units in stock when the quote was requested") int stockAtRequest,
     @Schema(description = "True when the stock then was below the quantity asked for")
         boolean shortOnStock,
-    @Schema(description = "True when the supplier left this line out when approving")
+    @Schema(description = "True when the supplier left this line out of the approval or offer")
         boolean removed,
-    @Schema(nullable = true, description = "The quantity the supplier approved")
+    @Schema(nullable = true, description = "The quantity approved or offered")
         @Nullable Integer finalQuantity,
-    @Schema(nullable = true, description = "The unit price the supplier approved")
+    @Schema(nullable = true, description = "The unit price approved or offered")
         @Nullable MoneyResponse finalUnitPrice,
-    @Schema(nullable = true, description = "The line total the supplier approved")
+    @Schema(nullable = true, description = "The line total approved or offered")
         @Nullable MoneyResponse finalLineTotal) {
 
   static QuoteItemResponse from(QuoteItemView item) {

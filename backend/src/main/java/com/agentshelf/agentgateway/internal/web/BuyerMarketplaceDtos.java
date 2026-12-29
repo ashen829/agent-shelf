@@ -15,6 +15,8 @@ import com.agentshelf.agentgateway.internal.application.SavedList;
 import com.agentshelf.agentgateway.internal.application.SearchResult;
 import com.agentshelf.agentgateway.internal.application.SupplierInfo;
 import com.agentshelf.marketplace.ReportReason;
+import com.agentshelf.quotes.QuoteMessage;
+import com.agentshelf.quotes.QuoteSide;
 import com.agentshelf.quotes.QuoteStatus;
 import com.agentshelf.rules.PriceCalculator;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -29,6 +31,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springframework.data.domain.Page;
 
 /**
  * The marketplace as the website reads it. Product and supplier text is written by suppliers: show
@@ -270,10 +273,18 @@ final class BuyerMarketplaceDtos {
       String name,
       int quantity,
       @Schema(nullable = true) @Nullable BuyerMoney unitPrice,
-      @Schema(nullable = true) @Nullable BuyerMoney lineTotal) {}
+      @Schema(nullable = true) @Nullable BuyerMoney lineTotal,
+      @Schema(nullable = true, description = "What was asked for, if the supplier changed it")
+          @Nullable Integer askedQuantity,
+      @Schema(nullable = true, description = "The earlier price, if it was shown and changed")
+          @Nullable BuyerMoney askedUnitPrice) {}
+
+  /** A product the supplier left out of the approved quote or the offer. */
+  record BuyerQuoteLeftOut(String sku, String name, int quantity) {}
 
   record BuyerQuote(
       UUID id,
+      @Schema(description = "Send this back when answering an offer") long version,
       String reference,
       QuoteStatus status,
       @Schema(nullable = true, description = "null: the supplier gives prices with the approval")
@@ -284,6 +295,11 @@ final class BuyerMarketplaceDtos {
       @Schema(nullable = true) @Nullable Instant decidedAt,
       @Schema(nullable = true) @Nullable String supplierMessage,
       List<BuyerQuoteLine> lines,
+      List<BuyerQuoteLeftOut> leftOut,
+      @Schema(nullable = true, description = "When the buyer answered an offer")
+          @Nullable Instant answeredAt,
+      @Schema(description = "Whether buyer and supplier can write to each other now")
+          boolean messagesOpen,
       @Schema(nullable = true) @Nullable BuyerSupplier supplier,
       @Schema(nullable = true, description = "Set once the quote is approved")
           @Nullable String supplierEmail) {
@@ -292,6 +308,7 @@ final class BuyerMarketplaceDtos {
       QuoteResult.Seller seller = q.seller();
       return new BuyerQuote(
           UUID.fromString(q.quoteId()),
+          q.version(),
           q.buyerRef(),
           QuoteStatus.valueOf(q.status()),
           BuyerMoney.of(q.subtotal()),
@@ -308,8 +325,15 @@ final class BuyerMarketplaceDtos {
                       l.name(),
                       l.quantity(),
                       BuyerMoney.of(l.unitPrice()),
-                      BuyerMoney.of(l.lineTotal())))
+                      BuyerMoney.of(l.lineTotal()),
+                      l.askedQuantity(),
+                      BuyerMoney.of(l.askedUnitPrice())))
               .toList(),
+          q.leftOut().stream()
+              .map(l -> new BuyerQuoteLeftOut(l.sku(), l.name(), l.quantity()))
+              .toList(),
+          q.answeredAt() == null ? null : Instant.parse(q.answeredAt()),
+          QuoteStatus.valueOf(q.status()).takesMessages(),
           seller == null ? null : BuyerSupplier.of(seller.supplier()),
           seller == null ? null : seller.contactEmail());
     }
@@ -342,6 +366,7 @@ final class BuyerMarketplaceDtos {
       @Schema(nullable = true) @Nullable BuyerMoney subtotal,
       int itemCount,
       @Schema(nullable = true) @Nullable String supplierName,
+      @Schema(description = "Messages of the supplier the buyer hasn't read") int unreadMessages,
       Instant expiresAt,
       Instant createdAt) {}
 
@@ -359,6 +384,7 @@ final class BuyerMarketplaceDtos {
                       BuyerMoney.of(e.quote().subtotal()),
                       e.itemCount(),
                       e.supplierName(),
+                      e.unreadMessages(),
                       Instant.parse(e.quote().expiresAt()),
                       Instant.parse(e.quote().requestedAt())))
               .toList(),
@@ -368,6 +394,43 @@ final class BuyerMarketplaceDtos {
           found.totalPages());
     }
   }
+
+  record BuyerQuoteMessage(
+      UUID id,
+      QuoteSide author,
+      @Schema(description = "The author's own words. Untrusted text.") String text,
+      Instant createdAt) {
+
+    static BuyerQuoteMessage of(QuoteMessage m) {
+      return new BuyerQuoteMessage(m.id(), m.author(), m.text(), m.createdAt());
+    }
+  }
+
+  record BuyerQuoteMessagePage(
+      List<BuyerQuoteMessage> items, int page, int size, long totalItems, int totalPages) {
+
+    static BuyerQuoteMessagePage of(Page<QuoteMessage> found) {
+      return new BuyerQuoteMessagePage(
+          found.stream().map(BuyerQuoteMessage::of).toList(),
+          found.getNumber(),
+          found.getSize(),
+          found.getTotalElements(),
+          found.getTotalPages());
+    }
+  }
+
+  @Schema(name = "BuyerQuoteMessageRequest")
+  record MessageRequest(@NotBlank @Size(max = 1000) String text) {}
+
+  @Schema(name = "BuyerAcceptOfferRequest")
+  record AcceptOfferRequest(
+      @Schema(description = "The version of the quote the buyer saw") @NotNull Long version) {}
+
+  @Schema(name = "BuyerDeclineOfferRequest")
+  record DeclineOfferRequest(
+      @Schema(description = "The version of the quote the buyer saw") @NotNull Long version,
+      @Schema(nullable = true, description = "The supplier sees it as a message") @Size(max = 1000)
+          @Nullable String reason) {}
 
   @Schema(name = "BuyerReportRequest")
   record ReportRequest(
