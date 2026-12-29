@@ -64,6 +64,9 @@ class ShopIT {
   /** One shows visitors prices, one shows them to buyers only, and one doesn't want visitors. */
   @BeforeEach
   void threeSuppliers() {
+    // The filter lists 20 categories at most: those of earlier tests must not push this one out.
+    jdbc.update(
+        "UPDATE marketplace.listing SET visitors_allowed = false, visitors_see_prices = false");
     word = "w" + UUID.randomUUID().toString().substring(0, 8);
     BrowserClient first = signedInSupplier(port, "LKR");
     BrowserClient second = signedInSupplier(port, "LKR");
