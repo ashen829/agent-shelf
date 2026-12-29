@@ -10,6 +10,21 @@
   <app-page-header [title]="q.supplier?.name ?? 'Quote'" [description]="'Reference ' + q.reference">
     <app-status-chip actions [tone]="tone(q.status)">{{ labels[q.status] }}</app-status-chip>
   </app-page-header>
+  @if (repeatError(); as message) {
+    <p class="app-alert" role="alert">{{ message }}</p>
+  }
+  <div role="status">
+    @if (gone(); as g) {
+      <div class="app-warning">
+        <p><strong>No longer offered:</strong> {{ g.names.join(', ') }}</p>
+        @if (g.added > 0) {
+          <p>The others are in <a routerLink="/buyer/request">your request</a>.</p>
+        } @else {
+          <p>Nothing was added. <a routerLink="/buyer/search">Look for similar products</a></p>
+        }
+      </div>
+    }
+  </div>
 
   <app-panel>
     <p class="meaning">
@@ -57,6 +72,17 @@
         <dd>{{ q.deliveryArea || 'Not given' }}</dd>
       </div>
     </dl>
+    @if (q.status !== 'PENDING') {
+      <button
+        class="repeat"
+        mat-stroked-button
+        type="button"
+        [disabled]="busy()"
+        (click)="repeat()"
+      >
+        Request again
+      </button>
+    }
   </app-panel>
 
   <app-panel [flush]="true" class="lines">

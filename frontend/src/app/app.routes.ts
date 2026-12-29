@@ -232,6 +232,12 @@ const app: Routes = [
           import('./features/buyer/market-request/market-request').then((m) => m.MarketRequest),
       },
       {
+        path: 'saved',
+        title: 'Saved products · AgentShelf',
+        loadComponent: () =>
+          import('./features/buyer/market-saved/market-saved').then((m) => m.MarketSaved),
+      },
+      {
         path: 'quotes',
         title: 'Quotes · AgentShelf',
         loadComponent: () =>

@@ -11,10 +11,13 @@ import com.agentshelf.agentgateway.internal.web.BuyerMarketplaceDtos.BuyerProduc
 import com.agentshelf.agentgateway.internal.web.BuyerMarketplaceDtos.BuyerProductPage;
 import com.agentshelf.agentgateway.internal.web.BuyerMarketplaceDtos.BuyerQuote;
 import com.agentshelf.agentgateway.internal.web.BuyerMarketplaceDtos.BuyerQuotePage;
+import com.agentshelf.agentgateway.internal.web.BuyerMarketplaceDtos.BuyerRepeat;
+import com.agentshelf.agentgateway.internal.web.BuyerMarketplaceDtos.BuyerSavedPage;
 import com.agentshelf.agentgateway.internal.web.BuyerMarketplaceDtos.ItemRequest;
 import com.agentshelf.agentgateway.internal.web.BuyerMarketplaceDtos.ReportRequest;
 import com.agentshelf.identity.CurrentBuyer;
 import com.agentshelf.identity.IdentityApi;
+import com.agentshelf.marketplace.SavedProducts;
 import com.agentshelf.rules.PriceCalculator;
 import com.agentshelf.shared.ProblemResponses;
 import io.swagger.v3.oas.annotations.Operation;
@@ -30,9 +33,11 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -125,7 +130,7 @@ class BuyerMarketplaceController {
   @ApiResponse(responseCode = "200", description = "The product")
   @GetMapping("/products/{id}")
   BuyerProduct product(@PathVariable UUID id) {
-    return BuyerProduct.of(marketplace.product(buyer(), id.toString()));
+    return BuyerProduct.of(marketplace.product(buyer(), id));
   }
 
   @Operation(
@@ -170,6 +175,46 @@ class BuyerMarketplaceController {
   @GetMapping("/quotes/{id}")
   BuyerQuote quote(@PathVariable UUID id) {
     return BuyerQuote.of(marketplace.quote(buyer(), id.toString()));
+  }
+
+  @Operation(
+      operationId = "repeatMarketplaceQuote",
+      summary = "What one of the buyer's quotes asked for, as it can be asked for now")
+  @ApiResponse(responseCode = "200", description = "The lines; nothing is sent to the supplier")
+  @GetMapping("/quotes/{id}/repeat")
+  BuyerRepeat repeat(@PathVariable UUID id) {
+    return BuyerRepeat.of(marketplace.repeat(buyer(), id.toString()));
+  }
+
+  @Operation(
+      operationId = "listSavedProducts",
+      summary = "The products this buyer saved, newest first")
+  @ApiResponse(responseCode = "200", description = "A page of saved products")
+  @GetMapping("/saved")
+  BuyerSavedPage saved(
+      @RequestParam(defaultValue = "0") @Min(0) @Max(SavedProducts.MAX_PER_BUYER) int page,
+      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+    return BuyerSavedPage.of(marketplace.saved(buyer(), page, size));
+  }
+
+  @Operation(
+      operationId = "saveProduct",
+      summary = "Save a product for later. Saving it again changes nothing")
+  @ApiResponse(responseCode = "204", description = "Saved")
+  @PutMapping("/saved/{productId}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void save(@PathVariable UUID productId) {
+    marketplace.save(buyer(), productId);
+  }
+
+  @Operation(
+      operationId = "removeSavedProduct",
+      summary = "Take a product off the list, also one that is no longer offered")
+  @ApiResponse(responseCode = "204", description = "Not on the list any more")
+  @DeleteMapping("/saved/{productId}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void removeSaved(@PathVariable UUID productId) {
+    marketplace.removeSaved(buyer(), productId);
   }
 
   @Operation(operationId = "reportMarketplaceProduct", summary = "Tell our staff about a product")

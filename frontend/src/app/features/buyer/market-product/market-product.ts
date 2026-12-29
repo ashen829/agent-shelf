@@ -19,6 +19,7 @@ import { PageHeader } from '../../../shared/page-header/page-header';
 import { Panel } from '../../../shared/panel/panel';
 import { ReasonDialog, ReasonDialogData } from '../../../shared/reason-dialog/reason-dialog';
 import { StatusChip } from '../../../shared/status-chip/status-chip';
+import { basketItem } from '../basket-item';
 
 @Component({
   selector: 'app-market-product',
@@ -53,6 +54,9 @@ export class MarketProduct {
     const error = this.product.error();
     return error ? toProblem(error).detail : null;
   });
+  protected readonly saved = linkedSignal(() =>
+    this.product.hasValue() ? this.product.value().saved : false,
+  );
   protected readonly inBasket = computed(() => this.basket.has(this.id()));
   protected readonly quantity = new FormControl(1, {
     nonNullable: true,
@@ -86,21 +90,27 @@ export class MarketProduct {
   }
 
   protected add(p: BuyerProduct): void {
-    if (!this.valid() || !p.supplier) {
+    const item = basketItem(p, this.quantity.value);
+    if (!this.valid() || !item) {
       return;
     }
     const known = this.inBasket();
-    this.basket.put({
-      productId: p.id,
-      name: p.name,
-      sku: p.sku,
-      unit: p.unit ?? null,
-      supplierId: p.supplier.id,
-      supplierName: p.supplier.name,
-      quantity: this.quantity.value,
-    });
+    this.basket.put(item);
     this.snackBar.open(known ? 'Quantity changed.' : 'Added to your request.', undefined, {
       duration: 4000,
+    });
+  }
+
+  protected async toggleSaved(p: BuyerProduct): Promise<void> {
+    await this.run(async () => {
+      const params = { productId: p.id };
+      await (this.saved() ? this.api.removeSavedProduct(params) : this.api.saveProduct(params));
+      this.saved.set(!this.saved());
+      this.snackBar.open(
+        this.saved() ? 'Saved for later.' : 'Removed from your saved products.',
+        undefined,
+        { duration: 4000 },
+      );
     });
   }
 

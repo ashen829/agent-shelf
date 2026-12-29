@@ -101,8 +101,16 @@ export type { RequestMarketplaceQuotes$Params as RequestMarketplaceQuotes$Params
 export { requestMarketplaceQuotes as requestMarketplaceQuotes } from './fn/buyer-marketplace/request-marketplace-quotes';
 export type { GetMarketplaceQuote$Params as GetMarketplaceQuote$Params } from './fn/buyer-marketplace/get-marketplace-quote';
 export { getMarketplaceQuote as getMarketplaceQuote } from './fn/buyer-marketplace/get-marketplace-quote';
+export type { RepeatMarketplaceQuote$Params as RepeatMarketplaceQuote$Params } from './fn/buyer-marketplace/repeat-marketplace-quote';
+export { repeatMarketplaceQuote as repeatMarketplaceQuote } from './fn/buyer-marketplace/repeat-marketplace-quote';
 export type { ReportMarketplaceProduct$Params as ReportMarketplaceProduct$Params } from './fn/buyer-marketplace/report-marketplace-product';
 export { reportMarketplaceProduct as reportMarketplaceProduct } from './fn/buyer-marketplace/report-marketplace-product';
+export type { ListSavedProducts$Params as ListSavedProducts$Params } from './fn/buyer-marketplace/list-saved-products';
+export { listSavedProducts as listSavedProducts } from './fn/buyer-marketplace/list-saved-products';
+export type { SaveProduct$Params as SaveProduct$Params } from './fn/buyer-marketplace/save-product';
+export { saveProduct as saveProduct } from './fn/buyer-marketplace/save-product';
+export type { RemoveSavedProduct$Params as RemoveSavedProduct$Params } from './fn/buyer-marketplace/remove-saved-product';
+export { removeSavedProduct as removeSavedProduct } from './fn/buyer-marketplace/remove-saved-product';
 export type { ListCategories$Params as ListCategories$Params } from './fn/categories/list-categories';
 export { listCategories as listCategories } from './fn/categories/list-categories';
 export type { CreateCategory$Params as CreateCategory$Params } from './fn/categories/create-category';

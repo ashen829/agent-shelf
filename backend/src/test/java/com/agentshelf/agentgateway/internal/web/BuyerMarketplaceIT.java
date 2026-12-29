@@ -14,6 +14,7 @@ import com.agentshelf.MarketplaceTestSupport.Shown;
 import com.agentshelf.TestcontainersConfiguration;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.Objects;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -195,6 +196,103 @@ class BuyerMarketplaceIT {
         .isEqualTo(404);
   }
 
+  private UUID buyerId() {
+    return Objects.requireNonNull(
+        jdbc.queryForObject(
+            "SELECT id FROM identity.buyer WHERE email = ?",
+            UUID.class,
+            json(buyer.get("/api/v1/buyer/me")).path("email").asString()));
+  }
+
+  private int save(String productId) {
+    return buyer.put(API + "/saved/" + productId, "{}").statusCode();
+  }
+
+  @Test
+  void savedProductsAreListedNewestFirstAsTheyAreNow() {
+    assertThat(save(pipe)).isEqualTo(204);
+    assertThat(save(cable)).isEqualTo(204);
+    assertThat(save(pipe)).isEqualTo(204);
+
+    HttpResponse<String> list = buyer.get(API + "/saved");
+    assertThat(ok(list).path("totalItems").asInt()).isEqualTo(2);
+    assertThat(json(list).at("/items/0/productId").asString()).isEqualTo(cable);
+    assertThat(json(list).at("/items/0/product/fromPrice").isNull()).isTrue();
+    assertThat(list.body()).doesNotContain("9.99");
+    assertThat(json(list).at("/items/1/product/fromPrice/amount").asString()).isEqualTo("200.0000");
+    assertThat(ok(buyer.get(API + "/saved?size=1&page=1")).at("/items/0/productId").asString())
+        .isEqualTo(pipe);
+    assertThat(ok(buyer.get(API + "/products/" + pipe)).path("saved").asBoolean()).isTrue();
+
+    // Taken down: only the name the buyer saw is left, and it can be removed.
+    status(jdbc, openId, "SUSPENDED");
+    JsonNode gone = ok(buyer.get(API + "/saved")).at("/items/1");
+    assertThat(gone.path("name").asString()).isEqualTo("Item PIPE");
+    assertThat(gone.path("product").isNull()).isTrue();
+    assertThat(buyer.delete(API + "/saved/" + pipe).statusCode()).isEqualTo(204);
+    assertThat(buyer.delete(API + "/saved/" + pipe).statusCode()).isEqualTo(204);
+    assertThat(ok(buyer.get(API + "/saved")).path("totalItems").asInt()).isEqualTo(1);
+  }
+
+  @Test
+  void savedProductsBelongToOneBuyer() {
+    assertThat(save(pipe)).isEqualTo(204);
+    BrowserClient other = BuyerTestSupport.signedInBuyer(port, "Hotel Red");
+    assertThat(ok(other.get(API + "/saved")).path("totalItems").asInt()).isZero();
+    assertThat(ok(other.get(API + "/products/" + pipe)).path("saved").asBoolean()).isFalse();
+    assertThat(other.delete(API + "/saved/" + pipe).statusCode()).isEqualTo(204);
+    assertThat(ok(buyer.get(API + "/saved")).path("totalItems").asInt()).isEqualTo(1);
+
+    // Suppliers and people without an account can't write either.
+    assertThat(open.put(API + "/saved/" + pipe, "{}").statusCode()).isIn(401, 403);
+    assertThat(BrowserClient.open(port).put(API + "/saved/" + pipe, "{}").statusCode())
+        .isIn(401, 403);
+    assertThat(buyer.withoutCsrfHeader().put(API + "/saved/" + cable, "{}").statusCode())
+        .isEqualTo(403);
+  }
+
+  @Test
+  void onlyProductsBuyersCanFindAreSavedAndTheListHasALimit() {
+    assertThat(save(UUID.randomUUID().toString())).isEqualTo(404);
+    status(jdbc, openId, "SUSPENDED");
+    assertThat(save(pipe)).isEqualTo(404);
+
+    jdbc.update(
+        """
+        INSERT INTO marketplace.saved_product (buyer_id, product_id, product_name, saved_at)
+        SELECT ?, gen_random_uuid(), 'Old', now() FROM generate_series(1, 500)
+        """,
+        buyerId());
+    HttpResponse<String> full = buyer.put(API + "/saved/" + cable, "{}");
+    assertThat(full.statusCode()).isEqualTo(422);
+    assertThat(full.body()).contains("You can save 500 products");
+  }
+
+  @Test
+  void aQuoteCanBeRepeatedWithWhatIsStillOffered() {
+    JsonNode made = ok(buyer.post(API + "/quotes", basket("AGAIN", pipe, cable)));
+    String ofOpen = API + "/quotes/" + from(made, openId).path("id").asString() + "/repeat";
+    String ofClosed = API + "/quotes/" + from(made, closedId).path("id").asString() + "/repeat";
+
+    JsonNode again = ok(buyer.get(ofOpen));
+    assertThat(again.at("/items/0/quantity").asInt()).isEqualTo(10);
+    assertThat(again.at("/items/0/product/supplier/name").asString()).isEqualTo("Open Pipes");
+    HttpResponse<String> hidden = buyer.get(ofClosed);
+    assertThat(ok(hidden).at("/items/0/product/fromPrice").isNull()).isTrue();
+    assertThat(hidden.body()).doesNotContain("9.99");
+
+    status(jdbc, openId, "SUSPENDED");
+    JsonNode gone = ok(buyer.get(ofOpen));
+    assertThat(gone.at("/items/0/product").isNull()).isTrue();
+    assertThat(gone.at("/items/0/name").asString()).isEqualTo("Item PIPE");
+
+    // Reading it asks for nothing, and it is this buyer's only.
+    assertThat(ok(buyer.get(API + "/quotes")).path("totalItems").asInt()).isEqualTo(2);
+    BrowserClient other = BuyerTestSupport.signedInBuyer(port, "Hotel Red");
+    assertThat(other.get(ofClosed).statusCode()).isEqualTo(404);
+    assertThat(BrowserClient.open(port).get(ofClosed).statusCode()).isEqualTo(401);
+  }
+
   @Test
   void aRefusedPartSaysWhyAndTheOthersGoThrough() {
     String gone = UUID.randomUUID().toString();
@@ -232,7 +330,7 @@ class BuyerMarketplaceIT {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"/products?q=item", "/categories", "/quotes"})
+  @ValueSource(strings = {"/products?q=item", "/categories", "/quotes", "/saved"})
   void onlyBuyersGetIn(String path) {
     assertThat(BrowserClient.open(port).get(API + path).statusCode()).isEqualTo(401);
     assertThat(open.get(API + path).statusCode()).isIn(401, 403);
@@ -246,6 +344,9 @@ class BuyerMarketplaceIT {
     assertThat(buyer.get(API + "/products/" + pipe + "/price?quantity=0").statusCode())
         .isEqualTo(400);
     assertThat(buyer.get(API + "/quotes?size=101").statusCode()).isEqualTo(400);
+    assertThat(buyer.get(API + "/saved?size=101").statusCode()).isEqualTo(400);
+    assertThat(buyer.get(API + "/saved?page=-1").statusCode()).isEqualTo(400);
+    assertThat(buyer.put(API + "/saved/not-an-id", "{}").statusCode()).isEqualTo(400);
     assertThat(buyer.post(API + "/quotes", "{\"reference\": \"A\", \"items\": []}").statusCode())
         .isEqualTo(400);
     assertThat(buyer.withoutCsrfHeader().post(API + "/quotes", basket("X", pipe)).statusCode())
@@ -254,14 +355,10 @@ class BuyerMarketplaceIT {
 
   @Test
   void theWebsiteCountsAgainstTheSameLimitAsAssistants() {
-    UUID me =
-        jdbc.queryForObject(
-            "SELECT id FROM identity.buyer WHERE email = ?",
-            UUID.class,
-            json(buyer.get("/api/v1/buyer/me")).path("email").asString());
     ok(buyer.get(API + "/categories"));
     jdbc.update(
-        "UPDATE agentgateway.agent_rate_window SET call_count = 5000 WHERE agent_id = ?", me);
+        "UPDATE agentgateway.agent_rate_window SET call_count = 5000 WHERE agent_id = ?",
+        buyerId());
 
     HttpResponse<String> refused = buyer.get(API + "/categories");
     assertThat(refused.statusCode()).isEqualTo(429);

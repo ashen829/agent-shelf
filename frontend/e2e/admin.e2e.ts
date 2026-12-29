@@ -84,6 +84,15 @@ async function askOnTheWebsite(
   await expect(heading('PVC pipe 20 mm')).toBeVisible();
   await expect(buyer.getByText('185.5')).toHaveCount(0);
   await expect(buyer.getByRole('button', { name: 'Check price' })).toHaveCount(0);
+  // Saved for later: it is on the list after a reload, and leads back to the product.
+  await buyer.getByRole('button', { name: 'Save for later' }).click();
+  await expect(buyer.getByRole('button', { name: 'Remove from saved' })).toBeVisible();
+  await buyer.getByRole('link', { name: 'Saved', exact: true }).click();
+  await expect(heading('Saved products')).toBeVisible();
+  await buyer.reload();
+  await expect(buyer.getByText('Price by quote')).toBeVisible();
+  await expectNoViolations(buyer);
+  await buyer.getByRole('link', { name: 'PVC pipe 20 mm' }).click();
   await buyer.getByLabel('Quantity').fill('20');
   await buyer.getByRole('button', { name: 'Add to request' }).click();
   await expectNoViolations(buyer);
@@ -121,6 +130,21 @@ async function askOnTheWebsite(
   await expect(buyer.getByText('Nothing is ordered yet')).toBeVisible();
   await expect(buyer.getByRole('link', { name: owner })).toBeVisible();
   await expectNoViolations(buyer);
+
+  // Asking again only fills the request: the buyer checks it and sends it. Then the lists are tidied.
+  await buyer.getByRole('button', { name: 'Request again' }).click();
+  await expect(heading('Your request')).toBeVisible();
+  await expect(buyer.getByLabel('Quantity of PVC pipe 20 mm')).toBeVisible();
+  await buyer.getByRole('button', { name: 'Remove PVC pipe 20 mm' }).click();
+  await buyer.getByRole('link', { name: 'Saved', exact: true }).click();
+  await expect(buyer.getByRole('button', { name: 'Add to request' })).toBeVisible();
+  await expectNoViolations(buyer);
+  const overflow = await buyer.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow, 'saved products scroll sideways').toBeLessThanOrEqual(0);
+  await buyer.getByRole('button', { name: 'Remove PVC pipe 20 mm' }).click();
+  await expect(buyer.getByRole('heading', { name: 'Nothing saved yet' })).toBeVisible();
 }
 
 /**

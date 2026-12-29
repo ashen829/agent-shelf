@@ -27,6 +27,11 @@ export interface BuyerProduct {
   name: string;
   photos: Array<BuyerPhoto>;
   quantityPrices: Array<BuyerQuantityPrice>;
+
+  /**
+   * On this buyer's list of saved products
+   */
+  saved: boolean;
   sku: string;
   supplier?: BuyerSupplier;
   supplierSummary?: (string | null);
