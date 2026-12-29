@@ -1,0 +1,89 @@
+<app-page-header
+  title="Saved products"
+  description="Kept for later, with today’s prices. Only you see this list."
+/>
+@if (saved.isLoading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading saved products" />
+}
+@if (error(); as message) {
+  <p class="app-alert" role="alert">{{ message }}</p>
+}
+@if (loadError(); as message) {
+  <div class="app-alert" role="alert">
+    <p>{{ message }}</p>
+    <button mat-stroked-button type="button" (click)="saved.reload()">Try again</button>
+  </div>
+} @else if (saved.hasValue()) {
+  @let page = saved.value();
+  @if (page.totalItems === 0) {
+    <section class="app-empty">
+      <h2>Nothing saved yet</h2>
+      <p>Open a product and choose “Save for later”. You find it here on every device.</p>
+      <a mat-flat-button routerLink="/buyer/search">Find products</a>
+    </section>
+  } @else {
+    <app-panel [flush]="true">
+      <ul class="items">
+        @for (item of page.items; track item.productId) {
+          <li>
+            <app-product-photo [url]="item.product?.thumbnailUrl" />
+            <div class="what">
+              @if (item.product; as p) {
+                <a [routerLink]="['/buyer/products', p.id]">{{ p.name }}</a>
+                <p>{{ p.supplier?.name }}</p>
+                <p class="price">{{ price(p) }}</p>
+              } @else {
+                <strong>{{ item.name }}</strong>
+                <p>No longer offered</p>
+              }
+            </div>
+            @if (item.product; as p) {
+              <app-status-chip [tone]="p.inStock ? 'success' : 'neutral'">{{
+                p.inStock ? 'In stock' : 'Out of stock'
+              }}</app-status-chip>
+            }
+            <div class="buttons">
+              @if (item.product; as p) {
+                @if (basket.has(p.id)) {
+                  <a mat-button routerLink="/buyer/request">In your request</a>
+                } @else {
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [disabled]="basket.full()"
+                    [attr.aria-label]="'Add to request: ' + p.name"
+                    (click)="add(p)"
+                  >
+                    Add to request
+                  </button>
+                }
+              }
+              <button
+                mat-button
+                type="button"
+                [disabled]="busy()"
+                [attr.aria-label]="'Remove ' + item.name"
+                (click)="remove(item)"
+              >
+                Remove
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+      @if (page.totalPages > 1) {
+        <mat-paginator
+          [length]="page.totalItems"
+          [pageIndex]="page.page"
+          [pageSize]="page.size"
+          [hidePageSize]="true"
+          (page)="changePage($event)"
+          aria-label="Saved product pages"
+        />
+      }
+    </app-panel>
+    @if (basket.full()) {
+      <p>Your request is full. Send it, then start another.</p>
+    }
+  }
+}

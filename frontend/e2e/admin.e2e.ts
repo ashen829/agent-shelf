@@ -84,6 +84,15 @@ async function askOnTheWebsite(
   await expect(heading('PVC pipe 20 mm')).toBeVisible();
   await expect(buyer.getByText('185.5')).toHaveCount(0);
   await expect(buyer.getByRole('button', { name: 'Check price' })).toHaveCount(0);
+  // Saved for later: it is on the list after a reload, and leads back to the product.
+  await buyer.getByRole('button', { name: 'Save for later' }).click();
+  await expect(buyer.getByRole('button', { name: 'Remove from saved' })).toBeVisible();
+  await buyer.getByRole('link', { name: 'Saved', exact: true }).click();
+  await expect(heading('Saved products')).toBeVisible();
+  await buyer.reload();
+  await expect(buyer.getByText('Price by quote')).toBeVisible();
+  await expectNoViolations(buyer);
+  await buyer.getByRole('link', { name: 'PVC pipe 20 mm' }).click();
   await buyer.getByLabel('Quantity').fill('20');
   await buyer.getByRole('button', { name: 'Add to request' }).click();
   await expectNoViolations(buyer);
@@ -121,6 +130,82 @@ async function askOnTheWebsite(
   await expect(buyer.getByText('Nothing is ordered yet')).toBeVisible();
   await expect(buyer.getByRole('link', { name: owner })).toBeVisible();
   await expectNoViolations(buyer);
+
+  // Asking again only fills the request: the buyer checks it and sends it. Then the lists are tidied.
+  await buyer.getByRole('button', { name: 'Request again' }).click();
+  await expect(heading('Your request')).toBeVisible();
+  await expect(buyer.getByLabel('Quantity of PVC pipe 20 mm')).toBeVisible();
+  await buyer.getByRole('button', { name: 'Remove PVC pipe 20 mm' }).click();
+  await buyer.getByRole('link', { name: 'Saved', exact: true }).click();
+  await expect(buyer.getByRole('button', { name: 'Add to request' })).toBeVisible();
+  await expectNoViolations(buyer);
+  const overflow = await buyer.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow, 'saved products scroll sideways').toBeLessThanOrEqual(0);
+  await buyer.getByRole('button', { name: 'Remove PVC pipe 20 mm' }).click();
+  await expect(buyer.getByRole('heading', { name: 'Nothing saved yet' })).toBeVisible();
+}
+
+/**
+ * The public shop, without an account: search, product and supplier. The supplier hides its prices
+ * from buyers, so visitors don't see them either. Returns the product's address.
+ */
+async function lookAround(
+  visitor: Page,
+  buyer: Page,
+  company: string,
+  sku: string,
+): Promise<string> {
+  await visitor.goto('/');
+  await visitor.getByRole('searchbox', { name: 'Search products' }).fill(`${company} ${sku}`);
+  await visitor.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(visitor).toHaveURL(/\/shop\?q=/);
+  await expect(visitor.getByRole('heading', { name: 'No products match' })).toBeVisible();
+  await expectNoViolations(visitor);
+
+  await visitor.getByRole('searchbox', { name: 'Search products' }).fill(sku);
+  await visitor.keyboard.press('Enter');
+  await expect(visitor.getByText('1 product', { exact: true })).toBeVisible();
+  await expect(visitor.getByText('Price by quote')).toBeVisible();
+  await expectNoViolations(visitor);
+  // The supplier doesn't tell what is in stock, so the filter leaves its product out.
+  await visitor.goto(`/shop?q=${sku}&stock=1`);
+  await expect(visitor.getByRole('heading', { name: 'No products match' })).toBeVisible();
+  await visitor.getByRole('button', { name: 'Remove filter In stock' }).click();
+  await visitor.getByRole('link', { name: 'PVC pipe 20 mm' }).click();
+
+  await expect(visitor.getByRole('heading', { name: 'PVC pipe 20 mm', level: 1 })).toBeVisible();
+  await expect(visitor).toHaveTitle(/PVC pipe 20 mm/);
+  await expect(visitor.getByText('185.5')).toHaveCount(0);
+  await expect(visitor.getByText('In stock', { exact: true })).toHaveCount(0);
+  await expectNoViolations(visitor);
+  const product = new URL(visitor.url()).pathname;
+
+  await visitor.getByRole('link', { name: 'Ask for a quote' }).click();
+  await expect(visitor).toHaveURL(/\/buyer\/login\?returnUrl=/);
+  await visitor.goBack();
+  await buyer.goto(product);
+  await buyer.getByRole('link', { name: 'Ask for a quote' }).click();
+  await expect(buyer.getByRole('button', { name: 'Add to request' })).toBeVisible();
+
+  await visitor.setViewportSize({ width: 360, height: 780 });
+  await visitor.getByRole('main').getByRole('link', { name: company }).click();
+  await expect(visitor.getByRole('heading', { name: company, level: 1 })).toBeVisible();
+  await expect(visitor.getByRole('link', { name: 'PVC pipe 20 mm' })).toBeVisible();
+  for (const path of ['', '/shop', '/shop/categories', '/shop/suppliers', product]) {
+    if (path) {
+      await visitor.goto(path);
+      await expect(visitor.getByRole('progressbar')).toHaveCount(0);
+    }
+    await expect(visitor.getByRole('heading', { level: 1 })).toBeVisible();
+    await expectNoViolations(visitor);
+    const overflow = await visitor.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, `${path} scrolls sideways`).toBeLessThanOrEqual(0);
+  }
+  return product;
 }
 
 test('staff check a supplier, suspend it, and invite and disable an admin', async ({
@@ -154,6 +239,7 @@ test('staff check a supplier, suspend it, and invite and disable an admin', asyn
       stockVisible: false,
       locationsVisible: false,
       visitorsAllowed: true,
+      visitorsSeePrices: true,
       version: null,
     },
   });
@@ -233,6 +319,8 @@ test('staff check a supplier, suspend it, and invite and disable an admin', asyn
   await expect(visitor.getByText('To send this, create a free buyer account')).toBeVisible();
   await expectNoViolations(visitor);
 
+  const product = await lookAround(visitor, buyer, company, sku);
+
   await page.getByRole('button', { name: 'Suspend listing' }).click();
   await page.getByLabel('Reason').fill('Reported by buyers.');
   // Contrast is only right once the dialog has faded in.
@@ -240,6 +328,9 @@ test('staff check a supplier, suspend it, and invite and disable an admin', asyn
   await expectNoViolations(page);
   await page.getByRole('button', { name: 'Suspend', exact: true }).click();
   await expect(page.getByText('Suspended', { exact: true })).toBeVisible();
+  await visitor.goto(product);
+  await expect(visitor.getByRole('alert')).toBeVisible();
+  await expect(visitor.getByText('PVC pipe 20 mm')).toHaveCount(0);
   await supplier.goto('/marketplace');
   await expect(supplier.getByText('Reported by buyers.')).toBeVisible();
 

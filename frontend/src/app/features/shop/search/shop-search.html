@@ -1,0 +1,189 @@
+<div class="shop-page">
+  <nav class="shop-crumbs" aria-label="Breadcrumb">
+    <ol>
+      <li><a routerLink="/">Home</a></li>
+      @if (filters().category && !filters().q) {
+        <li><a routerLink="/shop/categories">Categories</a></li>
+      }
+      <li aria-current="page">{{ heading() }}</li>
+    </ol>
+  </nav>
+
+  <div class="layout">
+    <aside aria-label="Filters">
+      <button
+        mat-stroked-button
+        type="button"
+        class="toggle"
+        [attr.aria-expanded]="filtersOpen()"
+        aria-controls="filters"
+        (click)="filtersOpen.set(!filtersOpen())"
+      >
+        Filters{{ active().length ? ' (' + active().length + ')' : '' }}
+      </button>
+      <div id="filters" class="filters" [class.open]="filtersOpen()">
+        @if (categories().length > 0) {
+          <h2>Category</h2>
+          <ul>
+            @for (c of categories(); track c.name) {
+              <li>
+                <a
+                  routerLink="/shop"
+                  [queryParams]="{ category: c.name, page: null }"
+                  queryParamsHandling="merge"
+                  [attr.aria-current]="
+                    c.name.toLowerCase() === filters().category.toLowerCase() ? 'true' : null
+                  "
+                  >{{ c.name }} <small>{{ c.products }}</small></a
+                >
+              </li>
+            }
+            <li><a routerLink="/shop/categories">All categories</a></li>
+          </ul>
+        }
+        @if (currencies().length > 0) {
+          <h2 id="price">Price for one unit</h2>
+          <form
+            aria-labelledby="price"
+            (submit)="$event.preventDefault(); changePrice(min.value, max.value, currency())"
+          >
+            <div class="prices">
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>From</mat-label>
+                <input #min matInput inputmode="decimal" maxlength="18" [value]="filters().min" />
+              </mat-form-field>
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>To</mat-label>
+                <input #max matInput inputmode="decimal" maxlength="18" [value]="filters().max" />
+              </mat-form-field>
+            </div>
+            @if (currencies().length > 1) {
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>Currency</mat-label>
+                <mat-select
+                  [value]="currency()"
+                  (selectionChange)="change({ currency: $event.value })"
+                >
+                  @for (c of currencies(); track c) {
+                    <mat-option [value]="c">{{ c }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            } @else {
+              <p class="quiet">In {{ currency() }}</p>
+            }
+            @if (priceError(); as message) {
+              <p class="wrong" role="alert">{{ message }}</p>
+            }
+            <button mat-stroked-button type="submit">Set price</button>
+          </form>
+          <mat-checkbox
+            [checked]="filters().stock"
+            (change)="change({ stock: $event.checked ? 1 : null })"
+            >In stock only</mat-checkbox
+          >
+          <p class="quiet">Suppliers who don’t show prices and stock are left out by these.</p>
+        }
+        @if (cities().length > 1) {
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>Supplier’s city</mat-label>
+            <mat-select
+              [value]="filters().city"
+              (selectionChange)="change({ city: $event.value || null })"
+            >
+              <mat-option value="">Any city</mat-option>
+              @for (c of cities(); track c) {
+                <mat-option [value]="c">{{ c }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+      </div>
+    </aside>
+
+    <div class="results">
+      <div class="top">
+        <div>
+          <h1>{{ heading() }}</h1>
+          <p class="quiet" role="status">
+            @if (page(); as p) {
+              {{ p.totalItems }} {{ p.totalItems === 1 ? 'product' : 'products' }}
+            }
+          </p>
+        </div>
+        <mat-form-field class="sort" subscriptSizing="dynamic">
+          <mat-label>Sort by</mat-label>
+          <mat-select
+            [value]="filters().sort"
+            (selectionChange)="change({ sort: $event.value === 'best' ? null : $event.value })"
+          >
+            @for (s of sorts(); track s.key) {
+              <mat-option [value]="s.key">{{ s.label }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      @if (active().length > 0) {
+        <ul class="chips" aria-label="Chosen filters">
+          @for (chip of active(); track chip.label) {
+            <li>
+              <button
+                type="button"
+                [attr.aria-label]="'Remove filter ' + chip.label"
+                (click)="change(chip.without)"
+              >
+                {{ chip.label }} <span aria-hidden="true">×</span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+
+      <div class="progress">
+        @if (products.isLoading()) {
+          <mat-progress-bar mode="indeterminate" aria-label="Loading products" />
+        }
+      </div>
+
+      @if (error(); as message) {
+        <div class="app-alert" role="alert">
+          <p>{{ message }}</p>
+          <button mat-stroked-button type="button" (click)="products.reload()">Try again</button>
+        </div>
+      } @else if (page(); as p) {
+        @if (p.items.length > 0) {
+          <app-product-grid [products]="p.items" />
+          <mat-paginator
+            [length]="reachable(p.totalItems, p.size)"
+            [pageIndex]="p.page"
+            [pageSize]="p.size"
+            [hidePageSize]="true"
+            (page)="changePage($event)"
+            aria-label="Result pages"
+          />
+          <p class="quiet"><a routerLink="/how-results-work">How results are ordered</a></p>
+        } @else {
+          <section class="app-empty">
+            <h2>No products match</h2>
+            <p>Take off a filter, or try fewer or other words.</p>
+            <div class="actions">
+              <a mat-stroked-button routerLink="/shop">See all products</a>
+              @if (filters().q && site()?.chatForVisitors) {
+                <a mat-stroked-button routerLink="/chat" [queryParams]="{ ask: filters().q }"
+                  >Ask the chat instead</a
+                >
+              }
+            </div>
+          </section>
+        }
+      } @else {
+        <div class="shop-waiting" aria-hidden="true">
+          @for (i of [1, 2, 3, 4, 5, 6, 7, 8]; track i) {
+            <div></div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</div>

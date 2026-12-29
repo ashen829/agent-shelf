@@ -8,6 +8,7 @@ import com.agentshelf.chat.internal.web.ChatDtos.ChatEvent;
 import com.agentshelf.chat.internal.web.ChatDtos.ChatPage;
 import com.agentshelf.chat.internal.web.ChatDtos.ChatQuestionRequest;
 import com.agentshelf.chat.internal.web.ChatDtos.ChatResponse;
+import com.agentshelf.shared.NetworkAddress;
 import com.agentshelf.shared.ProblemResponses;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -138,7 +139,7 @@ class VisitorChatController {
   }
 
   private static Asker asker(HttpServletRequest request, VisitorSecret secret) {
-    return new Asker(secret.owner(), VisitorSecret.network(request.getRemoteAddr()));
+    return new Asker(secret.owner(), NetworkAddress.hash(request.getRemoteAddr()));
   }
 
   /** Someone new gets a new secret, which has no chats yet. It is kept with the first question. */

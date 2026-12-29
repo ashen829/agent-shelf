@@ -5,12 +5,15 @@ import { authGuard, guestGuard } from './core/auth/auth-guards';
 import { sessionGuard } from './core/auth/session-guard';
 import { unsavedChangesGuard } from './shared/unsaved-changes/unsaved-changes-guard';
 
-/** The public website (ADR 0031): these pages are listed in app.routes.server.ts too. */
+/**
+ * The public website (ADR 0031): its fixed pages are listed in app.routes.server.ts too. The shop
+ * (ADR 0035) is drawn in the browser.
+ */
 const website: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    title: 'AgentShelf · Sell to buyers who use AI assistants',
+    title: 'AgentShelf · Wholesale products from checked suppliers',
     loadComponent: () => import('./features/website/home/home').then((m) => m.Home),
   },
   {
@@ -27,6 +30,34 @@ const website: Routes = [
     path: 'chat',
     title: 'Find products by chat · AgentShelf',
     loadComponent: () => import('./features/website/chat/visitor-chat').then((m) => m.VisitorChat),
+  },
+  {
+    path: 'shop',
+    title: 'All products · AgentShelf',
+    loadComponent: () => import('./features/shop/search/shop-search').then((m) => m.ShopSearch),
+  },
+  {
+    path: 'shop/categories',
+    title: 'Categories · AgentShelf',
+    loadComponent: () =>
+      import('./features/shop/categories/shop-categories').then((m) => m.ShopCategories),
+  },
+  {
+    path: 'shop/products/:id',
+    title: 'Product · AgentShelf',
+    loadComponent: () => import('./features/shop/product/shop-product').then((m) => m.ShopProduct),
+  },
+  {
+    path: 'shop/suppliers',
+    title: 'Suppliers · AgentShelf',
+    loadComponent: () =>
+      import('./features/shop/suppliers/shop-suppliers').then((m) => m.ShopSuppliers),
+  },
+  {
+    path: 'shop/suppliers/:id',
+    title: 'Supplier · AgentShelf',
+    loadComponent: () =>
+      import('./features/shop/supplier/shop-supplier').then((m) => m.ShopSupplier),
   },
   {
     path: 'how-results-work',
@@ -199,6 +230,12 @@ const app: Routes = [
         title: 'Your request · AgentShelf',
         loadComponent: () =>
           import('./features/buyer/market-request/market-request').then((m) => m.MarketRequest),
+      },
+      {
+        path: 'saved',
+        title: 'Saved products · AgentShelf',
+        loadComponent: () =>
+          import('./features/buyer/market-saved/market-saved').then((m) => m.MarketSaved),
       },
       {
         path: 'quotes',

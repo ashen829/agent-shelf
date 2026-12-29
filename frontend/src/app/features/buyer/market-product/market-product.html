@@ -9,7 +9,11 @@
   <p class="app-alert" role="alert">{{ message }}</p>
 } @else if (product.hasValue()) {
   @let p = product.value();
-  <app-page-header [title]="p.name" [description]="p.category ?? undefined" />
+  <app-page-header [title]="p.name" [description]="p.category ?? undefined">
+    <button actions mat-stroked-button type="button" [disabled]="busy()" (click)="toggleSaved(p)">
+      {{ saved() ? 'Remove from saved' : 'Save for later' }}
+    </button>
+  </app-page-header>
   @if (error(); as message) {
     <p class="app-alert" role="alert">{{ message }}</p>
   }
@@ -34,7 +38,7 @@
           @for (f of p.fields; track f.label) {
             <div>
               <dt>{{ f.label }}</dt>
-              <dd class="text">{{ shown(f) }}</dd>
+              <dd class="text">{{ fieldText(f) }}</dd>
             </div>
           }
           @if (p.location) {

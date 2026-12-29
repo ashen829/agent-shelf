@@ -141,7 +141,7 @@ class ChatTools {
   static List<ToolSpec> specs(MarketAudience audience) {
     return switch (audience) {
       case BUYER -> FOR_BUYERS;
-      case VISITOR -> FOR_VISITORS;
+      case VISITOR, SHOPPER -> FOR_VISITORS;
     };
   }
 

@@ -1,6 +1,7 @@
 package com.agentshelf.agentgateway.internal.web;
 
 import com.agentshelf.agentgateway.internal.application.BasketResult;
+import com.agentshelf.agentgateway.internal.application.BuyerWebsiteService;
 import com.agentshelf.agentgateway.internal.application.CategoryList;
 import com.agentshelf.agentgateway.internal.application.PriceResult;
 import com.agentshelf.agentgateway.internal.application.PriceText;
@@ -9,6 +10,8 @@ import com.agentshelf.agentgateway.internal.application.ProductHit;
 import com.agentshelf.agentgateway.internal.application.QuoteItemInput;
 import com.agentshelf.agentgateway.internal.application.QuoteList;
 import com.agentshelf.agentgateway.internal.application.QuoteResult;
+import com.agentshelf.agentgateway.internal.application.RepeatItem;
+import com.agentshelf.agentgateway.internal.application.SavedList;
 import com.agentshelf.agentgateway.internal.application.SearchResult;
 import com.agentshelf.agentgateway.internal.application.SupplierInfo;
 import com.agentshelf.marketplace.ReportReason;
@@ -84,6 +87,52 @@ final class BuyerMarketplaceDtos {
     }
   }
 
+  private static final String GONE = "As a search shows it now; null: no longer offered";
+
+  record BuyerSavedProduct(
+      UUID productId,
+      @Schema(description = "The name when it was saved") String name,
+      Instant savedAt,
+      @Schema(nullable = true, description = GONE) @Nullable BuyerProductHit product) {}
+
+  record BuyerSavedPage(
+      List<BuyerSavedProduct> items, int page, int size, long totalItems, int totalPages) {
+
+    static BuyerSavedPage of(SavedList found) {
+      return new BuyerSavedPage(
+          found.items().stream()
+              .map(s ->
+                  new BuyerSavedProduct(s.productId(), s.name(), s.savedAt(), hit(s.product())))
+              .toList(),
+          found.page(),
+          found.size(),
+          found.totalItems(),
+          found.totalPages());
+    }
+  }
+
+  record BuyerRepeatItem(
+      UUID productId,
+      @Schema(description = "The name in the quote") String name,
+      int quantity,
+      @Schema(nullable = true, description = GONE) @Nullable BuyerProductHit product) {}
+
+  record BuyerRepeat(List<BuyerRepeatItem> items) {
+
+    static BuyerRepeat of(List<RepeatItem> items) {
+      return new BuyerRepeat(
+          items.stream()
+              .map(i ->
+                  new BuyerRepeatItem(
+                      UUID.fromString(i.productId()), i.name(), i.quantity(), hit(i.product())))
+              .toList());
+    }
+  }
+
+  private static @Nullable BuyerProductHit hit(@Nullable ProductHit p) {
+    return p == null ? null : BuyerProductHit.of(p);
+  }
+
   record BuyerProductPage(
       List<BuyerProductHit> items, int page, int size, long totalItems, int totalPages) {
 
@@ -147,9 +196,11 @@ final class BuyerMarketplaceDtos {
       @Schema(nullable = true) @Nullable String supplierSummary,
       @Schema(nullable = true) @Nullable String supplierWebsite,
       @Schema(description = "Areas the supplier delivers to; empty: not limited")
-          List<String> deliveryAreas) {
+          List<String> deliveryAreas,
+      @Schema(description = "On this buyer's list of saved products") boolean saved) {
 
-    static BuyerProduct of(ProductDetail p) {
+    static BuyerProduct of(BuyerWebsiteService.Opened opened) {
+      ProductDetail p = opened.product();
       ProductDetail.Seller seller = p.seller();
       return new BuyerProduct(
           UUID.fromString(p.id()),
@@ -173,7 +224,8 @@ final class BuyerMarketplaceDtos {
           seller == null ? null : BuyerSupplier.of(seller.supplier()),
           seller == null ? null : seller.summary(),
           seller == null ? null : seller.website(),
-          seller == null ? List.of() : seller.deliveryAreas());
+          seller == null ? List.of() : seller.deliveryAreas(),
+          opened.saved());
     }
   }
 

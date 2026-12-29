@@ -4,6 +4,7 @@
 @use '@angular/material' as mat;
 @use './styles/theme-colors' as palette;
 @use './styles/website';
+@use './styles/shop';
 
 // IBM Plex Sans is served from this app (Latin subset, SIL Open Font License in
 // public/fonts/IBM-Plex-Sans-OFL.txt), so no request leaves for a font service.
@@ -77,6 +78,7 @@ html {
   // Our own tokens.
   --app-page: #f4f5f7;
   --app-line: #dde1e6;
+  --app-line-strong: #a9b1bb;
   --app-ink-muted: #5b6470;
   // Selected and highlighted things: a quiet tint of the primary colour.
   --app-accent-tint: #e2f0ef;
@@ -102,6 +104,8 @@ html {
   --app-space-7: 48px;
   --app-space-8: 80px;
   --app-content-width: 1120px;
+  // The shop shows more side by side.
+  --app-shop-width: 1280px;
   --app-nav-width: 248px;
   --app-topbar-height: 56px;
   --app-radius: 8px;

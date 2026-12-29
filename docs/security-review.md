@@ -112,3 +112,36 @@ delete another person's chat, and a trick in a text can lead to nothing worse th
 
 Tricks were also tried against the real Claude: none worked (`docs/chat-evaluation.md`). **Not covered:** a penetration
 test.
+
+---
+
+# Security review of the public shop (M12)
+
+Date: 2026-12-29. Scope: `GET /api/v1/shop/**` and the shop's pages (ADR 0035), against the OWASP API Security Top 10
+(2023). A review of the code by its author, with tests; not a penetration test. **Visitors see nothing that a supplier hides, and can't
+change anything.**
+
+| Risk | What protects against it |
+| --- | --- |
+| Reading what is hidden | Prices and stock are removed on the server. A supplier who doesn't allow visitors, a suspended one and an unknown one give the same 404 |
+| Working out what is hidden | Price and stock filters use only suppliers who show both. Hidden prices come last in both directions, and hidden stock doesn't change the order. Each has a test |
+| Copying whole catalogs | 240 calls a minute and 10,000 a day per network, 10 pages of 24 per search. **Accepted:** somebody with many addresses can still copy what is public |
+| Overload | Database queries stop after 2 seconds; text, page and price sizes are limited |
+| Harmful text or links from suppliers | Shown as text only. Links open without passing on our address or ranking. Photos come from the photo storage, not from our own origin |
+| Forged requests | The endpoints only read. Every other method is refused |
+| Personal data | Contact addresses are never sent. Network addresses are stored only as a hash |
+
+| Severity | Finding | Result |
+| --- | --- | --- |
+| Medium | Browsing without words was slow enough (0.9 seconds) to overload the server with few calls | **Fixed**: `docs/load-test.md` |
+| Low | The sitemap lists the IDs of up to 25,000 public products | **Accepted**: that is its purpose |
+
+**Not covered:** a penetration test.
+
+## Saved products and "Request again" (M12, ADR 0036)
+Date: 2026-12-29. Scope: `/api/v1/buyer/marketplace/saved` and `/quotes/{id}/repeat`.
+
+- Buyers only, and every query is scoped by the signed-in buyer; another buyer's quote answers 404 (tests).
+- Prices, stock and suppliers follow today's choices, so an old list shows nothing that was hidden since (tests).
+- Only products buyers can find can be saved, at most 500 each, and calls count against the buyer's limits.
+- Changes need the CSRF header. Nothing is sent to a supplier by saving or repeating.

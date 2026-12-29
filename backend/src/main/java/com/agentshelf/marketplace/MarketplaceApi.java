@@ -102,6 +102,7 @@ public class MarketplaceApi {
                 profile.pricesVisible(),
                 profile.stockVisible(),
                 profile.locationsVisible(),
-                profile.visitorsAllowed()));
+                profile.visitorsAllowed(),
+                profile.visitorsSeePrices()));
   }
 }

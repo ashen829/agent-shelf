@@ -16,6 +16,8 @@ import { BuyerProduct } from '../models/buyer-product';
 import { BuyerProductPage } from '../models/buyer-product-page';
 import { BuyerQuote } from '../models/buyer-quote';
 import { BuyerQuotePage } from '../models/buyer-quote-page';
+import { BuyerRepeat } from '../models/buyer-repeat';
+import { BuyerSavedPage } from '../models/buyer-saved-page';
 import { getMarketplacePrice } from '../fn/buyer-marketplace/get-marketplace-price';
 import { GetMarketplacePrice$Params } from '../fn/buyer-marketplace/get-marketplace-price';
 import { getMarketplaceProduct } from '../fn/buyer-marketplace/get-marketplace-product';
@@ -26,10 +28,18 @@ import { listMarketplaceCategories } from '../fn/buyer-marketplace/list-marketpl
 import { ListMarketplaceCategories$Params } from '../fn/buyer-marketplace/list-marketplace-categories';
 import { listMarketplaceQuotes } from '../fn/buyer-marketplace/list-marketplace-quotes';
 import { ListMarketplaceQuotes$Params } from '../fn/buyer-marketplace/list-marketplace-quotes';
+import { listSavedProducts } from '../fn/buyer-marketplace/list-saved-products';
+import { ListSavedProducts$Params } from '../fn/buyer-marketplace/list-saved-products';
+import { removeSavedProduct } from '../fn/buyer-marketplace/remove-saved-product';
+import { RemoveSavedProduct$Params } from '../fn/buyer-marketplace/remove-saved-product';
+import { repeatMarketplaceQuote } from '../fn/buyer-marketplace/repeat-marketplace-quote';
+import { RepeatMarketplaceQuote$Params } from '../fn/buyer-marketplace/repeat-marketplace-quote';
 import { reportMarketplaceProduct } from '../fn/buyer-marketplace/report-marketplace-product';
 import { ReportMarketplaceProduct$Params } from '../fn/buyer-marketplace/report-marketplace-product';
 import { requestMarketplaceQuotes } from '../fn/buyer-marketplace/request-marketplace-quotes';
 import { RequestMarketplaceQuotes$Params } from '../fn/buyer-marketplace/request-marketplace-quotes';
+import { saveProduct } from '../fn/buyer-marketplace/save-product';
+import { SaveProduct$Params } from '../fn/buyer-marketplace/save-product';
 import { searchMarketplace } from '../fn/buyer-marketplace/search-marketplace';
 import { SearchMarketplace$Params } from '../fn/buyer-marketplace/search-marketplace';
 
@@ -274,6 +284,39 @@ export class BuyerMarketplaceApi extends BaseService {
     return resp.then((r: StrictHttpResponse<BuyerQuote>): BuyerQuote => r.body);
   }
 
+  /** Path part for operation `repeatMarketplaceQuote()` */
+  static readonly RepeatMarketplaceQuotePath = '/api/v1/buyer/marketplace/quotes/{id}/repeat';
+
+  /**
+   * What one of the buyer's quotes asked for, as it can be asked for now.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `repeatMarketplaceQuote()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  repeatMarketplaceQuote$Response(params: RepeatMarketplaceQuote$Params, context?: HttpContext): Promise<StrictHttpResponse<BuyerRepeat>> {
+    const obs = repeatMarketplaceQuote(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * What one of the buyer's quotes asked for, as it can be asked for now.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `repeatMarketplaceQuote$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  repeatMarketplaceQuote(params: RepeatMarketplaceQuote$Params, context?: HttpContext): Promise<BuyerRepeat> {
+    const resp = this.repeatMarketplaceQuote$Response(params, context);
+    return resp.then((r: StrictHttpResponse<BuyerRepeat>): BuyerRepeat => r.body);
+  }
+
   /** Path part for operation `reportMarketplaceProduct()` */
   static readonly ReportMarketplaceProductPath = '/api/v1/buyer/marketplace/reports';
 
@@ -304,6 +347,105 @@ export class BuyerMarketplaceApi extends BaseService {
    */
   reportMarketplaceProduct(params: ReportMarketplaceProduct$Params, context?: HttpContext): Promise<void> {
     const resp = this.reportMarketplaceProduct$Response(params, context);
+    return resp.then((r: StrictHttpResponse<void>): void => r.body);
+  }
+
+  /** Path part for operation `listSavedProducts()` */
+  static readonly ListSavedProductsPath = '/api/v1/buyer/marketplace/saved';
+
+  /**
+   * The products this buyer saved, newest first.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `listSavedProducts()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  listSavedProducts$Response(params?: ListSavedProducts$Params, context?: HttpContext): Promise<StrictHttpResponse<BuyerSavedPage>> {
+    const obs = listSavedProducts(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * The products this buyer saved, newest first.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `listSavedProducts$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  listSavedProducts(params?: ListSavedProducts$Params, context?: HttpContext): Promise<BuyerSavedPage> {
+    const resp = this.listSavedProducts$Response(params, context);
+    return resp.then((r: StrictHttpResponse<BuyerSavedPage>): BuyerSavedPage => r.body);
+  }
+
+  /** Path part for operation `saveProduct()` */
+  static readonly SaveProductPath = '/api/v1/buyer/marketplace/saved/{productId}';
+
+  /**
+   * Save a product for later. Saving it again changes nothing.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `saveProduct()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  saveProduct$Response(params: SaveProduct$Params, context?: HttpContext): Promise<StrictHttpResponse<void>> {
+    const obs = saveProduct(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Save a product for later. Saving it again changes nothing.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `saveProduct$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  saveProduct(params: SaveProduct$Params, context?: HttpContext): Promise<void> {
+    const resp = this.saveProduct$Response(params, context);
+    return resp.then((r: StrictHttpResponse<void>): void => r.body);
+  }
+
+  /** Path part for operation `removeSavedProduct()` */
+  static readonly RemoveSavedProductPath = '/api/v1/buyer/marketplace/saved/{productId}';
+
+  /**
+   * Take a product off the list, also one that is no longer offered.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `removeSavedProduct()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  removeSavedProduct$Response(params: RemoveSavedProduct$Params, context?: HttpContext): Promise<StrictHttpResponse<void>> {
+    const obs = removeSavedProduct(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Take a product off the list, also one that is no longer offered.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `removeSavedProduct$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  removeSavedProduct(params: RemoveSavedProduct$Params, context?: HttpContext): Promise<void> {
+    const resp = this.removeSavedProduct$Response(params, context);
     return resp.then((r: StrictHttpResponse<void>): void => r.body);
   }
 

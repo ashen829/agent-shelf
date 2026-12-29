@@ -45,6 +45,28 @@ public interface MediaItemRepository extends JpaRepository<MediaItem, UUID> {
               + " order by product_id, position, id")
   List<MediaItem> findCovers(Collection<UUID> supplierIds, Collection<UUID> productIds);
 
+  /**
+   * Products by their latest ready photos, few per supplier (index media_item_supplier_photos_ix).
+   */
+  @Query(
+      nativeQuery = true,
+      value =
+          "select distinct p.product_id from (select distinct supplier_id from media.media_item"
+              + " where supplier_id in (:supplierIds)) s cross join lateral ("
+              + " select product_id from media.media_item"
+              + " where supplier_id = s.supplier_id and kind = 'PHOTO' and status = 'READY'"
+              + " order by created_at desc, id limit :perSupplier) p")
+  List<UUID> withLatestPhotos(Collection<UUID> supplierIds, int perSupplier);
+
+  /** The newest ready logo of each supplier. */
+  @Query(
+      nativeQuery = true,
+      value =
+          "select distinct on (supplier_id) * from media.media_item"
+              + " where supplier_id in (:supplierIds) and kind = 'LOGO' and status = 'READY'"
+              + " order by supplier_id, created_at desc, id desc")
+  List<MediaItem> findShownLogos(Collection<UUID> supplierIds);
+
   /** The supplier's logos, newest first: the one shown, and one waiting or refused. */
   @Query(
       "select m from MediaItem m where m.supplierId = :supplierId"

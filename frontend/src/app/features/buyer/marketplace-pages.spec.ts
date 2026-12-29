@@ -56,6 +56,7 @@ const PRODUCT: BuyerProduct = {
   supplierSummary: 'Pipes since 1990.',
   supplierWebsite: 'https://lanka.example',
   deliveryAreas: ['Kandy'],
+  saved: false,
 };
 const QUOTE: BuyerQuote = {
   id: 'q1',
@@ -177,6 +178,88 @@ describe('Basket', () => {
   });
 });
 
+describe('Basket.putAll', () => {
+  it('replaces quantities, and adds everything or nothing', async () => {
+    await signIn();
+    const basket = TestBed.inject(Basket);
+    basket.put(item('p0'));
+    expect(basket.putAll([{ ...item('p0'), quantity: 9 }, item('p1')])).toBe(true);
+    expect(basket.items().map((i) => [i.productId, i.quantity])).toEqual([
+      ['p0', 9],
+      ['p1', 5],
+    ]);
+    const many = Array.from({ length: 49 }, (_, i) => item(`x${i}`));
+    expect(basket.putAll(many)).toBe(false);
+    expect(basket.count()).toBe(2);
+  });
+});
+
+describe('MarketSaved', () => {
+  const savedPage = (items: object[], page = 0, totalItems = items.length) => ({
+    items,
+    page,
+    size: 20,
+    totalItems,
+    totalPages: Math.ceil(totalItems / 20),
+  });
+  const SAVED = { productId: 'p1', name: 'Old name', savedAt: QUOTE.createdAt, product: HIT };
+  const GONE = { ...SAVED, productId: 'p2', name: '<b>Gone</b> pipe', product: null };
+
+  it('shows today’s offer, adds to the request, and removes what is gone', async () => {
+    await open('/buyer/saved');
+    await answer(`${API}/saved?page=0&size=20`, savedPage([SAVED, GONE]));
+    await shows('From $170.00 / m');
+    await shows('<b>Gone</b> pipeNo longer offered');
+    expect(page.textContent).not.toContain('Old name');
+
+    button('Add to request').click();
+    await shows('In your request');
+    expect(TestBed.inject(Basket).items()[0]).toMatchObject({ productId: 'p1', quantity: 1 });
+
+    page.querySelector<HTMLElement>('[aria-label="Remove <b>Gone</b> pipe"]')!.click();
+    await vi.waitFor(() => {
+      const sent = http.expectOne(`${API}/saved/p2`);
+      expect(sent.request.method).toBe('DELETE');
+      sent.flush(null, { status: 204, statusText: 'No Content' });
+    });
+    await answer(`${API}/saved?page=0&size=20`, savedPage([SAVED]));
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(page.textContent).not.toContain('No longer offered');
+    });
+  });
+
+  it('goes back a page when the last product of one is removed', async () => {
+    await open('/buyer/saved');
+    await answer(`${API}/saved?page=0&size=20`, savedPage([SAVED], 0, 21));
+    await shows('Lanka Pipes');
+    page.querySelector<HTMLElement>('.mat-mdc-paginator-navigation-next')!.click();
+    await answer(`${API}/saved?page=1&size=20`, savedPage([GONE], 1, 21));
+    await shows('No longer offered');
+    button('Remove').click();
+    await answer(`${API}/saved/p2`, {});
+    await answer(`${API}/saved?page=0&size=20`, savedPage([SAVED], 0, 20));
+    await shows('Lanka Pipes');
+  });
+
+  it('explains an empty list', async () => {
+    await open('/buyer/saved');
+    await answer(`${API}/saved?page=0&size=20`, savedPage([]));
+    await shows('Nothing saved yet');
+  });
+
+  it('offers to try again when the list can’t be read', async () => {
+    await open('/buyer/saved');
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      const { body, options } = problem(429, 'That was a lot at once.');
+      http.expectOne(`${API}/saved?page=0&size=20`).flush(body, options);
+    });
+    await shows('That was a lot at once.');
+    expect(button('Try again')).toBeTruthy();
+  });
+});
+
 describe('MarketSearch', () => {
   it('searches only when asked, and shows who sells it and what it costs', async () => {
     await open('/buyer/search');
@@ -262,6 +345,26 @@ describe('MarketProduct', () => {
     await shows('Request (1)');
 
     expect(TestBed.inject(Basket).items()[0]).toMatchObject({ productId: 'p1', quantity: 200 });
+  });
+
+  it('saves a product for later and takes it off again', async () => {
+    await open('/buyer/products/p1');
+    await answer(`${API}/products/p1`, PRODUCT);
+    await shows('Save for later');
+    button('Save for later').click();
+    await vi.waitFor(() => {
+      const sent = http.expectOne(`${API}/saved/p1`);
+      expect(sent.request.method).toBe('PUT');
+      sent.flush(null, { status: 204, statusText: 'No Content' });
+    });
+    await shows('Remove from saved');
+    button('Remove from saved').click();
+    await vi.waitFor(() => {
+      const { body, options } = problem(500, 'Something went wrong.');
+      http.expectOne(`${API}/saved/p1`).flush(body, options);
+    });
+    await shows('Something went wrong.');
+    expect(button('Remove from saved')).toBeTruthy();
   });
 
   it('offers no price check when the supplier gives prices by quote only', async () => {
@@ -398,6 +501,47 @@ describe('Quotes of a buyer', () => {
     await shows('$34,000.00');
     await shows('<i>Thanks</i>');
     expect(page.querySelector('a[href="mailto:sales@lanka.example"]')).not.toBeNull();
+  });
+
+  const LINE = { productId: 'p1', name: 'PVC pipe 20 mm', quantity: 200, product: HIT };
+
+  async function askAgain(items: object[]): Promise<void> {
+    await open('/buyer/quotes/q1');
+    await answer(`${API}/quotes/q1`, { ...QUOTE, status: 'EXPIRED' });
+    await shows('Request again');
+    button('Request again').click();
+    await answer(`${API}/quotes/q1/repeat`, { items });
+  }
+
+  it('fills the request with the same products, under a new reference', async () => {
+    await askAgain([LINE]);
+    await shows('They see who you are');
+    expect(TestBed.inject(Router).url).toBe('/buyer/request');
+    const basket = TestBed.inject(Basket);
+    expect(basket.items()[0]).toMatchObject({ productId: 'p1', quantity: 200 });
+    expect(basket.reference()).not.toBe('PO-1');
+  });
+
+  it('names what is no longer offered and adds the rest', async () => {
+    await askAgain([LINE, { ...LINE, productId: 'p2', name: 'Old hose', product: null }]);
+    await shows('No longer offered: Old hose');
+    await shows('The others are in your request');
+    expect(TestBed.inject(Basket).count()).toBe(1);
+  });
+
+  it('adds nothing when the request has no room', async () => {
+    await signIn();
+    TestBed.inject(Basket).putAll(Array.from({ length: 50 }, (_, i) => item(`x${i}`)));
+    await askAgain([LINE]);
+    await shows('no room for these products');
+    expect(TestBed.inject(Basket).has('p1')).toBe(false);
+  });
+
+  it('can’t be repeated while the supplier hasn’t answered', async () => {
+    await open('/buyer/quotes/q1');
+    await answer(`${API}/quotes/q1`, QUOTE);
+    await shows('hasn’t answered yet');
+    expect(button('Request again')).toBeUndefined();
   });
 
   it.each([

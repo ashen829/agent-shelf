@@ -33,7 +33,26 @@ public class MarketplaceCatalog {
   @Transactional(readOnly = true)
   public Page<MarketplaceProduct> search(
       MarketplaceScope scope, CatalogSearch query, @Nullable String currency, int page, int size) {
-    return search.search(scope, query, currency, page, size);
+    return search(scope, query, MarketplaceChoice.none(currency), page, size);
+  }
+
+  /** The same with a visitor's choices. An empty query finds everything in the scope. */
+  @Transactional(readOnly = true)
+  public Page<MarketplaceProduct> search(
+      MarketplaceScope scope, CatalogSearch query, MarketplaceChoice choice, int page, int size) {
+    return search.search(scope, query, choice, page, size);
+  }
+
+  /** Each supplier's newest active products, at most this many of each. */
+  @Transactional(readOnly = true)
+  public List<MarketplaceProduct> newest(MarketplaceScope scope, int perSupplier) {
+    return search.newest(scope, perSupplier);
+  }
+
+  /** The currencies of the prices that are shown. */
+  @Transactional(readOnly = true)
+  public List<String> currencies(MarketplaceScope scope) {
+    return search.currencies(scope);
   }
 
   /**

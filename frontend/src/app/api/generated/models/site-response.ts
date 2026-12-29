@@ -14,5 +14,10 @@ export interface SiteResponse {
   contactEmail?: (string | null);
   marketplaceOpen: boolean;
   privacyUrl?: (string | null);
+
+  /**
+   * Whether everyone can look around in the shop
+   */
+  shopOpen: boolean;
   supplierAgreement?: TermsResponse;
 }

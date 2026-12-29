@@ -4,17 +4,39 @@
 <header>
   <div class="bar">
     <a class="brand" routerLink="/" aria-label="AgentShelf home"><app-brand /></a>
-    <nav aria-label="Website">
-      @for (page of pages; track page.path) {
-        <a [routerLink]="page.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{
-          page.label
-        }}</a>
+    @if (shop()) {
+      <!-- A plain form, so it also works before the page's script has loaded. -->
+      <form class="find" role="search" action="/shop" (submit)="search($event, box.value)">
+        <input
+          #box
+          type="search"
+          name="q"
+          aria-label="Search products"
+          placeholder="Search products"
+          autocomplete="off"
+          maxlength="100"
+          [value]="words()"
+        />
+        <button mat-flat-button type="submit">Search</button>
+      </form>
+    }
+    <div class="accounts">
+      @if (site()?.marketplaceOpen !== false) {
+        <a mat-button routerLink="/buyer">Buyer account</a>
       }
-      @if (site()?.chatForVisitors) {
-        <a routerLink="/chat" routerLinkActive="active" ariaCurrentWhenActive="page">Chat</a>
+      <a mat-button class="supplier" routerLink="/login">Supplier log in</a>
+    </div>
+    <nav aria-label="Website">
+      @for (page of pages(); track page.path) {
+        <a
+          [routerLink]="page.path"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          [routerLinkActiveOptions]="exact"
+          >{{ page.label }}</a
+        >
       }
     </nav>
-    <a mat-stroked-button class="login" routerLink="/login">Supplier log in</a>
   </div>
 </header>
 
@@ -24,7 +46,10 @@
   <div class="columns">
     <div>
       <app-brand />
-      <p>Suppliers list their products. AI assistants find them. Suppliers approve every quote.</p>
+      <p>
+        Wholesale products from checked suppliers. Ask for a quote here, or let your AI assistant do
+        it. Suppliers approve every one.
+      </p>
     </div>
     <nav aria-label="Suppliers">
       <h2>Suppliers</h2>
@@ -34,6 +59,11 @@
     </nav>
     <nav aria-label="Buyers">
       <h2>Buyers</h2>
+      @if (shop()) {
+        <a routerLink="/shop">All products</a>
+        <a routerLink="/shop/categories">Categories</a>
+        <a routerLink="/shop/suppliers">Suppliers</a>
+      }
       <a routerLink="/for-buyers">Connect your assistant</a>
       @if (site()?.chatForVisitors) {
         <a routerLink="/chat">Chat without an account</a>

@@ -10,6 +10,10 @@ services:
   backend:
     cpus: ${LOADTEST_BACKEND_CPUS:-2}
     mem_limit: ${LOADTEST_BACKEND_MEMORY:-1g}
+    environment:
+      # k6 calls from one address, which the shop would refuse.
+      AGENTSHELF_STOREFRONT_LIMIT_PER_MINUTE: "1000000"
+      AGENTSHELF_STOREFRONT_LIMIT_PER_DAY: "100000000"
 
   k6:
     profiles: [loadtest]

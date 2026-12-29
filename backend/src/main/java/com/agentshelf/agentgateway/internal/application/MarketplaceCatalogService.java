@@ -3,6 +3,7 @@ package com.agentshelf.agentgateway.internal.application;
 import com.agentshelf.agentgateway.MarketAudience;
 import com.agentshelf.catalog.CatalogSearch;
 import com.agentshelf.catalog.MarketplaceCatalog;
+import com.agentshelf.catalog.MarketplaceChoice;
 import com.agentshelf.catalog.MarketplaceProduct;
 import com.agentshelf.catalog.MarketplaceScope;
 import com.agentshelf.catalog.ProductDetails;
@@ -11,14 +12,12 @@ import com.agentshelf.marketplace.ListedSupplier;
 import com.agentshelf.marketplace.MarketplaceApi;
 import com.agentshelf.media.MediaApi;
 import com.agentshelf.rules.PriceCalculator;
-import com.agentshelf.shared.CurrencyCode;
 import com.agentshelf.shared.DomainException;
 import com.agentshelf.shared.Money;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -79,10 +78,25 @@ public class MarketplaceCatalogService {
     int size =
         AgentInputs.size(
             request.size(), AgentCatalogService.DEFAULT_SIZE, AgentCatalogService.MAX_SIZE);
-    Map<UUID, ListedSupplier> listed = listed(audience, request.supplierId());
-    Page<MarketplaceProduct> found =
-        catalog.search(scope(audience, listed), query, currency, page, size);
+    return search(
+        audience,
+        listed(audience, request.supplierId()),
+        query,
+        MarketplaceChoice.none(currency),
+        page,
+        size);
+  }
 
+  /** The same with a visitor's choices, among these suppliers. */
+  SearchResult search(
+      MarketAudience audience,
+      Map<UUID, ListedSupplier> listed,
+      CatalogSearch query,
+      MarketplaceChoice choice,
+      int page,
+      int size) {
+    Page<MarketplaceProduct> found =
+        catalog.search(scope(audience, listed), query, choice, page, size);
     List<ProductHit> hits = hits(listed, found.getContent());
     return new SearchResult(
         hits, found.getNumber(), found.getSize(), found.getTotalElements(), found.getTotalPages());
@@ -95,8 +109,7 @@ public class MarketplaceCatalogService {
     return hits(listed, catalog.products(scope(audience, listed), ids));
   }
 
-  private List<ProductHit> hits(
-      Map<UUID, ListedSupplier> listed, List<MarketplaceProduct> products) {
+  List<ProductHit> hits(Map<UUID, ListedSupplier> listed, List<MarketplaceProduct> products) {
     Map<UUID, Map<UUID, Money>> bases = new HashMap<>();
     for (MarketplaceProduct p : products) {
       Money price = p.price();
@@ -220,7 +233,7 @@ public class MarketplaceCatalogService {
   }
 
   /** The listed suppliers, or only the one asked for. */
-  private Map<UUID, ListedSupplier> listed(MarketAudience audience, @Nullable String supplierId) {
+  Map<UUID, ListedSupplier> listed(MarketAudience audience, @Nullable String supplierId) {
     List<ListedSupplier> suppliers;
     if (supplierId == null || supplierId.isBlank()) {
       suppliers = marketplace.listed();
@@ -246,15 +259,22 @@ public class MarketplaceCatalogService {
     return switch (audience) {
       case BUYER -> Optional.of(s);
       case VISITOR -> s.visitorsAllowed() ? Optional.of(s.forVisitors()) : Optional.empty();
+      case SHOPPER -> s.visitorsAllowed() ? Optional.of(s.forShoppers()) : Optional.empty();
     };
   }
 
-  private static MarketplaceScope scope(MarketAudience audience, Map<UUID, ListedSupplier> listed) {
+  static MarketplaceScope scope(MarketAudience audience, Map<UUID, ListedSupplier> listed) {
+    Set<UUID> prices = idsWhere(listed, ListedSupplier::pricesVisible);
     return new MarketplaceScope(
         listed.keySet(),
-        idsWhere(listed, ListedSupplier::pricesVisible),
+        prices,
         idsWhere(listed, ListedSupplier::locationsVisible),
-        audience == MarketAudience.BUYER);
+        switch (audience) {
+          case BUYER -> listed.keySet();
+          case VISITOR -> Set.of();
+          // One choice of the supplier covers both.
+          case SHOPPER -> prices;
+        });
   }
 
   private static Set<UUID> idsWhere(
@@ -275,10 +295,6 @@ public class MarketplaceCatalogService {
       throw new DomainException(
           "Give the currency of maxPrice, like USD: suppliers price in different currencies.");
     }
-    String code = currency.strip().toUpperCase(Locale.ROOT);
-    if (!CurrencyCode.isValid(code)) {
-      throw new DomainException("currency must be a three-letter code like USD.");
-    }
-    return code;
+    return AgentInputs.currency(currency);
   }
 }
