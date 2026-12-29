@@ -27,9 +27,9 @@ header {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--app-space-2) var(--app-space-5);
-  max-width: var(--app-content-width);
+  max-width: var(--app-shop-width);
   margin: 0 auto;
-  padding: var(--app-space-3) var(--app-space-5);
+  padding: var(--app-space-3) var(--app-space-5) 0;
   box-sizing: border-box;
 }
 
@@ -40,8 +40,8 @@ header {
 
 header nav {
   display: flex;
+  flex-basis: 100%;
   flex-wrap: wrap;
-  flex: 1;
   gap: 0 var(--app-space-5);
 
   a {
@@ -55,6 +55,32 @@ header nav {
       border-color: var(--mat-sys-primary);
     }
   }
+}
+
+.find {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  max-width: 680px;
+  gap: var(--app-space-2);
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 40px;
+    padding: 0 var(--app-space-4);
+    border: 1px solid var(--app-line-strong);
+    border-radius: 999px;
+    background: var(--mat-sys-surface);
+    box-sizing: border-box;
+    color: inherit;
+    font: inherit;
+  }
+}
+
+.accounts {
+  display: flex;
+  margin-left: auto;
 }
 
 main {
@@ -72,7 +98,7 @@ footer {
   display: grid;
   grid-template-columns: 2fr 1fr 1fr 1fr;
   gap: var(--app-space-6);
-  max-width: var(--app-content-width);
+  max-width: var(--app-shop-width);
   margin: 0 auto;
   padding: var(--app-space-7) var(--app-space-5) var(--app-space-6);
   box-sizing: border-box;
@@ -100,7 +126,7 @@ footer {
 }
 
 .company {
-  max-width: var(--app-content-width);
+  max-width: var(--app-shop-width);
   margin: 0 auto;
   padding: 0 var(--app-space-5) var(--app-space-5);
   box-sizing: border-box;
@@ -108,16 +134,27 @@ footer {
 
 @media (max-width: 719.98px) {
   .bar {
-    padding: var(--app-space-3) var(--app-space-4);
+    gap: var(--app-space-2) var(--app-space-3);
+    padding: var(--app-space-2) var(--app-space-4) 0;
   }
 
-  .brand {
-    flex: 1;
-  }
-
-  header nav {
-    order: 3;
+  .find {
     flex-basis: 100%;
+    order: 1;
+  }
+
+  // The footer has it too.
+  .supplier {
+    display: none;
+  }
+
+  // One line that can be moved sideways, so the products start higher up.
+  header nav {
+    flex-wrap: nowrap;
+    order: 2;
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
   }
 
   .columns {

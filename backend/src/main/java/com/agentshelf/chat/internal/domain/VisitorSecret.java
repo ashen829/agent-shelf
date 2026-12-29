@@ -1,13 +1,10 @@
 package com.agentshelf.chat.internal.domain;
 
-import java.net.Inet6Address;
-import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Duration;
-import java.util.Arrays;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Optional;
@@ -42,23 +39,6 @@ public record VisitorSecret(String value) {
 
   public ChatOwner.Visitor owner() {
     return new ChatOwner.Visitor(hash(value.getBytes(StandardCharsets.UTF_8)));
-  }
-
-  /**
-   * Names a network in the counters without its address. Of an IPv6 address only the first half
-   * counts: one customer usually has all addresses that share it.
-   *
-   * @param address an IP address as the web server gives it
-   */
-  public static String network(String address) {
-    try {
-      InetAddress ip = InetAddress.ofLiteral(address);
-      byte[] bytes = ip.getAddress();
-      return hash(ip instanceof Inet6Address ? Arrays.copyOf(bytes, 8) : bytes);
-    } catch (IllegalArgumentException e) {
-      // Something a proxy wrote. Whatever it is, it is counted as it is.
-      return hash(address.getBytes(StandardCharsets.UTF_8));
-    }
   }
 
   private static String hash(byte[] bytes) {

@@ -51,6 +51,10 @@ public final class BrowserClient {
     return send(HttpRequest.newBuilder(URI.create(baseUrl + path)).GET());
   }
 
+  public HttpResponse<String> head(String path) {
+    return send(HttpRequest.newBuilder(URI.create(baseUrl + path)).HEAD());
+  }
+
   public HttpResponse<String> post(String path, String json) {
     return write("POST", path, json);
   }

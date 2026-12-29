@@ -45,6 +45,8 @@ services:
       # MCP server for AI buying agents: on unless switched off in .env.
       AGENTSHELF_MCP_ENABLED: ${AGENTSHELF_MCP_ENABLED:-true}
       AGENTSHELF_MARKETPLACE_ENABLED: ${AGENTSHELF_MARKETPLACE_ENABLED:-false}
+      # The public shop on the website (ADR 0035).
+      AGENTSHELF_STOREFRONT_ENABLED: ${AGENTSHELF_STOREFRONT_ENABLED:-false}
       # Hosts whose AI assistants buyers may connect (ADR 0028).
       AGENTSHELF_OAUTH_CLIENT_HOSTS: ${AGENTSHELF_OAUTH_CLIENT_HOSTS:-claude.ai,chatgpt.com}
       # Invited as the first platform admin while there is none.

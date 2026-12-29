@@ -52,6 +52,14 @@ public final class MarketplaceTestSupport {
         "UPDATE marketplace.listing SET visitors_allowed = true WHERE supplier_id = ?", supplierId);
   }
 
+  /** The supplier also shows them its prices, and what is in stock. */
+  public static void showVisitorsPrices(JdbcTemplate jdbc, UUID supplierId) {
+    jdbc.update(
+        "UPDATE marketplace.listing SET visitors_allowed = true, visitors_see_prices = true"
+            + " WHERE supplier_id = ?",
+        supplierId);
+  }
+
   public static void status(JdbcTemplate jdbc, UUID supplierId, String status) {
     jdbc.update(
         "UPDATE marketplace.listing SET status = ? WHERE supplier_id = ?", status, supplierId);

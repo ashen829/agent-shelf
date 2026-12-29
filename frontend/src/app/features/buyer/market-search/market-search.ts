@@ -10,11 +10,9 @@ import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { BuyerMarketplaceApi } from '../../../api/generated/services';
 import { toProblem } from '../../../core/errors/problem';
 import { SiteInfo } from '../../../core/site/site-info';
-import { countryName } from '../../../shared/countries';
-import { formatPrice } from '../../../shared/money';
 import { PageHeader } from '../../../shared/page-header/page-header';
 import { Panel } from '../../../shared/panel/panel';
-import { StatusChip } from '../../../shared/status-chip/status-chip';
+import { ProductGrid } from '../../../shared/product-grid/product-grid';
 
 /** The server answers at most this many pages, so catalogs are harder to copy. */
 const MAX_PAGES = 10;
@@ -34,8 +32,8 @@ const MAX_PAGES = 10;
     MatSelectModule,
     PageHeader,
     Panel,
+    ProductGrid,
     RouterLink,
-    StatusChip,
   ],
   templateUrl: './market-search.html',
   styleUrl: './market-search.scss',
@@ -82,9 +80,6 @@ export class MarketSearch {
   protected readonly supplierName = computed(() =>
     this.products.hasValue() ? this.products.value().items[0]?.supplier?.name : undefined,
   );
-
-  protected readonly formatPrice = formatPrice;
-  protected readonly countryName = countryName;
 
   protected reachable(total: number, size: number): number {
     return Math.min(total, MAX_PAGES * size);

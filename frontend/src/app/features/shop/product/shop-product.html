@@ -1,0 +1,155 @@
+<div class="shop-page">
+  @if (product.isLoading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading the product" />
+  }
+  @if (error(); as message) {
+    <h1>Product</h1>
+    <div class="app-alert" role="alert">
+      <p>{{ message }}</p>
+      <a mat-stroked-button routerLink="/shop">See all products</a>
+    </div>
+  } @else if (product.hasValue()) {
+    @let p = product.value();
+    <nav class="shop-crumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a routerLink="/">Home</a></li>
+        <li><a routerLink="/shop">Products</a></li>
+        @if (p.category) {
+          <li>
+            <a routerLink="/shop" [queryParams]="{ category: p.category }">{{ p.category }}</a>
+          </li>
+        }
+        <li aria-current="page">{{ p.name }}</li>
+      </ol>
+    </nav>
+
+    <div class="layout">
+      <div class="gallery">
+        @if (p.photos[shown()]; as photo) {
+          <img class="large" [src]="photo.url" [alt]="photo.altText || 'Photo of ' + p.name" />
+          @if (p.photos.length > 1) {
+            <ul aria-label="Photos">
+              @for (t of p.photos; track t.url; let i = $index) {
+                <li>
+                  <button
+                    type="button"
+                    [attr.aria-label]="'Show photo ' + (i + 1)"
+                    [attr.aria-pressed]="i === shown()"
+                    (click)="shown.set(i)"
+                  >
+                    <img [src]="t.thumbnailUrl" alt="" width="64" height="64" />
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        } @else {
+          <app-product-photo class="large" />
+        }
+      </div>
+
+      <div class="offer">
+        <h1>{{ p.name }}</h1>
+        <p class="quiet">SKU {{ p.sku }}</p>
+        <p class="price">
+          @if (p.price; as price) {
+            <strong>{{ formatPrice(price.amount, price.currency) }}</strong>
+            {{ p.unit ? 'per ' + p.unit : 'each' }}
+          } @else {
+            <strong>Price by quote</strong>
+          }
+        </p>
+        @if (p.quantityPrices.length > 0) {
+          <table>
+            <caption>
+              Prices for larger quantities
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Quantity</th>
+                <th scope="col">Price{{ p.unit ? ' per ' + p.unit : '' }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (t of p.quantityPrices; track t.minQuantity) {
+                <tr>
+                  <td>{{ t.minQuantity }} or more</td>
+                  <td>{{ formatPrice(t.unitPrice.amount, t.unitPrice.currency) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+        @if (p.inStock === true) {
+          <app-status-chip tone="success">In stock</app-status-chip>
+        } @else if (p.inStock === false) {
+          <app-status-chip>Out of stock</app-status-chip>
+        }
+        <a mat-flat-button class="ask" [routerLink]="['/buyer/products', p.id]">Ask for a quote</a>
+        <p class="quiet">
+          With a free buyer account. You pay nothing here: the supplier answers with a price, and
+          you agree directly.
+        </p>
+
+        <a class="seller" [routerLink]="['/shop/suppliers', p.supplier.id]">
+          <app-supplier-logo [url]="p.supplier.logoUrl" [name]="p.supplier.name" />
+          <div>
+            <strong>{{ p.supplier.name }}</strong>
+            <span class="quiet"
+              >{{ placeName(p.supplier) }}{{ placeName(p.supplier) ? ' · ' : '' }}Checked by our
+              staff</span
+            >
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <section aria-labelledby="details">
+      <h2 id="details">Details</h2>
+      @if (p.description) {
+        <p class="text">{{ p.description }}</p>
+      }
+      <dl>
+        @for (f of p.fields; track f.label) {
+          <div>
+            <dt>{{ f.label }}</dt>
+            <dd>{{ fieldText(f) }}</dd>
+          </div>
+        }
+        @if (p.unit) {
+          <div>
+            <dt>Sold by</dt>
+            <dd>{{ p.unit }}</dd>
+          </div>
+        }
+        @if (p.location) {
+          <div>
+            <dt>Location</dt>
+            <dd>{{ p.location }}</dd>
+          </div>
+        }
+        <div>
+          <dt>Delivers to</dt>
+          <dd>{{ p.deliveryAreas.length ? p.deliveryAreas.join(', ') : 'Not limited' }}</dd>
+        </div>
+        @for (v of p.videos; track v.url) {
+          <div>
+            <dt>Video</dt>
+            <dd>
+              <a [href]="v.url" target="_blank" rel="noopener noreferrer nofollow">{{
+                v.description || v.url
+              }}</a>
+            </dd>
+          </div>
+        }
+      </dl>
+    </section>
+
+    @if (similar.hasValue() && similar.value().items.length > 0) {
+      <section aria-labelledby="similar">
+        <h2 id="similar">Similar products</h2>
+        <app-product-grid [products]="similar.value().items" />
+      </section>
+    }
+  }
+</div>

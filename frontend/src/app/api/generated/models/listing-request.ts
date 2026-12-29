@@ -42,8 +42,13 @@ export interface ListingRequest {
   version?: (number | null);
 
   /**
-   * True: people without an account find your products, without prices
+   * True: people without an account find your products
    */
   visitorsAllowed: boolean;
+
+  /**
+   * True: they also see your prices and whether a product is in stock. Works only with visitorsAllowed and pricesVisible
+   */
+  visitorsSeePrices: boolean;
   website?: (string | null);
 }

@@ -1,11 +1,11 @@
-import { afterNextRender, Component, inject, input, signal } from '@angular/core';
+import { afterNextRender, Component, computed, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
 import { BuyerStore } from '../../../core/buyer/buyer-store';
 import { SiteInfo } from '../../../core/site/site-info';
 import { PageHeader } from '../../../shared/page-header/page-header';
 import { Chat } from '../../chat/chat';
-import { pageMeta } from '../page-meta';
+import { pageMeta } from '../../../core/site/page-meta';
 
 /** The chat for everyone (ADR 0034). Buyers who are signed in go on to their own. */
 @Component({
@@ -24,6 +24,8 @@ import { pageMeta } from '../page-meta';
 export class VisitorChat {
   /** The open chat, from the URL. */
   readonly chat = input<string>();
+  /** A question to start with, from the URL. */
+  readonly ask = input<string>();
 
   private readonly info = inject(SiteInfo);
   private readonly buyers = inject(BuyerStore);
@@ -32,6 +34,12 @@ export class VisitorChat {
   protected readonly state = signal<'LOADING' | 'OPEN' | 'BUYERS_ONLY' | 'CLOSED' | 'FAILED'>(
     'LOADING',
   );
+
+  /** Where signing in leads, with the question. */
+  protected readonly buyerChat = computed(() => {
+    const ask = this.ask();
+    return ask ? `/buyer/chat?ask=${encodeURIComponent(ask)}` : '/buyer/chat';
+  });
 
   constructor() {
     pageMeta(
@@ -50,7 +58,7 @@ export class VisitorChat {
       return;
     }
     if (await this.buyers.refresh()) {
-      const queryParams = { chat: this.chat() };
+      const queryParams = { chat: this.chat(), ask: this.ask() };
       await this.router.navigate(['/buyer/chat'], { queryParams, replaceUrl: true });
       return;
     }

@@ -35,6 +35,7 @@ export const SITE: SiteResponse = {
   contactEmail: 'help@example.com',
   privacyUrl: 'https://example.com/privacy',
   marketplaceOpen: true,
+  shopOpen: true,
   chatOpen: true,
   chatForVisitors: true,
 };

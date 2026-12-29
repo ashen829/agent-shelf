@@ -1,81 +1,116 @@
-<div class="site-page">
+@if (closed()) {
+  <app-pitch />
+} @else {
   <div class="hero">
-    <div>
-      <h1>Your price list, ready for AI buyers</h1>
-      <p class="site-lead">
-        Businesses now ask AI assistants to find products. AgentShelf lets those assistants search
-        your catalog and ask for a quote. You approve every one.
+    <div class="inside">
+      <h1>Wholesale products from checked suppliers</h1>
+      <p>
+        Compare products and quantity prices, then ask several suppliers for a quote at once. You
+        pay nothing here.
       </p>
-      <div class="site-actions">
-        <a mat-flat-button routerLink="/signup">List your products</a>
-        <a mat-stroked-button routerLink="/for-buyers">I want to buy</a>
+      <div class="actions">
+        <a mat-flat-button routerLink="/shop">See all products</a>
+        @if (site()?.chatForVisitors) {
+          <a mat-stroked-button routerLink="/chat">Describe what you need</a>
+        }
       </div>
     </div>
-    <app-quote-example />
   </div>
 
-  <section aria-labelledby="suppliers">
-    <h2 id="suppliers">For suppliers</h2>
-    <div class="site-points">
-      <div>
-        <h3>Bring the list you have</h3>
-        <p>
-          Upload a CSV or Excel file. AgentShelf suggests fixes to names, units and categories, and
-          you accept the ones you like.
-        </p>
+  <div class="shop-page">
+    @if (failed()) {
+      <div class="app-alert" role="alert">
+        <p>The products didn’t load.</p>
+        <button mat-stroked-button type="button" (click)="retry()">Try again</button>
       </div>
-      <div>
-        <h3>Set your own rules</h3>
-        <p>
-          Quantity prices, minimum order, delivery areas, and what strangers may see. The rules
-          apply to every request.
-        </p>
-      </div>
-      <div>
-        <h3>Answer quotes, not questions</h3>
-        <p>
-          Requests arrive complete: products, quantities, delivery area and who is asking. Approve,
-          change or reject.
-        </p>
-      </div>
-    </div>
-    <p class="more"><a routerLink="/for-suppliers">How it works for suppliers</a></p>
-  </section>
+    } @else if (shop.hasValue()) {
+      @let home = shop.value();
+      @if (home.categories.length > 0) {
+        <section aria-labelledby="categories">
+          <div class="shop-head">
+            <h2 id="categories">Categories</h2>
+            <a routerLink="/shop/categories">All categories</a>
+          </div>
+          <ul class="shop-tiles">
+            @for (c of home.categories; track c.name) {
+              <li>
+                <a routerLink="/shop" [queryParams]="{ category: c.name }">
+                  <app-product-photo [url]="c.imageUrl" />
+                  <span>{{ c.name }}</span>
+                  <small>{{ c.products }} {{ c.products === 1 ? 'product' : 'products' }}</small>
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+      @if (home.products.length > 0) {
+        <section aria-labelledby="products">
+          <div class="shop-head">
+            <h2 id="products">Discover products</h2>
+            <a routerLink="/shop">All products</a>
+          </div>
+          <app-product-grid [products]="home.products" />
+        </section>
+      } @else {
+        <section class="app-empty">
+          <h2>The first products are on their way</h2>
+          <p>Suppliers are getting their catalogs ready.</p>
+        </section>
+      }
+      @if (home.suppliers.length > 0) {
+        <section aria-labelledby="suppliers">
+          <div class="shop-head">
+            <h2 id="suppliers">Suppliers</h2>
+            <a routerLink="/shop/suppliers">All suppliers</a>
+          </div>
+          <ul class="shop-suppliers">
+            @for (s of home.suppliers; track s.id) {
+              <li>
+                <a [routerLink]="['/shop/suppliers', s.id]">
+                  <app-supplier-logo [url]="s.logoUrl" [name]="s.name" />
+                  <div>
+                    <strong>{{ s.name }}</strong>
+                    <small>{{ placeName(s) }}</small>
+                  </div>
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    } @else {
+      <section class="shop-waiting" aria-hidden="true">
+        @for (i of [1, 2, 3, 4, 5, 6, 7, 8]; track i) {
+          <div></div>
+        }
+      </section>
+    }
 
-  <section aria-labelledby="buyers">
-    <h2 id="buyers">For buyers</h2>
-    <div class="site-points">
-      <div>
-        <h3>Use the assistant you know</h3>
-        <p>
-          Connect Claude or ChatGPT once. Then describe what you need, in your own words, and let it
-          search every listed supplier.
-        </p>
-      </div>
-      <div>
-        <h3>One request, several quotes</h3>
-        <p>
-          Ask for products from different suppliers together. Each supplier answers with its own
-          quote.
-        </p>
-      </div>
-      <div>
-        <h3>Suppliers that were checked</h3>
-        <p>
-          Our staff check each company, its website and its contact address before it is listed.
-          Nobody can pay for a better place in the results.
-        </p>
-      </div>
-    </div>
-    <p class="more"><a routerLink="/for-buyers">Connect your assistant</a></p>
-  </section>
+    <section aria-labelledby="how">
+      <h2 id="how">How buying works</h2>
+      <ol class="steps">
+        <li>
+          <h3>Collect what you need</h3>
+          <p>Put products of different suppliers into one request, with quantities.</p>
+        </li>
+        <li>
+          <h3>Ask for quotes</h3>
+          <p>Each supplier gets its part and answers with its own price.</p>
+        </li>
+        <li>
+          <h3>Agree directly</h3>
+          <p>You get the supplier’s contact details and arrange payment and delivery together.</p>
+        </li>
+      </ol>
+    </section>
 
-  <section aria-labelledby="not">
-    <h2 id="not">What AgentShelf doesn’t do</h2>
-    <p>
-      It takes no payments and places no orders. An approved quote is the supplier’s offer; you
-      agree on the order with each other. And AI never changes a product or answers a buyer by
-      itself.
-    </p>
-  </section>
-</div>
+    <section class="sell" aria-labelledby="sell">
+      <div>
+        <h2 id="sell">Do you sell wholesale?</h2>
+        <p>Bring the price list you have. You decide what is shown and approve every quote.</p>
+      </div>
+      <a mat-stroked-button routerLink="/for-suppliers">Sell on AgentShelf</a>
+    </section>
+  </div>
+}

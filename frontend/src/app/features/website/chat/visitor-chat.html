@@ -1,6 +1,6 @@
 <div class="page">
   @if (state() === 'OPEN') {
-    <app-chat [visitor]="true" [chat]="chat()" />
+    <app-chat [visitor]="true" [chat]="chat()" [ask]="ask()" />
   } @else {
     <app-page-header
       title="Chat"
@@ -23,10 +23,7 @@
         <p>The chat is open to buyers with an account. The account is free.</p>
         <div class="site-actions">
           <a mat-flat-button routerLink="/buyer/signup">Create a buyer account</a>
-          <a
-            mat-stroked-button
-            routerLink="/buyer/login"
-            [queryParams]="{ returnUrl: '/buyer/chat' }"
+          <a mat-stroked-button routerLink="/buyer/login" [queryParams]="{ returnUrl: buyerChat() }"
             >Log in</a
           >
         </div>

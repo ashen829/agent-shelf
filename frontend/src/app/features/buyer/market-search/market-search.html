@@ -70,59 +70,14 @@
       {{ page.totalItems }} {{ page.totalItems === 1 ? 'product' : 'products' }}.
       <a routerLink="/how-results-work">How results are ordered</a>
     </p>
-    <app-panel [flush]="true">
-      <ul class="results">
-        @for (p of page.items; track p.id) {
-          <li>
-            @if (p.thumbnailUrl; as url) {
-              <img [src]="url" alt="" loading="lazy" width="56" height="56" />
-            } @else {
-              <span class="no-photo" aria-hidden="true"></span>
-            }
-            <div class="what">
-              <a
-                class="name"
-                [routerLink]="['/buyer/products', p.id]"
-                queryParamsHandling="preserve"
-                >{{ p.name }}</a
-              >
-              @if (p.supplier; as s) {
-                <p>
-                  {{ s.name }}
-                  @if (s.city || s.country) {
-                    · {{ s.city }}{{ s.city && s.country ? ', ' : ''
-                    }}{{ s.country ? countryName(s.country) : '' }}
-                  }
-                </p>
-              }
-              @if (p.category) {
-                <p>{{ p.category }}</p>
-              }
-            </div>
-            <div class="terms">
-              @if (p.fromPrice; as price) {
-                <span
-                  >From {{ formatPrice(price.amount, price.currency)
-                  }}{{ p.unit ? ' / ' + p.unit : '' }}</span
-                >
-              } @else {
-                <span>Price by quote</span>
-              }
-              <app-status-chip [tone]="p.inStock ? 'success' : 'neutral'">{{
-                p.inStock ? 'In stock' : 'Out of stock'
-              }}</app-status-chip>
-            </div>
-          </li>
-        }
-      </ul>
-      <mat-paginator
-        [length]="reachable(page.totalItems, page.size)"
-        [pageIndex]="page.page"
-        [pageSize]="page.size"
-        [hidePageSize]="true"
-        (page)="changePage($event)"
-        aria-label="Result pages"
-      />
-    </app-panel>
+    <app-product-grid [products]="page.items" path="/buyer/products" keepQuery="preserve" />
+    <mat-paginator
+      [length]="reachable(page.totalItems, page.size)"
+      [pageIndex]="page.page"
+      [pageSize]="page.size"
+      [hidePageSize]="true"
+      (page)="changePage($event)"
+      aria-label="Result pages"
+    />
   }
 }

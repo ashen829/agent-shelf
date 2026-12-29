@@ -1,0 +1,16 @@
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--app-space-7);
+}
+
+.more {
+  margin: var(--app-space-5) 0 0;
+}
+
+@media (max-width: 859.98px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

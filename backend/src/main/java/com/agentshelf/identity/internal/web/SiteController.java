@@ -27,6 +27,7 @@ class SiteController {
       @Schema(nullable = true) @Nullable TermsResponse supplierAgreement,
       @Schema(nullable = true) @Nullable String privacyUrl,
       boolean marketplaceOpen,
+      @Schema(description = "Whether everyone can look around in the shop") boolean shopOpen,
       boolean chatOpen,
       @Schema(description = "Whether visitors without an account may chat")
           boolean chatForVisitors) {}
@@ -39,6 +40,7 @@ class SiteController {
       @Value("${agentshelf.site.contact-email:}") String contactEmail,
       @Value("${agentshelf.site.privacy-url:}") String privacy,
       @Value("${agentshelf.marketplace.enabled:false}") boolean marketplace,
+      @Value("${agentshelf.storefront.enabled:false}") boolean shop,
       @Value("${agentshelf.chat.enabled:false}") boolean chat,
       @Value("${agentshelf.chat.visitors-enabled:false}") boolean visitors) {
     this.site =
@@ -49,6 +51,7 @@ class SiteController {
             TermsResponse.from(terms.current(AccountKind.SUPPLIER)),
             Terms.link("privacy-url", privacy),
             marketplace,
+            marketplace && shop,
             chat,
             chat && visitors);
   }

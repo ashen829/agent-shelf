@@ -83,7 +83,7 @@
     allowed assistant opens our sign-in with OAuth. The buyer logs in and sees which assistant asks, who
     vouches for it, what it may do and where they go afterwards, then allows or refuses. On `/buyer/account`
     they see each connection and when it was last used, and can end it at once.
-16. **Public website** (M10, ADR 0031) at `/`: pages for suppliers and buyers, step-by-step setup for Claude,
+16. **Public website** (M10, ADR 0031) at `/for-suppliers`, `/for-buyers` and more: pages for suppliers and buyers, step-by-step setup for Claude,
     ChatGPT and Claude Code, how results are ordered and suppliers are checked, and contact. It says "free
     during the pilot"; the later price is open.
 17. **Buying on the website** (M10, ADR 0032; off with the marketplace) at `/buyer`: a signed-in buyer searches
@@ -106,6 +106,11 @@
     only suppliers who allow visitors on their Marketplace page (off by default), 5 products per search, no prices or
     stock. The same browser finds its past chats again for up to 400 days after the last question. After signing in there,
     they belong to the buyer's account.
+20. **Public shop** (M12, ADR 0035; off by default, needs the marketplace) at `/` and `/shop`, for everyone without an
+    account: a home page, categories with pictures, a product grid with filters (category, price, in stock, city) and
+    sorting, product pages with photos, quantity prices and similar products, and supplier pages. Only suppliers who
+    allow visitors are in it. They choose separately whether visitors see prices and what is in stock; otherwise it says
+    "Price by quote". "Ask for a quote" leads to the same product in the buyer account. Nothing is paid here.
 
 Planned after M6 (see `ROADMAP.md`, M7–M10): suppliers from any industry with custom fields,
 photos, videos and locations; one marketplace connector for every listed supplier, with OAuth
@@ -165,7 +170,7 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
 **marketplace**
 - `listing` (one per supplier): status (`DRAFT`, `IN_REVIEW`, `LISTED`, `UNLISTED`, `SUSPENDED`), name,
   website and registration_number (as written, and as last verified by staff), summary, city, country,
-  contact_email, prices_visible, stock_visible, locations_visible, visitors_allowed, submitted_at, staff_message
+  contact_email, prices_visible, stock_visible, locations_visible, visitors_allowed, visitors_see_prices, submitted_at, staff_message
 - `report`: listing_id, supplier_id and name, product_id and name (empty: about the supplier), buyer_id,
   company and email, reason, details, closed_at
 

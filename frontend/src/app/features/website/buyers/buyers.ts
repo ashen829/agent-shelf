@@ -3,7 +3,7 @@ import { afterNextRender, Component, computed, DOCUMENT, inject, signal } from '
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { SiteInfo } from '../../../core/site/site-info';
-import { pageMeta } from '../page-meta';
+import { pageMeta } from '../../../core/site/page-meta';
 
 @Component({
   selector: 'app-buyers',
