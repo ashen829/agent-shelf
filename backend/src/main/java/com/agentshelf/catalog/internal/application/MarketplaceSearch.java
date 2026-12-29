@@ -64,11 +64,17 @@ public class MarketplaceSearch {
   private final JdbcClient jdbc;
   private final CategoryRepository categories;
   private final ProductRepository products;
+  private final ProductVariantsReader variants;
 
-  MarketplaceSearch(JdbcClient jdbc, CategoryRepository categories, ProductRepository products) {
+  MarketplaceSearch(
+      JdbcClient jdbc,
+      CategoryRepository categories,
+      ProductRepository products,
+      ProductVariantsReader variants) {
     this.jdbc = jdbc;
     this.categories = categories;
     this.products = products;
+    this.variants = variants;
   }
 
   public Page<MarketplaceProduct> search(
@@ -92,15 +98,16 @@ public class MarketplaceSearch {
           case PRICE_HIGH -> "price DESC NULLS LAST, " + published;
           case NEWEST -> "created_at DESC, tie, id";
         };
+    String found = matches.sql() + cards(choice.grouped(), order.replace("turn, ", ""));
     record Row(MarketplaceProduct product, long total) {}
     List<Row> rows =
         jdbc.sql(
-                matches.sql()
+                found
                     + """
                     , ranked AS (
                         SELECT m.*, count(*) OVER () AS total, row_number() OVER (
                             PARTITION BY supplier_id, in_name, in_stock ORDER BY tie, id) AS turn
-                        FROM matches m
+                        FROM cards m
                     ), page AS (
                         SELECT * FROM ranked ORDER BY %1$s LIMIT :size OFFSET :skip
                     ), chosen AS (
@@ -109,7 +116,7 @@ public class MarketplaceSearch {
                     )
                     SELECT p.supplier_id, p.id, p.sku, p.name, p.category, p.unit, p.price_amount,
                            p.price_currency, p.stock_qty > 0 AS in_stock,
-                           p.min_order_qty, c.distance, c.total
+                           p.min_order_qty, p.variant_key, c.variants, c.distance, c.total
                     FROM chosen c JOIN catalog.product p ON p.id = c.id
                     ORDER BY c.place
                     """
@@ -120,7 +127,8 @@ public class MarketplaceSearch {
             .query((rs, i) -> {
               Double metres = rs.getObject("distance", Double.class);
               return new Row(
-                  shown(scope, rs, metres == null ? null : metres / 1000), rs.getLong("total"));
+                  shown(scope, rs, rs.getInt("variants"), metres == null ? null : metres / 1000),
+                  rs.getLong("total"));
             })
             .list();
     long total =
@@ -128,11 +136,32 @@ public class MarketplaceSearch {
             ? rows.getFirst().total()
             : page == 0
                 ? 0
-                : jdbc.sql(matches.sql() + "SELECT count(*) FROM matches")
+                : jdbc.sql(found + "SELECT count(*) FROM cards")
                     .params(matches.params())
                     .query(Long.class)
                     .single();
     return new PageImpl<>(rows.stream().map(Row::product).toList(), pageable, total);
+  }
+
+  /**
+   * What the results show of the matches: all of them, or only the first of each group of variants,
+   * with how many of the group match.
+   */
+  private static String cards(boolean grouped, String order) {
+    return grouped
+        ? """
+        , cards AS (
+            SELECT m.*, cast(1 AS bigint) AS variants FROM matches m WHERE variant_key IS NULL
+            UNION ALL
+            (SELECT DISTINCT ON (variant_key) m.*, count(*) OVER (PARTITION BY variant_key)
+             FROM matches m WHERE variant_key IS NOT NULL
+             ORDER BY variant_key, %s)
+        )
+        """
+            .formatted(order)
+        : """
+        , cards AS (SELECT m.*, 1 AS variants FROM matches m)
+        """;
   }
 
   public List<MarketplaceProduct> products(MarketplaceScope scope, Collection<UUID> ids) {
@@ -142,13 +171,13 @@ public class MarketplaceSearch {
     return jdbc.sql(
             """
             SELECT supplier_id, id, sku, name, category, unit, price_amount, price_currency,
-                   stock_qty > 0 AS in_stock, min_order_qty
+                   stock_qty > 0 AS in_stock, min_order_qty, variant_key
             FROM catalog.product
             WHERE id = ANY(:ids) AND supplier_id = ANY(:suppliers) AND status = 'ACTIVE'
             """)
         .param("ids", uuids(ids))
         .param("suppliers", uuids(scope.suppliers()))
-        .query((rs, i) -> shown(scope, rs, null))
+        .query((rs, i) -> shown(scope, rs, 1, null))
         .list();
   }
 
@@ -162,7 +191,7 @@ public class MarketplaceSearch {
             SELECT p.*
             FROM unnest(:suppliers) AS s(id) CROSS JOIN LATERAL (
                 SELECT supplier_id, id, sku, name, category, unit, price_amount, price_currency,
-                       stock_qty > 0 AS in_stock, min_order_qty
+                       stock_qty > 0 AS in_stock, min_order_qty, variant_key
                 FROM catalog.product
                 WHERE supplier_id = s.id AND status = 'ACTIVE'
                 ORDER BY created_at DESC, id
@@ -171,7 +200,7 @@ public class MarketplaceSearch {
             """)
         .param("suppliers", uuids(scope.suppliers()))
         .param("size", perSupplier)
-        .query((rs, i) -> shown(scope, rs, null))
+        .query((rs, i) -> shown(scope, rs, 1, null))
         .list();
   }
 
@@ -278,7 +307,8 @@ public class MarketplaceSearch {
 
   /** The product in this row, without its price if the supplier hides prices. */
   private static MarketplaceProduct shown(
-      MarketplaceScope scope, ResultSet rs, @Nullable Double distanceKm) throws SQLException {
+      MarketplaceScope scope, ResultSet rs, int variants, @Nullable Double distanceKm)
+      throws SQLException {
     UUID supplierId = rs.getObject("supplier_id", UUID.class);
     return new MarketplaceProduct(
         supplierId,
@@ -293,6 +323,8 @@ public class MarketplaceSearch {
             : null,
         rs.getBoolean("in_stock"),
         rs.getObject("min_order_qty", Integer.class),
+        rs.getObject("variant_key", UUID.class),
+        variants,
         distanceKm);
   }
 
@@ -383,7 +415,7 @@ public class MarketplaceSearch {
     String sql =
         """
         WITH matches AS (
-            SELECT p.id, p.supplier_id, p.created_at, %s AS in_name, %s AS distance,
+            SELECT p.id, p.supplier_id, p.created_at, p.variant_key, %s AS in_name, %s AS distance,
                    -- Where stock is hidden, every product counts the same.
                    p.stock_qty > 0 OR p.supplier_id <> ALL(:stocked) AS in_stock,
                    %s AS price, uuid_hash_extended(p.id, :day) AS tie
@@ -522,6 +554,7 @@ public class MarketplaceSearch {
                   p.stockQty(),
                   p.minOrderQty()),
               FieldValuesView.of(visible, p),
+              variants.of(p, visible),
               at == null
                   ? null
                   : new ProductProfile.Location(at.name(), at.latitude(), at.longitude()));

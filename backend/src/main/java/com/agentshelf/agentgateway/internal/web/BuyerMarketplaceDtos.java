@@ -14,6 +14,7 @@ import com.agentshelf.agentgateway.internal.application.SavedList;
 import com.agentshelf.agentgateway.internal.application.SearchResult;
 import com.agentshelf.agentgateway.internal.application.SupplierInfo;
 import com.agentshelf.catalog.MarketplaceMenuItem;
+import com.agentshelf.catalog.ProductVariants;
 import com.agentshelf.marketplace.ReportReason;
 import com.agentshelf.quotes.QuoteMessage;
 import com.agentshelf.quotes.QuoteSide;
@@ -75,6 +76,8 @@ final class BuyerMarketplaceDtos {
       boolean inStock,
       @Schema(nullable = true, description = "The smallest quantity sold; null: no minimum")
           @Nullable Integer minOrderQty,
+      @Schema(nullable = true, description = "How many variants it stands for; null: only itself")
+          @Nullable Integer variants,
       @Schema(nullable = true) @Nullable String thumbnailUrl,
       @Schema(nullable = true) @Nullable BuyerSupplier supplier) {
 
@@ -88,6 +91,7 @@ final class BuyerMarketplaceDtos {
           BuyerMoney.of(p.fromPrice()),
           p.inStock(),
           p.minOrderQty(),
+          p.variants(),
           p.thumbnailUrl(),
           BuyerSupplier.of(p.supplier()));
     }
@@ -187,6 +191,26 @@ final class BuyerMarketplaceDtos {
 
   record BuyerVideo(String url, @Schema(nullable = true) @Nullable String description) {}
 
+  record BuyerVariant(
+      UUID id,
+      String name,
+      @Schema(description = "A text for each field; empty where it has no value")
+          List<String> values) {}
+
+  record BuyerVariants(
+      @Schema(description = "What the variants differ in; empty: only in their names")
+          List<String> fields,
+      List<BuyerVariant> items) {
+
+    static @Nullable BuyerVariants of(@Nullable ProductVariants v) {
+      return v == null
+          ? null
+          : new BuyerVariants(
+              v.fields(),
+              v.items().stream().map(i -> new BuyerVariant(i.id(), i.name(), i.values())).toList());
+    }
+  }
+
   record BuyerProduct(
       UUID id,
       String sku,
@@ -200,6 +224,8 @@ final class BuyerMarketplaceDtos {
       @Schema(nullable = true, description = "The smallest quantity sold; null: no minimum")
           @Nullable Integer minOrderQty,
       List<BuyerFieldValue> fields,
+      @Schema(nullable = true, description = "This product and its variants; null: it has none")
+          @Nullable BuyerVariants variants,
       List<BuyerPhoto> photos,
       List<BuyerVideo> videos,
       @Schema(nullable = true) @Nullable String location,
@@ -230,6 +256,7 @@ final class BuyerMarketplaceDtos {
           p.inStock(),
           p.minOrderQty(),
           p.fields().stream().map(BuyerFieldValue::of).toList(),
+          BuyerVariants.of(p.variants()),
           p.photos().stream().map(f -> new BuyerPhoto(f.url(), f.altText())).toList(),
           p.videos().stream().map(v -> new BuyerVideo(v.url(), v.description())).toList(),
           p.location() == null ? null : p.location().name(),

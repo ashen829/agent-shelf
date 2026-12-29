@@ -68,7 +68,7 @@ public class BuyerWebsiteService {
         buyer,
         me -> {
           try {
-            return catalog.search(request);
+            return catalog.searchCards(request);
           } catch (QueryTimeoutException e) {
             throw new DomainException(
                 "That search takes too long. Use more words, a category or one supplier.");

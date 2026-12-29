@@ -276,6 +276,7 @@ class ProductController {
         body.unit(),
         new Money(new BigDecimal(body.price()), identity.currentSupplierCurrency()),
         body.stockQty(),
-        body.minOrderQty());
+        body.minOrderQty(),
+        body.variantGroup());
   }
 }

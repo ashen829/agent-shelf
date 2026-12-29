@@ -8,6 +8,7 @@ import com.agentshelf.agentgateway.internal.web.BuyerMarketplaceDtos.BuyerFieldV
 import com.agentshelf.agentgateway.internal.web.BuyerMarketplaceDtos.BuyerMoney;
 import com.agentshelf.agentgateway.internal.web.BuyerMarketplaceDtos.BuyerQuantityPrice;
 import com.agentshelf.agentgateway.internal.web.BuyerMarketplaceDtos.BuyerSupplier;
+import com.agentshelf.agentgateway.internal.web.BuyerMarketplaceDtos.BuyerVariants;
 import com.agentshelf.agentgateway.internal.web.BuyerMarketplaceDtos.BuyerVideo;
 import com.agentshelf.marketplace.ListedSupplier;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -34,6 +35,8 @@ final class ShopDtos {
       @Schema(nullable = true) @Nullable Boolean inStock,
       @Schema(nullable = true, description = "The smallest quantity sold; null: no minimum")
           @Nullable Integer minOrderQty,
+      @Schema(nullable = true, description = "How many variants it stands for; null: only itself")
+          @Nullable Integer variants,
       @Schema(nullable = true) @Nullable String thumbnailUrl,
       BuyerSupplier supplier) {
 
@@ -47,6 +50,7 @@ final class ShopDtos {
           BuyerMoney.of(p.fromPrice()),
           p.priceByQuoteOnly() ? null : p.inStock(),
           p.minOrderQty(),
+          p.variants(),
           p.thumbnailUrl(),
           Objects.requireNonNull(BuyerSupplier.of(p.supplier())));
     }
@@ -152,6 +156,8 @@ final class ShopDtos {
       @Schema(nullable = true, description = "The smallest quantity sold; null: no minimum")
           @Nullable Integer minOrderQty,
       List<BuyerFieldValue> fields,
+      @Schema(nullable = true, description = "This product and its variants; null: it has none")
+          @Nullable BuyerVariants variants,
       List<ShopPhoto> photos,
       List<BuyerVideo> videos,
       @Schema(nullable = true) @Nullable String location,
@@ -179,6 +185,7 @@ final class ShopDtos {
           p.priceByQuoteOnly() ? null : p.inStock(),
           p.minOrderQty(),
           p.fields().stream().map(BuyerFieldValue::of).toList(),
+          BuyerVariants.of(p.variants()),
           p.photos().stream()
               .map(f -> new ShopPhoto(f.url(), f.thumbnailUrl(), f.altText()))
               .toList(),

@@ -6,6 +6,7 @@ import com.agentshelf.catalog.internal.application.ProductQuery;
 import com.agentshelf.catalog.internal.application.ProductSearch;
 import com.agentshelf.catalog.internal.application.ProductService;
 import com.agentshelf.catalog.internal.application.ProductSort;
+import com.agentshelf.catalog.internal.application.ProductVariantsReader;
 import com.agentshelf.catalog.internal.domain.FieldDefinition;
 import com.agentshelf.catalog.internal.domain.Product;
 import com.agentshelf.catalog.internal.domain.ProductAttributes;
@@ -44,18 +45,21 @@ public class CatalogApi {
   private final ProductService productService;
   private final CategoryService categoryService;
   private final CategoryRepository categories;
+  private final ProductVariantsReader variants;
 
   CatalogApi(
       ProductSearch search,
       ProductRepository products,
       ProductService productService,
       CategoryService categoryService,
-      CategoryRepository categories) {
+      CategoryRepository categories,
+      ProductVariantsReader variants) {
     this.search = search;
     this.products = products;
     this.productService = productService;
     this.categoryService = categoryService;
     this.categories = categories;
+    this.variants = variants;
   }
 
   /**
@@ -231,7 +235,11 @@ public class CatalogApi {
     return products
         .findByIdAndSupplierId(productId, supplierId)
         .filter(Product::isActive)
-        .map(p -> new ProductProfile(details(p), fieldValues(supplierId, p), location(p)));
+        .map(p -> {
+          List<FieldDefinition> fields = categoryService.fields(supplierId, p.categoryId());
+          return new ProductProfile(
+              details(p), FieldValuesView.of(fields, p), variants.of(p, fields), location(p));
+        });
   }
 
   /**
@@ -285,12 +293,6 @@ public class CatalogApi {
           p.unit(),
           FieldValuesView.of(visible, p));
     });
-  }
-
-  private List<ProductProfile.FieldValue> fieldValues(UUID supplierId, Product p) {
-    return p.attributes().toApi().isEmpty()
-        ? List.of()
-        : FieldValuesView.of(categoryService.fields(supplierId, p.categoryId()), p);
   }
 
   private static ProductProfile.@Nullable Location location(Product p) {

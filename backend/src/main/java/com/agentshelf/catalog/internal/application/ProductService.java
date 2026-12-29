@@ -129,7 +129,8 @@ public class ProductService {
               field == ProductTextField.UNIT ? newValue : product.unit(),
               product.price(),
               product.stockQty(),
-              product.minOrderQty());
+              product.minOrderQty(),
+              product.variantGroup());
     } catch (ProductRuleViolation e) {
       return SuggestedChangeResult.OUTDATED;
     }

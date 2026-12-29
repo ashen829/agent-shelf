@@ -19,13 +19,13 @@ class ProductTest {
   private static final Money PRICE = new Money(new BigDecimal("4.50"), new CurrencyCode("LKR"));
 
   private static ProductDetails details(String sku) {
-    return new ProductDetails(sku, "PVC pipe 20 mm", null, "Pipes", "m", PRICE, 100, null);
+    return new ProductDetails(sku, "PVC pipe 20 mm", null, "Pipes", "m", PRICE, 100, null, null);
   }
 
   @Test
   void trimsTextAndTurnsBlankOptionalFieldsIntoNothing() {
     ProductDetails d =
-        new ProductDetails("  PVC-20 ", "  PVC pipe  ", "   ", " Pipes ", "", PRICE, 0, null);
+        new ProductDetails("  PVC-20 ", "  PVC pipe  ", "   ", " Pipes ", "", PRICE, 0, null, null);
 
     assertThat(d.sku()).isEqualTo("PVC-20");
     assertThat(d.name()).isEqualTo("PVC pipe");
@@ -49,7 +49,7 @@ class ProductTest {
   @Test
   void rejectsTooLongSkuAndNegativeStock() {
     assertThatThrownBy(() -> details("A".repeat(65))).isInstanceOf(DomainException.class);
-    assertThatThrownBy(() -> new ProductDetails("A", "B", null, null, null, PRICE, -1, null))
+    assertThatThrownBy(() -> new ProductDetails("A", "B", null, null, null, PRICE, -1, null, null))
         .isInstanceOf(DomainException.class);
   }
 
@@ -72,12 +72,12 @@ class ProductTest {
 
     assertThatThrownBy(() ->
             product.update(
-                new ProductDetails("PVC-20", "Pipe", null, null, null, dollars, 1, null)))
+                new ProductDetails("PVC-20", "Pipe", null, null, null, dollars, 1, null, null)))
         .isInstanceOf(DomainException.class);
   }
 
   private static ProductDetails minimum(@Nullable Integer minOrderQty) {
-    return new ProductDetails("PVC-20", "Pipe", null, null, null, PRICE, 1, minOrderQty);
+    return new ProductDetails("PVC-20", "Pipe", null, null, null, PRICE, 1, minOrderQty, null);
   }
 
   @Test
@@ -102,5 +102,19 @@ class ProductTest {
     product.update(minimum(10));
     assertThat(product.minOrderQty()).isEqualTo(10);
     assertThat(product.hasDetails(minimum(10))).isTrue();
+  }
+
+  private static ProductDetails group(@Nullable String variantGroup) {
+    return new ProductDetails("PVC-20", "Pipe", null, null, null, PRICE, 1, null, variantGroup);
+  }
+
+  @Test
+  void aVariantGroupIsAShortTextWithSingleSpaces() {
+    assertThat(group("  PVC   pipe ").variantGroup()).isEqualTo("PVC pipe");
+    assertThat(group("  ").variantGroup()).isNull();
+    assertThat(group("Pipe").withCategory("Pipes").variantGroup()).isEqualTo("Pipe");
+    assertThatThrownBy(() -> group("x".repeat(101)))
+        .isInstanceOf(ProductRuleViolation.class)
+        .satisfies(e -> assertThat(((ProductRuleViolation) e).field()).isEqualTo("variantGroup"));
   }
 }

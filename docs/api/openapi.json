@@ -9658,6 +9658,11 @@
           "unit" : {
             "type" : [ "string", "null" ]
           },
+          "variants" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/BuyerVariants",
+            "description" : "This product and its variants; null: it has none"
+          },
           "videos" : {
             "type" : "array",
             "items" : {
@@ -9705,6 +9710,11 @@
           },
           "unit" : {
             "type" : [ "string", "null" ]
+          },
+          "variants" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "description" : "How many variants it stands for; null: only itself"
           }
         },
         "required" : [ "id", "inStock", "name", "sku" ]
@@ -10280,6 +10290,45 @@
           }
         },
         "required" : [ "id", "name" ]
+      },
+      "BuyerVariant" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "values" : {
+            "type" : "array",
+            "description" : "A text for each field; empty where it has no value",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "id", "name", "values" ]
+      },
+      "BuyerVariants" : {
+        "type" : "object",
+        "properties" : {
+          "fields" : {
+            "type" : "array",
+            "description" : "What the variants differ in; empty: only in their names",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BuyerVariant"
+            }
+          }
+        },
+        "required" : [ "fields", "items" ]
       },
       "BuyerVideo" : {
         "type" : "object",
@@ -10905,6 +10954,10 @@
             "format" : "int32"
           },
           "unit" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "variantGroup" : {
             "type" : [ "integer", "null" ],
             "format" : "int32"
           }
@@ -12495,6 +12548,12 @@
             "maxLength" : 30,
             "minLength" : 0
           },
+          "variantGroup" : {
+            "type" : [ "string", "null" ],
+            "description" : "The same text on products of one category makes them variants of each other. Replaced on every save: leave out for none",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
           "version" : {
             "type" : [ "integer", "null" ],
             "format" : "int64",
@@ -12557,6 +12616,10 @@
           "updatedAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "variantGroup" : {
+            "type" : [ "string", "null" ],
+            "description" : "Shared by the variants of one product"
           },
           "version" : {
             "type" : "integer",
@@ -13486,6 +13549,11 @@
           },
           "unit" : {
             "type" : [ "string", "null" ]
+          },
+          "variants" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "description" : "How many variants it stands for; null: only itself"
           }
         },
         "required" : [ "id", "name", "supplier" ]
@@ -13555,6 +13623,11 @@
           },
           "unit" : {
             "type" : [ "string", "null" ]
+          },
+          "variants" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/BuyerVariants",
+            "description" : "This product and its variants; null: it has none"
           },
           "videos" : {
             "type" : "array",

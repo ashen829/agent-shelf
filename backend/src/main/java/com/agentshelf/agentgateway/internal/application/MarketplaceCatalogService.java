@@ -76,8 +76,18 @@ public class MarketplaceCatalogService {
     return search(MarketAudience.BUYER, request);
   }
 
+  /** The same for a page of results: variants of a product once (ADR 0040). */
+  @Transactional(readOnly = true)
+  SearchResult searchCards(SearchRequest request) {
+    return search(MarketAudience.BUYER, request, true);
+  }
+
   @Transactional(readOnly = true)
   SearchResult search(MarketAudience audience, SearchRequest request) {
+    return search(audience, request, false);
+  }
+
+  private SearchResult search(MarketAudience audience, SearchRequest request, boolean grouped) {
     CatalogSearch query = AgentInputs.search(request);
     String currency = currency(request);
     int page = AgentInputs.page(request.page(), MAX_PAGE);
@@ -88,7 +98,7 @@ public class MarketplaceCatalogService {
         audience,
         listed(audience, request.supplierId()),
         query,
-        MarketplaceChoice.none(currency),
+        grouped ? MarketplaceChoice.grouped(currency) : MarketplaceChoice.none(currency),
         page,
         size);
   }
@@ -159,6 +169,7 @@ public class MarketplaceCatalogService {
               base == null,
               p.inStock(),
               p.minOrderQty(),
+              p.variants() > 1 ? p.variants() : null,
               thumbnails.get(p.id()),
               AgentInputs.rounded(p.distanceKm()),
               SupplierInfo.of(Objects.requireNonNull(listed.get(p.supplierId()))));

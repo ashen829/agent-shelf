@@ -156,6 +156,16 @@ public interface ProductRepository
       nativeQuery = true)
   Page<PlacedCategoryCount> categoriesWithParents(UUID supplierId, Pageable page);
 
+  /** The active products with this variant key (ADR 0040): the given one first, then by SKU. */
+  @Query(
+      """
+      select p from Product p
+      where p.supplierId = :supplierId and p.variantKey = :key
+        and p.status = com.agentshelf.catalog.internal.domain.ProductStatus.ACTIVE
+      order by case when p.id = :first then 0 else 1 end, p.sku
+      """)
+  List<Product> variants(UUID supplierId, UUID key, UUID first, Limit limit);
+
   /**
    * Pairs of active products of one supplier whose lower-cased names have pg_trgm similarity of at
    * least {@code minSimilarity}, most alike first. The {@code %} prefilter (default threshold 0.3)

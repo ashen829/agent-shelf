@@ -178,4 +178,27 @@ class ProductApiIT {
           .isEqualTo("minOrderQty");
     }
   }
+
+  @Test
+  void aProductCanJoinAVariantGroupAndLeaveItAgain() {
+    String body =
+        """
+        {"sku": "PVC-20", "name": "PVC pipe", "price": "4.50", "stockQty": 5, "version": %s,
+         "variantGroup": %s}
+        """;
+    JsonNode created =
+        json(supplier.post("/api/v1/products", body.formatted("null", "\" PVC pipe \"")));
+    assertThat(created.path("variantGroup").asString()).isEqualTo("PVC pipe");
+    String path = "/api/v1/products/" + created.path("id").asString();
+
+    HttpResponse<String> left =
+        supplier.put(path, body.formatted(created.path("version").asString(), "null"));
+    assertThat(left.statusCode()).as(left.body()).isEqualTo(200);
+    assertThat(json(left).path("variantGroup").isNull()).isTrue();
+
+    HttpResponse<String> refused =
+        supplier.post("/api/v1/products", body.formatted("null", "\"" + "x".repeat(101) + "\""));
+    assertThat(refused.statusCode()).isEqualTo(400);
+    assertThat(json(refused).at("/errors/0/field").asString()).isEqualTo("variantGroup");
+  }
 }

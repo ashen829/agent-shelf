@@ -20,12 +20,16 @@ public record ColumnMapping(
     @Nullable Integer price,
     @Nullable Integer stockQty,
     @Nullable Integer minOrderQty,
+    @Nullable Integer variantGroup,
     @Nullable Integer locationName,
     @Nullable Integer latitude,
     @Nullable Integer longitude,
     @Nullable Integer coordinates) {
 
-  /** A mapping of the first built-in fields only: no minimum order and no location columns. */
+  /**
+   * A mapping of the first built-in fields only: no minimum order, variant group or location
+   * columns.
+   */
   public ColumnMapping(
       @Nullable Integer sku,
       @Nullable Integer name,
@@ -34,7 +38,20 @@ public record ColumnMapping(
       @Nullable Integer unit,
       @Nullable Integer price,
       @Nullable Integer stockQty) {
-    this(sku, name, description, category, unit, price, stockQty, null, null, null, null, null);
+    this(
+        sku,
+        name,
+        description,
+        category,
+        unit,
+        price,
+        stockQty,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null);
   }
 
   /** SKU, name and price are needed; columns must exist and each be used once. */
@@ -82,6 +99,7 @@ public record ColumnMapping(
           price,
           stockQty,
           minOrderQty,
+          variantGroup,
           locationName,
           latitude,
           longitude,

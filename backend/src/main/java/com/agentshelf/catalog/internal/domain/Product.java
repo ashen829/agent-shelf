@@ -37,6 +37,11 @@ public class Product {
   private String priceCurrency;
   private int stockQty;
   private @Nullable Integer minOrderQty;
+  private @Nullable String variantGroup;
+
+  /** The same for all variants of a product, computed by PostgreSQL (V52, ADR 0040). */
+  @Column(insertable = false, updatable = false)
+  private @Nullable UUID variantKey;
 
   @Enumerated(EnumType.STRING)
   private ProductStatus status;
@@ -97,7 +102,8 @@ public class Product {
         && Objects.equals(unit, details.unit())
         && price().equals(details.price())
         && stockQty == details.stockQty()
-        && Objects.equals(minOrderQty, details.minOrderQty());
+        && Objects.equals(minOrderQty, details.minOrderQty())
+        && Objects.equals(variantGroup, details.variantGroup());
   }
 
   /**
@@ -166,6 +172,7 @@ public class Product {
     priceCurrency = details.price().currency().value();
     stockQty = details.stockQty();
     minOrderQty = details.minOrderQty();
+    variantGroup = details.variantGroup();
   }
 
   @PreUpdate
@@ -212,6 +219,18 @@ public class Product {
   /** The smallest quantity the supplier sells; null for no minimum. */
   public @Nullable Integer minOrderQty() {
     return minOrderQty;
+  }
+
+  /** What the supplier calls the product this is a variant of, if any. */
+  public @Nullable String variantGroup() {
+    return variantGroup;
+  }
+
+  /**
+   * As last read from the database: a change of the group or category shows after reading again.
+   */
+  public @Nullable UUID variantKey() {
+    return variantKey;
   }
 
   public ProductStatus status() {

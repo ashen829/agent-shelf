@@ -41,6 +41,14 @@ record ProductRequest(
     @Schema(
             nullable = true,
             description =
+                "The same text on products of one category makes them variants of each other."
+                    + " Replaced on every save: leave out for none")
+        @Nullable
+        @Size(max = ProductDetails.MAX_VARIANT_GROUP)
+        String variantGroup,
+    @Schema(
+            nullable = true,
+            description =
                 "Custom field values by field key (ADR 0020): text, a number as decimal text such"
                     + " as \"12.5\", true or false, a date like \"2025-03-31\", a choice, or a list"
                     + " of choices. When adding, leave out for none. When editing, leave out to keep"
