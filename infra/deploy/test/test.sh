@@ -79,7 +79,14 @@ sed -i.bak '/ pull --quiet$/d' deploy.sh
 ./deploy.sh test
 ok "deploy.sh starts a new server"
 
-get() { curl --silent --insecure "$@"; }
+# The whole answer first, then its text: "get ... | grep -q" stops reading at the first match, and with
+# pipefail a download that is cut off that way counts as failed.
+get() {
+  local answer
+  answer=$(curl --silent --insecure "$@") || return
+  printf '%s\n' "$answer"
+}
+has() { grep "$@" > /dev/null; }
 headers=$(get --head "$site/")
 grep -qi '^strict-transport-security: max-age=31536000' <<< "$headers" || fail "no HSTS header"
 grep -qi '^content-security-policy: ' <<< "$headers" || fail "no Content-Security-Policy"
@@ -88,30 +95,30 @@ grep -qi '^content-security-policy: ' <<< "$headers" || fail "no Content-Securit
 ok "https with security headers, http redirects"
 
 grep -qi '^x-robots-tag: all' <<< "$headers" || fail "search engines may not list the website"
-get --head "$site/login" | grep -qi '^x-robots-tag: noindex' || fail "search engines may list the app"
-get "$site/for-buyers" | grep -q '<h1[^>]*>Ask your assistant' || fail "the website is not finished HTML"
+get --head "$site/login" | has -i '^x-robots-tag: noindex' || fail "search engines may list the app"
+get "$site/for-buyers" | has '<h1[^>]*>Ask your assistant' || fail "the website is not finished HTML"
 for page in / /for-buyers /login; do
   get "$site$page" | grep -oE '<script[^>]*>' | grep -vE ' src=|application/json' && fail "$page has an inline script"
 done
-get "$site/robots.txt" | grep -qx "Sitemap: $site/sitemap.xml" || fail "robots.txt has a wrong address"
-get "$site/sitemap.xml" | grep -q "<loc>$site/for-buyers</loc>" || fail "the sitemap has a wrong address"
+get "$site/robots.txt" | has -x "Sitemap: $site/sitemap.xml" || fail "robots.txt has a wrong address"
+get "$site/sitemap.xml" | has "<loc>$site/for-buyers</loc>" || fail "the sitemap has a wrong address"
 for page in /shop '/shop?q=pipe' /shop/suppliers; do
-  get --head "$site$page" | grep -qi '^x-robots-tag: all' || fail "search engines may not list $page"
+  get --head "$site$page" | has -i '^x-robots-tag: all' || fail "search engines may not list $page"
 done
-get --head "$site/shopping" | grep -qi '^x-robots-tag: noindex' || fail "search engines may list any address"
-get "$site/shop/sitemap.xml" | grep -q "<loc>https://localhost[:0-9]*/shop/suppliers</loc>" || fail "no sitemap of the shop"
-get --head "$site/shop/sitemap.xml" | grep -q '^HTTP.* 200' || fail "the sitemap of the shop refuses HEAD"
+get --head "$site/shopping" | has -i '^x-robots-tag: noindex' || fail "search engines may list any address"
+get "$site/shop/sitemap.xml" | has "<loc>https://localhost[:0-9]*/shop/suppliers</loc>" || fail "no sitemap of the shop"
+get --head "$site/shop/sitemap.xml" | has '^HTTP.* 200' || fail "the sitemap of the shop refuses HEAD"
 ok "the website is finished HTML that search engines may list"
 
-get "$site/.well-known/security.txt" | grep -qx "Contact: mailto:help@example.com" || fail "no security.txt"
+get "$site/.well-known/security.txt" | has -x "Contact: mailto:help@example.com" || fail "no security.txt"
 [ "$(get "$site/.well-known/openai-apps-challenge")" = test-token ] || fail "OpenAI can not check the domain"
 ok "security contact and domain check are public"
 
-get --head "$site/api/v1/auth/me" | grep -i '^set-cookie: XSRF-TOKEN' | grep -qi '; secure' ||
+get --head "$site/api/v1/auth/me" | grep -i '^set-cookie: XSRF-TOKEN' | has -i '; secure' ||
   fail "the app does not know that the browser uses https"
 ok "cookies are marked Secure"
 
-get "$site/actuator/health" | grep -q '"status"' && fail "health details are public"
+get "$site/actuator/health" | has '"status"' && fail "health details are public"
 ok "the health endpoint is not public"
 
 # 21 failed logins, each claiming another address: the per-address limit (20) must still count them.
@@ -149,7 +156,7 @@ for _ in $(seq 40); do
 done
 [ -z "$missing" ] || { grep -oE '^[a-z_]+' metrics.txt | sort -u; fail "metrics missing: $missing"; }
 grep -q 'job="test/agentshelf"' metrics.txt || fail "metrics do not name the environment"
-grep '^agentshelf_job_milliseconds_count{' metrics.txt | grep -q 'error="none"' || fail "job results changed their name"
+grep '^agentshelf_job_milliseconds_count{' metrics.txt | has 'error="none"' || fail "job results changed their name"
 ok "every metric that an alert uses arrives ($(wc -w <<< "$needed" | tr -d ' '))"
 
 # Give the quiet services something to log.
@@ -186,7 +193,7 @@ ok "a restore refuses to overwrite a database"
 # The app runs on the restored database, as after a real restore.
 echo 'POSTGRES_DB=agentshelf_restored' >> .env
 ./deploy.sh test
-get "$site/api/v1/auth/me" | grep -q '"status":401' || fail "the app does not answer after the restore"
+get "$site/api/v1/auth/me" | has '"status":401' || fail "the app does not answer after the restore"
 ok "the app runs on the restored database"
 
 # A version that can't start: deploy.sh must fail and leave the old one running.
@@ -194,7 +201,7 @@ printf 'FROM local/agentshelf-backend:test\nENTRYPOINT ["false"]\n' |
   docker build --quiet --tag local/agentshelf-backend:broken - > /dev/null
 for image in frontend backup; do docker tag "local/agentshelf-$image:test" "local/agentshelf-$image:broken"; done
 if DEPLOY_WAIT_SECONDS=60 ./deploy.sh broken > broken.log 2>&1; then fail "a broken version was deployed"; fi
-get "$site/api/v1/auth/me" | grep -q '"status":401' || { cat broken.log; fail "no way back"; }
+get "$site/api/v1/auth/me" | has '"status":401' || { cat broken.log; fail "no way back"; }
 [ "$(cat .deployed)" = test ] || fail "the wrong version is recorded"
 docker rmi local/agentshelf-{backend,frontend,backup}:broken > /dev/null
 ok "a broken version is rolled back"
