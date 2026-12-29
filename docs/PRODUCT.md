@@ -91,7 +91,8 @@
     supplier shows prices, collects up to 50 products and asks each supplier for a quote in one go. What a
     supplier can't take stays in the request with the reason. "Quotes" lists what the buyer asked for here and
     through assistants. A product can be reported to staff. Searching by place and by custom fields works
-    only through an assistant.
+    only through an assistant or the chat. Every word has to match, but small filler words such as "with" and "near" are
+    ignored. When nothing matches, the page offers to ask the chat with the same words.
 18. **Accepting the terms** (M10, ADR 0033; off until the texts are set): suppliers accept the supplier agreement
     and buyers the buyer terms when they choose their password. We store the version and the time. A new version
     shows a notice until it is accepted. The privacy notice is linked where we ask for personal data.

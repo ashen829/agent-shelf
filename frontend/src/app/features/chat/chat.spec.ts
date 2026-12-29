@@ -190,6 +190,13 @@ describe('Chat', () => {
     expect(text()).not.toContain('Chat 1 ');
   });
 
+  it('starts with a question from the search page, but does not send it', async () => {
+    await open('/buyer/chat?ask=Rooms%20near%20Galle');
+    await shows('What are you looking for?');
+
+    expect(box().value).toBe('Rooms near Galle');
+  });
+
   it('gives the question back when it is refused', async () => {
     await open('/buyer/chat');
     const request = ask('Pipes');

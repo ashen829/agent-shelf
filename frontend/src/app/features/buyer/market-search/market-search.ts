@@ -9,6 +9,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { BuyerMarketplaceApi } from '../../../api/generated/services';
 import { toProblem } from '../../../core/errors/problem';
+import { SiteInfo } from '../../../core/site/site-info';
 import { countryName } from '../../../shared/countries';
 import { formatPrice } from '../../../shared/money';
 import { PageHeader } from '../../../shared/page-header/page-header';
@@ -43,6 +44,7 @@ export class MarketSearch {
   private readonly api = inject(BuyerMarketplaceApi);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  protected readonly site = inject(SiteInfo).site;
   private readonly query = toSignal(this.route.queryParamMap, {
     initialValue: this.route.snapshot.queryParamMap,
   });

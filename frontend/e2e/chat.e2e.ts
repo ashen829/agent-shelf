@@ -9,11 +9,15 @@ test('a buyer chats, comes back to the chat later and deletes it', async ({ page
   const word = 'nothing' + randomUUID().slice(0, 8);
   const email = await signUpBuyer(page);
   await page.goto('/buyer/search');
-  await page.getByRole('link', { name: 'Chat', exact: true }).click();
+  await page.getByLabel('What do you need?').fill(`Please find ${word}`);
+  await page.getByRole('button', { name: 'Search' }).click();
+  await expect(page.getByRole('heading', { name: 'No products match' })).toBeVisible();
+  await expectNoViolations(page);
+  await page.getByRole('link', { name: 'Ask the chat instead' }).click();
   await expect(page.getByRole('heading', { name: 'What are you looking for?' })).toBeVisible();
+  await expect(page.getByLabel('Your question')).toHaveValue(`Please find ${word}`);
   await expectNoViolations(page);
 
-  await page.getByLabel('Your question').fill(`Please find ${word}`);
   await page.getByLabel('Your question').press('Enter');
   await expect(page.getByText('I found nothing like that.').first()).toBeVisible();
   await expect(page).toHaveURL(/chat=[0-9a-f-]{36}/);

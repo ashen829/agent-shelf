@@ -72,6 +72,8 @@ interface Live {
 export class Chat implements OnInit {
   /** The open chat, from the URL. */
   readonly chat = input<string>();
+  /** A question to start with, from the URL. The reader sends it: it counts. */
+  readonly ask = input<string>();
   /** Someone without an account, on the public website. */
   readonly visitor = input(false);
 
@@ -136,6 +138,7 @@ export class Chat implements OnInit {
   }
 
   ngOnInit(): void {
+    this.question.set((this.ask() ?? '').slice(0, MAX_QUESTION));
     void this.info.load();
     void this.loadChats();
     void this.loadAllowance();

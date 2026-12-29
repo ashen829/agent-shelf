@@ -191,7 +191,7 @@ class McpGatewayIT {
     assertRefused(search(agent, "pvc", null, -1, null), "page must be between");
     assertRefused(search(agent, "pvc", "x".repeat(101), null, null), "category must be at most");
     assertRefused(search(agent, "bad\u0007text"), "control characters");
-    assertRefused(search(agent, "a b c d e f g h i"), "at most 8 words");
+    assertRefused(search(agent, "b c d e f g h i j"), "at most 8 words");
   }
 
   private static void assertRefused(McpSchema.CallToolResult result, String message) {

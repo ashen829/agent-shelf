@@ -55,7 +55,15 @@
   @if (page.totalItems === 0) {
     <section class="app-empty">
       <h2>No products match</h2>
-      <p>Try fewer or other words, or all categories.</p>
+      <p>
+        Every word has to be in the product’s name or category. Try fewer or other words, or all
+        categories.
+      </p>
+      @if (q() && site()?.chatOpen) {
+        <a mat-stroked-button routerLink="/buyer/chat" [queryParams]="{ ask: q() }"
+          >Ask the chat instead</a
+        >
+      }
     </section>
   } @else {
     <p class="total" role="status">

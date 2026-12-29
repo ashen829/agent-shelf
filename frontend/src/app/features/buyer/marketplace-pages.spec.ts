@@ -214,6 +214,10 @@ describe('MarketSearch', () => {
       totalPages: 0,
     });
     await shows('No products match');
+    const link = [...page.querySelectorAll('a')].find((a) =>
+      a.textContent.includes('Ask the chat'),
+    );
+    expect(link?.getAttribute('href')).toBe('/buyer/chat?ask=zzz');
   });
 
   it('shows the reason when a search is refused', async () => {
