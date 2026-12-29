@@ -23,6 +23,7 @@ interface Choice {
   imports: [MatAutocompleteModule],
   template: `
     <mat-autocomplete
+      class="app-suggestions"
       aria-label="Suggestions"
       [displayWith]="shown"
       (optionSelected)="choose($event.option.value)"
