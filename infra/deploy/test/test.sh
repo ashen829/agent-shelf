@@ -49,6 +49,8 @@ SMTP_PORT=1025
 SMTP_AUTH=false
 SMTP_STARTTLS=false
 SITE_ROBOTS=all
+SITE_CONTACT_EMAIL=help@example.com
+SITE_OPENAI_CHALLENGE=test-token
 BACKUP_AGE_RECIPIENT=$(sed -n 's/^# public key: //p' key.txt)
 BACKUP_S3_ENDPOINT=http://seaweedfs:8333
 BACKUP_S3_BUCKET=agentshelf-backups
@@ -92,6 +94,10 @@ done
 get "$site/robots.txt" | grep -qx "Sitemap: $site/sitemap.xml" || fail "robots.txt has a wrong address"
 get "$site/sitemap.xml" | grep -q "<loc>$site/for-buyers</loc>" || fail "the sitemap has a wrong address"
 ok "the website is finished HTML that search engines may list"
+
+get "$site/.well-known/security.txt" | grep -qx "Contact: mailto:help@example.com" || fail "no security.txt"
+[ "$(get "$site/.well-known/openai-apps-challenge")" = test-token ] || fail "OpenAI can not check the domain"
+ok "security contact and domain check are public"
 
 get --head "$site/api/v1/auth/me" | grep -i '^set-cookie: XSRF-TOKEN' | grep -qi '; secure' ||
   fail "the app does not know that the browser uses https"

@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -200,7 +201,11 @@ class ConnectSecurityConfig {
     claims.put("token_endpoint_auth_methods_supported", List.of("none"));
     claims.put("revocation_endpoint_auth_methods_supported", List.of("none"));
     claims.put("code_challenge_methods_supported", List.of("S256"));
-    claims.put("scopes_supported", Scope.all().stream().sorted().toList());
+    claims.put(
+        "scopes_supported",
+        Stream.concat(Scope.all().stream(), Stream.of(AuthorizeRequests.OFFLINE_ACCESS))
+            .sorted()
+            .toList());
     claims.put("client_id_metadata_document_supported", true);
     claims.put("authorization_response_iss_parameter_supported", true);
   }

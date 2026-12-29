@@ -56,6 +56,21 @@ deployments from `main` only. For `production`, add yourself as a required revie
 
 Production: Actions → Deploy → Run workflow, with the full SHA of a commit that ran on staging.
 
+### What production has that staging doesn't
+A server, database, buckets and keys of its own. Copy nothing but the images. In `.env`:
+
+| Setting | Staging | Production |
+|---|---|---|
+| `ENVIRONMENT` | `staging` | `production` |
+| `SITE_ROBOTS` | `noindex` | `all` |
+| `SITE_*_URL`, `SITE_*_VERSION` | Empty, or test texts | The approved texts, before the first sign-up |
+| `SITE_SECURITY_EMAIL` | Empty | An address somebody reads every day |
+| `MARKETPLACE_ENABLED` | `true` | `true` once the legal texts are set |
+| Demo data | Allowed | Never |
+
+The first time: deploy to production, sign up as a supplier and as a buyer, send one quote from start to end, restore
+a backup into a new database, and stop the backend for ten minutes to see that the alert reaches you. Then announce it.
+
 ## 5. Monitoring
 Any provider that accepts OpenTelemetry (OTLP over HTTP) works. With Grafana Cloud:
 

@@ -238,7 +238,11 @@ Slices (built ahead of M8's pilots, like M9):
 - 10a (done): the public website with setup guides (ADR 0031).
 - 10b (done): signed-in buyers search and request quotes on the website (ADR 0032).
 - 10c (done): accepting the terms, with the version that was accepted (ADR 0033).
-- 10d: production settings, and the material for the connector directories and the demo video.
+- 10d (done): production settings, and the material for the connector directories (`docs/connector-submission.md`)
+  and the demo video (`docs/demo-video.md`).
+
+Left for the owner, with accounts and settings only they have: the production server, trying the connector in the real
+Claude and ChatGPT, the submissions and the recording. The full list is `docs/launch-checklist.md`.
 
 Done when:
 - A new buyer goes from the website to a connected AI assistant and a requested quote in under

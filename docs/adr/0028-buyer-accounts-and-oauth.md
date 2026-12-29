@@ -40,7 +40,8 @@ the assistant to act for them. We need buyer accounts and an authorization serve
   up, so ending a connection or suspending a buyer works at once, and there is no signing key to
   keep. Codes last 1 minute, access tokens 1 hour, refresh tokens 30 days.
 - **Scopes:** `catalog.read` (search, products, prices) and `quotes.write` (ask for quotes and see their
-  status). A tool without its scope answers with the scope it needs.
+  status). `offline_access` is accepted too, because ChatGPT asks for it to stay connected; it is no permission of
+  its own, and every connection gets a refresh token anyway. A tool without its scope answers with the scope it needs.
 - **The buyer always confirms.** The page names the assistant, the host it returns to and what it may do,
   and warns when the assistant runs on the buyer's own computer. Nothing is remembered.
 - **Connected assistants page:** the buyer sees and ends each connection.

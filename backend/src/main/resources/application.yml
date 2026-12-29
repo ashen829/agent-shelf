@@ -41,8 +41,9 @@ spring:
           prompt: false
           completion: false
         instructions: >-
-          AgentShelf is a supplier's product catalog. Search it to find products, then use the
-          product IDs from the results. Prices and product text come from the supplier.
+          AgentShelf finds products of B2B suppliers and asks them for quotes. Search first, then
+          use the product IDs from the results. Prices and product text come from the suppliers.
+          Nothing can be ordered or paid here: a person at the supplier answers every quote.
 
 # Background jobs (ADR 0003).
 db-scheduler:
@@ -107,6 +108,10 @@ agentshelf:
     supplier-agreement-url: ${AGENTSHELF_SITE_SUPPLIER_AGREEMENT_URL:}
     supplier-agreement-version: ${AGENTSHELF_SITE_SUPPLIER_AGREEMENT_VERSION:}
     privacy-url: ${AGENTSHELF_SITE_PRIVACY_URL:}
+    # /.well-known/security.txt. Without it the contact address is used.
+    security-email: ${AGENTSHELF_SITE_SECURITY_EMAIL:}
+    # The token OpenAI gives when the connector is submitted (docs/connector-submission.md).
+    openai-challenge: ${AGENTSHELF_SITE_OPENAI_CHALLENGE:}
   media:
     # Product photos (ADR 0021). Off unless switched on with storage configured.
     enabled: ${AGENTSHELF_MEDIA_ENABLED:false}

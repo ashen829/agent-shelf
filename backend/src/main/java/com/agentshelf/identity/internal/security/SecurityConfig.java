@@ -57,7 +57,11 @@ class SecurityConfig {
                     "/api/v1/buyer/auth/forgot-password",
                     "/api/v1/buyer/auth/reset-password")
                 .permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/v1/site")
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/v1/site",
+                    "/.well-known/security.txt",
+                    "/.well-known/openai-apps-challenge")
                 .permitAll()
                 .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info")
                 .permitAll()

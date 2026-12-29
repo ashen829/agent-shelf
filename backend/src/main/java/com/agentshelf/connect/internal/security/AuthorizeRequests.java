@@ -2,6 +2,8 @@ package com.agentshelf.connect.internal.security;
 
 import com.agentshelf.connect.internal.domain.RedirectAddress;
 import com.agentshelf.connect.internal.domain.Scope;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.function.Consumer;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.Authentication;
@@ -19,6 +21,12 @@ final class AuthorizeRequests {
 
   private static final int MAX_STATE = 2000;
 
+  /**
+   * How ChatGPT and others ask to stay connected. Every connection gets a refresh token anyway, so
+   * it is accepted and then left out: it is not something a buyer allows on top.
+   */
+  static final String OFFLINE_ACCESS = "offline_access";
+
   private AuthorizeRequests() {}
 
   /** A client that names no scopes asks for all of them; the buyer still sees and decides. */
@@ -27,14 +35,16 @@ final class AuthorizeRequests {
     return request -> {
       Authentication converted = spring.convert(request);
       if (converted instanceof OAuth2AuthorizationCodeRequestAuthenticationToken asked
-          && asked.getScopes().isEmpty()) {
+          && (asked.getScopes().isEmpty() || asked.getScopes().contains(OFFLINE_ACCESS))) {
+        Set<String> scopes = new HashSet<>(asked.getScopes());
+        scopes.remove(OFFLINE_ACCESS);
         return new OAuth2AuthorizationCodeRequestAuthenticationToken(
             asked.getAuthorizationUri(),
             asked.getClientId(),
             (Authentication) asked.getPrincipal(),
             asked.getRedirectUri(),
             asked.getState(),
-            Scope.all(),
+            scopes.isEmpty() ? Scope.all() : scopes,
             asked.getAdditionalParameters());
       }
       return converted;
