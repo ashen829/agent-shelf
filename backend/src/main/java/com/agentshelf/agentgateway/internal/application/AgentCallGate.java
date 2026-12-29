@@ -2,12 +2,15 @@ package com.agentshelf.agentgateway.internal.application;
 
 import com.agentshelf.agentgateway.internal.persistence.BuyerAgentRepository;
 import com.agentshelf.agentgateway.internal.security.AgentPrincipal;
+import java.nio.charset.StandardCharsets;
 import java.sql.Types;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -64,18 +67,40 @@ public class AgentCallGate {
   public Decision admit(AgentPrincipal agent, Instant now) {
     Instant minute = now.truncatedTo(ChronoUnit.MINUTES);
     Instant day = now.truncatedTo(ChronoUnit.DAYS);
-    long inMinute = count(agent, "MINUTE", minute);
-    long inDay = count(agent, "DAY", day);
+    UUID supplier = agent instanceof AgentPrincipal.SupplierKey key ? key.supplierId() : null;
+    long inMinute = count(agent.limitedAs(), supplier, "MINUTE", minute);
+    long inDay = count(agent.limitedAs(), supplier, "DAY", day);
     if (agent instanceof AgentPrincipal.SupplierKey key) {
       agents.touchLastUsed(key.agentId(), now, now.minus(Duration.ofMinutes(1)));
     }
 
+    return decide(inMinute, perMinute, inDay, perDay, now);
+  }
+
+  /**
+   * Counts one call from this network in the storefront, where nobody has an account (ADR 0035).
+   *
+   * @param network a hash, never the address
+   */
+  @Transactional
+  public Decision admitNetwork(String network, int perMinute, int perDay, Instant now) {
+    UUID name = UUID.nameUUIDFromBytes(("shop:" + network).getBytes(StandardCharsets.UTF_8));
+    Instant minute = now.truncatedTo(ChronoUnit.MINUTES);
+    Instant day = now.truncatedTo(ChronoUnit.DAYS);
+    return decide(
+        count(name, null, "MINUTE", minute), perMinute, count(name, null, "DAY", day), perDay, now);
+  }
+
+  private static Decision decide(
+      long inMinute, int perMinute, long inDay, int perDay, Instant now) {
     long wait = 0;
     if (inMinute > perMinute) {
-      wait = Math.max(wait, secondsUntil(now, minute.plus(Duration.ofMinutes(1))));
+      Instant end = now.truncatedTo(ChronoUnit.MINUTES).plus(Duration.ofMinutes(1));
+      wait = secondsUntil(now, end);
     }
     if (inDay > perDay) {
-      wait = Math.max(wait, secondsUntil(now, day.plus(Duration.ofDays(1))));
+      Instant end = now.truncatedTo(ChronoUnit.DAYS).plus(Duration.ofDays(1));
+      wait = Math.max(wait, secondsUntil(now, end));
     }
     return new Decision(wait == 0, wait);
   }
@@ -88,14 +113,11 @@ public class AgentCallGate {
         .update();
   }
 
-  private long count(AgentPrincipal agent, String kind, Instant start) {
+  private long count(UUID agent, @Nullable UUID supplier, String kind, Instant start) {
     Long count =
         jdbc.sql(COUNT)
-            .param("agent", agent.limitedAs())
-            .param(
-                "supplier",
-                agent instanceof AgentPrincipal.SupplierKey key ? key.supplierId() : null,
-                Types.OTHER)
+            .param("agent", agent)
+            .param("supplier", supplier, Types.OTHER)
             .param("kind", kind)
             .param("start", at(start))
             .query(Long.class)

@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { SiteInfo } from '../../../core/site/site-info';
-import { pageMeta } from '../page-meta';
+import { pageMeta } from '../../../core/site/page-meta';
 
 @Component({ selector: 'app-contact', templateUrl: './contact.html' })
 export class Contact {

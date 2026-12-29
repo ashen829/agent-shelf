@@ -66,5 +66,6 @@ export interface ListingResponse {
    */
   visibleFields: number;
   visitorsAllowed: boolean;
+  visitorsSeePrices: boolean;
   website?: (string | null);
 }

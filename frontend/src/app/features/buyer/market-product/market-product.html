@@ -34,7 +34,7 @@
           @for (f of p.fields; track f.label) {
             <div>
               <dt>{{ f.label }}</dt>
-              <dd class="text">{{ shown(f) }}</dd>
+              <dd class="text">{{ fieldText(f) }}</dd>
             </div>
           }
           @if (p.location) {

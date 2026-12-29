@@ -29,6 +29,10 @@ fi
 export AGENTSHELF_ENRICHMENT_ENABLED=true
 export AGENTSHELF_MCP_ENABLED=true
 export AGENTSHELF_MARKETPLACE_ENABLED=true
+# The public shop. All tests come from one address.
+export AGENTSHELF_STOREFRONT_ENABLED=true
+export AGENTSHELF_STOREFRONT_LIMIT_PER_MINUTE=2000
+export AGENTSHELF_STOREFRONT_LIMIT_PER_DAY=1000000
 # The chat answers with a built-in fake model (E2eChatModel).
 export AGENTSHELF_CHAT_ENABLED=true
 export AGENTSHELF_CHAT_VISITORS_ENABLED=true

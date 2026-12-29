@@ -3,6 +3,7 @@ package com.agentshelf.catalog.internal.application;
 import com.agentshelf.catalog.CatalogSearch;
 import com.agentshelf.catalog.CategoryInfo;
 import com.agentshelf.catalog.MarketplaceCategory;
+import com.agentshelf.catalog.MarketplaceChoice;
 import com.agentshelf.catalog.MarketplaceProduct;
 import com.agentshelf.catalog.MarketplaceScope;
 import com.agentshelf.catalog.ProductDetails;
@@ -73,46 +74,47 @@ public class MarketplaceSearch {
   }
 
   public Page<MarketplaceProduct> search(
-      MarketplaceScope scope, CatalogSearch query, @Nullable String currency, int page, int size) {
+      MarketplaceScope scope, CatalogSearch query, MarketplaceChoice choice, int page, int size) {
     PageRequest pageable = PageRequest.of(page, size);
     if (scope.suppliers().isEmpty()) {
       return Page.empty(pageable);
     }
     limitQueries();
-    Matches matches = matches(scope, query, currency);
+    Matches matches = matches(scope, query, choice);
     if (matches == null) {
       return Page.empty(pageable);
     }
     CatalogSearch.Near near = query.near();
     // Suppliers take turns inside each group: everyone's best match, then everyone's second.
+    String published = "in_name DESC, in_stock DESC, turn, tie, id";
     String order =
-        near != null && !matches.hasWords()
-            ? "distance, tie, id"
-            : scope.stockShown()
-                ? "in_name DESC, in_stock DESC, turn, tie, id"
-                : "in_name DESC, turn, tie, id";
-    String group = scope.stockShown() ? "supplier_id, in_name, in_stock" : "supplier_id, in_name";
+        switch (choice.order()) {
+          case BEST_MATCH -> near != null && !matches.hasWords() ? "distance, tie, id" : published;
+          case PRICE_LOW -> "price ASC NULLS LAST, " + published;
+          case PRICE_HIGH -> "price DESC NULLS LAST, " + published;
+          case NEWEST -> "created_at DESC, tie, id";
+        };
     record Row(MarketplaceProduct product, long total) {}
     List<Row> rows =
         jdbc.sql(
                 matches.sql()
                     + """
                     , ranked AS (
-                        SELECT m.*, row_number() OVER (
-                            PARTITION BY %2$s ORDER BY tie, id) AS turn
+                        SELECT m.*, count(*) OVER () AS total, row_number() OVER (
+                            PARTITION BY supplier_id, in_name, in_stock ORDER BY tie, id) AS turn
                         FROM matches m
+                    ), page AS (
+                        SELECT * FROM ranked ORDER BY %1$s LIMIT :size OFFSET :skip
                     ), chosen AS (
-                        SELECT r.*, row_number() OVER (ORDER BY %1$s) AS place, count(*) OVER () AS total
-                        FROM ranked r
-                        ORDER BY %1$s
-                        LIMIT :size OFFSET :skip
+                        -- Numbered after the page is cut: all matches need not be sorted for it.
+                        SELECT page.*, row_number() OVER (ORDER BY %1$s) AS place FROM page
                     )
                     SELECT p.supplier_id, p.id, p.sku, p.name, p.category, p.unit, p.price_amount,
-                           p.price_currency, c.in_stock, c.distance, c.total
+                           p.price_currency, p.stock_qty > 0 AS in_stock, c.distance, c.total
                     FROM chosen c JOIN catalog.product p ON p.id = c.id
                     ORDER BY c.place
                     """
-                        .formatted(order, group))
+                        .formatted(order))
             .params(matches.params())
             .param("size", size)
             .param("skip", pageable.getOffset())
@@ -151,6 +153,45 @@ public class MarketplaceSearch {
         .list();
   }
 
+  /** Each supplier's newest active products (index product_supplier_newest_ix). */
+  public List<MarketplaceProduct> newest(MarketplaceScope scope, int perSupplier) {
+    if (scope.suppliers().isEmpty()) {
+      return List.of();
+    }
+    return jdbc.sql(
+            """
+            SELECT p.*
+            FROM unnest(:suppliers) AS s(id) CROSS JOIN LATERAL (
+                SELECT supplier_id, id, sku, name, category, unit, price_amount, price_currency,
+                       stock_qty > 0 AS in_stock
+                FROM catalog.product
+                WHERE supplier_id = s.id AND status = 'ACTIVE'
+                ORDER BY created_at DESC, id
+                LIMIT :size
+            ) p
+            """)
+        .param("suppliers", uuids(scope.suppliers()))
+        .param("size", perSupplier)
+        .query((rs, i) -> shown(scope, rs, null))
+        .list();
+  }
+
+  public List<String> currencies(MarketplaceScope scope) {
+    if (scope.pricesShown().isEmpty()) {
+      return List.of();
+    }
+    limitQueries();
+    return jdbc.sql(
+            """
+            SELECT DISTINCT price_currency FROM catalog.product
+            WHERE supplier_id = ANY(:suppliers) AND status = 'ACTIVE'
+            ORDER BY price_currency
+            """)
+        .param("suppliers", uuids(scope.pricesShown()))
+        .query((rs, i) -> rs.getString("price_currency"))
+        .list();
+  }
+
   /** The product in this row, without its price if the supplier hides prices. */
   private static MarketplaceProduct shown(
       MarketplaceScope scope, ResultSet rs, @Nullable Double distanceKm) throws SQLException {
@@ -175,7 +216,7 @@ public class MarketplaceSearch {
 
   /** Null when nothing can match, such as an unknown category. */
   private @Nullable Matches matches(
-      MarketplaceScope scope, CatalogSearch query, @Nullable String currency) {
+      MarketplaceScope scope, CatalogSearch query, MarketplaceChoice choice) {
     Map<String, Object> params = new LinkedHashMap<>();
     List<String> where = new ArrayList<>();
     Set<UUID> suppliers = new HashSet<>(scope.suppliers());
@@ -202,15 +243,39 @@ public class MarketplaceSearch {
       throw new DomainException("Choose a category to filter by its fields.", "category");
     }
 
-    if (query.maxPrice() != null) {
-      if (currency == null) {
-        throw new DomainException("Give the currency of maxPrice, like USD.", "currency");
+    boolean byPrice =
+        choice.order() == MarketplaceChoice.Order.PRICE_LOW
+            || choice.order() == MarketplaceChoice.Order.PRICE_HIGH;
+    boolean limited = query.maxPrice() != null || choice.minPrice() != null;
+    if (limited || byPrice) {
+      if (choice.currency() == null) {
+        throw new DomainException("Give the currency of the prices, like USD.", "currency");
       }
+      params.put("currency", choice.currency());
+    }
+    if (limited) {
       suppliers.retainAll(scope.pricesShown());
+      where.add("p.price_currency = :currency");
+    }
+    if (query.maxPrice() != null) {
       params.put("maxPrice", query.maxPrice());
-      params.put("currency", currency);
-
-      where.add("p.price_currency = :currency AND p.price_amount <= :maxPrice");
+      where.add("p.price_amount <= :maxPrice");
+    }
+    if (choice.minPrice() != null) {
+      params.put("minPrice", choice.minPrice());
+      where.add("p.price_amount >= :minPrice");
+    }
+    if (choice.inStockOnly()) {
+      suppliers.retainAll(scope.stockShown());
+      where.add("p.stock_qty > 0");
+    }
+    // A hidden price takes no part in the order.
+    String price = "cast(NULL as numeric)";
+    if (byPrice) {
+      params.put("priced", uuids(scope.pricesShown()));
+      price =
+          "CASE WHEN p.supplier_id = ANY(:priced) AND p.price_currency = :currency"
+              + " THEN p.price_amount END";
     }
 
     String distance = "cast(NULL as float8)";
@@ -226,14 +291,17 @@ public class MarketplaceSearch {
     }
 
     params.put("suppliers", uuids(suppliers));
+    params.put("stocked", uuids(scope.stockShown()));
     // A mix of the product and the day: the same all day, so pages fit together, and no one is
-    // always first.
-    params.put("day", LocalDate.now(ZoneOffset.UTC).toString());
+    // always first. PostgreSQL's own hash is far quicker than md5 over a whole catalog.
+    params.put("day", LocalDate.now(ZoneOffset.UTC).toEpochDay());
     String sql =
         """
         WITH matches AS (
-            SELECT p.id, p.supplier_id, p.stock_qty > 0 AS in_stock, %s AS in_name,
-                   %s AS distance, md5(cast(p.id as text) || :day) AS tie
+            SELECT p.id, p.supplier_id, p.created_at, %s AS in_name, %s AS distance,
+                   -- Where stock is hidden, every product counts the same.
+                   p.stock_qty > 0 OR p.supplier_id <> ALL(:stocked) AS in_stock,
+                   %s AS price, uuid_hash_extended(p.id, :day) AS tie
             FROM catalog.product p
             WHERE %s
         )
@@ -241,6 +309,7 @@ public class MarketplaceSearch {
             .formatted(
                 inName.isEmpty() ? "false" : String.join(" AND ", inName),
                 distance,
+                price,
                 String.join("\n  AND ", where));
     return new Matches(sql, params, !words.isEmpty());
   }
@@ -478,7 +547,6 @@ public class MarketplaceSearch {
         });
   }
 
-  /** A PostgreSQL array literal, bound as one parameter however many suppliers there are. */
   /**
    * A real {@code uuid[]}. Sent as text and cast, PostgreSQL would read the list again for every
    * row.
@@ -490,14 +558,16 @@ public class MarketplaceSearch {
   }
 
   /**
-   * For this transaction: a time limit, so a few buyers can't hold every connection, and plans made
-   * for the values at hand, because one letter and a whole product name need different ones.
+   * For this transaction: a time limit, so a few buyers can't hold every connection, plans made for
+   * the values at hand, because one letter and a whole product name need different ones, and enough
+   * memory to sort a large catalog without the disk.
    */
   private void limitQueries() {
     jdbc.sql(
             "SELECT set_config('statement_timeout', '"
                 + TIME_LIMIT.toMillis()
-                + "', true), set_config('plan_cache_mode', 'force_custom_plan', true)")
+                + "', true), set_config('plan_cache_mode', 'force_custom_plan', true),"
+                + " set_config('work_mem', '16MB', true)")
         .query()
         .singleRow();
   }

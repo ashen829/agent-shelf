@@ -280,6 +280,22 @@ Done when:
 - The spending limit holds in a test with many questions at once, and the average cost per question is measured.
 - The legal texts that cover the chat are approved.
 
+## M12: Public storefront
+Status: built, off by default (`AGENTSHELF_STOREFRONT_ENABLED`, ADR 0035). Decided by the owner on 2026-12-29: like a large
+online shop, without payments. Open: real product photos, and suppliers who allow visitors.
+
+Scope:
+- A shop home page, categories with pictures, a product grid with filters and sorting, product and supplier pages, open
+  to everyone.
+- Suppliers choose whether visitors see their prices.
+
+Later, each its own decision: saved products, "request again", messages and reviews; then orders and payments.
+
+Done when:
+- A visitor finds a product by category or words, opens it, and asks for a quote after signing up.
+- No hidden price, stock or supplier can be seen or worked out from filters or order (tests).
+- The pages meet WCAG 2.2 AA and work on a phone; search answers in under 300 ms (p95) over 100,000 products.
+
 ## Follow-ups from M0 (planned, not forgotten)
 - ~~Throttle failed dashboard logins~~ (issue #8): done in M6 slice 2a, ADR 0016.
 - ~~Email verification, so sign-up stops revealing registered emails~~: done in M6 slice 2b

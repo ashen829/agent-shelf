@@ -2,10 +2,12 @@ package com.agentshelf.agentgateway.internal.application;
 
 import com.agentshelf.catalog.CatalogSearch;
 import com.agentshelf.rules.PriceCalculator;
+import com.agentshelf.shared.CurrencyCode;
 import com.agentshelf.shared.DomainException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -30,7 +32,7 @@ final class AgentInputs {
     String text = request.query() == null ? "" : text(request.query(), "query", MAX_QUERY);
     String category =
         request.category() == null ? "" : text(request.category(), "category", MAX_CATEGORY);
-    BigDecimal ceiling = request.maxPrice() == null ? null : price(request.maxPrice());
+    BigDecimal ceiling = request.maxPrice() == null ? null : price(request.maxPrice(), "maxPrice");
     CatalogSearch.Near near = near(request);
     if (text.isEmpty() && category.isEmpty() && near == null) {
       throw new DomainException(
@@ -131,7 +133,7 @@ final class AgentInputs {
   }
 
   /** A price for one unit as plain decimal text, above 0 and at most 4 decimal places. */
-  private static BigDecimal price(String value) {
+  static BigDecimal price(String value, String field) {
     String tidy = value.strip();
     if (PRICE_TEXT.matcher(tidy).matches()) {
       BigDecimal price = new BigDecimal(tidy);
@@ -140,10 +142,18 @@ final class AgentInputs {
       }
     }
     throw new DomainException(
-        "maxPrice must be a plain number above 0 with at most 4 decimals, like 12.50.");
+        field + " must be a plain number above 0 with at most 4 decimals, like 12.50.");
   }
 
-  private static String text(String value, String field, int max) {
+  static String currency(String value) {
+    String code = value.strip().toUpperCase(Locale.ROOT);
+    if (!CurrencyCode.isValid(code)) {
+      throw new DomainException("currency must be a three-letter code like USD.");
+    }
+    return code;
+  }
+
+  static String text(String value, String field, int max) {
     String tidy = value.strip();
     if (tidy.length() > max) {
       throw new DomainException(field + " must be at most " + max + " characters.");

@@ -1,0 +1,34 @@
+<ul>
+  @for (p of products(); track p.id) {
+    <li>
+      <app-product-photo [url]="p.thumbnailUrl" />
+      <div class="text">
+        <a
+          class="name"
+          [routerLink]="[path(), p.id]"
+          [queryParamsHandling]="keepQuery()"
+          [title]="p.name"
+          >{{ p.name }}</a
+        >
+        @if (price(p); as amount) {
+          <p class="price">
+            <strong>{{ amount }}</strong>{{ p.unit ? ' / ' + p.unit : '' }}
+          </p>
+          @if (lower(p); as less) {
+            <p class="quiet">From {{ less }} for larger quantities</p>
+          }
+        } @else {
+          <p class="price"><strong>Price by quote</strong></p>
+        }
+        @if (p.supplier; as s) {
+          <p class="quiet supplier">{{ s.name }}{{ placeName(s) ? ' · ' + placeName(s) : '' }}</p>
+        }
+        @if (p.inStock === true) {
+          <app-status-chip tone="success">In stock</app-status-chip>
+        } @else if (p.inStock === false) {
+          <app-status-chip>Out of stock</app-status-chip>
+        }
+      </div>
+    </li>
+  }
+</ul>

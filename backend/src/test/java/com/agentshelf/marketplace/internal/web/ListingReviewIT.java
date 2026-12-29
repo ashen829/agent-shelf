@@ -60,7 +60,7 @@ class ListingReviewIT {
             {"name": "%s", "website": "example.com", "registrationNumber": "PV 1",
              "summary": "Pipes.", "city": "Colombo", "country": "LK",
              "contactEmail": "sales@example.com", "pricesVisible": false, "stockVisible": false,
-             "locationsVisible": false, "visitorsAllowed": false, "version": %s}
+             "locationsVisible": false, "visitorsAllowed": false, "visitorsSeePrices": false, "version": %s}
             """
                 .formatted(companyName, version));
     assertThat(saved.statusCode()).as(saved.body()).isEqualTo(200);

@@ -1,10 +1,20 @@
-import { afterNextRender, Component, inject } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { afterNextRender, Component, computed, inject } from '@angular/core';
+import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  IsActiveMatchOptions,
+  NavigationEnd,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
+import { filter, map } from 'rxjs';
 import { SiteInfo } from '../../../core/site/site-info';
 import { Brand } from '../../../shared/brand/brand';
 
-/** The public website's header and footer (ADR 0031). */
+/** The public website's header and footer (ADR 0031), with the shop's search (ADR 0035). */
 @Component({
   selector: 'app-website-shell',
   imports: [Brand, MatButtonModule, RouterLink, RouterLinkActive, RouterOutlet],
@@ -13,15 +23,62 @@ import { Brand } from '../../../shared/brand/brand';
 })
 export class WebsiteShell {
   private readonly info = inject(SiteInfo);
+  private readonly router = inject(Router);
+  private readonly window = inject(DOCUMENT).defaultView;
   protected readonly site = this.info.site;
-  protected readonly pages = [
-    { path: '/for-suppliers', label: 'For suppliers' },
+  /** Open until the server says otherwise, because the pages are built without asking it. */
+  protected readonly shop = computed(() => this.site()?.shopOpen !== false);
+  protected readonly pages = computed(() => [
+    ...(this.shop()
+      ? [
+          { path: '/shop', label: 'All products' },
+          { path: '/shop/categories', label: 'Categories' },
+          { path: '/shop/suppliers', label: 'Suppliers' },
+        ]
+      : []),
+    ...(this.site()?.chatForVisitors ? [{ path: '/chat', label: 'Chat' }] : []),
     { path: '/for-buyers', label: 'For buyers' },
-    { path: '/how-results-work', label: 'How results work' },
-  ];
+    { path: '/for-suppliers', label: 'For suppliers' },
+  ]);
+  protected readonly exact: IsActiveMatchOptions = {
+    paths: 'exact',
+    queryParams: 'ignored',
+    fragment: 'ignored',
+    matrixParams: 'ignored',
+  };
+
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
+  /** What the results on the screen were searched with. */
+  protected readonly words = computed(() => {
+    const tree = this.router.parseUrl(this.url());
+    const q: unknown = tree.queryParams['q'];
+    return this.url().startsWith('/shop?') && typeof q === 'string' ? q : '';
+  });
 
   constructor() {
     // Only in the browser: the pages are built without a server to ask.
     afterNextRender(() => void this.info.load());
+    // A new page starts at its top. Going back is left to the browser, which knows where one was.
+    this.router.events
+      .pipe(
+        filter((e) => e instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe((e) => {
+        if (e.id > 1 && this.router.currentNavigation()?.trigger === 'imperative') {
+          this.window?.scrollTo(0, 0);
+        }
+      });
+  }
+
+  protected search(event: Event, text: string): void {
+    event.preventDefault();
+    void this.router.navigate(['/shop'], { queryParams: { q: text.trim() || null } });
   }
 }

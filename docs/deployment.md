@@ -66,6 +66,7 @@ A server, database, buckets and keys of its own. Copy nothing but the images. In
 | `SITE_*_URL`, `SITE_*_VERSION` | Empty, or test texts | The approved texts, before the first sign-up |
 | `SITE_SECURITY_EMAIL` | Empty | An address somebody reads every day |
 | `MARKETPLACE_ENABLED` | `true` | `true` once the legal texts are set |
+| `STOREFRONT_ENABLED` | `true` | `true` once suppliers allow visitors |
 | `CHAT_ENABLED` | `true`, with a small `CHAT_MONTHLY_BUDGET_USD` | `true` once the legal texts cover the chat |
 | `CHAT_VISITORS_ENABLED` | `true` | `true` once suppliers allow visitors; start with buyers only |
 | Demo data | Allowed | Never |

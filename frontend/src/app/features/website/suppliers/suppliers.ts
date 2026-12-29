@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
-import { pageMeta } from '../page-meta';
+import { pageMeta } from '../../../core/site/page-meta';
 
 @Component({
   selector: 'app-suppliers',

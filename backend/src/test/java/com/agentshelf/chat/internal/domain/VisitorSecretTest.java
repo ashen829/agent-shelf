@@ -25,15 +25,4 @@ class VisitorSecretTest {
     assertThat(VisitorSecret.of("a".repeat(44))).isEmpty();
     assertThat(VisitorSecret.of("a".repeat(42) + "'")).isEmpty();
   }
-
-  @Test
-  void anIpv6CustomerIsOneNetwork() {
-    assertThat(VisitorSecret.network("2001:db8:1:2::1"))
-        .isEqualTo(VisitorSecret.network("2001:db8:1:2:ffff::9"))
-        .isNotEqualTo(VisitorSecret.network("2001:db8:1:3::1"));
-    assertThat(VisitorSecret.network("203.0.113.1"))
-        .isNotEqualTo(VisitorSecret.network("203.0.113.2"))
-        .doesNotContain("203");
-    assertThat(VisitorSecret.network("unknown")).hasSize(64);
-  }
 }

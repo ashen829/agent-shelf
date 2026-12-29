@@ -1,7 +1,11 @@
 User-agent: *
 Allow: /
+# Pages are drawn in the browser with these.
+Allow: /api/v1/shop/
+Allow: /api/v1/site
 Disallow: /api/
 Disallow: /admin
 Disallow: /oauth2/
 
 Sitemap: https://site.invalid/sitemap.xml
+Sitemap: https://site.invalid/shop/sitemap.xml
