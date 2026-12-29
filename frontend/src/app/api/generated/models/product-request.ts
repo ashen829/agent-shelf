@@ -29,6 +29,11 @@ export interface ProductRequest {
   unit?: (string | null);
 
   /**
+   * The same text on products of one category makes them variants of each other. Replaced on every save: leave out for none
+   */
+  variantGroup?: (string | null);
+
+  /**
    * Required when editing: the version you loaded, to detect lost updates
    */
   version?: (number | null);

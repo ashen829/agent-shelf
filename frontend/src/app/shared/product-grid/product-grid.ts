@@ -1,5 +1,7 @@
-import { Component, input } from '@angular/core';
+import { Component, inject, input } from '@angular/core';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { QueryParamsHandling, RouterLink } from '@angular/router';
+import { Comparison } from '../../core/compare/comparison';
 import { formatPrice } from '../money';
 import { placeName } from '../place';
 import { ProductPhoto } from '../product-photo/product-photo';
@@ -23,6 +25,8 @@ export interface GridProduct {
   inStock?: boolean | null;
   /** The smallest quantity sold; null: no minimum. */
   minOrderQty?: number | null;
+  /** How many variants the card stands for; null: only this product. */
+  variants?: number | null;
   thumbnailUrl?: string | null;
   supplier?: { name: string; city?: string | null; country?: string | null } | null;
 }
@@ -30,7 +34,7 @@ export interface GridProduct {
 /** Products as cards with a photo, for the shop and for signed-in buyers. */
 @Component({
   selector: 'app-product-grid',
-  imports: [ProductPhoto, RouterLink, StatusChip],
+  imports: [MatCheckboxModule, ProductPhoto, RouterLink, StatusChip],
   templateUrl: './product-grid.html',
   styleUrl: './product-grid.scss',
 })
@@ -41,6 +45,10 @@ export class ProductGrid {
   /** "preserve" lets the product page lead back to the same results. */
   readonly keepQuery = input<QueryParamsHandling>('');
 
+  /** Whether products can be chosen for comparing; the page then shows the compare bar too. */
+  readonly comparable = input(false);
+
+  protected readonly comparison = inject(Comparison);
   protected readonly placeName = placeName;
 
   protected price(p: GridProduct): string | null {

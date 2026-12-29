@@ -43,6 +43,12 @@ const website: Routes = [
       import('./features/shop/categories/shop-categories').then((m) => m.ShopCategories),
   },
   {
+    path: 'shop/compare',
+    title: 'Compare products · AgentShelf',
+    data: { audience: 'visitor' },
+    loadComponent: () => import('./features/compare/compare-page').then((m) => m.ComparePage),
+  },
+  {
     path: 'shop/products/:id',
     title: 'Product · AgentShelf',
     loadComponent: () => import('./features/shop/product/shop-product').then((m) => m.ShopProduct),
@@ -224,6 +230,12 @@ const app: Routes = [
         title: 'Product · AgentShelf',
         loadComponent: () =>
           import('./features/buyer/market-product/market-product').then((m) => m.MarketProduct),
+      },
+      {
+        path: 'compare',
+        title: 'Compare products · AgentShelf',
+        data: { audience: 'buyer' },
+        loadComponent: () => import('./features/compare/compare-page').then((m) => m.ComparePage),
       },
       {
         path: 'request',

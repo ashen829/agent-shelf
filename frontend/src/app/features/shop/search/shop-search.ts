@@ -12,6 +12,7 @@ import { ShopApi } from '../../../api/generated/services';
 import { toProblem } from '../../../core/errors/problem';
 import { SiteInfo } from '../../../core/site/site-info';
 import { PRICE_PATTERN } from '../../../shared/money';
+import { CompareBar } from '../../../shared/compare-bar/compare-bar';
 import { branchOf, categoryTree } from '../../../shared/category-tree';
 import { detailChips } from '../../../shared/detail-filters/chosen-details';
 import { DetailFilters } from '../../../shared/detail-filters/detail-filters';
@@ -50,6 +51,7 @@ interface Filters {
 @Component({
   selector: 'app-shop-search',
   imports: [
+    CompareBar,
     DetailFilters,
     MatButtonModule,
     MatCheckboxModule,

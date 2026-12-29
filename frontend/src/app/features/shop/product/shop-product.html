@@ -88,7 +88,19 @@
         } @else if (p.inStock === false) {
           <app-status-chip>Out of stock</app-status-chip>
         }
+        @if (p.variants; as variants) {
+          <app-variant-picker [variants]="variants" [current]="p.id" />
+        }
         <a mat-flat-button class="ask" [routerLink]="['/buyer/products', p.id]">Ask for a quote</a>
+        <button
+          mat-button
+          type="button"
+          class="compare"
+          [disabled]="comparison.full() && !comparison.has(p.id)"
+          (click)="comparison.toggle(p)"
+        >
+          {{ comparison.has(p.id) ? 'Remove from comparison' : 'Compare' }}
+        </button>
         <p class="quiet">
           With a free buyer account. You pay nothing here: the supplier answers with a price, and
           you agree directly.
@@ -151,8 +163,9 @@
     @if (similar.hasValue() && similar.value().items.length > 0) {
       <section aria-labelledby="similar">
         <h2 id="similar">Similar products</h2>
-        <app-product-grid [products]="similar.value().items" />
+        <app-product-grid [products]="similar.value().items" [comparable]="true" />
       </section>
     }
+    <app-compare-bar />
   }
 </div>

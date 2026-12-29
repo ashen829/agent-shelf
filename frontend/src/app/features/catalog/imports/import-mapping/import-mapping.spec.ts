@@ -93,6 +93,7 @@ describe('ImportMapping', () => {
         price: 2,
         stockQty: 3,
         minOrderQty: null,
+        variantGroup: null,
         unit: null,
         category: null,
         description: null,

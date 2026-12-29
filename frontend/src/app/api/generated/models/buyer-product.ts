@@ -6,6 +6,7 @@ import { BuyerMoney } from '../models/buyer-money';
 import { BuyerPhoto } from '../models/buyer-photo';
 import { BuyerQuantityPrice } from '../models/buyer-quantity-price';
 import { BuyerSupplier } from '../models/buyer-supplier';
+import { BuyerVariants } from '../models/buyer-variants';
 import { BuyerVideo } from '../models/buyer-video';
 export interface BuyerProduct {
 
@@ -42,5 +43,10 @@ export interface BuyerProduct {
   supplierSummary?: (string | null);
   supplierWebsite?: (string | null);
   unit?: (string | null);
+
+  /**
+   * This product and its variants; null: it has none
+   */
+  variants?: BuyerVariants;
   videos: Array<BuyerVideo>;
 }

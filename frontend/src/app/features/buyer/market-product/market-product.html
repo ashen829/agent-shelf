@@ -10,6 +10,15 @@
 } @else if (product.hasValue()) {
   @let p = product.value();
   <app-page-header [title]="p.name" [description]="p.category ?? undefined">
+    <button
+      actions
+      mat-stroked-button
+      type="button"
+      [disabled]="comparison.full() && !comparison.has(p.id)"
+      (click)="comparison.toggle(p)"
+    >
+      {{ comparison.has(p.id) ? 'Remove from comparison' : 'Compare' }}
+    </button>
     <button actions mat-stroked-button type="button" [disabled]="busy()" (click)="toggleSaved(p)">
       {{ saved() ? 'Remove from saved' : 'Save for later' }}
     </button>
@@ -123,6 +132,14 @@
       @if (p.minOrderQty) {
         <p>Minimum order: {{ p.minOrderQty }}{{ p.unit ? ' ' + p.unit : '' }}</p>
       }
+      @if (p.variants; as variants) {
+        <app-variant-picker
+          [variants]="variants"
+          [current]="p.id"
+          path="/buyer/products"
+          keepQuery="preserve"
+        />
+      }
       <form (submit)="$event.preventDefault(); add(p)">
         <mat-form-field>
           <mat-label>Quantity{{ p.unit ? ' (' + p.unit + ')' : '' }}</mat-label>
@@ -167,6 +184,7 @@
       }
     </app-panel>
   </div>
+  <app-compare-bar path="/buyer/compare" />
   <button mat-button type="button" class="report" [disabled]="busy()" (click)="report(p)">
     Report this product
   </button>

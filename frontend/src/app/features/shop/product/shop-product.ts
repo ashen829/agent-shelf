@@ -4,6 +4,9 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { ShopApi } from '../../../api/generated/services';
 import { toProblem } from '../../../core/errors/problem';
+import { CompareBar } from '../../../shared/compare-bar/compare-bar';
+import { VariantPicker } from '../../../shared/variant-picker/variant-picker';
+import { Comparison } from '../../../core/compare/comparison';
 import { fieldText } from '../../../shared/field-text';
 import { formatPrice } from '../../../shared/money';
 import { placeName } from '../../../shared/place';
@@ -17,6 +20,8 @@ import { lateMeta } from '../../../core/site/page-meta';
 @Component({
   selector: 'app-shop-product',
   imports: [
+    CompareBar,
+    VariantPicker,
     MatButtonModule,
     MatProgressBarModule,
     ProductGrid,
@@ -48,6 +53,7 @@ export class ShopProduct {
   /** Which photo is shown large; another product starts with its first. */
   protected readonly shown = linkedSignal({ source: this.id, computation: () => 0 });
 
+  protected readonly comparison = inject(Comparison);
   protected readonly fieldText = fieldText;
   protected readonly formatPrice = formatPrice;
   protected readonly placeName = placeName;

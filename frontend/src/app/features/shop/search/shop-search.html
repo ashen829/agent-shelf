@@ -165,7 +165,8 @@
         </div>
       } @else if (page(); as p) {
         @if (p.items.length > 0) {
-          <app-product-grid [products]="p.items" />
+          <app-product-grid [products]="p.items" [comparable]="true" />
+          <app-compare-bar />
           <mat-paginator
             [length]="reachable(p.totalItems, p.size)"
             [pageIndex]="p.page"

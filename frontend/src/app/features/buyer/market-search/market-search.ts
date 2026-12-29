@@ -21,6 +21,7 @@ import { toProblem } from '../../../core/errors/problem';
 import { SiteInfo } from '../../../core/site/site-info';
 import { PageHeader } from '../../../shared/page-header/page-header';
 import { Panel } from '../../../shared/panel/panel';
+import { CompareBar } from '../../../shared/compare-bar/compare-bar';
 import { categoryTree } from '../../../shared/category-tree';
 import { detailChips } from '../../../shared/detail-filters/chosen-details';
 import { DetailFilters } from '../../../shared/detail-filters/detail-filters';
@@ -38,6 +39,7 @@ const MAX_PAGES = 10;
 @Component({
   selector: 'app-market-search',
   imports: [
+    CompareBar,
     DetailFilters,
     MatAutocompleteTrigger,
     MatButtonModule,

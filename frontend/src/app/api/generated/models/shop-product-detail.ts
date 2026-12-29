@@ -4,6 +4,7 @@
 import { BuyerFieldValue } from '../models/buyer-field-value';
 import { BuyerMoney } from '../models/buyer-money';
 import { BuyerQuantityPrice } from '../models/buyer-quantity-price';
+import { BuyerVariants } from '../models/buyer-variants';
 import { BuyerVideo } from '../models/buyer-video';
 import { ShopPhoto } from '../models/shop-photo';
 import { ShopSupplier } from '../models/shop-supplier';
@@ -35,5 +36,10 @@ export interface ShopProductDetail {
   sku: string;
   supplier: ShopSupplier;
   unit?: (string | null);
+
+  /**
+   * This product and its variants; null: it has none
+   */
+  variants?: BuyerVariants;
   videos: Array<BuyerVideo>;
 }

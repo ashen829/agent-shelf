@@ -1,0 +1,67 @@
+<div [class.shop-page]="audience() === 'visitor'">
+  <h1>Compare products</h1>
+  @if (products.isLoading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading the products" />
+  }
+  @if (error(); as message) {
+    <div class="app-alert" role="alert">
+      <p>{{ message }}</p>
+      <button mat-stroked-button type="button" (click)="products.reload()">Try again</button>
+    </div>
+  } @else if (products.hasValue()) {
+    @if (gone() > 0) {
+      <p class="app-warning" role="status">
+        {{ gone() === 1 ? 'One product is' : gone() + ' products are' }} no longer offered here.
+      </p>
+    }
+    @if (columns().length === 0) {
+      <div class="app-empty">
+        <h2>Nothing to compare yet</h2>
+        <p>Tick “Compare” on up to 4 products, then open the comparison.</p>
+        <a mat-flat-button [routerLink]="search()">Find products</a>
+      </div>
+    } @else {
+      <div class="wrap" role="region" aria-label="Comparison" tabindex="0">
+        <table>
+          <thead>
+            <tr>
+              <td></td>
+              @for (p of columns(); track p.id) {
+                <th scope="col">
+                  <app-product-photo [url]="p.photo" />
+                  <a [routerLink]="[path(), p.id]">{{ p.name }}</a>
+                  <button
+                    mat-button
+                    type="button"
+                    [attr.aria-label]="'Remove ' + p.name"
+                    (click)="remove(p)"
+                  >
+                    Remove
+                  </button>
+                </th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.label + $index) {
+              <tr>
+                <th scope="row">{{ row.label }}</th>
+                @for (cell of row.cells; track $index) {
+                  <td>
+                    @if (cell) {
+                      {{ cell }}
+                    } @else {
+                      <span aria-hidden="true">–</span
+                      ><span class="visually-hidden">Not given</span>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p><a [routerLink]="search()">Find more products</a></p>
+    }
+  }
+</div>

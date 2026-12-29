@@ -30,4 +30,9 @@ export interface ShopProduct {
   supplier: BuyerSupplier;
   thumbnailUrl?: (string | null);
   unit?: (string | null);
+
+  /**
+   * How many variants it stands for; null: only itself
+   */
+  variants?: (number | null);
 }

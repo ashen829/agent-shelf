@@ -54,6 +54,8 @@ export type { BuyerSavedPage } from './models/buyer-saved-page';
 export type { BuyerSavedProduct } from './models/buyer-saved-product';
 export type { BuyerSignupRequest } from './models/buyer-signup-request';
 export type { BuyerSupplier } from './models/buyer-supplier';
+export type { BuyerVariant } from './models/buyer-variant';
+export type { BuyerVariants } from './models/buyer-variants';
 export type { BuyerVideo } from './models/buyer-video';
 export type { CategoryFieldDto } from './models/category-field-dto';
 export type { CategoryItem } from './models/category-item';

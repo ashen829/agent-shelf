@@ -154,6 +154,17 @@
             <mat-error>Enter a whole number from 1 to 10,000,000, or nothing.</mat-error>
           }
         </mat-form-field>
+        <mat-form-field>
+          <mat-label>Variant group</mat-label>
+          <input matInput formControlName="variantGroup" autocomplete="off" />
+          <mat-hint
+            >Optional. Give the sizes or colours of one product the same text, and buyers can switch
+            between them</mat-hint
+          >
+          @if (form.controls.variantGroup.invalid) {
+            <mat-error>Use at most 100 characters.</mat-error>
+          }
+        </mat-form-field>
       </div>
     </app-panel>
 

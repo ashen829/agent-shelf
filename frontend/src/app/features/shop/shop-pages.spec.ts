@@ -234,6 +234,24 @@ describe('Shop', () => {
     expect(main().querySelectorAll('app-product-grid li')).toHaveLength(2);
   });
 
+  it('says how many variants a card stands for, and collects products to compare', async () => {
+    sessionStorage.clear();
+    await open('/shop');
+    await answer('/options', OPTIONS);
+    await answer('/products', { ...PAGE, items: [{ ...PRICED, variants: 3 }, SILENT] });
+    expect(text()).toContain('3 variants');
+    expect(main().querySelector('app-compare-bar section')).toBeNull();
+
+    const boxes = main().querySelectorAll<HTMLInputElement>('app-product-grid input');
+    boxes[0].click();
+    harness.detectChanges();
+    expect(text()).toContain('1 of 4 chosen to compare. Choose one more.');
+    boxes[1].click();
+    harness.detectChanges();
+    const link = main().querySelector('app-compare-bar a');
+    expect(link?.getAttribute('href')).toBe('/shop/compare?ids=p1,p2');
+  });
+
   it('sorts by price in the first currency, and not at all when nobody shows prices', async () => {
     await open('/shop?sort=low');
     await answer('/options', OPTIONS);

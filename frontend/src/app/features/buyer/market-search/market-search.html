@@ -126,7 +126,13 @@
           {{ page.totalItems }} {{ page.totalItems === 1 ? 'product' : 'products' }}.
           <a routerLink="/how-results-work">How results are ordered</a>
         </p>
-        <app-product-grid [products]="page.items" path="/buyer/products" keepQuery="preserve" />
+        <app-product-grid
+          [products]="page.items"
+          path="/buyer/products"
+          keepQuery="preserve"
+          [comparable]="true"
+        />
+        <app-compare-bar path="/buyer/compare" />
         <mat-paginator
           [length]="reachable(page.totalItems, page.size)"
           [pageIndex]="page.page"

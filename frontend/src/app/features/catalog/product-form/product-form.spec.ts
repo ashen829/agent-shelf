@@ -131,6 +131,7 @@ describe('ProductForm', () => {
     await (await input('price')).setValue('0.0125');
     await (await input('stockQty')).setValue('120');
     await (await input('minOrderQty')).setValue('40');
+    await (await input('variantGroup')).setValue(' PVC pipe ');
     await (await loader.getHarness(MatButtonHarness.with({ text: 'Add product' }))).click();
 
     const request = http.expectOne('/api/v1/products');
@@ -144,6 +145,7 @@ describe('ProductForm', () => {
       price: '0.0125',
       stockQty: 120,
       minOrderQty: 40,
+      variantGroup: 'PVC pipe',
       attributes: {},
     });
     request.flush(SAVED, { status: 201, statusText: 'Created' });
@@ -152,7 +154,9 @@ describe('ProductForm', () => {
 
   it('keeps a product’s minimum order, and lets it be cleared but not be 0', async () => {
     const { loader, input, element, fixture } = await render(SAVED.id);
-    http.expectOne(`/api/v1/products/${SAVED.id}`).flush({ ...SAVED, minOrderQty: 40 });
+    http
+      .expectOne(`/api/v1/products/${SAVED.id}`)
+      .flush({ ...SAVED, minOrderQty: 40, variantGroup: 'Pipe' });
     await answerTemplate(fixture);
     const minimum = await input('minOrderQty');
     expect(await minimum.getValue()).toBe('40');
@@ -167,6 +171,7 @@ describe('ProductForm', () => {
     await save.click();
     const request = http.expectOne(`/api/v1/products/${SAVED.id}`);
     expect((request.request.body as ProductRequest).minOrderQty).toBeNull();
+    expect((request.request.body as ProductRequest).variantGroup).toBe('Pipe');
     request.flush(SAVED);
     await vi.waitFor(() => expect(navigateByUrl).toHaveBeenCalledWith('/catalog'));
   });
