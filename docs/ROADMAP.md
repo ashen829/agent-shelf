@@ -281,7 +281,8 @@ Done when:
 - The legal texts that cover the chat are approved.
 
 ## M12: Public storefront
-Status: in progress (ADR 0035). Decided by the owner on 2026-12-29: like a large online shop, without payments.
+Status: built, off by default (`AGENTSHELF_STOREFRONT_ENABLED`, ADR 0035). Decided by the owner on 2026-12-29: like a large
+online shop, without payments. Open: real product photos, and suppliers who allow visitors.
 
 Scope:
 - A shop home page, categories with pictures, a product grid with filters and sorting, product and supplier pages, open

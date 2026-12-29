@@ -65,6 +65,9 @@ class SecurityConfig {
                     "/.well-known/security.txt",
                     "/.well-known/openai-apps-challenge")
                 .permitAll()
+                // Search engines ask whether the sitemap changed before they fetch it.
+                .requestMatchers(HttpMethod.HEAD, "/api/v1/shop/sitemap.xml")
+                .permitAll()
                 // Only while visitors may chat (ADR 0034): known by a cookie, not by a login.
                 .requestMatchers("/api/v1/visitor/chats", "/api/v1/visitor/chats/**")
                 .permitAll()

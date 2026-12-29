@@ -213,6 +213,7 @@ class ShopIT {
     String sitemap = visitor.get(SHOP + "/sitemap.xml").body();
     assertThat(sitemap).contains("/shop/products/" + cheap + "</loc>", "/shop/suppliers/" + quiet);
     assertThat(sitemap).doesNotContain(forBuyers, buyersOnly.toString());
+    assertThat(visitor.head(SHOP + "/sitemap.xml").statusCode()).isEqualTo(200);
   }
 
   @Test

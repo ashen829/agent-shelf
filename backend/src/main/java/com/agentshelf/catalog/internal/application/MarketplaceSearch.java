@@ -100,14 +100,14 @@ public class MarketplaceSearch {
                 matches.sql()
                     + """
                     , ranked AS (
-                        SELECT m.*, row_number() OVER (
+                        SELECT m.*, count(*) OVER () AS total, row_number() OVER (
                             PARTITION BY supplier_id, in_name, in_stock ORDER BY tie, id) AS turn
                         FROM matches m
+                    ), page AS (
+                        SELECT * FROM ranked ORDER BY %1$s LIMIT :size OFFSET :skip
                     ), chosen AS (
-                        SELECT r.*, row_number() OVER (ORDER BY %1$s) AS place, count(*) OVER () AS total
-                        FROM ranked r
-                        ORDER BY %1$s
-                        LIMIT :size OFFSET :skip
+                        -- Numbered after the page is cut: all matches need not be sorted for it.
+                        SELECT page.*, row_number() OVER (ORDER BY %1$s) AS place FROM page
                     )
                     SELECT p.supplier_id, p.id, p.sku, p.name, p.category, p.unit, p.price_amount,
                            p.price_currency, p.stock_qty > 0 AS in_stock, c.distance, c.total
@@ -293,15 +293,15 @@ public class MarketplaceSearch {
     params.put("suppliers", uuids(suppliers));
     params.put("stocked", uuids(scope.stockShown()));
     // A mix of the product and the day: the same all day, so pages fit together, and no one is
-    // always first.
-    params.put("day", LocalDate.now(ZoneOffset.UTC).toString());
+    // always first. PostgreSQL's own hash is far quicker than md5 over a whole catalog.
+    params.put("day", LocalDate.now(ZoneOffset.UTC).toEpochDay());
     String sql =
         """
         WITH matches AS (
             SELECT p.id, p.supplier_id, p.created_at, %s AS in_name, %s AS distance,
                    -- Where stock is hidden, every product counts the same.
                    p.stock_qty > 0 OR p.supplier_id <> ALL(:stocked) AS in_stock,
-                   %s AS price, md5(cast(p.id as text) || :day) AS tie
+                   %s AS price, uuid_hash_extended(p.id, :day) AS tie
             FROM catalog.product p
             WHERE %s
         )
@@ -558,14 +558,16 @@ public class MarketplaceSearch {
   }
 
   /**
-   * For this transaction: a time limit, so a few buyers can't hold every connection, and plans made
-   * for the values at hand, because one letter and a whole product name need different ones.
+   * For this transaction: a time limit, so a few buyers can't hold every connection, plans made for
+   * the values at hand, because one letter and a whole product name need different ones, and enough
+   * memory to sort a large catalog without the disk.
    */
   private void limitQueries() {
     jdbc.sql(
             "SELECT set_config('statement_timeout', '"
                 + TIME_LIMIT.toMillis()
-                + "', true), set_config('plan_cache_mode', 'force_custom_plan', true)")
+                + "', true), set_config('plan_cache_mode', 'force_custom_plan', true),"
+                + " set_config('work_mem', '16MB', true)")
         .query()
         .singleRow();
   }

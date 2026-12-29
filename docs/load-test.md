@@ -69,6 +69,23 @@ distance. The summary shows each kind apart.
 
 ## Results
 
+### The public shop over 100,000 products (M12)
+2026-12-29, same laptop and backend size as below. 40 seconds after a 15-second warm-up, 2,000 calls at 50 per second,
+no errors. All 20 suppliers in the shop.
+
+| `shop.js` | p95 before | p95 after |
+|---|---|---|
+| All calls (the target: 300 ms) | 479 ms | **109 ms** |
+| Browsing everything, without words | **878 ms** | 125 ms |
+| Words | 302 ms | 52 ms |
+| Words with a price limit, cheapest first | 161 ms | 23 ms |
+| Home page / filters' choices | 267 / 287 ms | 42 / 66 ms |
+| Product / similar products | 174 / 208 ms | 10 / 31 ms |
+
+**The target is met.** Before, every match got an `md5` for the daily mix and all matches were sorted twice, on disk. Now
+it is PostgreSQL's own hash, one sort in memory, and only the page itself is numbered. Assistants' and buyers' searches use
+the same query.
+
 ### The chat next to the marketplace search (M11 slice 11f)
 2026-12-29, same laptop and backend size as below (2 CPUs, 1 GB). 18 visitors get answers all the time while
 buyers' assistants search at 50 calls per second; then 60 visitors ask at once. 2,230 requests, no errors.

@@ -100,6 +100,7 @@ for page in /shop '/shop?q=pipe' /shop/suppliers; do
 done
 get --head "$site/shopping" | grep -qi '^x-robots-tag: noindex' || fail "search engines may list any address"
 get "$site/shop/sitemap.xml" | grep -q "<loc>https://localhost[:0-9]*/shop/suppliers</loc>" || fail "no sitemap of the shop"
+get --head "$site/shop/sitemap.xml" | grep -q '^HTTP.* 200' || fail "the sitemap of the shop refuses HEAD"
 ok "the website is finished HTML that search engines may list"
 
 get "$site/.well-known/security.txt" | grep -qx "Contact: mailto:help@example.com" || fail "no security.txt"

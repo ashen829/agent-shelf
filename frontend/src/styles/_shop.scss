@@ -67,7 +67,8 @@
 // Categories as tiles with a photo.
 .shop-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  // Six in a row on a wide screen, so the home page's twelve fill two rows.
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
   gap: var(--app-space-4);
   margin: 0;
   padding: 0;
