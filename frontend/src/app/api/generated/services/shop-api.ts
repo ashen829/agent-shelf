@@ -9,6 +9,9 @@ import { BaseService } from '../base-service';
 import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
+import { DetailFilters } from '../models/detail-filters';
+import { getShopFilters } from '../fn/shop/get-shop-filters';
+import { GetShopFilters$Params } from '../fn/shop/get-shop-filters';
 import { getShopHome } from '../fn/shop/get-shop-home';
 import { GetShopHome$Params } from '../fn/shop/get-shop-home';
 import { getShopOptions } from '../fn/shop/get-shop-options';
@@ -42,6 +45,39 @@ import { SuggestInShop$Params } from '../fn/shop/suggest-in-shop';
 export class ShopApi extends BaseService {
   constructor(config: ApiConfiguration, http: HttpClient) {
     super(config, http);
+  }
+
+  /** Path part for operation `getShopFilters()` */
+  static readonly GetShopFiltersPath = '/api/v1/shop/filters';
+
+  /**
+   * What the products of a category can be narrowed by.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `getShopFilters()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  getShopFilters$Response(params: GetShopFilters$Params, context?: HttpContext): Promise<StrictHttpResponse<DetailFilters>> {
+    const obs = getShopFilters(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * What the products of a category can be narrowed by.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `getShopFilters$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  getShopFilters(params: GetShopFilters$Params, context?: HttpContext): Promise<DetailFilters> {
+    const resp = this.getShopFilters$Response(params, context);
+    return resp.then((r: StrictHttpResponse<DetailFilters>): DetailFilters => r.body);
   }
 
   /** Path part for operation `getShopHome()` */

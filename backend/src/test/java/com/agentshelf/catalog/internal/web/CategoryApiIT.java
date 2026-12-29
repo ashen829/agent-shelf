@@ -277,4 +277,117 @@ class CategoryApiIT {
         .formatted(
             name, String.join(",", fields), version == null ? "" : ",\"version\":" + version);
   }
+
+  private JsonNode under(String name, @Nullable String parentId) {
+    HttpResponse<String> created =
+        supplier.post("/api/v1/categories", placed(name, parentId, null));
+    assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+    return json(created);
+  }
+
+  private static String placed(String name, @Nullable String parentId, @Nullable Long version) {
+    return "{\"name\":\"%s\",\"parentId\":%s,\"version\":%s,\"fields\":[]}"
+        .formatted(name, parentId == null ? null : "\"" + parentId + "\"", version);
+  }
+
+  @Test
+  void aCategoryCanBeUnderAnotherOneAndIsCountedThere() {
+    String plumbing = under("Plumbing", null).path("id").asString();
+    JsonNode pipes = under("Pipes", plumbing);
+    assertThat(pipes.path("parentId").asString()).isEqualTo(plumbing);
+    assertThat(pipes.path("parentName").asString()).isEqualTo("Plumbing");
+    supplier.post("/api/v1/products", product("P-1", "5")); // in "Pipes"
+
+    JsonNode all = json(supplier.get("/api/v1/categories")).path("items");
+    assertThat(all.get(0).path("parentName").asString()).isEqualTo("Plumbing");
+    assertThat(all.get(1).path("productCount").asLong()).isZero();
+    assertThat(all.get(1).path("subcategoryProductCount").asLong()).isEqualTo(1);
+    JsonNode top = json(supplier.get("/api/v1/categories?topOnly=true"));
+    assertThat(top.path("items").valueStream().map(c -> c.path("name").asString()))
+        .containsExactly("Plumbing");
+
+    // The dashboard's product list, too, finds what is in the subcategories.
+    assertThat(json(supplier.get("/api/v1/products?category=plumbing")).path("totalItems").asLong())
+        .isEqualTo(1);
+
+    JsonNode choices = json(supplier.get("/api/v1/products/categories")).path("items");
+    assertThat(choices.valueStream().map(c -> c.path("name").asString() + c.path("count").asLong()))
+        .containsExactly("Pipes1", "Plumbing1");
+
+    HttpResponse<String> moved =
+        supplier.put(
+            "/api/v1/categories/" + pipes.path("id").asString(),
+            placed("Pipes", null, pipes.path("version").asLong()));
+    assertThat(moved.statusCode()).as(moved.body()).isEqualTo(200);
+    assertThat(json(moved).path("parentId").isNull()).isTrue();
+  }
+
+  @Test
+  void thereIsNoThirdLevelAndNoCircle() {
+    JsonNode plumbing = under("Plumbing", null);
+    String top = plumbing.path("id").asString();
+    String pipes = under("Pipes", top).path("id").asString();
+    String tools = under("Tools", null).path("id").asString();
+
+    refused(supplier.post("/api/v1/categories", placed("PVC", pipes, null)), "subcategory itself");
+    long version = plumbing.path("version").asLong();
+    refused(supplier.put("/api/v1/categories/" + top, placed("Plumbing", top, version)), "itself");
+    refused(
+        supplier.put("/api/v1/categories/" + top, placed("Plumbing", tools, version)),
+        "has subcategories");
+  }
+
+  private static void refused(HttpResponse<String> response, String why) {
+    assertThat(response.statusCode()).as(response.body()).isEqualTo(422);
+    assertThat(json(response).path("detail").asString()).contains(why);
+  }
+
+  @Test
+  void aCategoryOfAnotherSupplierIsNoParent() {
+    String theirs =
+        json(signedInSupplier(port, "USD").post("/api/v1/categories", placed("Theirs", null, null)))
+            .path("id")
+            .asString();
+    refused(supplier.post("/api/v1/categories", placed("Pipes", theirs, null)), "no such category");
+    JsonNode mine = under("Mine", null);
+    refused(
+        supplier.put(
+            "/api/v1/categories/" + mine.path("id").asString(),
+            placed("Mine", theirs, mine.path("version").asLong())),
+        "no such category");
+  }
+
+  @Test
+  void aCategoryWithSubcategoriesIsNotDeleted() {
+    String top = under("Plumbing", null).path("id").asString();
+    String below = under("Pipes", top).path("id").asString();
+
+    HttpResponse<String> response = supplier.delete("/api/v1/categories/" + top);
+    assertThat(response.statusCode()).isEqualTo(409);
+    assertThat(json(response).path("detail").asString()).contains("1 subcategory");
+    assertThat(supplier.delete("/api/v1/categories/" + below).statusCode()).isEqualTo(204);
+    assertThat(supplier.delete("/api/v1/categories/" + top).statusCode()).isEqualTo(204);
+  }
+
+  @Test
+  void twoSavesAtOnceCannotMakeAThirdLevel() throws Exception {
+    for (int round = 0; round < 5; round++) {
+      JsonNode a = under("A" + round, null);
+      JsonNode b = under("B" + round, null);
+      String aId = a.path("id").asString();
+      String bId = b.path("id").asString();
+      try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+        String aName = "A" + round;
+        String bName = "B" + round;
+        var first =
+            pool.submit(() -> supplier.put("/api/v1/categories/" + aId, placed(aName, bId, 0L)));
+        var second =
+            pool.submit(() -> supplier.put("/api/v1/categories/" + bId, placed(bName, aId, 0L)));
+        assertThat(
+                Stream.of(first.get().statusCode(), second.get().statusCode())
+                    .filter(c -> c == 200))
+            .hasSizeLessThanOrEqualTo(1);
+      }
+    }
+  }
 }

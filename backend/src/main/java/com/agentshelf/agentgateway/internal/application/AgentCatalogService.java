@@ -99,7 +99,8 @@ public class AgentCatalogService {
                 agent.supplierId(),
                 AgentInputs.page(page, MAX_PAGE),
                 AgentInputs.size(size, MAX_CATEGORIES, MAX_CATEGORIES))
-            .map(c -> CategoryList.Entry.of(c.name(), c.activeProducts(), null, c.fields())));
+            .map(c ->
+                CategoryList.Entry.of(c.name(), c.parent(), c.activeProducts(), null, c.fields())));
   }
 
   /**

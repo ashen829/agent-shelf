@@ -13,6 +13,7 @@ import com.agentshelf.catalog.MarketplaceChoice;
 import com.agentshelf.shared.ProblemResponses;
 import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -26,7 +27,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -59,6 +62,11 @@ class ShopController {
   ShopController(StorefrontService shop, @Value("${agentshelf.app-url}") String appUrl) {
     this.shop = shop;
     this.appUrl = appUrl.endsWith("/") ? appUrl.substring(0, appUrl.length() - 1) : appUrl;
+  }
+
+  @InitBinder
+  void keepCommas(WebDataBinder binder) {
+    DetailFilters.keepCommas(binder);
   }
 
   @Operation(operationId = "getShopHome", summary = "What the shop's first page shows")
@@ -96,6 +104,8 @@ class ShopController {
       @RequestParam(required = false) @Nullable String maxPrice,
       @RequestParam(required = false) @Nullable String currency,
       @RequestParam(defaultValue = "false") boolean inStock,
+      @Parameter(description = DetailFilters.DESCRIPTION) @RequestParam(required = false)
+          String @Nullable [] f,
       @RequestParam(defaultValue = "BEST_MATCH") MarketplaceChoice.Order sort,
       @RequestParam(defaultValue = "0") @Min(0) @Max(MarketplaceCatalogService.MAX_PAGE) int page,
       HttpServletRequest request) {
@@ -103,7 +113,29 @@ class ShopController {
         shop.search(
             request.getRemoteAddr(),
             new StorefrontService.Query(
-                q, category, supplierId, city, minPrice, maxPrice, currency, inStock, sort, page)));
+                q,
+                category,
+                supplierId,
+                city,
+                minPrice,
+                maxPrice,
+                currency,
+                inStock,
+                DetailFilters.parse(f),
+                sort,
+                page)));
+  }
+
+  @Operation(
+      operationId = "getShopFilters",
+      summary = "What the products of a category can be narrowed by")
+  @ApiResponse(responseCode = "200", description = "Filters, those of most products first")
+  @GetMapping("/filters")
+  DetailFilters.Found filters(
+      @RequestParam String category,
+      @RequestParam(required = false) @Nullable UUID supplierId,
+      HttpServletRequest request) {
+    return DetailFilters.Found.of(shop.filters(request.getRemoteAddr(), category, supplierId));
   }
 
   @Operation(

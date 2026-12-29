@@ -5,6 +5,21 @@ export interface CategorySummaryItem {
   fieldCount: number;
   id: string;
   name: string;
+
+  /**
+   * The category above it
+   */
+  parentId?: (string | null);
+  parentName?: (string | null);
+
+  /**
+   * Active products in the category itself
+   */
   productCount: number;
+
+  /**
+   * Active products in its subcategories
+   */
+  subcategoryProductCount: number;
   version: number;
 }

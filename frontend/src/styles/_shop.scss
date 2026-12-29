@@ -74,9 +74,8 @@
   padding: 0;
   list-style: none;
 
-  a {
+  .tile {
     display: block;
-    height: 100%;
     overflow: hidden;
     border: 1px solid var(--app-line);
     border-radius: var(--app-radius);
@@ -105,6 +104,27 @@
     padding: 2px var(--app-space-3) var(--app-space-3);
     color: var(--app-ink-muted);
     font-size: var(--app-text-sm);
+  }
+
+  // Subcategories under a tile.
+  ul {
+    margin: var(--app-space-2) 0 0;
+    padding: 0 var(--app-space-3);
+    list-style: none;
+  }
+
+  ul li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--app-space-2);
+    // Far enough apart for a finger.
+    padding: 6px 0;
+    overflow-wrap: anywhere;
+  }
+
+  ul small {
+    padding: 0;
   }
 
   @media (max-width: 599.98px) {

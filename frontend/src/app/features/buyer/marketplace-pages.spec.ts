@@ -299,6 +299,33 @@ describe('MarketSearch', () => {
     expect(page.querySelector('mat-paginator')?.textContent).toContain('of 200');
   });
 
+  it('offers filters by details of the category, and drops them with it', async () => {
+    await open('/buyer/search?category=Pipes');
+    await answer(`${API}/categories`, {
+      items: [
+        { name: 'Pipes', parent: 'Plumbing', products: 3 },
+        { name: 'Plumbing', products: 4 },
+      ],
+    });
+    await answer(`${API}/filters?category=Pipes`, {
+      items: [
+        { key: 'made', label: 'Origin', type: 'TEXT', options: [{ value: 'LK', products: 2 }] },
+      ],
+    });
+    const results = { items: [HIT], page: 0, size: 20, totalItems: 1, totalPages: 1 };
+    await answer(`${API}/products?category=Pipes&page=0`, results);
+    await shows('Origin');
+
+    page.querySelector<HTMLInputElement>('app-detail-filters input')!.click();
+    await answer(`${API}/products?category=Pipes&f=made%3ALK&page=0`, results);
+    await shows('Origin: LK');
+    expect(TestBed.inject(Router).url).toContain('f=made:LK');
+
+    page.querySelector<HTMLButtonElement>('[aria-label="Remove filter Origin: LK"]')!.click();
+    await answer(`${API}/products?category=Pipes&page=0`, results);
+    expect(TestBed.inject(Router).url).toBe('/buyer/search?category=Pipes');
+  });
+
   it('says when nothing matches', async () => {
     await open('/buyer/search?q=zzz');
     await answer(`${API}/categories`, { items: [] });
@@ -346,6 +373,7 @@ describe('MarketSearch suggestions', () => {
     });
 
     options[0].click();
+    await answer(`${API}/filters?category=Pipes`, { items: [] });
     await answer(`${API}/products?category=Pipes&page=0`, {
       items: [HIT],
       page: 0,
@@ -364,6 +392,7 @@ describe('MarketSearch suggestions of one supplier', () => {
     await open('/buyer/search?supplier=s1&category=Pipes');
     await answer(`${API}/categories`, { items: [{ name: 'Pipes', products: 1 }] });
     const none = { items: [], page: 0, size: 20, totalItems: 0, totalPages: 0 };
+    await answer(`${API}/filters?category=Pipes&supplierId=s1`, { items: [] });
     await answer(`${API}/products?category=Pipes&supplierId=s1&page=0`, none);
     const box = page.querySelector<HTMLInputElement>('[type=search]')!;
     box.focus();

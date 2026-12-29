@@ -18,6 +18,11 @@ export interface SearchShop$Params {
   maxPrice?: (string | null);
   currency?: (string | null);
   inStock?: boolean;
+
+/**
+ * Values of the category's fields, each as key:value. The same key again means any of the values; key.min:value and key.max:value are a range
+ */
+  f?: (Array<string> | null);
   sort?: 'BEST_MATCH' | 'PRICE_LOW' | 'PRICE_HIGH' | 'NEWEST';
   page?: number;
 }
@@ -33,6 +38,7 @@ export function searchShop(http: HttpClient, rootUrl: string, params?: SearchSho
     rb.query('maxPrice', params.maxPrice, {});
     rb.query('currency', params.currency, {});
     rb.query('inStock', params.inStock, {});
+    rb.query('f', params.f, {});
     rb.query('sort', params.sort, {});
     rb.query('page', params.page, {});
   }

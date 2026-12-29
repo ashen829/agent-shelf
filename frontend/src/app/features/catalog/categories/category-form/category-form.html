@@ -54,7 +54,7 @@
       </app-panel>
     }
 
-    <app-panel heading="Name">
+    <app-panel heading="Name and place">
       <mat-form-field class="full">
         <mat-label>Category name</mat-label>
         <input matInput formControlName="name" autocomplete="off" />
@@ -65,6 +65,19 @@
           <mat-error>Enter a name.</mat-error>
         } @else if (form.controls.name.hasError('maxlength')) {
           <mat-error>Use at most 100 characters.</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field class="full">
+        <mat-label>Part of</mat-label>
+        <mat-select formControlName="parentId">
+          <mat-option value="">No other category</mat-option>
+          @for (c of parents(); track c.id) {
+            <mat-option [value]="c.id">{{ c.name }}</mat-option>
+          }
+        </mat-select>
+        <mat-hint>Optional. Buyers who look in that category find these products too</mat-hint>
+        @if (form.controls.parentId.hasError('server')) {
+          <mat-error>{{ form.controls.parentId.getError('server') }}</mat-error>
         }
       </mat-form-field>
     </app-panel>

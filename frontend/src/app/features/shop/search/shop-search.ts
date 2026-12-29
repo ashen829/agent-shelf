@@ -12,6 +12,9 @@ import { ShopApi } from '../../../api/generated/services';
 import { toProblem } from '../../../core/errors/problem';
 import { SiteInfo } from '../../../core/site/site-info';
 import { PRICE_PATTERN } from '../../../shared/money';
+import { branchOf, categoryTree } from '../../../shared/category-tree';
+import { detailChips } from '../../../shared/detail-filters/chosen-details';
+import { DetailFilters } from '../../../shared/detail-filters/detail-filters';
 import { ProductGrid } from '../../../shared/product-grid/product-grid';
 import { lateMeta } from '../../../core/site/page-meta';
 
@@ -37,6 +40,8 @@ interface Filters {
   max: string;
   currency: string;
   stock: boolean;
+  /** By product details, like `size:25` (ADR 0039). */
+  details: string[];
   sort: Sort;
   page: number;
 }
@@ -45,6 +50,7 @@ interface Filters {
 @Component({
   selector: 'app-shop-search',
   imports: [
+    DetailFilters,
     MatButtonModule,
     MatCheckboxModule,
     MatFormFieldModule,
@@ -85,6 +91,8 @@ export class ShopSearch {
       max: text('max'),
       currency: text('currency'),
       stock: q.get('stock') === '1',
+      // Fields belong to a category.
+      details: text('category') ? q.getAll('f') : [],
       sort: sort in SORTS ? (sort as Sort) : 'best',
       page: Math.min(MAX_PAGES - 1, Math.max(0, Math.trunc(Number(q.get('page'))) || 0)),
     };
@@ -111,6 +119,7 @@ export class ShopSearch {
         maxPrice: priced ? f.max || undefined : undefined,
         currency,
         inStock: f.stock || undefined,
+        f: f.details.length ? f.details : undefined,
         sort: comparesPrices && !priced ? undefined : SORTS[f.sort].order,
         page: f.page || undefined,
       };
@@ -137,10 +146,41 @@ export class ShopSearch {
   protected readonly supplierName = computed(
     () => this.page()?.items[0]?.supplier.name ?? 'One supplier',
   );
-  protected readonly categories = computed(() => {
-    const all = this.options.hasValue() ? this.options.value().categories : [];
-    return [...all].sort((a, b) => b.products - a.products).slice(0, SHOWN_CATEGORIES);
+  private readonly tree = computed(() =>
+    categoryTree(this.options.hasValue() ? this.options.value().categories : []),
+  );
+  /** The chosen category with the one above it and those next to it. */
+  protected readonly branch = computed(() => {
+    const category = this.filters().category;
+    return category ? branchOf(this.tree(), category) : undefined;
   });
+  /** The chosen branch, if it has several categories; otherwise the largest ones. */
+  protected readonly categories = computed(() => {
+    const branch = this.branch();
+    return branch?.below.length
+      ? [branch.top, ...branch.below]
+      : this.tree()
+          .map((b) => b.top)
+          .sort((a, b) => b.products - a.products)
+          .slice(0, SHOWN_CATEGORIES);
+  });
+  /** The category above the chosen one. */
+  protected readonly above = computed(() => {
+    const top = this.branch()?.top.name;
+    return top && top.toLowerCase() !== this.filters().category.toLowerCase() ? top : null;
+  });
+
+  private readonly offered = resource({
+    params: () => {
+      const { category, supplier } = this.filters();
+      return category ? { category, supplierId: supplier || undefined } : undefined;
+    },
+    loader: ({ params }) => this.api.getShopFilters(params),
+  });
+  /** None when they didn't load: the search works without them. */
+  protected readonly details = computed(() =>
+    this.offered.hasValue() ? this.offered.value().items : [],
+  );
   protected readonly cities = computed(() =>
     this.options.hasValue() ? this.options.value().cities : [],
   );
@@ -156,7 +196,10 @@ export class ShopSearch {
     const add = (on: unknown, label: string, without: Params) => {
       if (on) chips.push({ label, without });
     };
-    add(f.category, f.category, { category: null });
+    add(f.category, f.category, { category: null, f: null });
+    for (const { label, without } of detailChips(this.details(), f.details)) {
+      add(true, label, { f: without });
+    }
     add(f.supplier, this.supplierName(), { supplier: null });
     add(f.city, f.city, { city: null });
     add(

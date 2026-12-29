@@ -4,6 +4,8 @@ import com.agentshelf.agentgateway.MarketAudience;
 import com.agentshelf.catalog.CatalogSearch;
 import com.agentshelf.catalog.MarketplaceCatalog;
 import com.agentshelf.catalog.MarketplaceChoice;
+import com.agentshelf.catalog.MarketplaceFilter;
+import com.agentshelf.catalog.MarketplaceMenuItem;
 import com.agentshelf.catalog.MarketplaceProduct;
 import com.agentshelf.catalog.MarketplaceScope;
 import com.agentshelf.catalog.ProductDetails;
@@ -179,7 +181,24 @@ public class MarketplaceCatalogService {
                 AgentInputs.page(page, AgentCatalogService.MAX_PAGE),
                 AgentInputs.size(
                     size, AgentCatalogService.MAX_CATEGORIES, AgentCatalogService.MAX_CATEGORIES))
-            .map(c -> CategoryList.Entry.of(c.name(), c.products(), c.suppliers(), c.fields())));
+            .map(c ->
+                CategoryList.Entry.of(
+                    c.name(), c.parent(), c.products(), c.suppliers(), c.fields())));
+  }
+
+  /** The categories as a menu in two levels. */
+  @Transactional(readOnly = true)
+  List<MarketplaceMenuItem> menu(MarketAudience audience) {
+    return catalog.menu(scope(audience, listed(audience, null)));
+  }
+
+  /** What a category can be narrowed by, for everyone in it or for one supplier. */
+  @Transactional(readOnly = true)
+  List<MarketplaceFilter> filters(
+      MarketAudience audience, String category, @Nullable String supplierId) {
+    return catalog.filters(
+        scope(audience, listed(audience, supplierId)),
+        AgentInputs.text(category, "category", AgentInputs.MAX_CATEGORY));
   }
 
   /**

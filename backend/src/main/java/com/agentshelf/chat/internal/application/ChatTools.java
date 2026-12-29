@@ -67,7 +67,11 @@ class ChatTools {
                   "query",
                   Map.of("type", "string", "description", "One to three words"),
                   "category",
-                  Map.of("type", "string", "description", "A name from list_categories"),
+                  Map.of(
+                      "type",
+                      "string",
+                      "description",
+                      "A name from list_categories. Includes its subcategories"),
                   "maxPrice",
                   Map.of("type", "string", "description", "Highest price of one unit, like 12.50"),
                   "currency",
@@ -77,7 +81,7 @@ class ChatTools {
                       "type",
                       "object",
                       "description",
-                      "Values by field key of the category: a value, a list of choices, or"
+                      "Values by field key of the category: a value, a list of them (any), or"
                           + " {\"min\": .., \"max\": ..}. Needs a category"),
                   "latitude",
                   Map.of("type", "number"),
@@ -227,14 +231,15 @@ class ChatTools {
 
   private Object categories(MarketAudience audience) {
     return marketplace.categories(audience).stream()
-        .map(c ->
-            Map.of(
-                "name",
-                c.name(),
-                "products",
-                c.products(),
-                "fields",
-                c.fields().stream().limit(MAX_FIELDS).map(ChatTools::field).toList()))
+        .map(c -> {
+          Map<String, Object> category = new LinkedHashMap<>();
+          category.put("name", c.name());
+          put(category, "parent", c.parent());
+          category.put("products", c.products());
+          category.put(
+              "fields", c.fields().stream().limit(MAX_FIELDS).map(ChatTools::field).toList());
+          return category;
+        })
         .toList();
   }
 

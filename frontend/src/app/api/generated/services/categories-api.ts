@@ -171,7 +171,7 @@ export class CategoriesApi extends BaseService {
   static readonly DeleteCategoryPath = '/api/v1/categories/{id}';
 
   /**
-   * Delete a category that has no products.
+   * Delete a category that has no products and no subcategories.
    *
    *
    *
@@ -186,7 +186,7 @@ export class CategoriesApi extends BaseService {
   }
 
   /**
-   * Delete a category that has no products.
+   * Delete a category that has no products and no subcategories.
    *
    *
    *

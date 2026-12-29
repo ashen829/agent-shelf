@@ -1,4 +1,12 @@
-import { Component, computed, inject, linkedSignal, resource, viewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  linkedSignal,
+  resource,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatAutocompleteTrigger } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
@@ -13,6 +21,9 @@ import { toProblem } from '../../../core/errors/problem';
 import { SiteInfo } from '../../../core/site/site-info';
 import { PageHeader } from '../../../shared/page-header/page-header';
 import { Panel } from '../../../shared/panel/panel';
+import { categoryTree } from '../../../shared/category-tree';
+import { detailChips } from '../../../shared/detail-filters/chosen-details';
+import { DetailFilters } from '../../../shared/detail-filters/detail-filters';
 import { ProductGrid } from '../../../shared/product-grid/product-grid';
 import { SearchSuggestions } from '../../../shared/search-suggestions/search-suggestions';
 
@@ -27,6 +38,7 @@ const MAX_PAGES = 10;
 @Component({
   selector: 'app-market-search',
   imports: [
+    DetailFilters,
     MatAutocompleteTrigger,
     MatButtonModule,
     MatFormFieldModule,
@@ -59,6 +71,8 @@ export class MarketSearch {
   protected readonly q = computed(() => this.query().get('q') ?? '');
   protected readonly category = computed(() => this.query().get('category') ?? '');
   protected readonly supplier = computed(() => this.query().get('supplier') ?? '');
+  /** By product details, like `size:25` (ADR 0039). Fields belong to a category. */
+  protected readonly details = computed(() => (this.category() ? this.query().getAll('f') : []));
   protected readonly pageIndex = computed(() =>
     Math.min(MAX_PAGES - 1, Math.max(0, Math.trunc(Number(this.query().get('page'))) || 0)),
   );
@@ -73,6 +87,7 @@ export class MarketSearch {
             q: this.q() || undefined,
             category: this.category() || undefined,
             supplierId: this.supplier() || undefined,
+            f: this.details().length ? this.details() : undefined,
             page: this.pageIndex(),
           }
         : undefined,
@@ -81,6 +96,22 @@ export class MarketSearch {
   protected readonly categories = resource({
     loader: () => this.api.listMarketplaceCategories(),
   });
+  protected readonly tree = computed(() =>
+    categoryTree(this.categories.hasValue() ? this.categories.value().items : []),
+  );
+  private readonly offeredFilters = resource({
+    params: () =>
+      this.category()
+        ? { category: this.category(), supplierId: this.supplier() || undefined }
+        : undefined,
+    loader: ({ params }) => this.api.getMarketplaceFilters(params),
+  });
+  /** None when they didn't load: the search works without them. */
+  protected readonly offered = computed(() =>
+    this.offeredFilters.hasValue() ? this.offeredFilters.value().items : [],
+  );
+  protected readonly chips = computed(() => detailChips(this.offered(), this.details()));
+  protected readonly filtersOpen = signal(false);
   protected readonly error = computed(() => {
     const error = this.products.error();
     return error ? toProblem(error).detail : null;
@@ -97,19 +128,29 @@ export class MarketSearch {
   protected search(text: string): void {
     this.suggestions().clear();
     this.trigger().closePanel();
-    this.go({ q: text.trim() || null, category: this.chosen() || null, page: null });
+    const category = this.chosen() || null;
+    this.go({
+      q: text.trim() || null,
+      category,
+      page: null,
+      ...(category === (this.category() || null) ? {} : { f: null }),
+    });
   }
 
   /** A suggested name, from any category: a chosen one could hide it. */
   protected find(name: string): void {
-    this.go({ q: name, category: null, page: null });
+    this.go({ q: name, category: null, f: null, page: null });
     this.chosen.set('');
   }
 
   /** A suggested category: everything in it, without the letters that led there. */
   protected look(category: string): void {
-    this.go({ q: null, category, page: null });
+    this.go({ q: null, category, f: null, page: null });
     this.chosen.set(category);
+  }
+
+  protected narrow(details: string[]): void {
+    this.go({ f: details, page: null });
   }
 
   protected everySupplier(): void {

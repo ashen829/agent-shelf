@@ -2,7 +2,7 @@ package com.agentshelf.catalog.internal.application;
 
 import com.agentshelf.catalog.internal.application.AttributeFilter.ContainsAny;
 import com.agentshelf.catalog.internal.application.AttributeFilter.Range;
-import com.agentshelf.catalog.internal.application.AttributeFilter.TextEquals;
+import com.agentshelf.catalog.internal.application.AttributeFilter.TextIn;
 import com.agentshelf.catalog.internal.domain.FieldDefinition;
 import com.agentshelf.catalog.internal.domain.FieldType;
 import com.agentshelf.catalog.internal.domain.FieldValues;
@@ -27,12 +27,13 @@ import tools.jackson.databind.node.ObjectNode;
 public final class AttributeFilters {
 
   public static final int MAX_FILTERS = 10;
+  private static final int MAX_VALUES = 100;
 
   private AttributeFilters() {}
 
   /**
    * Filters by key. A value is: a single value (exact; text ignoring case), a list (any of them;
-   * choice fields), or an object with {@code min} and/or {@code max} (number and date fields).
+   * not for long text), or an object with {@code min} and/or {@code max} (number and date fields).
    */
   public static List<AttributeFilter> parse(
       String categoryName,
@@ -63,23 +64,26 @@ public final class AttributeFilters {
       return range(field, bounds);
     }
     if (value instanceof Collection<?> list) {
-      if (!field.type().hasChoices()) {
+      if (field.type() == FieldType.LONG_TEXT) {
         throw invalid(field, "takes one value, not a list.");
       }
-      if (list.isEmpty() || list.size() > 100) {
-        throw invalid(field, "needs 1 to 100 choices.");
+      if (list.isEmpty() || list.size() > MAX_VALUES) {
+        throw invalid(field, "needs 1 to " + MAX_VALUES + " values.");
       }
-      List<String> json = new ArrayList<>();
-      for (Object item : list) {
-        json.add(containing(field, exact(field, item)));
-      }
-      return new ContainsAny(json);
+      return anyOf(field, list);
     }
-    Object stored = exact(field, value);
-    if (field.type() == FieldType.TEXT || field.type() == FieldType.LONG_TEXT) {
-      return new TextEquals(field.key(), ((String) stored).toLowerCase(Locale.ROOT));
+    return anyOf(field, List.of(value));
+  }
+
+  private static AttributeFilter anyOf(FieldDefinition field, Collection<?> values) {
+    List<Object> stored = new ArrayList<>();
+    for (Object value : values) {
+      stored.add(exact(field, value));
     }
-    return new ContainsAny(List.of(containing(field, stored)));
+    return field.type() == FieldType.TEXT || field.type() == FieldType.LONG_TEXT
+        ? new TextIn(
+            field.key(), stored.stream().map(v -> ((String) v).toLowerCase(Locale.ROOT)).toList())
+        : new ContainsAny(stored.stream().map(v -> containing(field, v)).toList());
   }
 
   private static Range range(FieldDefinition field, Map<?, ?> bounds) {

@@ -4,6 +4,11 @@
       <li><a routerLink="/">Home</a></li>
       @if (filters().category && !filters().q) {
         <li><a routerLink="/shop/categories">Categories</a></li>
+        @if (above(); as name) {
+          <li>
+            <a routerLink="/shop" [queryParams]="{ category: name }">{{ name }}</a>
+          </li>
+        }
       }
       <li aria-current="page">{{ heading() }}</li>
     </ol>
@@ -26,10 +31,10 @@
           <h2>Category</h2>
           <ul>
             @for (c of categories(); track c.name) {
-              <li>
+              <li [class.below]="c.parent">
                 <a
                   routerLink="/shop"
-                  [queryParams]="{ category: c.name, page: null }"
+                  [queryParams]="{ category: c.name, f: null, page: null }"
                   queryParamsHandling="merge"
                   [attr.aria-current]="
                     c.name.toLowerCase() === filters().category.toLowerCase() ? 'true' : null
@@ -40,6 +45,13 @@
             }
             <li><a routerLink="/shop/categories">All categories</a></li>
           </ul>
+        }
+        @if (details().length > 0) {
+          <app-detail-filters
+            [filters]="details()"
+            [chosen]="filters().details"
+            (changed)="change({ f: $event })"
+          />
         }
         @if (currencies().length > 0) {
           <h2 id="price">Price for one unit</h2>
@@ -125,7 +137,7 @@
       </div>
 
       @if (active().length > 0) {
-        <ul class="chips" aria-label="Chosen filters">
+        <ul class="app-chips" aria-label="Chosen filters">
           @for (chip of active(); track chip.label) {
             <li>
               <button

@@ -74,8 +74,22 @@ describe('ProductForm', () => {
       .expectOne((r) => r.url === '/api/v1/categories')
       .flush({
         items: [
-          { id: 'c1', name: 'Pipes', fieldCount: 0, productCount: 2, version: 0 },
-          { id: 'c2', name: 'Fittings', fieldCount: 1, productCount: 0, version: 1 },
+          {
+            id: 'c1',
+            name: 'Pipes',
+            fieldCount: 0,
+            productCount: 2,
+            subcategoryProductCount: 0,
+            version: 0,
+          },
+          {
+            id: 'c2',
+            name: 'Fittings',
+            fieldCount: 1,
+            productCount: 0,
+            subcategoryProductCount: 0,
+            version: 1,
+          },
         ],
         page: 0,
         size: 100,

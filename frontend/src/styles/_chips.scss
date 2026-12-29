@@ -1,0 +1,22 @@
+// What narrows a list, each with a way to take it off.
+.app-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-2);
+  margin: var(--app-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+
+  button {
+    max-width: 100%;
+    min-height: 32px;
+    padding: 0 var(--app-space-3);
+    border: 1px solid var(--app-line-strong);
+    border-radius: 999px;
+    background: var(--mat-sys-surface);
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    overflow-wrap: anywhere;
+  }
+}

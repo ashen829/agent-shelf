@@ -72,11 +72,12 @@ final class ShopDtos {
 
   record ShopCategory(
       String name,
-      long products,
+      @Schema(nullable = true, description = "The category it is under") @Nullable String parent,
+      @Schema(description = "Also those of its subcategories") long products,
       @Schema(nullable = true, description = "A photo of one of its products")
           @Nullable String imageUrl) {
     static ShopCategory of(StorefrontService.Category c) {
-      return new ShopCategory(c.name(), c.products(), c.imageUrl());
+      return new ShopCategory(c.name(), c.parent(), c.products(), c.imageUrl());
     }
   }
 

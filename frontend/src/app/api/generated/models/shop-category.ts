@@ -8,5 +8,14 @@ export interface ShopCategory {
    */
   imageUrl?: (string | null);
   name: string;
+
+  /**
+   * The category it is under
+   */
+  parent?: (string | null);
+
+  /**
+   * Also those of its subcategories
+   */
   products: number;
 }

@@ -1,0 +1,68 @@
+@for (f of filters(); track f.key + f.type) {
+  <section [attr.aria-labelledby]="id + f.key + f.type">
+    <h2 [id]="id + f.key + f.type">
+      {{ f.label }}
+      @if (f.unit) {
+        <small>({{ f.unit }})</small>
+      }
+    </h2>
+    @if (f.options.length > 0) {
+      <ul>
+        @for (o of shown(f); track o.value) {
+          <li>
+            <mat-checkbox [checked]="isOn(f, o.value)" (change)="toggle(f, o.value)"
+              >{{ optionText(f, o.value) }} <small>{{ o.products }}</small></mat-checkbox
+            >
+          </li>
+        }
+      </ul>
+      @if (f.options.length > few) {
+        <button
+          mat-button
+          type="button"
+          [attr.aria-expanded]="isOpen(f)"
+          [attr.aria-label]="(isOpen(f) ? 'Show fewer: ' : 'Show all: ') + f.label"
+          (click)="open(f)"
+        >
+          {{ isOpen(f) ? 'Show fewer' : 'Show all ' + f.options.length }}
+        </button>
+      }
+    } @else {
+      <form
+        [attr.aria-labelledby]="id + f.key + f.type"
+        (submit)="$event.preventDefault(); setRange(f, min.value, max.value)"
+      >
+        <div class="range">
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>From</mat-label>
+            <input
+              #min
+              matInput
+              maxlength="30"
+              [type]="f.type === 'DATE' ? 'date' : 'text'"
+              [attr.inputmode]="f.type === 'DATE' ? null : 'decimal'"
+              [placeholder]="f.min ?? ''"
+              [value]="bound(chosen(), f.key, 'min')"
+            />
+          </mat-form-field>
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>To</mat-label>
+            <input
+              #max
+              matInput
+              maxlength="30"
+              [type]="f.type === 'DATE' ? 'date' : 'text'"
+              [attr.inputmode]="f.type === 'DATE' ? null : 'decimal'"
+              [placeholder]="f.max ?? ''"
+              [value]="bound(chosen(), f.key, 'max')"
+            />
+          </mat-form-field>
+        </div>
+        @if (wrong()?.key === f.key) {
+          <p class="wrong" role="alert">{{ wrong()?.message }}</p>
+        }
+        <button mat-stroked-button type="submit" [attr.aria-label]="'Set ' + f.label">Set</button>
+      </form>
+    }
+  </section>
+}

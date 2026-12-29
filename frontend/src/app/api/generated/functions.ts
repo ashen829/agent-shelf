@@ -89,6 +89,8 @@ export type { EndConnection$Params as EndConnection$Params } from './fn/connecti
 export { endConnection as endConnection } from './fn/connections/end-connection';
 export type { ListMarketplaceCategories$Params as ListMarketplaceCategories$Params } from './fn/buyer-marketplace/list-marketplace-categories';
 export { listMarketplaceCategories as listMarketplaceCategories } from './fn/buyer-marketplace/list-marketplace-categories';
+export type { GetMarketplaceFilters$Params as GetMarketplaceFilters$Params } from './fn/buyer-marketplace/get-marketplace-filters';
+export { getMarketplaceFilters as getMarketplaceFilters } from './fn/buyer-marketplace/get-marketplace-filters';
 export type { SearchMarketplace$Params as SearchMarketplace$Params } from './fn/buyer-marketplace/search-marketplace';
 export { searchMarketplace as searchMarketplace } from './fn/buyer-marketplace/search-marketplace';
 export type { GetMarketplaceProduct$Params as GetMarketplaceProduct$Params } from './fn/buyer-marketplace/get-marketplace-product';
@@ -271,6 +273,8 @@ export type { SaveRuleSettings$Params as SaveRuleSettings$Params } from './fn/ru
 export { saveRuleSettings as saveRuleSettings } from './fn/rules/save-rule-settings';
 export type { ListProductsWithTiers$Params as ListProductsWithTiers$Params } from './fn/rules/list-products-with-tiers';
 export { listProductsWithTiers as listProductsWithTiers } from './fn/rules/list-products-with-tiers';
+export type { GetShopFilters$Params as GetShopFilters$Params } from './fn/shop/get-shop-filters';
+export { getShopFilters as getShopFilters } from './fn/shop/get-shop-filters';
 export type { GetShopHome$Params as GetShopHome$Params } from './fn/shop/get-shop-home';
 export { getShopHome as getShopHome } from './fn/shop/get-shop-home';
 export type { GetShopOptions$Params as GetShopOptions$Params } from './fn/shop/get-shop-options';

@@ -36,6 +36,7 @@ public class Category {
   @Id private UUID id;
   private UUID supplierId;
   private String name;
+  private @Nullable UUID parentId;
   private Instant createdAt;
   private Instant updatedAt;
   @Version private @Nullable Long version;
@@ -61,6 +62,18 @@ public class Category {
     String clean = checkedName(newName);
     replaceFields(definitions);
     this.name = clean;
+  }
+
+  /**
+   * Puts the category under another one, or under none. The caller checks that it is one of the
+   * supplier's own top categories (ADR 0039).
+   */
+  public void moveUnder(@Nullable UUID parent) {
+    parentId = parent;
+  }
+
+  public @Nullable UUID parentId() {
+    return parentId;
   }
 
   public static String checkedName(String name) {

@@ -45,6 +45,40 @@ describe('CategoryList', () => {
     harness.detectChanges();
   }
 
+  it('says where a category is and what its subcategories hold', async () => {
+    const { harness, element } = await open();
+    http
+      .expectOne((r) => r.url === '/api/v1/categories')
+      .flush(
+        page([
+          {
+            id: 'c1',
+            name: 'Pipes',
+            parentId: 'c2',
+            parentName: 'Plumbing',
+            fieldCount: 2,
+            productCount: 14,
+            subcategoryProductCount: 0,
+            version: 1,
+          },
+          {
+            id: 'c2',
+            name: 'Plumbing',
+            fieldCount: 0,
+            productCount: 0,
+            subcategoryProductCount: 14,
+            version: 1,
+          },
+        ]),
+      );
+    await settle(harness);
+
+    const [pipes, plumbing] = element.querySelectorAll('tr.category-row');
+    expect(pipes.textContent).toContain('In Plumbing');
+    expect(pipes.textContent).not.toContain('in subcategories');
+    expect(plumbing.textContent).toContain('14 in subcategories');
+  });
+
   it('lists categories with their field and active product counts', async () => {
     const { harness, element } = await open();
 
@@ -53,8 +87,22 @@ describe('CategoryList', () => {
     expect(request.request.params.get('size')).toBe('50');
     request.flush(
       page([
-        { id: 'c1', name: 'Pipes', fieldCount: 2, productCount: 14, version: 1 },
-        { id: 'c2', name: 'Vehicles', fieldCount: 8, productCount: 0, version: 3 },
+        {
+          id: 'c1',
+          name: 'Pipes',
+          fieldCount: 2,
+          productCount: 14,
+          subcategoryProductCount: 0,
+          version: 1,
+        },
+        {
+          id: 'c2',
+          name: 'Vehicles',
+          fieldCount: 8,
+          productCount: 0,
+          subcategoryProductCount: 0,
+          version: 3,
+        },
       ]),
     );
     await settle(harness);
@@ -103,6 +151,7 @@ describe('CategoryList', () => {
       name: `Category ${i}`,
       fieldCount: 0,
       productCount: 0,
+      subcategoryProductCount: 0,
       version: 0,
     }));
     http.expectOne((r) => r.url === '/api/v1/categories').flush(page(items, 60));

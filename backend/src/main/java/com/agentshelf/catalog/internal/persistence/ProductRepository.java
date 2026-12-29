@@ -56,6 +56,14 @@ public interface ProductRepository
           + " group by p.categoryId")
   List<Object[]> countActiveByCategory(UUID supplierId, Collection<UUID> categoryIds);
 
+  /** Active products in the subcategories of these categories, by the category above. */
+  @Query(
+      "select c.parentId, count(p) from Product p, Category c where p.supplierId = :supplierId"
+          + " and c.supplierId = :supplierId and c.id = p.categoryId and c.parentId in :categoryIds"
+          + " and p.status = com.agentshelf.catalog.internal.domain.ProductStatus.ACTIVE"
+          + " group by c.parentId")
+  List<Object[]> countActiveBelow(UUID supplierId, Collection<UUID> categoryIds);
+
   /** Products in a category, archived ones too: a category in use can't be deleted. */
   @Query(
       "select count(p) from Product p where p.supplierId = :supplierId"
@@ -116,6 +124,37 @@ public interface ProductRepository
               + " and p.category is not null"
               + " and p.status = com.agentshelf.catalog.internal.domain.ProductStatus.ACTIVE")
   Page<CategoryCount> categories(UUID supplierId, Pageable page);
+
+  /**
+   * The same with the categories above them, which find their products too: what the dashboard's
+   * list can be filtered by.
+   */
+  @Query(
+      value =
+          """
+          select f.name as name, cast(sum(f.products) as bigint) as count from (
+              select p.category as name, count(*) as products from catalog.product p
+              where p.supplier_id = :supplierId and p.status = 'ACTIVE' and p.category is not null
+              group by p.category
+              union all
+              select up.name, count(*) from catalog.product p
+              join catalog.category c on c.supplier_id = p.supplier_id and c.id = p.category_id
+              join catalog.category up on up.supplier_id = c.supplier_id and up.id = c.parent_id
+              where p.supplier_id = :supplierId and p.status = 'ACTIVE'
+              group by up.name
+          ) f
+          group by f.name order by f.name
+          """,
+      countQuery =
+          """
+          select count(distinct n.name) from catalog.product p
+          join catalog.category c on c.supplier_id = p.supplier_id and c.id = p.category_id
+          left join catalog.category up on up.supplier_id = c.supplier_id and up.id = c.parent_id
+          cross join lateral (values (c.name), (up.name)) as n (name)
+          where p.supplier_id = :supplierId and p.status = 'ACTIVE' and n.name is not null
+          """,
+      nativeQuery = true)
+  Page<PlacedCategoryCount> categoriesWithParents(UUID supplierId, Pageable page);
 
   /**
    * Pairs of active products of one supplier whose lower-cased names have pg_trgm similarity of at

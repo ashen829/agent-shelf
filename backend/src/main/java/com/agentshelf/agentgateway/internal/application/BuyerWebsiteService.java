@@ -2,6 +2,8 @@ package com.agentshelf.agentgateway.internal.application;
 
 import com.agentshelf.agentgateway.MarketAudience;
 import com.agentshelf.agentgateway.internal.security.AgentPrincipal.BuyerAssistant;
+import com.agentshelf.catalog.MarketplaceFilter;
+import com.agentshelf.catalog.MarketplaceMenuItem;
 import com.agentshelf.catalog.SearchSuggestions;
 import com.agentshelf.identity.CurrentBuyer;
 import com.agentshelf.quotes.QuoteConversations;
@@ -90,8 +92,23 @@ public class BuyerWebsiteService {
         });
   }
 
-  public CategoryList categories(CurrentBuyer buyer) {
-    return call(buyer, me -> catalog.categories(0, AgentCatalogService.MAX_CATEGORIES));
+  public List<MarketplaceMenuItem> categories(CurrentBuyer buyer) {
+    return call(buyer, me -> catalog.menu(MarketAudience.BUYER));
+  }
+
+  /** What a category can be narrowed by. */
+  public List<MarketplaceFilter> filters(
+      CurrentBuyer buyer, String category, @Nullable String supplierId) {
+    return call(
+        buyer,
+        me -> {
+          try {
+            return catalog.filters(MarketAudience.BUYER, category, supplierId);
+          } catch (QueryTimeoutException e) {
+            // Only a help: the search itself still works.
+            return List.of();
+          }
+        });
   }
 
   /** A product, and whether this buyer saved it. */

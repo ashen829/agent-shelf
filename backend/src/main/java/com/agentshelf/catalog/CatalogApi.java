@@ -94,11 +94,12 @@ public class CatalogApi {
   @Transactional(readOnly = true)
   public Page<CategoryInfo> categories(UUID supplierId, int page, int size) {
     return categoryService
-        .list(supplierId, page, size)
+        .list(supplierId, false, page, size)
         .map(c ->
             new CategoryInfo(
                 c.category().name(),
-                c.productCount(),
+                c.parentName(),
+                c.productCount() + c.belowCount(),
                 c.category().fieldDefinitions().stream()
                     .map(f ->
                         new CategoryInfo.Field(
@@ -133,7 +134,10 @@ public class CatalogApi {
    */
   @Transactional(readOnly = true)
   public List<String> categoryNames(UUID supplierId, int limit) {
-    return search.categories(supplierId, 0, Math.max(1, limit)).getContent().stream()
+    return products
+        .categories(supplierId, PageRequest.of(0, Math.max(1, limit)))
+        .getContent()
+        .stream()
         .sorted((a, b) -> Long.compare(b.count(), a.count()))
         .map(CategoryCount::name)
         .toList();

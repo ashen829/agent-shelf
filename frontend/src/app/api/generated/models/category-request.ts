@@ -7,6 +7,11 @@ export interface CategoryRequest {
   name: string;
 
   /**
+   * The top category of yours to put it under. Replaced on every save: leave out for none
+   */
+  parentId?: (string | null);
+
+  /**
    * Required when editing: the version you loaded, to detect lost updates
    */
   version?: (number | null);

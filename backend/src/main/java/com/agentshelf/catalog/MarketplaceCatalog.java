@@ -1,5 +1,6 @@
 package com.agentshelf.catalog;
 
+import com.agentshelf.catalog.internal.application.MarketplaceBrowsing;
 import com.agentshelf.catalog.internal.application.MarketplaceSearch;
 import java.util.Collection;
 import java.util.List;
@@ -18,9 +19,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class MarketplaceCatalog {
 
   private final MarketplaceSearch search;
+  private final MarketplaceBrowsing browsing;
 
-  MarketplaceCatalog(MarketplaceSearch search) {
+  MarketplaceCatalog(MarketplaceSearch search, MarketplaceBrowsing browsing) {
     this.search = search;
+    this.browsing = browsing;
   }
 
   /**
@@ -78,7 +81,22 @@ public class MarketplaceCatalog {
   /** The category names listed suppliers have active products in, by name. */
   @Transactional(readOnly = true)
   public Page<MarketplaceCategory> categories(MarketplaceScope scope, int page, int size) {
-    return search.categories(scope, page, size);
+    return browsing.categories(scope, page, size);
+  }
+
+  /** The categories with the most products as a menu in two levels, by name (ADR 0039). */
+  @Transactional(readOnly = true)
+  public List<MarketplaceMenuItem> menu(MarketplaceScope scope) {
+    return browsing.menu(scope);
+  }
+
+  /**
+   * What a category and its subcategories can be narrowed by: public fields only. None for a name
+   * nobody uses.
+   */
+  @Transactional(readOnly = true)
+  public List<MarketplaceFilter> filters(MarketplaceScope scope, String category) {
+    return browsing.filters(scope, category);
   }
 
   /** Whose active product this is. The caller must check that the supplier is listed. */

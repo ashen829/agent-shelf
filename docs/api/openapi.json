@@ -2550,7 +2550,7 @@
                 }
               }
             },
-            "description" : "The first categories by name"
+            "description" : "The categories with the most products, by name"
           },
           "401" : {
             "content" : {
@@ -2597,6 +2597,81 @@
         "tags" : [ "Buyer marketplace" ]
       }
     },
+    "/api/v1/buyer/marketplace/filters" : {
+      "get" : {
+        "operationId" : "getMarketplaceFilters",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "category",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "supplierId",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DetailFilters"
+                }
+              }
+            },
+            "description" : "Filters, those of most products first"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not signed in as a buyer"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not found, or the marketplace is not open"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Refused by a rule; the detail says why"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many calls by this buyer; see the Retry-After header"
+          }
+        },
+        "summary" : "What the products of a category can be narrowed by",
+        "tags" : [ "Buyer marketplace" ]
+      }
+    },
     "/api/v1/buyer/marketplace/products" : {
       "get" : {
         "operationId" : "searchMarketplace",
@@ -2635,6 +2710,17 @@
           "schema" : {
             "type" : [ "string", "null" ],
             "format" : "uuid"
+          }
+        }, {
+          "description" : "Values of the category's fields, each as key:value. The same key again means any of the values; key.min:value and key.max:value are a range",
+          "in" : "query",
+          "name" : "f",
+          "required" : false,
+          "schema" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string"
+            }
           }
         }, {
           "in" : "query",
@@ -3967,6 +4053,15 @@
       "get" : {
         "operationId" : "listCategories",
         "parameters" : [ {
+          "description" : "Only categories that are not under another one",
+          "in" : "query",
+          "name" : "topOnly",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
           "in" : "query",
           "name" : "page",
           "required" : false,
@@ -4074,7 +4169,7 @@
                 }
               }
             },
-            "description" : "A template rule is broken, for example a repeated field key"
+            "description" : "A rule is broken, for example a repeated field key or a third level"
           }
         },
         "summary" : "Add a category with its field template",
@@ -4125,10 +4220,10 @@
                 }
               }
             },
-            "description" : "Products still use this category"
+            "description" : "Products still use this category, or it has subcategories"
           }
         },
-        "summary" : "Delete a category that has no products",
+        "summary" : "Delete a category that has no products and no subcategories",
         "tags" : [ "Categories" ]
       },
       "get" : {
@@ -4257,7 +4352,7 @@
                 }
               }
             },
-            "description" : "A template rule is broken, for example a repeated field key"
+            "description" : "A rule is broken, for example a repeated field key or a third level"
           }
         },
         "summary" : "Rename a category and replace its field template",
@@ -8104,6 +8199,61 @@
         "tags" : [ "Rules" ]
       }
     },
+    "/api/v1/shop/filters" : {
+      "get" : {
+        "operationId" : "getShopFilters",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "category",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "supplierId",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DetailFilters"
+                }
+              }
+            },
+            "description" : "Filters, those of most products first"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not found, or the shop is not open"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Too many calls from this network; see the Retry-After header"
+          }
+        },
+        "summary" : "What the products of a category can be narrowed by",
+        "tags" : [ "Shop" ]
+      }
+    },
     "/api/v1/shop/home" : {
       "get" : {
         "operationId" : "getShopHome",
@@ -8242,6 +8392,17 @@
           "schema" : {
             "type" : "boolean",
             "default" : false
+          }
+        }, {
+          "description" : "Values of the category's fields, each as key:value. The same key again means any of the values; key.min:value and key.max:value are a range",
+          "in" : "query",
+          "name" : "f",
+          "required" : false,
+          "schema" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string"
+            }
           }
         }, {
           "in" : "query",
@@ -9310,9 +9471,14 @@
           "name" : {
             "type" : "string"
           },
+          "parent" : {
+            "type" : [ "string", "null" ],
+            "description" : "The category it is under"
+          },
           "products" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "description" : "Also those of its subcategories"
           }
         },
         "required" : [ "name", "products" ]
@@ -10233,6 +10399,11 @@
             "maxLength" : 100,
             "minLength" : 0
           },
+          "parentId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid",
+            "description" : "The top category of yours to put it under. Replaced on every save: leave out for none"
+          },
           "version" : {
             "type" : [ "integer", "null" ],
             "format" : "int64",
@@ -10256,6 +10427,14 @@
           },
           "name" : {
             "type" : "string"
+          },
+          "parentId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid",
+            "description" : "The category above it"
+          },
+          "parentName" : {
+            "type" : [ "string", "null" ]
           },
           "updatedAt" : {
             "type" : "string",
@@ -10282,16 +10461,30 @@
           "name" : {
             "type" : "string"
           },
+          "parentId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid",
+            "description" : "The category above it"
+          },
+          "parentName" : {
+            "type" : [ "string", "null" ]
+          },
           "productCount" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "description" : "Active products in the category itself"
+          },
+          "subcategoryProductCount" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Active products in its subcategories"
           },
           "version" : {
             "type" : "integer",
             "format" : "int64"
           }
         },
-        "required" : [ "fieldCount", "id", "name", "productCount", "version" ]
+        "required" : [ "fieldCount", "id", "name", "productCount", "subcategoryProductCount", "version" ]
       },
       "CategorySummaryPage" : {
         "type" : "object",
@@ -10905,6 +11098,50 @@
         },
         "required" : [ "agent", "key" ]
       },
+      "DetailFilter" : {
+        "type" : "object",
+        "description" : "A field to narrow a category by: options to choose from, or a range from min to max",
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "max" : {
+            "type" : [ "string", "null" ]
+          },
+          "min" : {
+            "type" : [ "string", "null" ]
+          },
+          "options" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FilterOption"
+            }
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "TEXT", "NUMBER", "YES_NO", "DATE", "CHOICE", "MULTI_CHOICE" ]
+          },
+          "unit" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "key", "label", "options", "type" ]
+      },
+      "DetailFilters" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DetailFilter"
+            }
+          }
+        },
+        "required" : [ "items" ]
+      },
       "DisableAdminRequest" : {
         "type" : "object",
         "properties" : {
@@ -11050,6 +11287,19 @@
           }
         },
         "required" : [ "column", "key" ]
+      },
+      "FilterOption" : {
+        "type" : "object",
+        "properties" : {
+          "products" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "value" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "products", "value" ]
       },
       "FinishSignupRequest" : {
         "type" : "object",
@@ -13120,9 +13370,14 @@
           "name" : {
             "type" : "string"
           },
+          "parent" : {
+            "type" : [ "string", "null" ],
+            "description" : "The category it is under"
+          },
           "products" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "description" : "Also those of its subcategories"
           }
         },
         "required" : [ "name", "products" ]

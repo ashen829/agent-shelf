@@ -63,6 +63,8 @@ export class CategoryForm {
   /** Someone else saved this category after it was loaded. */
   protected readonly stale = signal(false);
   protected readonly templates = signal<readonly CategoryTemplateItem[]>([]);
+  /** The categories this one can be under: top ones, and not itself. */
+  protected readonly parents = signal<readonly { id: string; name: string }[]>([]);
   protected readonly fieldTypes = FIELD_TYPES;
   protected readonly maxFields = MAX_FIELDS;
   protected readonly hasChoices = hasChoices;
@@ -73,6 +75,8 @@ export class CategoryForm {
       nonNullable: true,
       validators: [Validators.required, Validators.maxLength(100)],
     }),
+    /** Empty: under no other one (ADR 0039). */
+    parentId: new FormControl('', { nonNullable: true }),
     fields: new FormArray<FieldGroup>([], { validators: [uniqueKeys] }),
   });
 
@@ -91,6 +95,7 @@ export class CategoryForm {
   constructor() {
     effect(() => {
       const id = this.id();
+      void this.loadParents(id);
       if (id) {
         void this.load(id);
       } else {
@@ -166,7 +171,8 @@ export class CategoryForm {
     try {
       const id = this.id();
       const name = this.form.controls.name.value.trim();
-      const body = { name, fields: this.fields.controls.map(toDto) };
+      const parentId = this.form.controls.parentId.value || null;
+      const body = { name, parentId, fields: this.fields.controls.map(toDto) };
       const saved = id
         ? await this.api.updateCategory({ id, body: { ...body, version: this.version } })
         : await this.api.createCategory({ body });
@@ -188,7 +194,7 @@ export class CategoryForm {
     const data: ConfirmDialogData = {
       title: 'Delete this category?',
       message:
-        'The category and its field template are removed. A category that still has products can’t be deleted.',
+        'The category and its field template are removed. A category that still has products or subcategories can’t be deleted.',
       confirm: 'Delete category',
     };
     const confirmed = await firstValueFrom(
@@ -222,6 +228,26 @@ export class CategoryForm {
     }
   }
 
+  private async loadParents(id?: string): Promise<void> {
+    try {
+      const found: { id: string; name: string }[] = [];
+      let last = false;
+      for (let page = 0; !last; page++) {
+        const { items, totalPages } = await this.api.listCategories({
+          topOnly: true,
+          page,
+          size: 100,
+        });
+        found.push(...items);
+        last = page + 1 >= totalPages;
+      }
+      this.parents.set(found.filter((c) => c.id !== id));
+    } catch {
+      // The category can still be saved where it is.
+      this.parents.set([]);
+    }
+  }
+
   private async load(id: string): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
@@ -238,6 +264,7 @@ export class CategoryForm {
   private fill(category: CategoryResponse): void {
     this.version = category.version;
     this.form.controls.name.setValue(category.name);
+    this.form.controls.parentId.setValue(category.parentId ?? '');
     this.fields.clear();
     for (const field of category.fields) {
       this.fields.push(fieldGroup(field));

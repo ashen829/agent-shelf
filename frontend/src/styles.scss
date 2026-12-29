@@ -5,6 +5,7 @@
 @use './styles/theme-colors' as palette;
 @use './styles/website';
 @use './styles/shop';
+@use './styles/chips';
 
 // IBM Plex Sans is served from this app (Latin subset, SIL Open Font License in
 // public/fonts/IBM-Plex-Sans-OFL.txt), so no request leaves for a font service.

@@ -2,7 +2,6 @@ package com.agentshelf.agentgateway.internal.web;
 
 import com.agentshelf.agentgateway.internal.application.BasketResult;
 import com.agentshelf.agentgateway.internal.application.BuyerWebsiteService;
-import com.agentshelf.agentgateway.internal.application.CategoryList;
 import com.agentshelf.agentgateway.internal.application.PriceResult;
 import com.agentshelf.agentgateway.internal.application.PriceText;
 import com.agentshelf.agentgateway.internal.application.ProductDetail;
@@ -14,6 +13,7 @@ import com.agentshelf.agentgateway.internal.application.RepeatItem;
 import com.agentshelf.agentgateway.internal.application.SavedList;
 import com.agentshelf.agentgateway.internal.application.SearchResult;
 import com.agentshelf.agentgateway.internal.application.SupplierInfo;
+import com.agentshelf.catalog.MarketplaceMenuItem;
 import com.agentshelf.marketplace.ReportReason;
 import com.agentshelf.quotes.QuoteMessage;
 import com.agentshelf.quotes.QuoteSide;
@@ -152,13 +152,16 @@ final class BuyerMarketplaceDtos {
     }
   }
 
-  record BuyerCategory(String name, long products) {}
+  record BuyerCategory(
+      String name,
+      @Schema(nullable = true, description = "The category it is under") @Nullable String parent,
+      @Schema(description = "Also those of its subcategories") long products) {}
 
   record BuyerCategories(List<BuyerCategory> items) {
 
-    static BuyerCategories of(CategoryList found) {
+    static BuyerCategories of(List<MarketplaceMenuItem> menu) {
       return new BuyerCategories(
-          found.categories().stream().map(c -> new BuyerCategory(c.name(), c.products())).toList());
+          menu.stream().map(c -> new BuyerCategory(c.name(), c.parent(), c.products())).toList());
     }
   }
 
