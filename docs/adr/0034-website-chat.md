@@ -86,10 +86,10 @@ visitors can't be identified reliably, and product texts from suppliers go into 
 - **Slow answers filling the server:** a time limit, and a maximum number of answers at once per instance: 40, of
   them 20 for visitors, 3 for one person and 5 for one network address.
 
-## Cost (estimate, to be measured)
-At $0.10 per million input and $0.50 per million output tokens, a usual question (3 model calls, about 20,000 input
-and 800 output tokens) costs about $0.0024. $20 pays for about 8,000 questions a month. The highest possible cost of
-one question is $0.045; that much is set aside while it is answered.
+## Cost
+Measured with the 40 questions of `docs/chat-evaluation.md`: $0.0004 a question on average at $0.10 per million input and
+$0.50 per million output tokens, so $20 pays for about 50,000 questions. The highest possible cost of one question is
+$0.045; that much is set aside while it is answered.
 
 ## Options considered
 - **Only signed-in buyers:** safer and cheaper, but visitors can't try it. The owner chose visitors with limits;

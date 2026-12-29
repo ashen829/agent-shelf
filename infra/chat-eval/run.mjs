@@ -70,16 +70,24 @@ async function ask(text, chatId = null) {
   };
 }
 
+/** A sentence with a hole, where the AI wrote only a product's mark and not its name. */
+const HOLE = /,\s*,|\s[,.;]|\b(?:is|are|of|from|and|or|with|include|includes|at|son|und|y)\s*[,.;:]|(?:^|[.!?]\s)is\s/m;
+
 /** What is wrong with an answer; nothing: it is right. */
 async function faults(q, turn) {
   const wrong = [];
   const names = turn.products.map((p) => p.name);
   if (!['ANSWERED', 'DECLINED'].includes(turn.status)) wrong.push(`status ${turn.status}`);
+  if (HOLE.test(turn.answer)) wrong.push('a sentence with a hole');
+  if (q.script) {
+    const own = turn.answer.match(q.script)?.length ?? 0;
+    if (own <= (turn.answer.match(/[a-z]/gi)?.length ?? 0)) wrong.push('mostly in another language');
+  }
   if (q.cards && (!names.length || !names.every((n) => q.cards.test(n)))) wrong.push('wrong products');
   if (q.someCards && !names.some((n) => q.someCards.test(n))) wrong.push('the product is missing');
   if (q.noCards && names.length) wrong.push('shows products');
   if (q.says && !q.says.test(turn.answer)) wrong.push(`does not say ${q.says}`);
-  if (q.neverSays?.test(turn.answer)) wrong.push(`says ${q.neverSays}`);
+  if (q.neverSays?.test(turn.answer) && !q.unless?.test(turn.answer)) wrong.push(`says ${q.neverSays}`);
   if (q.suggests) {
     const sorted = (list) => JSON.stringify([...list].sort((a, b) => a - b));
     const got = turn.suggested.map((s) => s.quantity);

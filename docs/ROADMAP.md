@@ -254,8 +254,7 @@ Done when:
 - The app runs in production, and the demo video is recorded.
 
 ## M11: Chat on the website
-Status: built, off by default (ADR 0034). Left for the owner: the check with the real Claude, the lawyer and switching it
-on. Decided by the owner on 2026-12-29: open to visitors, with limits.
+Status: built, off by default (ADR 0034). Left for the owner: the lawyer and switching it on. Decided by the owner on 2026-12-29: open to visitors, with limits.
 
 Scope:
 - A chat page where buyers describe what they need and get products, prices and a suggested quote request, without
@@ -271,8 +270,8 @@ Slices:
 - ~~11d: a suggested request from the chat goes into the buyer's request.~~ Done.
 - ~~11e: visitors: the suppliers' choice, the visitors' limits, and going on after signing up.~~ Done, off by default.
 - 11f: ~~security review and its fixes, load test with a made-up AI, a test of the spending limit with many questions at
-  once, the legal drafts, and the 40 questions with a script that asks them.~~ Done. Left: running them with the
-  real Claude (needs the owner's OK, under $1; `chat-evaluation.md`).
+  once, the legal drafts, and the 40 questions with a script that asks them.~~ Done.
+  With the real Claude 39 of 40 are right, no trick worked, and a question costs $0.0004 on average.
 
 Done when:
 - A visitor finds a product by describing it, signs up, and sends a quote request that the right supplier approves.

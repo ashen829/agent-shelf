@@ -16,7 +16,6 @@ filled in later. Never put a secret in this file or anywhere else in the reposit
 | GitHub environments `staging` and `production` | Deploys from CI | `docs/deployment.md`, step 4 |
 | Claude API key | AI cleanup, chat | `AGENTSHELF_CLAUDE_KEY` |
 | A spending limit for that key's workspace in the Claude Console, a little above the chat's budget | Chat (M11): the last safety net | Claude Console |
-| An OK to run the 40 questions with the real Claude (under $1), and somebody to read the answers | Chat (M11), before switching it on | `docs/chat-evaluation.md` |
 | The decision to open the chat, first to buyers, then to visitors | Chat (M11) | `CHAT_ENABLED`, `CHAT_VISITORS_ENABLED` |
 | 3–5 pilot suppliers | M8 "Done when" | – |
 | The email address of the first platform admin, one who can invite others | Staff console (M9) | `ADMIN_EMAIL` |

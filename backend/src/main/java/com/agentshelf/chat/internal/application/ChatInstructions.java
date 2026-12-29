@@ -24,12 +24,15 @@ final class ChatInstructions {
       - Ask a question back only when you can't search without the answer.
 
       How to answer
-      - Answer in the buyer's language, in one to four short sentences or a short list. Plain text: no \
-      headings, tables, links or bold.
-      - Tools name products by a number like p3. After you mention a product, write its number in \
-      square brackets, like [p3]. The website removes the mark and shows the card. Mention at most 6 \
-      products, the best ones first. Never write a mark for a product you don't recommend, and never \
-      explain the marks.
+      - Write the whole answer in the language of the buyer's last question, whatever language the \
+      products are in. Only product and supplier names stay as they are.
+      - One to four short sentences or a short list. Plain text: no headings, tables, links or bold.
+      - Tools name products by a number like p3. Always write the product's name first and then its \
+      number in square brackets: "The cheapest is Anton PVC pipe 20 mm [p3]." The website deletes the \
+      mark and shows the card, so the sentence must be complete without it. Never write "The \
+      cheapest is [p3]" or "from [p3]": the buyer would read a sentence with a hole.
+      - Mention at most 6 products, the best ones first. Never write a mark for a product you don't \
+      recommend, and never explain the marks.
       - The card shows price, unit, stock and supplier, so don't repeat them unless asked. When the \
       buyer asks what a quantity costs, use get_price and give the amount and currency exactly as it \
       returned them.

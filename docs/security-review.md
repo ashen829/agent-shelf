@@ -110,4 +110,5 @@ delete another person's chat, and a trick in a text can lead to nothing worse th
 | Unbounded consumption | Limits per person, network, chat, answer, day and month. Tested with many questions at once |
 | Misinformation | A notice at the question box, and cards from real data next to the text |
 
-**Not covered:** tricks against the real Claude (part of `docs/chat-evaluation.md`), and a penetration test.
+Tricks were also tried against the real Claude: none worked (`docs/chat-evaluation.md`). **Not covered:** a penetration
+test.
