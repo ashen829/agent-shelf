@@ -17,7 +17,7 @@ One deployable backend, split into modules with boundaries enforced by Spring Mo
 | `enrichment` | AI cleanup jobs and suggestions | `SuggestionsReady` event |
 | `rules` | Quantity price tiers, minimum order value, maximum discount, delivery areas, quote validity | `PriceCalculator` |
 | `quotes` | Quote requests and the approval workflow | `QuotesApi` (no events: the digest job polls, ADR 0014) |
-| `agentgateway` | MCP server, buyer agent API keys, rate limits; from M10 also the buyers' website API (ADR 0032) | `MarketplaceReader` (the marketplace as buyers may see it, for the chat) |
+| `agentgateway` | MCP server, buyer agent API keys, rate limits; from M10 also the buyers' website API (ADR 0032), from M12 the public shop's (ADR 0035) | `MarketplaceReader` (the marketplace as buyers may see it, for the chat) |
 | `chat` (M11) | The chat on the website: conversations, questions and their cost, limits, the AI that answers (ADR 0034) | None (edge module) |
 | `notifications` | Email to suppliers (quote digest), the `EmailSender` port | `EmailSender` |
 | `insights` | Agent activity and demand gaps | Insight report (listens to events, reads quote counts) |
@@ -41,7 +41,7 @@ Dependency direction (no cycles):
   logo.
 - Every module may use `identity` for tenant context and `shared`.
 - Each kind of account reaches only its own endpoints: `/api/v1/admin/**` is for platform admins,
-  `/api/v1/buyer/**` and `/api/v1/chats/**` for buyers, `/api/v1/visitor/chats/**` for anyone while visitors may chat, the rest of `/api/**` for suppliers' users. Only code that is given a `CurrentAdmin` works across suppliers.
+  `/api/v1/buyer/**` and `/api/v1/chats/**` for buyers, `/api/v1/visitor/chats/**` for anyone while visitors may chat, `GET /api/v1/shop/**` for anyone while the shop is open, the rest of `/api/**` for suppliers' users. Only code that is given a `CurrentAdmin` works across suppliers.
 
 ## Inside a module
 ```text
@@ -191,7 +191,7 @@ catalog/
 ```text
 frontend/src/app/
   core/       auth, HTTP interceptors, error handling, layout
-  shared/     reusable UI components (page header, panel, stat, status chip, empty state)
+  shared/     reusable UI components (page header, panel, product grid, status chip)
   features/   catalog, review, rules, quotes, insights, website and more (lazy-loaded routes)
   api/        generated OpenAPI client (never edit by hand)
 frontend/src/styles.scss, styles/   theme and design tokens (ADR 0019)
@@ -200,7 +200,7 @@ frontend/src/styles.scss, styles/   theme and design tokens (ADR 0019)
 - Everything behind sign-in is lazy-loaded, the signed-in layout included; the first download
   stays under the 450 kB warning budget.
 - `features/website` is written as finished HTML when the app is built (ADR 0031). Its code must also run
-  without a browser: use `afterNextRender` for anything that needs one.
+  without a browser: use `afterNextRender` for anything that needs one. `features/shop` (ADR 0035) is drawn in the browser.
 - Standalone components, signals for state, `OnPush` change detection.
 - A feature never imports another feature's internals. Shared code goes in `shared/` or `core/`.
 - Strict TypeScript with no `any`.

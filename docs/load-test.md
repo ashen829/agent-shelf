@@ -26,6 +26,9 @@ Only Docker is needed. From the repository root:
 6. The chat (M11): start the stack with a made-up AI that takes 2 seconds per call and costs nothing, by adding
    `-f infra/loadtest/chat.yml` to the command of step 1. Then `... run --rm k6 run chat.js` (1.5 minutes).
 
+7. The public shop (M12): start the stack with `AGENTSHELF_MARKETPLACE_ENABLED=true AGENTSHELF_STOREFRONT_ENABLED=true` in
+   front, then `... run --rm k6 run shop.js`.
+
 Settings: `RATE` (calls per second), `DURATION`, `WARMUP`, and `LOADTEST_BACKEND_CPUS` /
 `LOADTEST_BACKEND_MEMORY` for the backend's size. Add `--summary-export /results/<name>.json` to
 keep the numbers in `infra/loadtest/results/` (ignored by git).

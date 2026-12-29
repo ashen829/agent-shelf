@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { pageMeta } from '../page-meta';
+import { pageMeta } from '../../../core/site/page-meta';
 
 @Component({ selector: 'app-results', templateUrl: './results.html' })
 export class Results {

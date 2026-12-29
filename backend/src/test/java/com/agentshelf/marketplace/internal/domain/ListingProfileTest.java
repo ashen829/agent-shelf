@@ -25,6 +25,7 @@ class ListingProfileTest {
         false,
         false,
         false,
+        false,
         false);
   }
 
@@ -46,6 +47,7 @@ class ListingProfileTest {
             true,
             false,
             true,
+            false,
             false);
 
     assertThat(p.name()).isEqualTo("Lanka Pipes");
@@ -121,6 +123,7 @@ class ListingProfileTest {
 
     assertThat(p.name()).isEqualTo("Odd Name");
     assertThat(p.contactEmail()).isNull();
+    assertThat(p.visitorsSeePrices()).isFalse();
     assertThat(p.pricesVisible() || p.stockVisible() || p.locationsVisible() || p.visitorsAllowed())
         .isFalse();
   }

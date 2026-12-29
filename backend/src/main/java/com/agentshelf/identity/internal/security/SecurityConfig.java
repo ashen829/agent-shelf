@@ -60,6 +60,8 @@ class SecurityConfig {
                 .requestMatchers(
                     HttpMethod.GET,
                     "/api/v1/site",
+                    // The public shop (ADR 0035): reading only.
+                    "/api/v1/shop/**",
                     "/.well-known/security.txt",
                     "/.well-known/openai-apps-challenge")
                 .permitAll()

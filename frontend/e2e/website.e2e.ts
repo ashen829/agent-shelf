@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { expectNoViolations } from './support';
 
 const PAGES = [
-  ['/', 'Your price list, ready for AI buyers'],
+  ['/', 'Wholesale products from checked suppliers'],
   ['/for-suppliers', 'Be found when a buyer asks an AI'],
   ['/for-buyers', 'Ask your assistant to find suppliers'],
   ['/how-results-work', 'How results work'],
@@ -46,7 +46,7 @@ for (const width of [1280, 360]) {
       expect(overflow, `${path} scrolls sideways`).toBeLessThanOrEqual(0);
     }
     expect(problems).toEqual([]);
-    expect(new Set(calls)).toEqual(new Set(['/api/v1/site']));
+    expect(new Set(calls)).toEqual(new Set(['/api/v1/site', '/api/v1/shop/home']));
   });
 }
 

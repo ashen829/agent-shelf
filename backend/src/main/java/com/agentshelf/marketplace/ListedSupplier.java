@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
  *
  * @param contactEmail only for buyers whose quote was approved
  * @param visitorsAllowed whether people without an account may find its products
+ * @param visitorsSeePrices whether the storefront shows them its prices, and what is in stock
  */
 public record ListedSupplier(
     UUID supplierId,
@@ -20,10 +21,20 @@ public record ListedSupplier(
     boolean pricesVisible,
     boolean stockVisible,
     boolean locationsVisible,
-    boolean visitorsAllowed) {
+    boolean visitorsAllowed,
+    boolean visitorsSeePrices) {
 
-  /** What people without an account see of a supplier who allows them: no prices and no stock. */
+  /** What the chat shows people without an account: no prices and no stock. */
   public ListedSupplier forVisitors() {
+    return without(false);
+  }
+
+  /** What the storefront shows everyone (ADR 0035): prices only if the supplier wants that. */
+  public ListedSupplier forShoppers() {
+    return without(pricesVisible && visitorsSeePrices);
+  }
+
+  private ListedSupplier without(boolean prices) {
     return new ListedSupplier(
         supplierId,
         name,
@@ -32,10 +43,11 @@ public record ListedSupplier(
         city,
         country,
         null,
-        false,
+        prices,
         false,
         locationsVisible,
-        visitorsAllowed);
+        visitorsAllowed,
+        visitorsSeePrices);
   }
 
   ListedSupplier withoutContact() {
@@ -50,6 +62,7 @@ public record ListedSupplier(
         pricesVisible,
         stockVisible,
         locationsVisible,
-        visitorsAllowed);
+        visitorsAllowed,
+        visitorsSeePrices);
   }
 }

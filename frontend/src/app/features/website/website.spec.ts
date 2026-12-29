@@ -38,7 +38,7 @@ describe('Website', () => {
   }
 
   it.each([
-    ['/', 'Your price list, ready for AI buyers'],
+    ['/', 'Wholesale products from checked suppliers'],
     ['/for-suppliers', 'Be found when a buyer asks an AI'],
     ['/for-buyers', 'Ask your assistant to find suppliers'],
     ['/how-results-work', 'How results work'],
@@ -118,6 +118,17 @@ describe('Website', () => {
     update();
 
     expect(page.querySelectorAll('a[href="/chat"]')).toHaveLength(3);
+  });
+
+  it('shows the page for suppliers while the shop is closed', async () => {
+    const { page, update } = await open('/');
+    await answer({ ...SITE, shopOpen: false });
+    update();
+
+    expect(page.querySelector('h1')?.textContent).toContain('Your price list');
+    expect(page.querySelector('header form')).toBeNull();
+    expect(page.querySelectorAll('a[href^="/shop"]')).toHaveLength(0);
+    http.expectNone('/api/v1/shop/home');
   });
 
   it('tells about an unknown address', async () => {

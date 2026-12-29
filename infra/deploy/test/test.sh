@@ -49,6 +49,8 @@ SMTP_PORT=1025
 SMTP_AUTH=false
 SMTP_STARTTLS=false
 SITE_ROBOTS=all
+MARKETPLACE_ENABLED=true
+STOREFRONT_ENABLED=true
 SITE_CONTACT_EMAIL=help@example.com
 SITE_OPENAI_CHALLENGE=test-token
 BACKUP_AGE_RECIPIENT=$(sed -n 's/^# public key: //p' key.txt)
@@ -93,6 +95,11 @@ for page in / /for-buyers /login; do
 done
 get "$site/robots.txt" | grep -qx "Sitemap: $site/sitemap.xml" || fail "robots.txt has a wrong address"
 get "$site/sitemap.xml" | grep -q "<loc>$site/for-buyers</loc>" || fail "the sitemap has a wrong address"
+for page in /shop '/shop?q=pipe' /shop/suppliers; do
+  get --head "$site$page" | grep -qi '^x-robots-tag: all' || fail "search engines may not list $page"
+done
+get --head "$site/shopping" | grep -qi '^x-robots-tag: noindex' || fail "search engines may list any address"
+get "$site/shop/sitemap.xml" | grep -q "<loc>https://localhost[:0-9]*/shop/suppliers</loc>" || fail "no sitemap of the shop"
 ok "the website is finished HTML that search engines may list"
 
 get "$site/.well-known/security.txt" | grep -qx "Contact: mailto:help@example.com" || fail "no security.txt"

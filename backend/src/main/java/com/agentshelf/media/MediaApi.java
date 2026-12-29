@@ -54,6 +54,18 @@ public class MediaApi {
     return links;
   }
 
+  /**
+   * The thumbnail links of products with a photo, by product: of each supplier those with the
+   * latest photos.
+   */
+  @Transactional(readOnly = true)
+  public Map<UUID, String> latestThumbnails(Collection<UUID> supplierIds, int perSupplier) {
+    if (!properties.enabled() || supplierIds.isEmpty()) {
+      return Map.of();
+    }
+    return thumbnails(supplierIds, items.withLatestPhotos(supplierIds, perSupplier));
+  }
+
   /** Every ready photo and video of one product. */
   @Transactional(readOnly = true)
   public ProductMedia ofProduct(UUID supplierId, UUID productId) {
@@ -83,6 +95,23 @@ public class MediaApi {
   /** Whether images can be uploaded at all. */
   public boolean enabled() {
     return properties.enabled();
+  }
+
+  /** The logo each supplier shows now. Suppliers without one are missing. */
+  @Transactional(readOnly = true)
+  public Map<UUID, String> logos(Collection<UUID> supplierIds) {
+    Map<UUID, String> links = new HashMap<>();
+    if (!properties.enabled() || supplierIds.isEmpty()) {
+      return links;
+    }
+    for (MediaItem item : items.findShownLogos(supplierIds)) {
+      String key = item.thumbnailKey();
+      String url = key == null ? null : properties.publicUrl(key);
+      if (url != null) {
+        links.put(item.supplierId(), url);
+      }
+    }
+    return links;
   }
 
   public SupplierLogo logo(UUID supplierId) {

@@ -1,0 +1,151 @@
+.layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--app-space-6);
+}
+
+.toggle {
+  display: none;
+}
+
+.filters {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--app-space-3);
+
+  h2 {
+    font-size: var(--app-text-md);
+  }
+
+  ul {
+    margin: 0 0 var(--app-space-3);
+    padding: 0;
+    list-style: none;
+  }
+
+  li a {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--app-space-2);
+    padding: 6px var(--app-space-2);
+    border-radius: 6px;
+    color: var(--mat-sys-on-surface);
+    overflow-wrap: anywhere;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    &[aria-current] {
+      background: var(--app-accent-tint);
+      color: var(--app-accent-ink);
+      font-weight: 500;
+    }
+  }
+
+  form,
+  mat-form-field {
+    width: 100%;
+  }
+
+  form button {
+    margin-top: var(--app-space-2);
+  }
+}
+
+.prices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--app-space-2);
+  margin-bottom: var(--app-space-2);
+}
+
+.quiet,
+small {
+  margin: 0;
+  color: var(--app-ink-muted);
+  font-size: var(--app-text-sm);
+}
+
+.wrong {
+  margin: var(--app-space-2) 0 0;
+  color: var(--app-danger);
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--app-space-3);
+}
+
+.sort {
+  width: 200px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-2);
+  margin: var(--app-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+
+  button {
+    max-width: 100%;
+    min-height: 32px;
+    padding: 0 var(--app-space-3);
+    border: 1px solid var(--app-line-strong);
+    border-radius: 999px;
+    background: var(--mat-sys-surface);
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    overflow-wrap: anywhere;
+  }
+}
+
+// Always there, so the results don't move when it appears.
+.progress {
+  height: 4px;
+  margin: var(--app-space-3) 0;
+}
+
+.app-empty {
+  margin-top: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--app-space-2);
+}
+
+mat-paginator {
+  background: transparent;
+}
+
+@media (max-width: 899.98px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--app-space-4);
+  }
+
+  .toggle {
+    display: inline-flex;
+  }
+
+  .filters {
+    display: none;
+
+    &.open {
+      display: flex;
+      margin-top: var(--app-space-4);
+    }
+  }
+}

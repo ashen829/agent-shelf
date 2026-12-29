@@ -8,11 +8,12 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { BuyerFieldValue, BuyerPrice, BuyerProduct } from '../../../api/generated/models';
+import { BuyerPrice, BuyerProduct } from '../../../api/generated/models';
 import { BuyerMarketplaceApi } from '../../../api/generated/services';
 import { Basket, MAX_QUANTITY } from '../../../core/buyer/basket';
 import { toProblem } from '../../../core/errors/problem';
 import { countryName } from '../../../shared/countries';
+import { fieldText } from '../../../shared/field-text';
 import { formatPrice } from '../../../shared/money';
 import { PageHeader } from '../../../shared/page-header/page-header';
 import { Panel } from '../../../shared/panel/panel';
@@ -69,15 +70,9 @@ export class MarketProduct {
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
 
+  protected readonly fieldText = fieldText;
   protected readonly formatPrice = formatPrice;
   protected readonly countryName = countryName;
-
-  /** Suppliers write the values: text only, with the type deciding how it reads. */
-  protected shown(f: BuyerFieldValue): string {
-    const values =
-      f.type === 'YES_NO' ? f.values.map((v) => (v === 'true' ? 'Yes' : 'No')) : f.values;
-    return values.join(', ') + (f.unit ? ` ${f.unit}` : '');
-  }
 
   protected async checkPrice(): Promise<void> {
     if (!this.valid() || this.busy()) {

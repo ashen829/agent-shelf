@@ -82,6 +82,12 @@ agentshelf:
   marketplace:
     # Public listings and the marketplace for buyers (ADR 0027). Off: suppliers can't be listed.
     enabled: ${AGENTSHELF_MARKETPLACE_ENABLED:false}
+  storefront:
+    # The public shop (ADR 0035): products of suppliers who let visitors find them. Needs the
+    # marketplace. The limits are per network address.
+    enabled: ${AGENTSHELF_STOREFRONT_ENABLED:false}
+    limit-per-minute: ${AGENTSHELF_STOREFRONT_LIMIT_PER_MINUTE:240}
+    limit-per-day: ${AGENTSHELF_STOREFRONT_LIMIT_PER_DAY:10000}
   connect:
     # Hosts whose assistants buyers may connect (ADR 0028). An assistant is described by a document
     # at an address on one of these hosts; no other address is ever fetched.
