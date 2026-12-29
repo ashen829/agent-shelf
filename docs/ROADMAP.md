@@ -291,8 +291,9 @@ Scope:
 - Buyers save products and request an earlier quote again (ADR 0036).
 - Products can have a minimum order quantity, and the search box suggests categories and names (ADR 0037).
 - Buyers and suppliers write to each other on a quote, and suppliers make counter-offers (ADR 0038).
+- Subcategories and filters by product details (ADR 0039), variants on one card, and comparing products (ADR 0040).
 
-Later, each its own decision: subcategories, variants and comparing; orders with a status, then reviews; Sinhala and
+Later, each its own decision: orders with a status, then reviews; Sinhala and
 Tamil; payments.
 
 Done when:

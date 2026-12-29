@@ -28,5 +28,10 @@ export interface ProductResponse {
   stockQty: number;
   unit?: (string | null);
   updatedAt: string;
+
+  /**
+   * Shared by the variants of one product
+   */
+  variantGroup?: (string | null);
   version: number;
 }

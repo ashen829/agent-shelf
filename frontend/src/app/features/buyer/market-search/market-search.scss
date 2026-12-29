@@ -31,3 +31,37 @@ mat-progress-bar {
 mat-paginator {
   background: transparent;
 }
+
+.layout.filtered {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--app-space-6);
+}
+
+aside {
+  margin-top: var(--app-space-4);
+}
+
+.toggle {
+  display: none;
+}
+
+@media (max-width: 899.98px) {
+  .layout.filtered {
+    display: block;
+  }
+
+  .toggle {
+    display: inline-flex;
+  }
+
+  app-detail-filters {
+    display: none;
+
+    &.open {
+      display: flex;
+      margin-top: var(--app-space-4);
+    }
+  }
+}

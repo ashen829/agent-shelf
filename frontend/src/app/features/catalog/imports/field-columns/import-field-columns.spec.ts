@@ -66,8 +66,22 @@ describe('ImportFieldColumns', () => {
     fixture.detectChanges();
     (await vi.waitFor(() => http.expectOne((r) => r.url === '/api/v1/categories'))).flush({
       items: [
-        { id: 'c1', name: 'Vehicles', fieldCount: 3, productCount: 0, version: 1 },
-        { id: 'c2', name: 'Wine', fieldCount: 1, productCount: 0, version: 1 },
+        {
+          id: 'c1',
+          name: 'Vehicles',
+          fieldCount: 3,
+          productCount: 0,
+          subcategoryProductCount: 0,
+          version: 1,
+        },
+        {
+          id: 'c2',
+          name: 'Wine',
+          fieldCount: 1,
+          productCount: 0,
+          subcategoryProductCount: 0,
+          version: 1,
+        },
       ],
       page: 0,
       size: 100,

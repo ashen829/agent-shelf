@@ -408,4 +408,18 @@ class ImportApiIT {
     imported("sku,name,price,moq\nM-1,Pipe,6,\n", withMinimum);
     assertThat(minimumOf("M-1").isNull()).isTrue();
   }
+
+  @Test
+  void aColumnSetsTheVariantGroupAndAFileWithoutItKeepsIt() {
+    JsonNode uploaded =
+        upload("p.csv", "sku,name,price,variant group\nV-1,Pipe,5,Pipe\nV-2,Pipe 2,5,Pipe\n");
+    assertThat(uploaded.at("/preview/suggestedMapping/variantGroup").asInt()).isEqualTo(3);
+    startAndWait(
+        id(uploaded), "{\"sku\": 0, \"name\": 1, \"price\": 2, \"variantGroup\": 3}", ".", false);
+    imported("sku,name,price\nV-1,Pipe,6\n", mapping(0, 1, 2));
+
+    JsonNode kept = json(supplier.get("/api/v1/products?q=V-1")).path("items").get(0);
+    assertThat(kept.path("variantGroup").asString()).isEqualTo("Pipe");
+    assertThat(kept.at("/price/amount").asString()).startsWith("6");
+  }
 }

@@ -81,6 +81,7 @@ public class AgentCatalogService {
                     false,
                     p.inStock(),
                     p.minOrderQty(),
+                    null,
                     thumbnails.get(p.id()),
                     AgentInputs.rounded(p.distanceKm()),
                     null))
@@ -99,7 +100,8 @@ public class AgentCatalogService {
                 agent.supplierId(),
                 AgentInputs.page(page, MAX_PAGE),
                 AgentInputs.size(size, MAX_CATEGORIES, MAX_CATEGORIES))
-            .map(c -> CategoryList.Entry.of(c.name(), c.activeProducts(), null, c.fields())));
+            .map(c ->
+                CategoryList.Entry.of(c.name(), c.parent(), c.activeProducts(), null, c.fields())));
   }
 
   /**
@@ -148,6 +150,7 @@ public class AgentCatalogService {
         p.stockQty() > 0,
         p.minOrderQty(),
         profile.fields().stream().map(AgentCatalogService::fieldValue).toList(),
+        profile.variants(),
         shown.photos().stream()
             .map(m -> new ProductDetail.Photo(m.url(), m.thumbnailUrl(), m.altText()))
             .toList(),

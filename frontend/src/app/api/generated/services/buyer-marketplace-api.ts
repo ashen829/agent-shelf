@@ -24,6 +24,9 @@ import { BuyerRepeat } from '../models/buyer-repeat';
 import { BuyerSavedPage } from '../models/buyer-saved-page';
 import { declineMarketplaceOffer } from '../fn/buyer-marketplace/decline-marketplace-offer';
 import { DeclineMarketplaceOffer$Params } from '../fn/buyer-marketplace/decline-marketplace-offer';
+import { DetailFilters } from '../models/detail-filters';
+import { getMarketplaceFilters } from '../fn/buyer-marketplace/get-marketplace-filters';
+import { GetMarketplaceFilters$Params } from '../fn/buyer-marketplace/get-marketplace-filters';
 import { getMarketplacePrice } from '../fn/buyer-marketplace/get-marketplace-price';
 import { GetMarketplacePrice$Params } from '../fn/buyer-marketplace/get-marketplace-price';
 import { getMarketplaceProduct } from '../fn/buyer-marketplace/get-marketplace-product';
@@ -99,6 +102,39 @@ export class BuyerMarketplaceApi extends BaseService {
   listMarketplaceCategories(params?: ListMarketplaceCategories$Params, context?: HttpContext): Promise<BuyerCategories> {
     const resp = this.listMarketplaceCategories$Response(params, context);
     return resp.then((r: StrictHttpResponse<BuyerCategories>): BuyerCategories => r.body);
+  }
+
+  /** Path part for operation `getMarketplaceFilters()` */
+  static readonly GetMarketplaceFiltersPath = '/api/v1/buyer/marketplace/filters';
+
+  /**
+   * What the products of a category can be narrowed by.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `getMarketplaceFilters()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  getMarketplaceFilters$Response(params: GetMarketplaceFilters$Params, context?: HttpContext): Promise<StrictHttpResponse<DetailFilters>> {
+    const obs = getMarketplaceFilters(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * What the products of a category can be narrowed by.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `getMarketplaceFilters$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  getMarketplaceFilters(params: GetMarketplaceFilters$Params, context?: HttpContext): Promise<DetailFilters> {
+    const resp = this.getMarketplaceFilters$Response(params, context);
+    return resp.then((r: StrictHttpResponse<DetailFilters>): DetailFilters => r.body);
   }
 
   /** Path part for operation `searchMarketplace()` */

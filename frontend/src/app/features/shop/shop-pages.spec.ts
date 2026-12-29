@@ -181,6 +181,77 @@ describe('Shop', () => {
     expect(third.request.params.get('minPrice')).toBe('5');
   });
 
+  it('filters by details of the chosen category, and forgets them with it', async () => {
+    await open('/shop?category=pipes&f=size:20&f=size:25&f=green:true');
+    await answer('/options', {
+      ...OPTIONS,
+      categories: [
+        { name: 'Paint', products: 9 },
+        { name: 'Pipes', parent: 'Plumbing', products: 2 },
+        { name: 'Plumbing', products: 3 },
+      ],
+    });
+    const filters = await answer('/filters', {
+      items: [
+        {
+          key: 'size',
+          label: 'Size',
+          type: 'NUMBER',
+          unit: 'mm',
+          options: [
+            { value: '20', products: 1 },
+            { value: '25', products: 1 },
+          ],
+        },
+      ],
+    });
+    expect(filters.request.params.get('category')).toBe('pipes');
+    const first = await answer('/products', PAGE);
+    expect(first.request.params.getAll('f')).toEqual(['size:20', 'size:25', 'green:true']);
+
+    // Only the branch of the chosen category, with the way up.
+    const menu = [...main().querySelectorAll('.filters li a')].map((a) => a.textContent.trim());
+    expect(menu).toEqual(['Plumbing 3', 'Pipes 2', 'All categories']);
+    expect(main().querySelector('.shop-crumbs')?.textContent).toContain('Plumbing');
+
+    main().querySelector<HTMLButtonElement>('[aria-label="Remove filter Size: 20 mm"]')!.click();
+    const second = await answer('/products', PAGE);
+    expect(second.request.params.getAll('f')).toEqual(['size:25', 'green:true']);
+
+    main().querySelector<HTMLAnchorElement>('.filters li a')!.click();
+    await answer('/filters', { items: [] });
+    const third = await answer('/products', PAGE);
+    expect(third.request.params.get('category')).toBe('Plumbing');
+    expect(third.request.params.has('f')).toBe(false);
+  });
+
+  it('works without filters when they don’t load', async () => {
+    await open('/shop?category=Pipes');
+    await answer('/options', OPTIONS);
+    await refuse('/filters', 422, 'That search takes too long.');
+    await answer('/products', PAGE);
+    expect(main().querySelector('app-detail-filters')).toBeNull();
+    expect(main().querySelectorAll('app-product-grid li')).toHaveLength(2);
+  });
+
+  it('says how many variants a card stands for, and collects products to compare', async () => {
+    sessionStorage.clear();
+    await open('/shop');
+    await answer('/options', OPTIONS);
+    await answer('/products', { ...PAGE, items: [{ ...PRICED, variants: 3 }, SILENT] });
+    expect(text()).toContain('3 variants');
+    expect(main().querySelector('app-compare-bar section')).toBeNull();
+
+    const boxes = main().querySelectorAll<HTMLInputElement>('app-product-grid input');
+    boxes[0].click();
+    harness.detectChanges();
+    expect(text()).toContain('1 of 4 chosen to compare. Choose one more.');
+    boxes[1].click();
+    harness.detectChanges();
+    const link = main().querySelector('app-compare-bar a');
+    expect(link?.getAttribute('href')).toBe('/shop/compare?ids=p1,p2');
+  });
+
   it('sorts by price in the first currency, and not at all when nobody shows prices', async () => {
     await open('/shop?sort=low');
     await answer('/options', OPTIONS);

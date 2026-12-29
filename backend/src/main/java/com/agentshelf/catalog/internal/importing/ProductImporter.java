@@ -295,7 +295,8 @@ public class ProductImporter {
         optional(row, mapping.unit(), current == null ? null : current.unit()),
         price,
         stock,
-        minimum);
+        minimum,
+        optional(row, mapping.variantGroup(), current == null ? null : current.variantGroup()));
   }
 
   private static @Nullable String optional(

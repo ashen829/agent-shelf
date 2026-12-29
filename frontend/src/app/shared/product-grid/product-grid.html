@@ -20,6 +20,9 @@
         } @else {
           <p class="price"><strong>Price by quote</strong></p>
         }
+        @if (p.variants) {
+          <p class="quiet">{{ p.variants }} variants</p>
+        }
         @if (p.minOrderQty) {
           <p class="quiet">Minimum order: {{ p.minOrderQty }}{{ p.unit ? ' ' + p.unit : '' }}</p>
         }
@@ -30,6 +33,16 @@
           <app-status-chip tone="success">In stock</app-status-chip>
         } @else if (p.inStock === false) {
           <app-status-chip>Out of stock</app-status-chip>
+        }
+        @if (comparable()) {
+          @let chosen = comparison.has(p.id);
+          <mat-checkbox
+            [checked]="chosen"
+            [disabled]="comparison.full() && !chosen"
+            [aria-label]="'Compare ' + p.name"
+            (change)="comparison.toggle(p)"
+            >Compare</mat-checkbox
+          >
         }
       </div>
     </li>

@@ -124,12 +124,15 @@ class CatalogSuggestedChangeIT {
   }
 
   @Test
-  void keepsTheMinimumOrder() {
-    jdbc.update("update catalog.product set min_order_qty = 25 where id = ?", productId);
+  void keepsTheMinimumOrderAndTheVariantGroup() {
+    jdbc.update(
+        "update catalog.product set min_order_qty = 25, variant_group = 'Pipe' where id = ?",
+        productId);
 
     catalog.applySuggestedChange(supplierId, productId, ProductTextField.NAME, "ALPHA", "Alpha");
 
     assertThat(column("name")).isEqualTo("Alpha");
     assertThat(column("min_order_qty")).isEqualTo("25");
+    assertThat(column("variant_group")).isEqualTo("Pipe");
   }
 }

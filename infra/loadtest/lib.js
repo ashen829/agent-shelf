@@ -30,11 +30,11 @@ export const BUYERS = new SharedArray('buyers', () =>
 const MATERIALS = ['pvc', 'copper', 'brass', 'steel', 'galvanized', 'stainless', 'plastic', 'aluminium', 'rubber', 'nylon'];
 const ITEMS = ['pipe', 'elbow', 'tee', 'coupling', 'valve', 'hose', 'clamp', 'bolt', 'screw', 'nut', 'washer', 'bracket', 'hinge', 'cable', 'tape', 'sealant', 'adapter', 'flange', 'cap', 'union'];
 const SIZES = ['10mm', '15mm', '20mm', '25mm', '32mm', 'm6', 'm8', 'm10', '50m', '100m'];
-const CATEGORIES = ['Plumbing', 'Fasteners', 'Electrical', 'Hardware', 'Fittings', 'Sealants', 'Hoses', 'Valves', 'Brackets', 'Tools', 'Cables', 'Pipes', 'Adhesives', 'Safety', 'Garden'];
+export const CATEGORIES = ['Plumbing', 'Fasteners', 'Electrical', 'Hardware', 'Fittings', 'Sealants', 'Hoses', 'Valves', 'Brackets', 'Tools', 'Cables', 'Pipes', 'Adhesives', 'Safety', 'Garden'];
 // Words no product has: the "searches with no results" an agent makes too.
 const MISSES = ['drill', 'ladder', 'paint brush', 'solar panel', 'gloves'];
 
-function pick(list) {
+export function pick(list) {
   return list[Math.floor(Math.random() * list.length)];
 }
 

@@ -82,6 +82,13 @@ app-status-chip {
   margin-top: auto;
 }
 
+// Above the link that covers the card.
+mat-checkbox {
+  position: relative;
+  z-index: 1;
+  margin-left: calc(-1 * var(--app-space-3));
+}
+
 @media (max-width: 599.98px) {
   ul {
     grid-template-columns: repeat(2, minmax(0, 1fr));

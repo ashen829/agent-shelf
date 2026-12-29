@@ -76,7 +76,9 @@ catalog/
 - Categories (ADR 0020): `catalog.category` and `catalog.category_field`. A product keeps its category's
   name in `category` (search and the agent tools read it) and points to the category by
   `category_id`. A composite foreign key `(supplier_id, category_id)` lets the database itself refuse
-  another supplier's category.
+  another supplier's category. `parent_id` works the same way (ADR 0039); searches in a category include those under it.
+- Variants (ADR 0040): `product.variant_key` is generated from the supplier, the category and `variant_group`, so grouping
+  needs no join and can't mix suppliers. The website's search shows one product per key; assistants get every product.
 - Imports fill field values too (ADR 0024): `import_job.field_columns` says which column fills which
   key, and the background run checks each row against its category's template. The preview
   profiles every column of the stored file to suggest a type.

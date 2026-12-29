@@ -4,8 +4,11 @@ import com.agentshelf.agentgateway.MarketAudience;
 import com.agentshelf.catalog.CatalogSearch;
 import com.agentshelf.catalog.MarketplaceCatalog;
 import com.agentshelf.catalog.MarketplaceChoice;
+import com.agentshelf.catalog.MarketplaceFilter;
+import com.agentshelf.catalog.MarketplaceMenuItem;
 import com.agentshelf.catalog.MarketplaceProduct;
 import com.agentshelf.catalog.MarketplaceScope;
+import com.agentshelf.catalog.ProductVariants;
 import com.agentshelf.catalog.SearchSuggestions;
 import com.agentshelf.marketplace.ListedSupplier;
 import com.agentshelf.media.MediaApi;
@@ -23,6 +26,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -73,11 +77,17 @@ public class StorefrontService {
       @Nullable String maxPrice,
       @Nullable String currency,
       boolean inStock,
+      Map<String, @Nullable Object> filters,
       MarketplaceChoice.Order order,
       int page) {}
 
-  /** A category and a photo of one of its products. */
-  public record Category(String name, long products, @Nullable String imageUrl) {}
+  /**
+   * A category and a photo of one of its products.
+   *
+   * @param parent the category it is under, if any
+   */
+  public record Category(
+      String name, @Nullable String parent, long products, @Nullable String imageUrl) {}
 
   public record Home(
       List<Category> categories, List<ProductHit> products, List<Seller> suppliers) {}
@@ -137,6 +147,7 @@ public class StorefrontService {
           List<Category> categories = categories(shop, photos, pictured);
           return new Home(
               categories.stream()
+                  .filter(c -> c.parent() == null)
                   .sorted(
                       Comparator.comparing((Category c) -> c.imageUrl() == null)
                           .thenComparing(Comparator.comparingLong(Category::products).reversed()))
@@ -150,16 +161,17 @@ public class StorefrontService {
         });
   }
 
-  /** Products with a photo first, then the newest others; suppliers take turns in both. */
+  /**
+   * Products with a photo first, then the newest others; suppliers take turns in both, and variants
+   * of a product come once.
+   */
   private List<MarketplaceProduct> forHome(Shop shop, List<MarketplaceProduct> pictured) {
-    List<MarketplaceProduct> chosen = new ArrayList<>(turns(pictured));
+    Set<UUID> known = new HashSet<>();
+    List<MarketplaceProduct> chosen = new ArrayList<>();
+    turns(pictured).stream().filter(p -> known.add(p.card())).forEach(chosen::add);
     if (chosen.size() < HOME_PRODUCTS) {
-      Set<UUID> known =
-          chosen.stream()
-              .map(MarketplaceProduct::id)
-              .collect(Collectors.toCollection(HashSet::new));
       turns(catalog.newest(shop.scope(), HOME_PRODUCTS)).stream()
-          .filter(p -> known.add(p.id()))
+          .filter(p -> known.add(p.card()))
           .forEach(chosen::add);
     }
     return chosen.stream().limit(HOME_PRODUCTS).toList();
@@ -225,12 +237,33 @@ public class StorefrontService {
                 Collectors.toMap(
                     p -> Objects.requireNonNull(p.category()).toLowerCase(Locale.ROOT),
                     p -> Objects.requireNonNull(photos.get(p.id())),
-                    (first, second) -> first));
-    return catalog
-        .categories(shop.scope(), 0, AgentCatalogService.MAX_CATEGORIES)
+                    (first, second) -> first,
+                    HashMap::new));
+    List<MarketplaceMenuItem> menu = catalog.menu(shop.scope());
+    // A category without a photo of its own shows one of its subcategories'.
+    for (MarketplaceMenuItem item : menu) {
+      String image = images.get(item.name().toLowerCase(Locale.ROOT));
+      if (item.parent() != null && image != null) {
+        images.putIfAbsent(item.parent().toLowerCase(Locale.ROOT), image);
+      }
+    }
+    return menu.stream()
         .map(c ->
-            new Category(c.name(), c.products(), images.get(c.name().toLowerCase(Locale.ROOT))))
-        .getContent();
+            new Category(
+                c.name(), c.parent(), c.products(), images.get(c.name().toLowerCase(Locale.ROOT))))
+        .toList();
+  }
+
+  /** What a category can be narrowed by: public fields of what the shop shows. */
+  public List<MarketplaceFilter> filters(
+      String address, String category, @Nullable UUID supplierId) {
+    return read(
+        address,
+        () -> {
+          suppliers(supplierId);
+          return marketplace.filters(
+              MarketAudience.SHOPPER, category, supplierId == null ? null : supplierId.toString());
+        });
   }
 
   /**
@@ -243,7 +276,7 @@ public class StorefrontService {
             blankToNull(query.text(), "Your search", AgentInputs.MAX_QUERY),
             blankToNull(query.category(), "category", AgentInputs.MAX_CATEGORY),
             price(query.maxPrice(), "The highest price"),
-            Map.of(),
+            query.filters(),
             null);
     String currency = query.currency();
     MarketplaceChoice choice =
@@ -251,6 +284,7 @@ public class StorefrontService {
             currency == null || currency.isBlank() ? null : AgentInputs.currency(currency),
             price(query.minPrice(), "The lowest price"),
             query.inStock(),
+            true,
             query.order());
     String city = blankToNull(query.city(), "city", 100);
     int page = AgentInputs.page(query.page(), MarketplaceCatalogService.MAX_PAGE);
@@ -284,27 +318,32 @@ public class StorefrontService {
         });
   }
 
-  /** Other products of the same category, without the product itself. */
+  /** Other products of the same category, without the product itself and its variants. */
   public List<ProductHit> similar(String address, UUID id) {
     return read(
         address,
         () -> {
-          String category =
-              marketplace.product(MarketAudience.SHOPPER, id.toString()).body().category();
+          ProductDetail product = marketplace.product(MarketAudience.SHOPPER, id.toString()).body();
+          String category = product.category();
           if (category == null) {
             return List.of();
+          }
+          Set<String> own = new HashSet<>(Set.of(product.id()));
+          ProductVariants variants = product.variants();
+          if (variants != null) {
+            variants.items().forEach(v -> own.add(v.id().toString()));
           }
           return marketplace
               .search(
                   MarketAudience.SHOPPER,
                   suppliers(null),
                   new CatalogSearch(null, category, null, Map.of(), null),
-                  MarketplaceChoice.none(null),
+                  MarketplaceChoice.grouped(null),
                   0,
                   SIMILAR + 1)
               .products()
               .stream()
-              .filter(p -> !p.id().equals(id.toString()))
+              .filter(p -> !own.contains(p.id()))
               .limit(SIMILAR)
               .toList();
         });

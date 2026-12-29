@@ -25,6 +25,10 @@
     list-style: none;
   }
 
+  .below {
+    padding-left: var(--app-space-4);
+  }
+
   li a {
     display: flex;
     justify-content: space-between;
@@ -85,28 +89,6 @@ small {
 
 .sort {
   width: 200px;
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--app-space-2);
-  margin: var(--app-space-3) 0 0;
-  padding: 0;
-  list-style: none;
-
-  button {
-    max-width: 100%;
-    min-height: 32px;
-    padding: 0 var(--app-space-3);
-    border: 1px solid var(--app-line-strong);
-    border-radius: 999px;
-    background: var(--mat-sys-surface);
-    color: inherit;
-    cursor: pointer;
-    font: inherit;
-    overflow-wrap: anywhere;
-  }
 }
 
 // Always there, so the results don't move when it appears.

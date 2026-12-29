@@ -26,6 +26,8 @@ record ProductResponse(
     int stockQty,
     @Schema(nullable = true, description = "The smallest quantity sold; null: no minimum")
         @Nullable Integer minOrderQty,
+    @Schema(nullable = true, description = "Shared by the variants of one product")
+        @Nullable String variantGroup,
     ProductStatus status,
     long version,
     Instant updatedAt) {
@@ -44,6 +46,7 @@ record ProductResponse(
         MoneyResponse.from(p.price()),
         p.stockQty(),
         p.minOrderQty(),
+        p.variantGroup(),
         p.status(),
         p.version(),
         p.updatedAt());

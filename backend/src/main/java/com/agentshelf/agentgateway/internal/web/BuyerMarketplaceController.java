@@ -39,8 +39,10 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -94,6 +96,11 @@ class BuyerMarketplaceController {
     this.identity = identity;
   }
 
+  @InitBinder
+  void keepCommas(WebDataBinder binder) {
+    DetailFilters.keepCommas(binder);
+  }
+
   @Operation(
       operationId = "searchMarketplace",
       summary = "Products of listed suppliers, in the published order. Needs words or a category")
@@ -105,6 +112,8 @@ class BuyerMarketplaceController {
       @RequestParam(required = false) @Nullable String maxPrice,
       @RequestParam(required = false) @Nullable String currency,
       @RequestParam(required = false) @Nullable UUID supplierId,
+      @Parameter(description = DetailFilters.DESCRIPTION) @RequestParam(required = false)
+          String @Nullable [] f,
       @RequestParam(defaultValue = "0") @Min(0) @Max(MarketplaceCatalogService.MAX_PAGE) int page) {
     return BuyerProductPage.of(
         marketplace.search(
@@ -114,7 +123,7 @@ class BuyerMarketplaceController {
                 category,
                 maxPrice,
                 currency,
-                null,
+                DetailFilters.parse(f),
                 null,
                 null,
                 null,
@@ -137,10 +146,21 @@ class BuyerMarketplaceController {
   }
 
   @Operation(operationId = "listMarketplaceCategories", summary = "Categories to search in")
-  @ApiResponse(responseCode = "200", description = "The first categories by name")
+  @ApiResponse(responseCode = "200", description = "The categories with the most products, by name")
   @GetMapping("/categories")
   BuyerCategories categories() {
     return BuyerCategories.of(marketplace.categories(buyer()));
+  }
+
+  @Operation(
+      operationId = "getMarketplaceFilters",
+      summary = "What the products of a category can be narrowed by")
+  @ApiResponse(responseCode = "200", description = "Filters, those of most products first")
+  @GetMapping("/filters")
+  DetailFilters.Found filters(
+      @RequestParam String category, @RequestParam(required = false) @Nullable UUID supplierId) {
+    return DetailFilters.Found.of(
+        marketplace.filters(buyer(), category, supplierId == null ? null : supplierId.toString()));
   }
 
   @Operation(

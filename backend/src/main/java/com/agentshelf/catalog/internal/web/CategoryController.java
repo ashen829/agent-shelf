@@ -8,6 +8,7 @@ import com.agentshelf.identity.IdentityApi;
 import com.agentshelf.shared.DomainException;
 import com.agentshelf.shared.ProblemResponses;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -63,9 +64,12 @@ class CategoryController {
   @ApiResponse(responseCode = "200", description = "A page of categories")
   @GetMapping("/categories")
   CategorySummaryPage list(
+      @Parameter(description = "Only categories that are not under another one")
+          @RequestParam(defaultValue = "false")
+          boolean topOnly,
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "50") @Min(1) @Max(100) int size) {
-    return CategorySummaryPage.from(categories.list(user(), page, size));
+    return CategorySummaryPage.from(categories.list(user(), topOnly, page, size));
   }
 
   @Operation(operationId = "getCategory", summary = "One category with its field template")
@@ -100,7 +104,7 @@ class CategoryController {
               schema = @Schema(implementation = ProblemDetail.class)))
   @ApiResponse(
       responseCode = "422",
-      description = "A template rule is broken, for example a repeated field key",
+      description = "A rule is broken, for example a repeated field key or a third level",
       content =
           @Content(
               mediaType = ProblemResponses.MEDIA_TYPE,
@@ -108,7 +112,8 @@ class CategoryController {
   @PostMapping("/categories")
   @ResponseStatus(HttpStatus.CREATED)
   CategoryResponse create(@Valid @RequestBody CategoryRequest body) {
-    return CategoryResponse.from(categories.create(user(), body.name(), body.definitions()));
+    return CategoryResponse.from(
+        categories.create(user(), body.name(), body.parentId(), body.definitions()));
   }
 
   @Operation(
@@ -138,7 +143,7 @@ class CategoryController {
               schema = @Schema(implementation = ProblemDetail.class)))
   @ApiResponse(
       responseCode = "422",
-      description = "A template rule is broken, for example a repeated field key",
+      description = "A rule is broken, for example a repeated field key or a third level",
       content =
           @Content(
               mediaType = ProblemResponses.MEDIA_TYPE,
@@ -150,10 +155,12 @@ class CategoryController {
       throw new DomainException("Send the version you loaded when editing a category.");
     }
     return CategoryResponse.from(
-        categories.update(user(), id, version, body.name(), body.definitions()));
+        categories.update(user(), id, version, body.name(), body.parentId(), body.definitions()));
   }
 
-  @Operation(operationId = "deleteCategory", summary = "Delete a category that has no products")
+  @Operation(
+      operationId = "deleteCategory",
+      summary = "Delete a category that has no products and no subcategories")
   @ApiResponse(responseCode = "204", description = "Deleted")
   @ApiResponse(
       responseCode = "404",
@@ -164,7 +171,7 @@ class CategoryController {
               schema = @Schema(implementation = ProblemDetail.class)))
   @ApiResponse(
       responseCode = "409",
-      description = "Products still use this category",
+      description = "Products still use this category, or it has subcategories",
       content =
           @Content(
               mediaType = ProblemResponses.MEDIA_TYPE,

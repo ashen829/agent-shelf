@@ -9,9 +9,14 @@ import org.jspecify.annotations.Nullable;
  *
  * @param currency the currency of the prices and of the price order; needed with either
  * @param minPrice lowest price for one unit
+ * @param grouped show variants of a product once (ADR 0040)
  */
 public record MarketplaceChoice(
-    @Nullable String currency, @Nullable BigDecimal minPrice, boolean inStockOnly, Order order) {
+    @Nullable String currency,
+    @Nullable BigDecimal minPrice,
+    boolean inStockOnly,
+    boolean grouped,
+    Order order) {
 
   public enum Order {
     /** The published order (ADR 0027). */
@@ -22,8 +27,13 @@ public record MarketplaceChoice(
     NEWEST
   }
 
-  /** Nothing chosen: only the currency of the search's own price limit. */
+  /** Nothing chosen, every variant: only the currency of the search's own price limit. */
   public static MarketplaceChoice none(@Nullable String currency) {
-    return new MarketplaceChoice(currency, null, false, Order.BEST_MATCH);
+    return new MarketplaceChoice(currency, null, false, false, Order.BEST_MATCH);
+  }
+
+  /** Nothing chosen, and variants of a product once. */
+  public static MarketplaceChoice grouped(@Nullable String currency) {
+    return new MarketplaceChoice(currency, null, false, true, Order.BEST_MATCH);
   }
 }

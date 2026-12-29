@@ -185,7 +185,16 @@ describe('ProductList', () => {
   /** Answers the requests for a category's template: the list of categories, then the category. */
   async function answerCategory(name: string, fields: CategoryFieldDto[]) {
     (await vi.waitFor(() => http.expectOne((r) => r.url === '/api/v1/categories'))).flush({
-      items: [{ id: 'c1', name, fieldCount: fields.length, productCount: 1, version: 0 }],
+      items: [
+        {
+          id: 'c1',
+          name,
+          fieldCount: fields.length,
+          productCount: 1,
+          subcategoryProductCount: 0,
+          version: 0,
+        },
+      ],
       page: 0,
       size: 100,
       totalItems: 1,

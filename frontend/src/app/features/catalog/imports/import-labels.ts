@@ -30,6 +30,7 @@ export const FIELDS = [
   { key: 'unit', label: 'Unit', required: false },
   { key: 'category', label: 'Category', required: false },
   { key: 'description', label: 'Description', required: false },
+  { key: 'variantGroup', label: 'Variant group', required: false },
   // A location (ADR 0022): a name, and latitude and longitude or one "lat, lng" column.
   { key: 'locationName', label: 'Location name', required: false },
   { key: 'latitude', label: 'Latitude', required: false },

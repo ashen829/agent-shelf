@@ -19,8 +19,12 @@ public sealed interface AttributeFilter {
     }
   }
 
-  /** A text field's whole value, ignoring case. {@code value} is lower-cased. */
-  record TextEquals(String key, String value) implements AttributeFilter {}
+  /** A text field's whole value is one of these, ignoring case. They are lower-cased. */
+  record TextIn(String key, List<String> values) implements AttributeFilter {
+    public TextIn {
+      values = List.copyOf(values);
+    }
+  }
 
   /**
    * A number or date between {@code min} and {@code max} (both included, either may be missing): a

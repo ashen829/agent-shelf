@@ -64,6 +64,7 @@ public class WebsiteReadService {
         .map(c ->
             new MarketCategory(
                 c.name(),
+                c.parent(),
                 c.products(),
                 c.fields().stream()
                     .map(f ->

@@ -24,6 +24,12 @@
   font-weight: 500;
 }
 
+.part {
+  margin: 0;
+  color: var(--app-ink-muted);
+  font-size: var(--app-text-sm);
+}
+
 .actions {
   text-align: right;
   white-space: nowrap;

@@ -4,9 +4,15 @@ import java.math.BigDecimal;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/** One product in full with its custom field values and location. Never the entity itself. */
+/**
+ * One product in full with its custom field values and location, and its variants if it has any.
+ * Never the entity itself.
+ */
 public record ProductProfile(
-    ProductDetails details, List<FieldValue> fields, @Nullable Location location) {
+    ProductDetails details,
+    List<FieldValue> fields,
+    @Nullable ProductVariants variants,
+    @Nullable Location location) {
 
   public ProductProfile {
     fields = List.copyOf(fields);

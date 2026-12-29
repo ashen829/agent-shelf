@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -34,8 +35,16 @@ public class CategoryService {
   static final String NOT_FOUND = "Category not found.";
   static final String NAME_TAKEN = "Another category already uses this name.";
 
-  /** A category with the number of active products in it. */
-  public record CategorySummary(Category category, long productCount) {}
+  /**
+   * A category with the number of active products in it and in its subcategories.
+   *
+   * @param parentName the category above it, if any
+   */
+  public record CategorySummary(
+      Category category, @Nullable String parentName, long productCount, long belowCount) {}
+
+  /** A category to edit, with the name of the one above it. */
+  public record CategoryDetail(Category category, @Nullable String parentName) {}
 
   private final CategoryRepository categories;
   private final ProductRepository products;
@@ -46,8 +55,8 @@ public class CategoryService {
   }
 
   @Transactional(readOnly = true)
-  public Page<CategorySummary> list(CurrentUser user, int page, int size) {
-    return list(user.supplierId(), page, size);
+  public Page<CategorySummary> list(CurrentUser user, boolean topOnly, int page, int size) {
+    return list(user.supplierId(), topOnly, page, size);
   }
 
   /** The fields of one of the supplier's categories; none without a category. */
@@ -72,38 +81,78 @@ public class CategoryService {
 
   /** As the dashboard's list, for a supplier the caller already knows. */
   @Transactional(readOnly = true)
-  public Page<CategorySummary> list(UUID supplierId, int page, int size) {
+  public Page<CategorySummary> list(UUID supplierId, boolean topOnly, int page, int size) {
+    PageRequest pageable = PageRequest.of(page, size, Sort.by("name").and(Sort.by("id")));
     Page<Category> found =
-        categories.findBySupplierId(
-            supplierId, PageRequest.of(page, size, Sort.by("name").and(Sort.by("id"))));
-    Map<UUID, Long> counts = new HashMap<>();
-    if (found.hasContent()) {
-      for (Object[] row :
-          products.countActiveByCategory(
-              supplierId, found.getContent().stream().map(Category::id).toList())) {
-        counts.put((UUID) row[0], (Long) row[1]);
-      }
+        topOnly
+            ? categories.findBySupplierIdAndParentIdIsNull(supplierId, pageable)
+            : categories.findBySupplierId(supplierId, pageable);
+    if (found.isEmpty()) {
+      return found.map(c -> new CategorySummary(c, null, 0, 0));
     }
-    return found.map(c -> new CategorySummary(c, counts.getOrDefault(c.id(), 0L)));
+    List<UUID> ids = found.getContent().stream().map(Category::id).toList();
+    Map<UUID, Long> own = counts(products.countActiveByCategory(supplierId, ids));
+    Map<UUID, Long> below = counts(products.countActiveBelow(supplierId, ids));
+    Map<UUID, String> parents = parentNames(supplierId, found.getContent());
+    return found.map(c -> {
+      UUID parent = c.parentId();
+      return new CategorySummary(
+          c,
+          parent == null ? null : parents.get(parent),
+          own.getOrDefault(c.id(), 0L),
+          below.getOrDefault(c.id(), 0L));
+    });
+  }
+
+  private static Map<UUID, Long> counts(List<Object[]> rows) {
+    return rows.stream().collect(Collectors.toMap(row -> (UUID) row[0], row -> (Long) row[1]));
+  }
+
+  private Map<UUID, String> parentNames(UUID supplierId, List<Category> of) {
+    Set<UUID> ids =
+        of.stream().map(Category::parentId).filter(Objects::nonNull).collect(Collectors.toSet());
+    return ids.isEmpty()
+        ? Map.of()
+        : categories.names(supplierId, ids).stream()
+            .collect(Collectors.toMap(row -> (UUID) row[0], row -> (String) row[1]));
   }
 
   @Transactional(readOnly = true)
-  public Category get(CurrentUser user, UUID id) {
-    return find(user, id);
+  public CategoryDetail get(CurrentUser user, UUID id) {
+    return detail(find(user, id));
   }
 
+  private CategoryDetail detail(Category category) {
+    UUID parent = category.parentId();
+    return new CategoryDetail(
+        category,
+        parent == null ? null : parentNames(category.supplierId(), List.of(category)).get(parent));
+  }
+
+  /**
+   * @param parentId one of the supplier's top categories to put it under, or null
+   */
   @Transactional
-  public Category create(CurrentUser user, String name, List<FieldDefinition> fields) {
+  public CategoryDetail create(
+      CurrentUser user, String name, @Nullable UUID parentId, List<FieldDefinition> fields) {
     String clean = Category.checkedName(name);
     if (categories.nameTaken(user.supplierId(), clean, NONE)) {
       throw new ConflictException(NAME_TAKEN, "name");
     }
-    return save(new Category(user.supplierId(), clean, fields, Instant.now()));
+    Category category = new Category(user.supplierId(), clean, fields, Instant.now());
+    requireAllowedParent(category, parentId);
+    category.moveUnder(parentId);
+    return detail(save(category));
   }
 
   @Transactional
-  public Category update(
-      CurrentUser user, UUID id, long expectedVersion, String name, List<FieldDefinition> fields) {
+  public CategoryDetail update(
+      CurrentUser user,
+      UUID id,
+      long expectedVersion,
+      String name,
+      @Nullable UUID parentId,
+      List<FieldDefinition> fields) {
     Category category = find(user, id);
     if (category.version() != expectedVersion) {
       throw new OptimisticLockingFailureException("Stale category version");
@@ -114,6 +163,10 @@ public class CategoryService {
     }
     List<FieldDefinition> before = category.fieldDefinitions();
     requireValuesStillFit(user.supplierId(), id, before, fields);
+    if (!Objects.equals(category.parentId(), parentId)) {
+      requireAllowedParent(category, parentId);
+      category.moveUnder(parentId);
+    }
     boolean renamed = !category.name().equals(clean);
     category.edit(clean, fields);
     Category saved = save(category);
@@ -129,7 +182,31 @@ public class CategoryService {
       // Products carry their category's name (search and the agent tools read it).
       products.renameCategory(user.supplierId(), id, clean, now);
     }
-    return saved;
+    return detail(saved);
+  }
+
+  /** Two levels only (ADR 0039). Both rows are locked, so two saves can't make a third together. */
+  private void requireAllowedParent(Category category, @Nullable UUID parentId) {
+    if (parentId == null) {
+      return;
+    }
+    if (parentId.equals(category.id())) {
+      throw new DomainException("A category can't be under itself.", "parentId");
+    }
+    Category parent =
+        categories.lock(category.supplierId(), List.of(category.id(), parentId)).stream()
+            .filter(c -> c.id().equals(parentId))
+            .findFirst()
+            .orElseThrow(() ->
+                new DomainException("There is no such category to put it under.", "parentId"));
+    if (parent.parentId() != null) {
+      throw new DomainException(
+          "\"" + parent.name() + "\" is a subcategory itself. Choose a top category.", "parentId");
+    }
+    if (categories.existsBySupplierIdAndParentId(category.supplierId(), category.id())) {
+      throw new DomainException(
+          "This category has subcategories, so it can't be under another one.", "parentId");
+    }
   }
 
   @Transactional
@@ -143,6 +220,15 @@ public class CategoryService {
               + " this category (archived ones too). Move "
               + (inUse == 1 ? "it" : "them")
               + " to another category before deleting it.");
+    }
+    long below = categories.countBySupplierIdAndParentId(user.supplierId(), id);
+    if (below > 0) {
+      throw new ConflictException(
+          "This category has "
+              + (below == 1 ? "1 subcategory" : below + " subcategories")
+              + ". Put "
+              + (below == 1 ? "it" : "them")
+              + " somewhere else before deleting it.");
     }
     categories.delete(category);
   }

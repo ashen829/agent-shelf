@@ -98,6 +98,20 @@ async function signupToken(email) {
   });
 }
 
+/** Puts categories of the price list under new ones on top. */
+async function addSubcategories(session, supplier) {
+  for (const [name, below] of Object.entries(supplier.subcategories ?? {})) {
+    const top = await session.ok('POST', '/api/v1/categories', { name, fields: [] });
+    const { items } = await session.ok('GET', '/api/v1/categories?size=100');
+    for (const { id } of items.filter((c) =>
+      below.some((b) => b.toLowerCase() === c.name.toLowerCase()),
+    )) {
+      const { name, fields, version } = await session.ok('GET', `/api/v1/categories/${id}`);
+      await session.ok('PUT', `/api/v1/categories/${id}`, { name, parentId: top.id, fields, version });
+    }
+  }
+}
+
 async function importPriceList(session, supplier, category) {
   const upload = await session.ok(
     'POST',
@@ -118,6 +132,7 @@ async function importPriceList(session, supplier, category) {
       price: column('Price'),
       stockQty: column('Stock'),
       minOrderQty: column('Minimum order'),
+      variantGroup: column('Variant group'),
       category: column('Category'),
       locationName: column('Place'),
       latitude: column('Latitude'),
@@ -218,6 +233,7 @@ for (const supplier of SUPPLIERS) {
     category = await session.ok('POST', '/api/v1/categories', { name, fields });
   }
   await importPriceList(session, supplier, category);
+  await addSubcategories(session, supplier);
   await addPhotos(session, supplier);
   await checkSearch(session, supplier, category);
   accounts.push(email);

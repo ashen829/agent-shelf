@@ -121,6 +121,13 @@
 24. **Messages and counter-offers** (M12, ADR 0038): buyer and supplier write to each other on a marketplace quote, as plain
     text. Instead of approving, the supplier can offer other quantities or prices, or fewer products; the buyer accepts or
     declines that on the website. Both get an email about news, at most every 5 minutes, without the other's words.
+25. **Subcategories and filters by details** (M12, ADR 0039): a supplier can put a category under another one, in two levels.
+    Looking in a category includes those under it. In a category, visitors and buyers filter by the fields that suppliers
+    show in the marketplace, such as size or brand, with how many products have each value.
+26. **Variants** (M12, ADR 0040): products of one category with the same variant group (on the form or by a column of the
+    price list) are shown once, with the number of variants. The product page switches between them by what they differ in.
+27. **Comparing** (M12, ADR 0040): up to 4 products next to each other, with prices, minimum, stock, delivery and all
+    details, for visitors and buyers. Nothing is stored on the server.
 
 Planned after M6 (see `ROADMAP.md`, M7–M10): suppliers from any industry with custom fields,
 photos, videos and locations; one marketplace connector for every listed supplier, with OAuth
@@ -130,9 +137,9 @@ and buyers. Before the marketplace, the app goes to staging for pilot suppliers 
 ## MCP tools
 | Tool | Input | Returns |
 |---|---|---|
-| `list_categories` | page, size (up to 20) | Categories: name, number of products, and each field's key, label, type, unit and choices |
+| `list_categories` | page, size (up to 20) | Categories: name, the one it is part of, number of products, and each field's key, label, type, unit and choices |
 | `search_products` | query?, category?, maxPrice? (per unit), currency? and supplierId? (marketplace), filters? (by field key, needs a category), latitude, longitude and radiusKm? (1–500, together), page, size | Products: id, name, unit, from-price, in stock, minimum order quantity, thumbnail link, and the distance in km when searching near a place |
-| `get_product` | productId | Full details, quantity prices (after the maximum discount), field values, photo and video links, and location |
+| `get_product` | productId | Full details, quantity prices (after the maximum discount), field values, the other variants, photo and video links, and location |
 | `get_price` | productId, quantity | Unit price and total after rules |
 | `check_stock` | productId, quantity | `inStock`, `available` and the quantity in stock |
 | `request_quote` | buyerRef, items (productId, quantity), deliveryArea, notes | quoteId and status `PENDING` |
@@ -167,9 +174,9 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
 
 **catalog**
 - `product`: supplier_id, sku, name, description, category (the category's name), category_id,
-  unit, base_price, stock_qty, min_order_qty, status, attributes (JSONB: field key to value), location_name,
+  unit, base_price, stock_qty, min_order_qty, variant_group and the variant_key generated from it, status, attributes (JSONB: field key to value), location_name,
   latitude, longitude (all three or none), location (PostGIS point generated from them, GiST index)
-- `category`: supplier_id, name (unique per supplier, ignoring case)
+- `category`: supplier_id, name (unique per supplier, ignoring case), parent_id (a category of the same supplier, two levels)
 - `category_field`: supplier_id, category_id, field_key, label, field_type (`TEXT`, `LONG_TEXT`,
   `NUMBER`, `YES_NO`, `DATE`, `CHOICE`, `MULTI_CHOICE`), unit, required, position, choices,
   marketplace_visible

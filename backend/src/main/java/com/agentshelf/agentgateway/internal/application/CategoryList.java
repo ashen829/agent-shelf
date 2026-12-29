@@ -21,13 +21,26 @@ public record CategoryList(
         found.getTotalPages());
   }
 
-  /** {@code suppliers} is how many use the category; set in the marketplace only. */
-  public record Entry(String name, long products, @Nullable Long suppliers, List<Field> fields) {
+  /**
+   * {@code parent} is the category this one is under, if any; {@code products} includes those of
+   * its subcategories. {@code suppliers} is how many use it; set in the marketplace only.
+   */
+  public record Entry(
+      String name,
+      @Nullable String parent,
+      long products,
+      @Nullable Long suppliers,
+      List<Field> fields) {
 
     static Entry of(
-        String name, long products, @Nullable Long suppliers, List<CategoryInfo.Field> fields) {
+        String name,
+        @Nullable String parent,
+        long products,
+        @Nullable Long suppliers,
+        List<CategoryInfo.Field> fields) {
       return new Entry(
           name,
+          parent,
           products,
           suppliers,
           fields.stream()

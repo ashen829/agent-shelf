@@ -34,9 +34,12 @@
       <mat-label>Category</mat-label>
       <mat-select [value]="chosen()" (selectionChange)="chosen.set($event.value)">
         <mat-option value="">All categories</mat-option>
-        @if (categories.hasValue()) {
-          @for (c of categories.value().items; track c.name) {
-            <mat-option [value]="c.name">{{ c.name }} ({{ c.products }})</mat-option>
+        @for (branch of tree(); track branch.top.name) {
+          <mat-option [value]="branch.top.name"
+            >{{ branch.top.name }} ({{ branch.top.products }})</mat-option
+          >
+          @for (c of branch.below; track c.name) {
+            <mat-option class="below" [value]="c.name">{{ c.name }} ({{ c.products }})</mat-option>
           }
         }
       </mat-select>
@@ -52,47 +55,93 @@
   </p>
 }
 
-@if (products.isLoading()) {
-  <mat-progress-bar mode="indeterminate" aria-label="Searching" />
-}
-@if (error(); as message) {
-  <div class="app-alert" role="alert">
-    <p>{{ message }}</p>
-    <button mat-stroked-button type="button" (click)="products.reload()">Try again</button>
-  </div>
-} @else if (!searched()) {
-  <section class="app-empty">
-    <h2>What are you looking for?</h2>
-    <p>Type a product, or choose a category to look around.</p>
-  </section>
-} @else if (products.hasValue()) {
-  @let page = products.value();
-  @if (page.totalItems === 0) {
-    <section class="app-empty">
-      <h2>No products match</h2>
-      <p>
-        Every word has to be in the product’s name or category. Try fewer or other words, or all
-        categories.
-      </p>
-      @if (q() && site()?.chatOpen) {
-        <a mat-stroked-button routerLink="/buyer/chat" [queryParams]="{ ask: q() }"
-          >Ask the chat instead</a
-        >
-      }
-    </section>
-  } @else {
-    <p class="total" role="status">
-      {{ page.totalItems }} {{ page.totalItems === 1 ? 'product' : 'products' }}.
-      <a routerLink="/how-results-work">How results are ordered</a>
-    </p>
-    <app-product-grid [products]="page.items" path="/buyer/products" keepQuery="preserve" />
-    <mat-paginator
-      [length]="reachable(page.totalItems, page.size)"
-      [pageIndex]="page.page"
-      [pageSize]="page.size"
-      [hidePageSize]="true"
-      (page)="changePage($event)"
-      aria-label="Result pages"
-    />
+<div class="layout" [class.filtered]="offered().length > 0">
+  @if (offered().length > 0) {
+    <aside aria-label="Filters">
+      <button
+        mat-stroked-button
+        type="button"
+        class="toggle"
+        [attr.aria-expanded]="filtersOpen()"
+        aria-controls="filters"
+        (click)="filtersOpen.set(!filtersOpen())"
+      >
+        Filters{{ chips().length ? ' (' + chips().length + ')' : '' }}
+      </button>
+      <app-detail-filters
+        id="filters"
+        [class.open]="filtersOpen()"
+        [filters]="offered()"
+        [chosen]="details()"
+        (changed)="narrow($event)"
+      />
+    </aside>
   }
-}
+  <div>
+    @if (chips().length > 0) {
+      <ul class="app-chips" aria-label="Chosen filters">
+        @for (chip of chips(); track chip.label) {
+          <li>
+            <button
+              type="button"
+              [attr.aria-label]="'Remove filter ' + chip.label"
+              (click)="narrow(chip.without)"
+            >
+              {{ chip.label }} <span aria-hidden="true">×</span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+    @if (products.isLoading()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Searching" />
+    }
+    @if (error(); as message) {
+      <div class="app-alert" role="alert">
+        <p>{{ message }}</p>
+        <button mat-stroked-button type="button" (click)="products.reload()">Try again</button>
+      </div>
+    } @else if (!searched()) {
+      <section class="app-empty">
+        <h2>What are you looking for?</h2>
+        <p>Type a product, or choose a category to look around.</p>
+      </section>
+    } @else if (products.hasValue()) {
+      @let page = products.value();
+      @if (page.totalItems === 0) {
+        <section class="app-empty">
+          <h2>No products match</h2>
+          <p>
+            Every word has to be in the product’s name or category. Try fewer or other words, all
+            categories, or take off a filter.
+          </p>
+          @if (q() && site()?.chatOpen) {
+            <a mat-stroked-button routerLink="/buyer/chat" [queryParams]="{ ask: q() }"
+              >Ask the chat instead</a
+            >
+          }
+        </section>
+      } @else {
+        <p class="total" role="status">
+          {{ page.totalItems }} {{ page.totalItems === 1 ? 'product' : 'products' }}.
+          <a routerLink="/how-results-work">How results are ordered</a>
+        </p>
+        <app-product-grid
+          [products]="page.items"
+          path="/buyer/products"
+          keepQuery="preserve"
+          [comparable]="true"
+        />
+        <app-compare-bar path="/buyer/compare" />
+        <mat-paginator
+          [length]="reachable(page.totalItems, page.size)"
+          [pageIndex]="page.page"
+          [pageSize]="page.size"
+          [hidePageSize]="true"
+          (page)="changePage($event)"
+          aria-label="Result pages"
+        />
+      }
+    }
+  </div>
+</div>

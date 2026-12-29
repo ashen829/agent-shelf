@@ -10,6 +10,11 @@ import { RequestBuilder } from '../../request-builder';
 import { CategorySummaryPage } from '../../models/category-summary-page';
 
 export interface ListCategories$Params {
+
+/**
+ * Only categories that are not under another one
+ */
+  topOnly?: boolean;
   page?: number;
   size?: number;
 }
@@ -17,6 +22,7 @@ export interface ListCategories$Params {
 export function listCategories(http: HttpClient, rootUrl: string, params?: ListCategories$Params, context?: HttpContext): Observable<StrictHttpResponse<CategorySummaryPage>> {
   const rb = new RequestBuilder(rootUrl, listCategories.PATH, 'get');
   if (params) {
+    rb.query('topOnly', params.topOnly, {});
     rb.query('page', params.page, {});
     rb.query('size', params.size, {});
   }

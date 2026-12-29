@@ -1,6 +1,7 @@
 package com.agentshelf.catalog.internal.persistence;
 
 import com.agentshelf.catalog.internal.domain.Category;
+import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -9,6 +10,7 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
@@ -31,11 +33,33 @@ public interface CategoryRepository extends JpaRepository<Category, UUID> {
           + " where c.supplierId in :supplierIds and c.id in :ids")
   List<Category> withFields(Collection<UUID> supplierIds, Collection<UUID> ids);
 
-  /** The category with this name of each of these suppliers, ignoring case, with its fields. */
+  /**
+   * The categories with this name of each of these suppliers, ignoring case, and those directly
+   * under them, with their fields.
+   */
   @Query(
       "select distinct c from Category c left join fetch c.fields"
-          + " where c.supplierId in :supplierIds and lower(c.name) = lower(:name)")
-  List<Category> named(Collection<UUID> supplierIds, String name);
+          + " where c.supplierId in :supplierIds and (lower(c.name) = lower(:name)"
+          + " or c.parentId in (select up.id from Category up where up.supplierId in :supplierIds"
+          + " and lower(up.name) = lower(:name)))")
+  List<Category> within(Collection<UUID> supplierIds, String name);
+
+  Page<Category> findBySupplierIdAndParentIdIsNull(UUID supplierId, Pageable page);
+
+  boolean existsBySupplierIdAndParentId(UUID supplierId, UUID parentId);
+
+  long countBySupplierIdAndParentId(UUID supplierId, UUID parentId);
+
+  @Query("select c.id, c.name from Category c where c.supplierId = :supplierId and c.id in :ids")
+  List<Object[]> names(UUID supplierId, Collection<UUID> ids);
+
+  /**
+   * These categories of the supplier, locked until the transaction ends. Always in the same order,
+   * so two of them can't wait for each other.
+   */
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select c from Category c where c.supplierId = :supplierId and c.id in :ids order by c.id")
+  List<Category> lock(UUID supplierId, Collection<UUID> ids);
 
   /** Every field key used by any of the supplier's categories. */
   @Query("select distinct f.fieldKey from CategoryField f where f.supplierId = :supplierId")

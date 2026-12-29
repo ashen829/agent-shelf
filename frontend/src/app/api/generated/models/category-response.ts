@@ -6,6 +6,12 @@ export interface CategoryResponse {
   fields: Array<CategoryFieldDto>;
   id: string;
   name: string;
+
+  /**
+   * The category above it
+   */
+  parentId?: (string | null);
+  parentName?: (string | null);
   updatedAt: string;
   version: number;
 }

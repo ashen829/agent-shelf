@@ -74,4 +74,13 @@ class HeaderMatcherTest {
     assertThat(m.minOrderQty()).isEqualTo(3);
     assertThat(m.stockQty()).isEqualTo(4);
   }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"Variant group", "Variant of", "Parent SKU", "item_group_id"})
+  void findsTheVariantGroupAndLeavesTheSkuAlone(String header) {
+    ColumnMapping m = HeaderMatcher.suggest(List.of(header, "SKU", "Name", "Price"));
+
+    assertThat(m.variantGroup()).isZero();
+    assertThat(m.sku()).isEqualTo(1);
+  }
 }

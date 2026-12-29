@@ -7,7 +7,11 @@ import { MatInputHarness } from '@angular/material/input/testing';
 import { MatSelectHarness } from '@angular/material/select/testing';
 import { Router } from '@angular/router';
 import { of } from 'rxjs';
-import { CategoryResponse, CategoryTemplatePage } from '../../../../api/generated/models';
+import {
+  CategoryResponse,
+  CategorySummaryPage,
+  CategoryTemplatePage,
+} from '../../../../api/generated/models';
 import { appTestProviders, problem } from '../../../../testing/test-setup';
 import { CategoryForm } from './category-form';
 
@@ -23,6 +27,21 @@ const VEHICLES: CategoryResponse = {
   ],
 };
 
+const summary = (id: string, name: string) => ({
+  id,
+  name,
+  fieldCount: 0,
+  productCount: 0,
+  subcategoryProductCount: 0,
+  version: 0,
+});
+const PARENTS: CategorySummaryPage = {
+  items: [summary('c1', 'Vehicles'), summary('c9', 'Plumbing')],
+  page: 0,
+  size: 100,
+  totalItems: 2,
+  totalPages: 1,
+};
 const TEMPLATES: CategoryTemplatePage = {
   items: [
     {
@@ -54,14 +73,22 @@ describe('CategoryForm', () => {
   afterEach(() => http.verify());
 
   /** Adding: the templates load first. Editing: the category loads. */
-  async function render(id?: string) {
+  /** What this one can be under is loaded in both cases. */
+  function answerParents() {
+    const request = http.expectOne((r) => r.url === '/api/v1/categories');
+    expect(request.request.params.get('topOnly')).toBe('true');
+    request.flush(PARENTS);
+  }
+
+  async function render(id?: string, category = VEHICLES) {
     const fixture = TestBed.createComponent(CategoryForm);
     if (id) {
       fixture.componentRef.setInput('id', id);
     }
     fixture.detectChanges();
+    answerParents();
     if (id) {
-      http.expectOne(`/api/v1/categories/${id}`).flush(VEHICLES);
+      http.expectOne(`/api/v1/categories/${id}`).flush(category);
     } else {
       http.expectOne((r) => r.url === '/api/v1/category-templates').flush(TEMPLATES);
     }
@@ -72,7 +99,7 @@ describe('CategoryForm', () => {
     const inputs = (name: string) =>
       loader.getAllHarnesses(MatInputHarness.with({ selector: `[formControlName=${name}]` }));
     const button = (text: string | RegExp) => loader.getHarness(MatButtonHarness.with({ text }));
-    /** A button named by its aria-label, like "Move field 2 up". */
+    /** A button named by its aria-label, like "Move up field 2". */
     const labelled = (label: string) =>
       loader.getHarness(MatButtonHarness.with({ selector: `[aria-label="${label}"]` }));
     const settle = async () => {
@@ -86,6 +113,7 @@ describe('CategoryForm', () => {
     const fixture = TestBed.createComponent(CategoryForm);
     fixture.componentRef.setInput('id', 'c1');
     fixture.detectChanges();
+    answerParents();
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('form')).toBeNull();
 
@@ -112,6 +140,7 @@ describe('CategoryForm', () => {
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({
       name: 'Pipes',
+      parentId: null,
       fields: [
         {
           key: 'pipe_size',
@@ -131,7 +160,7 @@ describe('CategoryForm', () => {
   it('copies a starter template into the form and lets the supplier change it', async () => {
     const { loader, inputs, button, element, settle } = await render();
 
-    const select = await loader.getHarness(MatSelectHarness);
+    const [select] = await loader.getAllHarnesses(MatSelectHarness);
     await select.open();
     await select.clickOptions({ text: 'Rooms and stays' });
     await settle();
@@ -176,7 +205,9 @@ describe('CategoryForm', () => {
     await settle();
     await (await inputs('label'))[0].setValue('Material');
 
-    const type = (await loader.getAllHarnesses(MatSelectHarness))[1];
+    const type = (
+      await loader.getAllHarnesses(MatSelectHarness.with({ selector: '[formControlName=type]' }))
+    )[0];
     await type.open();
     await type.clickOptions({ text: 'One choice' });
     await settle();
@@ -242,7 +273,7 @@ describe('CategoryForm', () => {
   it('moves fields up and down and removes one', async () => {
     const { button, labelled, element, settle } = await render('c1');
 
-    await (await labelled('Move field 3 up')).click();
+    await (await labelled('Move up field 3')).click();
     await settle();
     await (await labelled('Remove field 1')).click();
     await settle();
@@ -260,9 +291,39 @@ describe('CategoryForm', () => {
   it('disables moving the first field up and the last one down', async () => {
     const { labelled } = await render('c1');
 
-    expect(await (await labelled('Move field 1 up')).isDisabled()).toBe(true);
-    expect(await (await labelled('Move field 3 down')).isDisabled()).toBe(true);
-    expect(await (await labelled('Move field 2 up')).isDisabled()).toBe(false);
+    expect(await (await labelled('Move up field 1')).isDisabled()).toBe(true);
+    expect(await (await labelled('Move down field 3')).isDisabled()).toBe(true);
+    expect(await (await labelled('Move up field 2')).isDisabled()).toBe(false);
+  });
+
+  it('puts a category under another one, never under itself', async () => {
+    const { loader, button, element, settle } = await render('c1');
+    const parent = await loader.getHarness(
+      MatSelectHarness.with({ selector: '[formControlName=parentId]' }),
+    );
+    await parent.open();
+    const names = await Promise.all((await parent.getOptions()).map((o) => o.getText()));
+    expect(names).toEqual(['No other category', 'Plumbing']);
+    await parent.clickOptions({ text: 'Plumbing' });
+    await (await button('Save changes')).click();
+
+    const request = http.expectOne('/api/v1/categories/c1');
+    expect(request.request.body.parentId).toBe('c9');
+    const why = 'This category has subcategories, so it can’t be under another one.';
+    const { body, options } = problem(422, why, [{ field: 'parentId', message: why }]);
+    request.flush(body, options);
+    await vi.waitFor(async () => {
+      await settle();
+      expect(element.querySelector('mat-error')?.textContent).toContain('has subcategories');
+    });
+  });
+
+  it('keeps the category a saved one is under', async () => {
+    const { button } = await render('c1', { ...VEHICLES, parentId: 'c9', parentName: 'Plumbing' });
+    await (await button('Save changes')).click();
+    const request = http.expectOne('/api/v1/categories/c1');
+    expect(request.request.body.parentId).toBe('c9');
+    request.flush(VEHICLES);
   });
 
   it('shows a taken name under the name field', async () => {
@@ -360,6 +421,8 @@ describe('CategoryForm', () => {
     const fixture = TestBed.createComponent(CategoryForm);
     fixture.detectChanges();
     const { body, options } = problem(500, 'Failed.');
+    // Neither are the categories it could be under: it can still be saved on its own.
+    http.expectOne((r) => r.url === '/api/v1/categories').flush(body, options);
     http.expectOne((r) => r.url === '/api/v1/category-templates').flush(body, options);
     await fixture.whenStable();
     fixture.detectChanges();

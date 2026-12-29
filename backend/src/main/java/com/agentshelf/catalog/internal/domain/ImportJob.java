@@ -43,6 +43,7 @@ public class ImportJob {
   private @Nullable Integer columnPrice;
   private @Nullable Integer columnStockQty;
   private @Nullable Integer columnMinOrderQty;
+  private @Nullable Integer columnVariantGroup;
   private @Nullable Integer columnLocationName;
   private @Nullable Integer columnLatitude;
   private @Nullable Integer columnLongitude;
@@ -110,6 +111,7 @@ public class ImportJob {
     this.columnPrice = mapping.price();
     this.columnStockQty = mapping.stockQty();
     this.columnMinOrderQty = mapping.minOrderQty();
+    this.columnVariantGroup = mapping.variantGroup();
     this.columnLocationName = mapping.locationName();
     this.columnLatitude = mapping.latitude();
     this.columnLongitude = mapping.longitude();
@@ -178,6 +180,7 @@ public class ImportJob {
         columnPrice,
         columnStockQty,
         columnMinOrderQty,
+        columnVariantGroup,
         columnLocationName,
         columnLatitude,
         columnLongitude,

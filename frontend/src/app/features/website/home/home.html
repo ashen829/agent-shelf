@@ -34,7 +34,7 @@
           <ul class="shop-tiles">
             @for (c of home.categories; track c.name) {
               <li>
-                <a routerLink="/shop" [queryParams]="{ category: c.name }">
+                <a class="tile" routerLink="/shop" [queryParams]="{ category: c.name }">
                   <app-product-photo [url]="c.imageUrl" />
                   <span>{{ c.name }}</span>
                   <small>{{ c.products }} {{ c.products === 1 ? 'product' : 'products' }}</small>

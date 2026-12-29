@@ -3,8 +3,14 @@ package com.agentshelf.catalog;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/** One category of a supplier with its fields, for other modules. Never the entity itself. */
-public record CategoryInfo(String name, long activeProducts, List<Field> fields) {
+/**
+ * One category of a supplier with its fields, for other modules. Never the entity itself.
+ *
+ * @param parent the name of the category above it, if any
+ * @param activeProducts also those of its subcategories
+ */
+public record CategoryInfo(
+    String name, @Nullable String parent, long activeProducts, List<Field> fields) {
 
   public CategoryInfo {
     fields = List.copyOf(fields);

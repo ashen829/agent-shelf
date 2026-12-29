@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agentshelf.catalog.internal.application.AttributeFilter.ContainsAny;
 import com.agentshelf.catalog.internal.application.AttributeFilter.Range;
-import com.agentshelf.catalog.internal.application.AttributeFilter.TextEquals;
+import com.agentshelf.catalog.internal.application.AttributeFilter.TextIn;
 import com.agentshelf.catalog.internal.domain.FieldDefinition;
 import com.agentshelf.catalog.internal.domain.FieldType;
 import com.agentshelf.shared.DomainException;
@@ -65,8 +65,18 @@ class AttributeFiltersTest {
   }
 
   @Test
+  void aListOfNumbersDatesOrYesAndNoMeansAnyOfThem() {
+    assertThat(parse("year", List.of("2018", 2020)))
+        .containsExactly(new ContainsAny(List.of("{\"year\":2018}", "{\"year\":2020}")));
+    assertThat(parse("auto", List.of("true", "false")))
+        .containsExactly(new ContainsAny(List.of("{\"auto\":true}", "{\"auto\":false}")));
+  }
+
+  @Test
   void textMatchesTheWholeValueIgnoringCase() {
-    assertThat(parse("make", " Toyota ")).containsExactly(new TextEquals("make", "toyota"));
+    assertThat(parse("make", " Toyota ")).containsExactly(new TextIn("make", List.of("toyota")));
+    assertThat(parse("make", List.of("Toyota", "BMW")))
+        .containsExactly(new TextIn("make", List.of("toyota", "bmw")));
   }
 
   @Test
@@ -97,7 +107,8 @@ class AttributeFiltersTest {
   void refusesValuesThatDoNotFitTheField() {
     assertThatThrownBy(() -> parse("year", "old")).isInstanceOf(DomainException.class);
     assertThatThrownBy(() -> parse("fuel", "Hydrogen")).isInstanceOf(DomainException.class);
-    assertThatThrownBy(() -> parse("make", List.of("A"))).hasMessageContaining("not a list");
+    assertThatThrownBy(() -> parse("year", List.of(2018, "old")))
+        .isInstanceOf(DomainException.class);
     assertThatThrownBy(() -> parse("fuel", List.of())).hasMessageContaining("1 to 100");
     assertThatThrownBy(() -> parse("make", Map.of("min", "A"))).hasMessageContaining("range");
     assertThatThrownBy(() -> parse("year", Map.of("from", 1))).hasMessageContaining("min and max");

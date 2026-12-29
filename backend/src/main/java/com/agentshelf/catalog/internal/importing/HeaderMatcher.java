@@ -60,6 +60,18 @@ public final class HeaderMatcher {
           "minquantity",
           "minimumquantity");
 
+  private static final List<String> VARIANT_GROUP =
+      List.of(
+          "variantgroup",
+          "variantof",
+          "itemgroupid",
+          "parentsku",
+          "parentcode",
+          "parentitem",
+          "stylecode",
+          "styleno",
+          "stylenumber");
+
   private static final List<String> LOCATION_NAME =
       List.of("location", "locationname", "place", "address", "city", "town");
   private static final List<String> LATITUDE = List.of("latitude", "lat");
@@ -79,6 +91,7 @@ public final class HeaderMatcher {
     Integer price = find(headers, PRICE, used);
     Integer stock = find(headers, STOCK, used);
     Integer minimum = find(headers, MINIMUM, used);
+    Integer variantGroup = find(headers, VARIANT_GROUP, used);
     Integer latitude = find(headers, LATITUDE, used);
     Integer longitude = find(headers, LONGITUDE, used);
     Integer coordinates = find(headers, COORDINATES, used);
@@ -105,6 +118,7 @@ public final class HeaderMatcher {
         price,
         stock,
         minimum,
+        variantGroup,
         locationName,
         latitude,
         longitude,

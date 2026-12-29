@@ -15,6 +15,11 @@ export interface SearchMarketplace$Params {
   maxPrice?: (string | null);
   currency?: (string | null);
   supplierId?: (string | null);
+
+/**
+ * Values of the category's fields, each as key:value. The same key again means any of the values; key.min:value and key.max:value are a range
+ */
+  f?: (Array<string> | null);
   page?: number;
 }
 
@@ -26,6 +31,7 @@ export function searchMarketplace(http: HttpClient, rootUrl: string, params?: Se
     rb.query('maxPrice', params.maxPrice, {});
     rb.query('currency', params.currency, {});
     rb.query('supplierId', params.supplierId, {});
+    rb.query('f', params.f, {});
     rb.query('page', params.page, {});
   }
 

@@ -19,12 +19,23 @@ public record ProductQuery(
     @Nullable StockFilter stock,
     @Nullable BigDecimal maxPrice,
     ProductSort sort,
-    List<AttributeFilter> filters,
+    List<InCategories> within,
     CatalogSearch.@Nullable Near near,
     boolean nearestFirst) {
 
   public ProductQuery {
-    filters = List.copyOf(filters);
+    within = List.copyOf(within);
+  }
+
+  /**
+   * Products in any of these categories, by stored name, that also match the filters. The category
+   * asked for and its subcategories have fields of their own, so each checks the filters itself.
+   */
+  public record InCategories(List<String> names, List<AttributeFilter> filters) {
+    public InCategories {
+      names = List.copyOf(names);
+      filters = List.copyOf(filters);
+    }
   }
 
   /** A query without filters on custom field values. */
@@ -38,15 +49,16 @@ public record ProductQuery(
     this(status, text, category, stock, maxPrice, sort, List.of(), null, false);
   }
 
-  public ProductQuery withFilters(List<AttributeFilter> attributeFilters) {
+  /** The category resolved to where its products are: any of these. */
+  ProductQuery within(List<InCategories> places) {
     return new ProductQuery(
-        status, text, category, stock, maxPrice, sort, attributeFilters, near, nearestFirst);
+        status, text, category, stock, maxPrice, sort, places, near, nearestFirst);
   }
 
   /** Only products within a distance of a place; {@code nearest} replaces the sort order. */
   public ProductQuery near(CatalogSearch.@Nullable Near place, boolean nearest) {
     return new ProductQuery(
-        status, text, category, stock, maxPrice, sort, filters, place, place != null && nearest);
+        status, text, category, stock, maxPrice, sort, within, place, place != null && nearest);
   }
 
   public static ProductQuery all(ProductStatus status, ProductSort sort) {

@@ -1,5 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
+import { Comparison } from '../../../core/compare/comparison';
 import { Basket } from '../../../core/buyer/basket';
 import { BuyerStore } from '../../../core/buyer/buyer-store';
 import { SiteInfo } from '../../../core/site/site-info';
@@ -27,7 +28,8 @@ export class BuyerShell {
   private readonly router = inject(Router);
 
   protected readonly buyer = this.store.buyer;
-  private readonly basket = inject(Basket);
+  protected readonly basket = inject(Basket);
+  private readonly comparison = inject(Comparison);
   private readonly site = inject(SiteInfo).site;
   protected readonly pages = computed(() => [
     { path: '/buyer/search', label: 'Search' },
@@ -49,6 +51,7 @@ export class BuyerShell {
 
   protected async logout(): Promise<void> {
     this.basket.clear();
+    this.comparison.clear();
     try {
       await this.store.logout();
     } finally {

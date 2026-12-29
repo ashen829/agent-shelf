@@ -4,6 +4,8 @@ import com.agentshelf.agentgateway.MarketAudience;
 import com.agentshelf.catalog.CatalogSearch;
 import com.agentshelf.catalog.MarketplaceCatalog;
 import com.agentshelf.catalog.MarketplaceChoice;
+import com.agentshelf.catalog.MarketplaceFilter;
+import com.agentshelf.catalog.MarketplaceMenuItem;
 import com.agentshelf.catalog.MarketplaceProduct;
 import com.agentshelf.catalog.MarketplaceScope;
 import com.agentshelf.catalog.ProductDetails;
@@ -74,8 +76,18 @@ public class MarketplaceCatalogService {
     return search(MarketAudience.BUYER, request);
   }
 
+  /** The same for a page of results: variants of a product once (ADR 0040). */
+  @Transactional(readOnly = true)
+  SearchResult searchCards(SearchRequest request) {
+    return search(MarketAudience.BUYER, request, true);
+  }
+
   @Transactional(readOnly = true)
   SearchResult search(MarketAudience audience, SearchRequest request) {
+    return search(audience, request, false);
+  }
+
+  private SearchResult search(MarketAudience audience, SearchRequest request, boolean grouped) {
     CatalogSearch query = AgentInputs.search(request);
     String currency = currency(request);
     int page = AgentInputs.page(request.page(), MAX_PAGE);
@@ -86,7 +98,7 @@ public class MarketplaceCatalogService {
         audience,
         listed(audience, request.supplierId()),
         query,
-        MarketplaceChoice.none(currency),
+        grouped ? MarketplaceChoice.grouped(currency) : MarketplaceChoice.none(currency),
         page,
         size);
   }
@@ -157,6 +169,7 @@ public class MarketplaceCatalogService {
               base == null,
               p.inStock(),
               p.minOrderQty(),
+              p.variants() > 1 ? p.variants() : null,
               thumbnails.get(p.id()),
               AgentInputs.rounded(p.distanceKm()),
               SupplierInfo.of(Objects.requireNonNull(listed.get(p.supplierId()))));
@@ -179,7 +192,24 @@ public class MarketplaceCatalogService {
                 AgentInputs.page(page, AgentCatalogService.MAX_PAGE),
                 AgentInputs.size(
                     size, AgentCatalogService.MAX_CATEGORIES, AgentCatalogService.MAX_CATEGORIES))
-            .map(c -> CategoryList.Entry.of(c.name(), c.products(), c.suppliers(), c.fields())));
+            .map(c ->
+                CategoryList.Entry.of(
+                    c.name(), c.parent(), c.products(), c.suppliers(), c.fields())));
+  }
+
+  /** The categories as a menu in two levels. */
+  @Transactional(readOnly = true)
+  List<MarketplaceMenuItem> menu(MarketAudience audience) {
+    return catalog.menu(scope(audience, listed(audience, null)));
+  }
+
+  /** What a category can be narrowed by, for everyone in it or for one supplier. */
+  @Transactional(readOnly = true)
+  List<MarketplaceFilter> filters(
+      MarketAudience audience, String category, @Nullable String supplierId) {
+    return catalog.filters(
+        scope(audience, listed(audience, supplierId)),
+        AgentInputs.text(category, "category", AgentInputs.MAX_CATEGORY));
   }
 
   /**

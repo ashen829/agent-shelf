@@ -321,4 +321,31 @@ class McpProductDataIT {
       assertRefused(call(stranger, "get_product", "productId", axio), "Product not found.");
     }
   }
+
+  @Test
+  void anAgentFindsEveryVariantAndSeesTheOthersOfAProduct() {
+    for (int year : new int[] {2021, 2019}) {
+      assertThat(
+              supplier
+                  .post(
+                      "/api/v1/products",
+                      """
+                      {"sku": "VAN-%1$d", "name": "Van %1$d", "category": "Vehicles", "price": "100",
+                       "stockQty": 1, "variantGroup": "Van", "attributes": {"year": %1$d}}
+                      """
+                          .formatted(year))
+                  .statusCode())
+          .isEqualTo(201);
+    }
+    CallToolResult vans = call(agent, "search_products", "query", "van");
+    assertThat(skus(vans)).containsExactlyInAnyOrder("VAN-2019", "VAN-2021");
+
+    JsonNode van =
+        json(call(agent, "get_product", "productId", json(vans).at("/products/0/id").asString()));
+    assertThat(van.at("/variants/fields/0").asString()).isEqualTo("Year");
+    assertThat(van.at("/variants/items").valueStream().map(v -> v.path("sku").asString()))
+        .containsExactly("VAN-2019", "VAN-2021");
+    assertThat(json(call(agent, "get_product", "productId", axio)).path("variants").isNull())
+        .isTrue();
+  }
 }

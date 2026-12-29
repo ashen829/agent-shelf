@@ -1,8 +1,6 @@
 package com.agentshelf.catalog.internal.application;
 
 import com.agentshelf.catalog.CatalogSearch;
-import com.agentshelf.catalog.CategoryInfo;
-import com.agentshelf.catalog.MarketplaceCategory;
 import com.agentshelf.catalog.MarketplaceChoice;
 import com.agentshelf.catalog.MarketplaceProduct;
 import com.agentshelf.catalog.MarketplaceScope;
@@ -24,18 +22,15 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
@@ -54,9 +49,6 @@ import org.springframework.stereotype.Service;
 @Service
 public class MarketplaceSearch {
 
-  /** Categories of one name whose fields are described: those with the most products. */
-  private static final int DESCRIBED_CATEGORIES = 20;
-
   static final Duration TIME_LIMIT = Duration.ofSeconds(2);
 
   private static final int SUGGESTED_CATEGORIES = 3;
@@ -65,9 +57,6 @@ public class MarketplaceSearch {
   /** Of a word many products have, this many are enough to choose the suggestions from. */
   private static final int SUGGESTED_FROM = 500;
 
-  private static final int DESCRIBED_FIELDS = 50;
-  private static final int DESCRIBED_CHOICES = 100;
-
   private static final String POINT =
       "cast(ST_SetSRID(ST_MakePoint(cast(:longitude as float8), cast(:latitude as float8)), 4326)"
           + " as geography)";
@@ -75,11 +64,17 @@ public class MarketplaceSearch {
   private final JdbcClient jdbc;
   private final CategoryRepository categories;
   private final ProductRepository products;
+  private final ProductVariantsReader variants;
 
-  MarketplaceSearch(JdbcClient jdbc, CategoryRepository categories, ProductRepository products) {
+  MarketplaceSearch(
+      JdbcClient jdbc,
+      CategoryRepository categories,
+      ProductRepository products,
+      ProductVariantsReader variants) {
     this.jdbc = jdbc;
     this.categories = categories;
     this.products = products;
+    this.variants = variants;
   }
 
   public Page<MarketplaceProduct> search(
@@ -103,15 +98,16 @@ public class MarketplaceSearch {
           case PRICE_HIGH -> "price DESC NULLS LAST, " + published;
           case NEWEST -> "created_at DESC, tie, id";
         };
+    String found = matches.sql() + cards(choice.grouped(), order.replace("turn, ", ""));
     record Row(MarketplaceProduct product, long total) {}
     List<Row> rows =
         jdbc.sql(
-                matches.sql()
+                found
                     + """
                     , ranked AS (
                         SELECT m.*, count(*) OVER () AS total, row_number() OVER (
                             PARTITION BY supplier_id, in_name, in_stock ORDER BY tie, id) AS turn
-                        FROM matches m
+                        FROM cards m
                     ), page AS (
                         SELECT * FROM ranked ORDER BY %1$s LIMIT :size OFFSET :skip
                     ), chosen AS (
@@ -120,7 +116,7 @@ public class MarketplaceSearch {
                     )
                     SELECT p.supplier_id, p.id, p.sku, p.name, p.category, p.unit, p.price_amount,
                            p.price_currency, p.stock_qty > 0 AS in_stock,
-                           p.min_order_qty, c.distance, c.total
+                           p.min_order_qty, p.variant_key, c.variants, c.distance, c.total
                     FROM chosen c JOIN catalog.product p ON p.id = c.id
                     ORDER BY c.place
                     """
@@ -131,7 +127,8 @@ public class MarketplaceSearch {
             .query((rs, i) -> {
               Double metres = rs.getObject("distance", Double.class);
               return new Row(
-                  shown(scope, rs, metres == null ? null : metres / 1000), rs.getLong("total"));
+                  shown(scope, rs, rs.getInt("variants"), metres == null ? null : metres / 1000),
+                  rs.getLong("total"));
             })
             .list();
     long total =
@@ -139,11 +136,32 @@ public class MarketplaceSearch {
             ? rows.getFirst().total()
             : page == 0
                 ? 0
-                : jdbc.sql(matches.sql() + "SELECT count(*) FROM matches")
+                : jdbc.sql(found + "SELECT count(*) FROM cards")
                     .params(matches.params())
                     .query(Long.class)
                     .single();
     return new PageImpl<>(rows.stream().map(Row::product).toList(), pageable, total);
+  }
+
+  /**
+   * What the results show of the matches: all of them, or only the first of each group of variants,
+   * with how many of the group match.
+   */
+  private static String cards(boolean grouped, String order) {
+    return grouped
+        ? """
+        , cards AS (
+            SELECT m.*, cast(1 AS bigint) AS variants FROM matches m WHERE variant_key IS NULL
+            UNION ALL
+            (SELECT DISTINCT ON (variant_key) m.*, count(*) OVER (PARTITION BY variant_key)
+             FROM matches m WHERE variant_key IS NOT NULL
+             ORDER BY variant_key, %s)
+        )
+        """
+            .formatted(order)
+        : """
+        , cards AS (SELECT m.*, 1 AS variants FROM matches m)
+        """;
   }
 
   public List<MarketplaceProduct> products(MarketplaceScope scope, Collection<UUID> ids) {
@@ -153,13 +171,13 @@ public class MarketplaceSearch {
     return jdbc.sql(
             """
             SELECT supplier_id, id, sku, name, category, unit, price_amount, price_currency,
-                   stock_qty > 0 AS in_stock, min_order_qty
+                   stock_qty > 0 AS in_stock, min_order_qty, variant_key
             FROM catalog.product
             WHERE id = ANY(:ids) AND supplier_id = ANY(:suppliers) AND status = 'ACTIVE'
             """)
         .param("ids", uuids(ids))
         .param("suppliers", uuids(scope.suppliers()))
-        .query((rs, i) -> shown(scope, rs, null))
+        .query((rs, i) -> shown(scope, rs, 1, null))
         .list();
   }
 
@@ -173,7 +191,7 @@ public class MarketplaceSearch {
             SELECT p.*
             FROM unnest(:suppliers) AS s(id) CROSS JOIN LATERAL (
                 SELECT supplier_id, id, sku, name, category, unit, price_amount, price_currency,
-                       stock_qty > 0 AS in_stock, min_order_qty
+                       stock_qty > 0 AS in_stock, min_order_qty, variant_key
                 FROM catalog.product
                 WHERE supplier_id = s.id AND status = 'ACTIVE'
                 ORDER BY created_at DESC, id
@@ -182,7 +200,7 @@ public class MarketplaceSearch {
             """)
         .param("suppliers", uuids(scope.suppliers()))
         .param("size", perSupplier)
-        .query((rs, i) -> shown(scope, rs, null))
+        .query((rs, i) -> shown(scope, rs, 1, null))
         .list();
   }
 
@@ -221,8 +239,12 @@ public class MarketplaceSearch {
                 SELECT min(name) AS name
                 FROM catalog.category c
                 WHERE supplier_id = ANY(:suppliers) AND %s
-                  AND EXISTS (SELECT 1 FROM catalog.product p
-                              WHERE p.category_id = c.id AND p.status = 'ACTIVE')
+                  AND (EXISTS (SELECT 1 FROM catalog.product p
+                               WHERE p.category_id = c.id AND p.status = 'ACTIVE')
+                    OR EXISTS (SELECT 1 FROM catalog.category b
+                               JOIN catalog.product p ON p.category_id = b.id
+                               WHERE b.supplier_id = c.supplier_id AND b.parent_id = c.id
+                                 AND p.status = 'ACTIVE'))
                 GROUP BY lower(name)
                 ORDER BY lower(name) LIKE :start DESC, count(*) DESC, lower(name)
                 LIMIT :size
@@ -285,7 +307,8 @@ public class MarketplaceSearch {
 
   /** The product in this row, without its price if the supplier hides prices. */
   private static MarketplaceProduct shown(
-      MarketplaceScope scope, ResultSet rs, @Nullable Double distanceKm) throws SQLException {
+      MarketplaceScope scope, ResultSet rs, int variants, @Nullable Double distanceKm)
+      throws SQLException {
     UUID supplierId = rs.getObject("supplier_id", UUID.class);
     return new MarketplaceProduct(
         supplierId,
@@ -300,6 +323,8 @@ public class MarketplaceSearch {
             : null,
         rs.getBoolean("in_stock"),
         rs.getObject("min_order_qty", Integer.class),
+        rs.getObject("variant_key", UUID.class),
+        variants,
         distanceKm);
   }
 
@@ -390,7 +415,7 @@ public class MarketplaceSearch {
     String sql =
         """
         WITH matches AS (
-            SELECT p.id, p.supplier_id, p.created_at, %s AS in_name, %s AS distance,
+            SELECT p.id, p.supplier_id, p.created_at, p.variant_key, %s AS in_name, %s AS distance,
                    -- Where stock is hidden, every product counts the same.
                    p.stock_qty > 0 OR p.supplier_id <> ALL(:stocked) AS in_stock,
                    %s AS price, uuid_hash_extended(p.id, :day) AS tie
@@ -407,16 +432,16 @@ public class MarketplaceSearch {
   }
 
   /**
-   * Products of the categories with this name. With filters, each supplier's category checks them
-   * against its own public fields, and those that don't accept them are left out. Null when no
-   * listed supplier has the category.
+   * Products of the categories with this name and of those under them. With filters, each
+   * supplier's category checks them against its own public fields, and those that don't accept them
+   * are left out. Null when no listed supplier has the category.
    */
   private @Nullable String category(
       MarketplaceScope scope,
       String name,
       Map<String, ? extends @Nullable Object> filters,
       Map<String, Object> params) {
-    List<Category> named = categories.named(scope.suppliers(), name);
+    List<Category> named = categories.within(scope.suppliers(), name);
     if (named.isEmpty()) {
       if (filters.isEmpty()) {
         return null;
@@ -436,7 +461,8 @@ public class MarketplaceSearch {
       try {
         accepting
             .computeIfAbsent(
-                AttributeFilters.parse(category.name(), filters, publicFields(category)),
+                AttributeFilters.parse(
+                    category.name(), filters, MarketplaceBrowsing.publicFields(category)),
                 f -> new ArrayList<>())
             .add(category.id());
       } catch (DomainException e) {
@@ -471,10 +497,10 @@ public class MarketplaceSearch {
         }
         yield "(" + String.join(" OR ", options) + ")";
       }
-      case AttributeFilter.TextEquals text -> {
+      case AttributeFilter.TextIn text -> {
         params.put(key + "_key", text.key());
-        params.put(key + "_value", text.value());
-        yield "lower(p.attributes ->> cast(:" + key + "_key as text)) = :" + key + "_value";
+        params.put(key + "_values", text.values());
+        yield "lower(p.attributes ->> cast(:" + key + "_key as text)) IN (:" + key + "_values)";
       }
       case AttributeFilter.Range range -> {
         params.put(key + "_path", range.path());
@@ -490,119 +516,13 @@ public class MarketplaceSearch {
 
   private static String noneAccepts(String name, List<Category> named) {
     String fields =
-        merged(named).stream()
+        MarketplaceBrowsing.merged(named).stream()
             .map(f -> f.key() + " (" + f.type() + ")")
             .collect(Collectors.joining(", "));
     String start = "No supplier in the category \"" + name + "\" accepts these filters. ";
     return fields.isEmpty()
         ? start + "It has no fields to filter by."
-        : start + "Its fields are: " + fields + ". list_categories shows the choices.";
-  }
-
-  public Page<MarketplaceCategory> categories(MarketplaceScope scope, int page, int size) {
-    PageRequest pageable = PageRequest.of(page, size);
-    if (scope.suppliers().isEmpty()) {
-      return Page.empty(pageable);
-    }
-    limitQueries();
-    record Row(String name, long products, long suppliers, List<UUID> ids, long total) {}
-    String names =
-        """
-        WITH used AS (
-            SELECT category_id, count(*) AS products
-            FROM catalog.product
-            WHERE supplier_id = ANY(:suppliers) AND status = 'ACTIVE'
-              AND category_id IS NOT NULL
-            GROUP BY category_id
-        )
-        """;
-    List<Row> rows =
-        jdbc.sql(
-                names
-                    + """
-                    SELECT mode() WITHIN GROUP (ORDER BY c.name) AS name,
-                           sum(u.products) AS products, count(*) AS suppliers,
-                           array_to_string(
-                               (array_agg(c.id ORDER BY u.products DESC, c.id))[1\\:%d], ',') AS ids,
-                           count(*) OVER () AS total
-                    FROM used u JOIN catalog.category c ON c.id = u.category_id
-                    GROUP BY lower(c.name)
-                    ORDER BY lower(c.name)
-                    LIMIT :size OFFSET :skip
-                    """
-                        .formatted(DESCRIBED_CATEGORIES))
-            .param("suppliers", uuids(scope.suppliers()))
-            .param("size", size)
-            .param("skip", pageable.getOffset())
-            .query((rs, i) ->
-                new Row(
-                    rs.getString("name"),
-                    rs.getLong("products"),
-                    rs.getLong("suppliers"),
-                    Arrays.stream(rs.getString("ids").split(",")).map(UUID::fromString).toList(),
-                    rs.getLong("total")))
-            .list();
-    if (rows.isEmpty()) {
-      long total =
-          page == 0
-              ? 0
-              : jdbc.sql(
-                      names
-                          + "SELECT count(DISTINCT lower(c.name)) FROM used u"
-                          + " JOIN catalog.category c ON c.id = u.category_id")
-                  .param("suppliers", uuids(scope.suppliers()))
-                  .query(Long.class)
-                  .single();
-      return new PageImpl<>(List.of(), pageable, total);
-    }
-    Map<UUID, Category> loaded =
-        categories
-            .withFields(scope.suppliers(), rows.stream().flatMap(r -> r.ids().stream()).toList())
-            .stream()
-            .collect(Collectors.toMap(Category::id, Function.identity()));
-    return new PageImpl<>(
-        rows.stream()
-            .map(r ->
-                new MarketplaceCategory(
-                    r.name(),
-                    r.products(),
-                    r.suppliers(),
-                    merged(r.ids().stream().map(loaded::get).filter(c -> c != null).toList())))
-            .toList(),
-        pageable,
-        rows.getFirst().total());
-  }
-
-  /** The public fields of these categories: one entry per key and type, with everyone's choices. */
-  private static List<CategoryInfo.Field> merged(List<Category> named) {
-    record Kind(String key, String type) {}
-    Map<Kind, FieldDefinition> first = new LinkedHashMap<>();
-    Map<Kind, Set<String>> choices = new LinkedHashMap<>();
-    for (Category category : named) {
-      for (FieldDefinition field : publicFields(category)) {
-        Kind kind = new Kind(field.key(), field.type().name());
-        first.putIfAbsent(kind, field);
-        choices.computeIfAbsent(kind, k -> new LinkedHashSet<>()).addAll(field.choices());
-      }
-    }
-    return first.entrySet().stream()
-        .limit(DESCRIBED_FIELDS)
-        .map(e ->
-            new CategoryInfo.Field(
-                e.getKey().key(),
-                e.getValue().label(),
-                e.getKey().type(),
-                e.getValue().unit(),
-                choices.getOrDefault(e.getKey(), Set.of()).stream()
-                    .limit(DESCRIBED_CHOICES)
-                    .toList()))
-        .toList();
-  }
-
-  private static List<FieldDefinition> publicFields(Category category) {
-    return category.fieldDefinitions().stream()
-        .filter(FieldDefinition::marketplaceVisible)
-        .toList();
+        : start + "Its fields are: " + fields + ".";
   }
 
   public Optional<UUID> supplierOf(UUID productId) {
@@ -619,7 +539,7 @@ public class MarketplaceSearch {
               categoryId == null
                   ? List.of()
                   : categories.withFields(List.of(supplierId), List.of(categoryId)).stream()
-                      .flatMap(c -> publicFields(c).stream())
+                      .flatMap(c -> MarketplaceBrowsing.publicFields(c).stream())
                       .toList();
           ProductLocation at = p.location();
           return new ProductProfile(
@@ -634,6 +554,7 @@ public class MarketplaceSearch {
                   p.stockQty(),
                   p.minOrderQty()),
               FieldValuesView.of(visible, p),
+              variants.of(p, visible),
               at == null
                   ? null
                   : new ProductProfile.Location(at.name(), at.latitude(), at.longitude()));
@@ -644,23 +565,32 @@ public class MarketplaceSearch {
    * A real {@code uuid[]}. Sent as text and cast, PostgreSQL would read the list again for every
    * row.
    */
-  private static SqlTypeValue uuids(Collection<UUID> ids) {
+  static SqlTypeValue uuids(Collection<UUID> ids) {
+    return array("uuid", ids);
+  }
+
+  static SqlTypeValue array(String sqlType, Collection<?> values) {
     return (statement, index, type, name) ->
         statement.setArray(
-            index, statement.getConnection().createArrayOf("uuid", ids.toArray(UUID[]::new)));
+            index, statement.getConnection().createArrayOf(sqlType, values.toArray()));
   }
 
   /**
    * For this transaction: a time limit, so a few buyers can't hold every connection, plans made for
-   * the values at hand, because one letter and a whole product name need different ones, and enough
-   * memory to sort a large catalog without the disk.
+   * the values at hand, because one letter and a whole product name need different ones, enough
+   * memory to sort a large catalog without the disk, and no compiling, which takes longer than such
+   * short queries.
    */
   private void limitQueries() {
+    limitQueries(jdbc);
+  }
+
+  static void limitQueries(JdbcClient jdbc) {
     jdbc.sql(
             "SELECT set_config('statement_timeout', '"
                 + TIME_LIMIT.toMillis()
                 + "', true), set_config('plan_cache_mode', 'force_custom_plan', true),"
-                + " set_config('work_mem', '16MB', true)")
+                + " set_config('work_mem', '16MB', true), set_config('jit', 'off', true)")
         .query()
         .singleRow();
   }

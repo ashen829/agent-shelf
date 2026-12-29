@@ -16,6 +16,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -55,8 +56,9 @@ public class ProductSearch {
   }
 
   /**
-   * Like {@link #search}, with untrusted filters on custom field values. They need a category,
-   * because field keys belong to its template, and are checked against it (ADR 0023).
+   * Products of the supplier, in a category also those of its subcategories. Untrusted filters on
+   * custom field values need a category, because field keys belong to its template, and are checked
+   * against it (ADR 0023) and against those of its subcategories.
    */
   @Transactional(readOnly = true)
   public Page<Product> search(
@@ -65,25 +67,53 @@ public class ProductSearch {
       Map<String, ? extends @Nullable Object> attributeFilters,
       int page,
       int size) {
-    if (attributeFilters.isEmpty()) {
-      return search(supplierId, query, page, size);
-    }
     String categoryName = query.category();
     if (categoryName == null || categoryName.isBlank()) {
-      throw new DomainException("Choose a category to filter by its fields.", "category");
+      if (!attributeFilters.isEmpty()) {
+        throw new DomainException("Choose a category to filter by its fields.", "category");
+      }
+      return find(supplierId, query, page, size);
     }
-    Category category =
-        categories
-            .findByName(supplierId, categoryName.strip())
-            .orElseThrow(
-                () -> new DomainException("There is no category with this name.", "category"));
-    List<AttributeFilter> filters =
-        AttributeFilters.parse(category.name(), attributeFilters, category.fieldDefinitions());
-    return search(supplierId, query.withFilters(filters), page, size);
+    String name = categoryName.strip();
+    List<Category> places = new ArrayList<>(categories.within(List.of(supplierId), name));
+    // The category itself first: when nothing accepts the filters, its fields are the ones to name.
+    places.sort(Comparator.comparing((Category c) -> !c.name().equalsIgnoreCase(name)));
+    if (attributeFilters.isEmpty()) {
+      List<String> names =
+          places.isEmpty() ? List.of(name) : places.stream().map(Category::name).toList();
+      return find(
+          supplierId,
+          query.within(List.of(new ProductQuery.InCategories(names, List.of()))),
+          page,
+          size);
+    }
+    if (places.isEmpty()) {
+      throw new DomainException("There is no category with this name.", "category");
+    }
+    List<ProductQuery.InCategories> accepting = new ArrayList<>();
+    DomainException refused = null;
+    for (Category place : places) {
+      try {
+        accepting.add(
+            new ProductQuery.InCategories(
+                List.of(place.name()),
+                AttributeFilters.parse(place.name(), attributeFilters, place.fieldDefinitions())));
+      } catch (DomainException e) {
+        refused = refused == null ? e : refused;
+      }
+    }
+    if (accepting.isEmpty() && refused != null) {
+      throw refused;
+    }
+    return find(supplierId, query.within(accepting), page, size);
   }
 
   @Transactional(readOnly = true)
   public Page<Product> search(UUID supplierId, ProductQuery query, int page, int size) {
+    return search(supplierId, query, Map.of(), page, size);
+  }
+
+  private Page<Product> find(UUID supplierId, ProductQuery query, int page, int size) {
     // Nearest first is set by the specification, because Sort can't order by an expression.
     Sort order = query.nearestFirst() ? Sort.unsorted() : query.sort().sort();
     return products.findAll(specification(supplierId, query), PageRequest.of(page, size, order));
@@ -117,7 +147,9 @@ public class ProductSearch {
 
   @Transactional(readOnly = true)
   public Page<CategoryCount> categories(UUID supplierId, int page, int size) {
-    return products.categories(supplierId, PageRequest.of(page, size));
+    return products
+        .categoriesWithParents(supplierId, PageRequest.of(page, size))
+        .map(c -> new CategoryCount(c.getName(), c.getCount()));
   }
 
   /**
@@ -163,12 +195,11 @@ public class ProductSearch {
                               attributes,
                               cb.literal(json))))
                   .toArray(Predicate[]::new));
-      case AttributeFilter.TextEquals text ->
-          cb.equal(
-              cb.lower(
+      case AttributeFilter.TextIn text ->
+          cb.lower(
                   cb.function(
-                      CatalogSqlFunctions.TEXT, String.class, attributes, cb.literal(text.key()))),
-              text.value());
+                      CatalogSqlFunctions.TEXT, String.class, attributes, cb.literal(text.key())))
+              .in(text.values());
       case AttributeFilter.Range range ->
           cb.isTrue(
               cb.function(
@@ -191,10 +222,6 @@ public class ProductSearch {
           where.add(cb.like(root.get("searchText"), pattern, '\\'));
         }
       }
-      String category = query.category();
-      if (category != null && !category.isBlank()) {
-        where.add(cb.equal(root.get("category"), category.strip()));
-      }
       BigDecimal maxPrice = query.maxPrice();
       if (maxPrice != null) {
         where.add(cb.lessThanOrEqualTo(root.<BigDecimal>get("priceAmount"), maxPrice));
@@ -205,9 +232,18 @@ public class ProductSearch {
       } else if (stock == StockFilter.OUT_OF_STOCK) {
         where.add(cb.equal(root.get("stockQty"), 0));
       }
-      Expression<String> attributes = root.get("attributesJson");
-      for (AttributeFilter filter : query.filters()) {
-        where.add(attributeFilter(cb, attributes, filter));
+      if (!query.within().isEmpty()) {
+        Expression<String> attributes = root.get("attributesJson");
+        where.add(
+            cb.or(
+                query.within().stream()
+                    .map(place -> {
+                      List<Predicate> all = new ArrayList<>();
+                      all.add(root.get("category").in(place.names()));
+                      place.filters().forEach(f -> all.add(attributeFilter(cb, attributes, f)));
+                      return cb.and(all.toArray(Predicate[]::new));
+                    })
+                    .toArray(Predicate[]::new)));
       }
       CatalogSearch.Near near = query.near();
       if (near != null) {

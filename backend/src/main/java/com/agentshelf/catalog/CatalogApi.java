@@ -6,6 +6,7 @@ import com.agentshelf.catalog.internal.application.ProductQuery;
 import com.agentshelf.catalog.internal.application.ProductSearch;
 import com.agentshelf.catalog.internal.application.ProductService;
 import com.agentshelf.catalog.internal.application.ProductSort;
+import com.agentshelf.catalog.internal.application.ProductVariantsReader;
 import com.agentshelf.catalog.internal.domain.FieldDefinition;
 import com.agentshelf.catalog.internal.domain.Product;
 import com.agentshelf.catalog.internal.domain.ProductAttributes;
@@ -44,18 +45,21 @@ public class CatalogApi {
   private final ProductService productService;
   private final CategoryService categoryService;
   private final CategoryRepository categories;
+  private final ProductVariantsReader variants;
 
   CatalogApi(
       ProductSearch search,
       ProductRepository products,
       ProductService productService,
       CategoryService categoryService,
-      CategoryRepository categories) {
+      CategoryRepository categories,
+      ProductVariantsReader variants) {
     this.search = search;
     this.products = products;
     this.productService = productService;
     this.categoryService = categoryService;
     this.categories = categories;
+    this.variants = variants;
   }
 
   /**
@@ -94,11 +98,12 @@ public class CatalogApi {
   @Transactional(readOnly = true)
   public Page<CategoryInfo> categories(UUID supplierId, int page, int size) {
     return categoryService
-        .list(supplierId, page, size)
+        .list(supplierId, false, page, size)
         .map(c ->
             new CategoryInfo(
                 c.category().name(),
-                c.productCount(),
+                c.parentName(),
+                c.productCount() + c.belowCount(),
                 c.category().fieldDefinitions().stream()
                     .map(f ->
                         new CategoryInfo.Field(
@@ -133,7 +138,10 @@ public class CatalogApi {
    */
   @Transactional(readOnly = true)
   public List<String> categoryNames(UUID supplierId, int limit) {
-    return search.categories(supplierId, 0, Math.max(1, limit)).getContent().stream()
+    return products
+        .categories(supplierId, PageRequest.of(0, Math.max(1, limit)))
+        .getContent()
+        .stream()
         .sorted((a, b) -> Long.compare(b.count(), a.count()))
         .map(CategoryCount::name)
         .toList();
@@ -227,7 +235,11 @@ public class CatalogApi {
     return products
         .findByIdAndSupplierId(productId, supplierId)
         .filter(Product::isActive)
-        .map(p -> new ProductProfile(details(p), fieldValues(supplierId, p), location(p)));
+        .map(p -> {
+          List<FieldDefinition> fields = categoryService.fields(supplierId, p.categoryId());
+          return new ProductProfile(
+              details(p), FieldValuesView.of(fields, p), variants.of(p, fields), location(p));
+        });
   }
 
   /**
@@ -281,12 +293,6 @@ public class CatalogApi {
           p.unit(),
           FieldValuesView.of(visible, p));
     });
-  }
-
-  private List<ProductProfile.FieldValue> fieldValues(UUID supplierId, Product p) {
-    return p.attributes().toApi().isEmpty()
-        ? List.of()
-        : FieldValuesView.of(categoryService.fields(supplierId, p.categoryId()), p);
   }
 
   private static ProductProfile.@Nullable Location location(Product p) {

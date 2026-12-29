@@ -41,6 +41,9 @@
             <th mat-header-cell *matHeaderCellDef scope="col" role="columnheader">Name</th>
             <td mat-cell *matCellDef="let c" role="cell" class="c-name" data-label="Name">
               <a [routerLink]="['/categories', c.id]">{{ c.name }}</a>
+              @if (c.parentName) {
+                <p class="part">In {{ c.parentName }}</p>
+              }
             </td>
           </ng-container>
           <ng-container matColumnDef="fields">
@@ -69,6 +72,9 @@
               data-label="Active products"
             >
               <span class="phone-label">Active products: </span>{{ c.productCount }}
+              @if (c.subcategoryProductCount) {
+                <p class="part">{{ c.subcategoryProductCount }} in subcategories</p>
+              }
             </td>
           </ng-container>
           <ng-container matColumnDef="actions">

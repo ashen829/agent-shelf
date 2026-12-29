@@ -22,6 +22,9 @@ import { BuyerPrice, BuyerProduct } from '../../../api/generated/models';
 import { BuyerMarketplaceApi } from '../../../api/generated/services';
 import { Basket, MAX_QUANTITY } from '../../../core/buyer/basket';
 import { toProblem } from '../../../core/errors/problem';
+import { CompareBar } from '../../../shared/compare-bar/compare-bar';
+import { VariantPicker } from '../../../shared/variant-picker/variant-picker';
+import { Comparison } from '../../../core/compare/comparison';
 import { countryName } from '../../../shared/countries';
 import { fieldText } from '../../../shared/field-text';
 import { formatPrice } from '../../../shared/money';
@@ -34,6 +37,8 @@ import { basketItem } from '../basket-item';
 @Component({
   selector: 'app-market-product',
   imports: [
+    CompareBar,
+    VariantPicker,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
@@ -55,6 +60,7 @@ export class MarketProduct {
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   protected readonly basket = inject(Basket);
+  protected readonly comparison = inject(Comparison);
 
   protected readonly product = resource({
     params: () => ({ id: this.id() }),

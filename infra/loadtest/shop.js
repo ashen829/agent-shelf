@@ -3,10 +3,10 @@
 import http from 'k6/http';
 import { check } from 'k6';
 import exec from 'k6/execution';
-import { searchArguments, BASE_URL, RATE, DURATION, WARMUP } from './lib.js';
+import { searchArguments, pick, CATEGORIES, BASE_URL, RATE, DURATION, WARMUP } from './lib.js';
 
 const SHOP = `${BASE_URL}/api/v1/shop`;
-const KINDS = ['words', 'browse', 'price', 'home', 'options', 'product', 'similar', 'suppliers', 'suggest'];
+const KINDS = ['words', 'browse', 'price', 'home', 'options', 'product', 'similar', 'suppliers', 'suggest', 'category', 'filters', 'details'];
 
 export const options = {
   scenarios: {
@@ -69,7 +69,10 @@ export default function (data) {
   else if (roll < 0.6) get(`/products?q=${words}&currency=USD&maxPrice=50&sort=PRICE_LOW`, 'price');
   else if (roll < 0.7) get('/home', 'home');
   else if (roll < 0.8) get('/options', 'options');
-  else if (roll < 0.9) get(`/products/${id}`, 'product');
-  else if (roll < 0.97) get(`/products/${id}/similar`, 'similar');
+  else if (roll < 0.83) get(`/products/${id}`, 'product');
+  else if (roll < 0.87) get(`/products/${id}/similar`, 'similar');
+  else if (roll < 0.91) get(`/products?category=${pick(CATEGORIES)}`, 'category');
+  else if (roll < 0.95) get(`/filters?category=${pick(CATEGORIES)}`, 'filters');
+  else if (roll < 0.98) get(`/products?category=${pick(CATEGORIES)}&f=size:25mm&f=grade.min:2`, 'details');
   else get('/suppliers', 'suppliers');
 }

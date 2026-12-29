@@ -112,6 +112,11 @@ export class ProductForm {
     minOrderQty: new FormControl<number | null>(null, {
       validators: [Validators.min(1), Validators.max(10_000_000), Validators.pattern(/^\d+$/)],
     }),
+    /** Products of a category with the same text are variants of each other (ADR 0040). */
+    variantGroup: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(100)],
+    }),
     /** Where the product is (ADR 0022): a place name and coordinates, both or neither. */
     location: new FormGroup(
       {
@@ -294,6 +299,7 @@ export class ProductForm {
       price: trimZeros(product.price.amount),
       stockQty: product.stockQty,
       minOrderQty: product.minOrderQty ?? null,
+      variantGroup: product.variantGroup ?? '',
       location: {
         name: product.location?.name ?? '',
         coordinates: product.location ? formatCoordinates(product.location) : '',
@@ -312,6 +318,7 @@ export class ProductForm {
       price: v.price.trim(),
       stockQty: Number(v.stockQty),
       minOrderQty: v.minOrderQty,
+      variantGroup: v.variantGroup.trim() || null,
       location: location(v.location.name, v.location.coordinates),
       // Only when the fields shown are the real template: otherwise the saved values are kept.
       attributes: this.templateKnown()

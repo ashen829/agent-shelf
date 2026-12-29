@@ -168,3 +168,16 @@ Date: 2026-12-29. Scope: `/api/v1/quotes/{id}/offer`, `/messages`, `/seen`, and 
 - A suspended supplier can't write, offer or have an offer accepted; a suspended buyer has no session and gets no email (tests).
 - An offer shows its own prices, never the hidden one it replaces (test). A withdrawn offer's prices are removed.
 - Accepted risk: messages can hold contact data or a link typed as text, meant to lead elsewhere. Buyers can report a supplier.
+
+## Subcategories, filters, variants and comparing (M12, ADR 0039 and 0040)
+Date: 2026-12-29. Scope: `parentId` of a category, `f` and `GET .../filters` in the shop and for buyers, `variant_group`,
+and the pages `/shop/compare` and `/buyer/compare`.
+
+- A parent of another supplier is refused by the service and by a foreign key. Variants are only of the same supplier (tests).
+- Filters offer and accept only fields that suppliers show in the marketplace, in the same scope as the search: no hidden,
+  suspended or visitor-closed supplier's values or counts (tests).
+- Field names and values are parameters of the query, at most 10 fields and 50 values, 2 seconds at most.
+- A product page lists only variants that person can find. The variant group itself is not shown (tests).
+- The comparison reads each product like its own page, with the same limits. IDs in the address are checked, at most 4.
+- Suppliers write names and values: shown as text only.
+- Accepted: another supplier can use the same category name, as before, and so appear in that category.

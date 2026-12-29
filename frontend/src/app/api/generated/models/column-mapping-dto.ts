@@ -18,4 +18,5 @@ export interface ColumnMappingDto {
   sku?: (number | null);
   stockQty?: (number | null);
   unit?: (number | null);
+  variantGroup?: (number | null);
 }
