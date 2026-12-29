@@ -86,6 +86,12 @@ no errors. All 20 suppliers in the shop.
 it is PostgreSQL's own hash, one sort in memory, and only the page itself is numbered. Assistants' and buyers' searches use
 the same query.
 
+**With subcategories, filters and variants** (ADR 0039, 0040; a third of the products in groups of up to 6 variants, 4% of the
+calls each for a category and its filters, 3% for chosen filters): two runs of 40 seconds, 2,000 calls each, no errors. All
+calls 129 and 127 ms (p95), browsing everything 146 and 139 ms, a category 39 ms, its filters 86 and 84 ms, chosen filters
+21 and 19 ms. The filters took 454 ms at first. Now equal values are counted before they are unpacked, and PostgreSQL no
+longer compiles these short queries (`jit`).
+
 **With suggestions while typing** (ADR 0037; 15% of the calls are searches with words and 20% suggestions, two letters and
 more): two runs of 30 seconds, 1,500 calls each, no errors. Suggestions 50 and 48 ms (p95), all calls 142 and 118 ms. A run
 directly after starting the backend and reloading the data missed the target (339 ms, suggestions 253 ms); pages that

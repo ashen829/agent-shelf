@@ -577,8 +577,9 @@ public class MarketplaceSearch {
 
   /**
    * For this transaction: a time limit, so a few buyers can't hold every connection, plans made for
-   * the values at hand, because one letter and a whole product name need different ones, and enough
-   * memory to sort a large catalog without the disk.
+   * the values at hand, because one letter and a whole product name need different ones, enough
+   * memory to sort a large catalog without the disk, and no compiling, which takes longer than such
+   * short queries.
    */
   private void limitQueries() {
     limitQueries(jdbc);
@@ -589,7 +590,7 @@ public class MarketplaceSearch {
             "SELECT set_config('statement_timeout', '"
                 + TIME_LIMIT.toMillis()
                 + "', true), set_config('plan_cache_mode', 'force_custom_plan', true),"
-                + " set_config('work_mem', '16MB', true)")
+                + " set_config('work_mem', '16MB', true), set_config('jit', 'off', true)")
         .query()
         .singleRow();
   }

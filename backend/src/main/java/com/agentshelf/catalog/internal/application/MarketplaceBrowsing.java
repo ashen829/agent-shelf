@@ -303,17 +303,22 @@ public class MarketplaceBrowsing {
             """
             WITH field AS (
                 SELECT * FROM unnest(:ids, :keys, :types) WITH ORDINALITY AS f(category_id, key, type, nr)
-            ), item AS (
-                -- A list gives each of its values, anything else itself. 20 and 20.0 are one number.
-                SELECT f.key, f.type, f.nr,
-                       CASE WHEN f.type = 'NUMBER' THEN trim_scale(cast(i #>> '{}' AS numeric)) END AS number,
-                       i #>> '{}' AS text
+            ), stored AS MATERIALIZED (
+                -- Few different values in many products: counted before anything is worked out.
+                SELECT f.key, f.type, min(f.nr) AS nr, p.attributes -> f.key AS value,
+                       count(*) AS products
                 FROM field f
                 JOIN catalog.product p ON p.category_id = f.category_id AND p.status = 'ACTIVE'
-                CROSS JOIN LATERAL jsonb_path_query(p.attributes -> f.key, 'lax $[*]') AS i
+                GROUP BY f.key, f.type, p.attributes -> f.key
+            ), item AS (
+                -- A list gives each of its values, anything else itself. 20 and 20.0 are one number.
+                SELECT f.key, f.type, f.nr, f.products,
+                       CASE WHEN f.type = 'NUMBER' THEN trim_scale(cast(i #>> '{}' AS numeric)) END AS number,
+                       i #>> '{}' AS text
+                FROM stored f CROSS JOIN LATERAL jsonb_path_query(f.value, 'lax $[*]') AS i
             ), counted AS (
                 SELECT key, type, min(nr) AS nr, coalesce(cast(number AS text), min(text)) AS value,
-                       count(*) AS products,
+                       sum(products) AS products,
                        min(number) AS number
                 FROM item
                 WHERE length(text) <= 100
