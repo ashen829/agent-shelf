@@ -5,14 +5,22 @@
 @switch (t.status) {
   @case ('FAILED') {
     <p class="app-warning">
-      The answer could not be finished. This question doesn’t count. Ask again, or
-      <a routerLink="/buyer/search">search the products yourself</a>.
+      The answer could not be finished. This question doesn’t count.
+      @if (visitor()) {
+        Please ask again.
+      } @else {
+        Ask again, or <a routerLink="/buyer/search">search the products yourself</a>.
+      }
     </p>
   }
   @case ('DECLINED') {
     <p class="app-warning">
-      The assistant can’t help with this question. Ask it in another way, or
-      <a routerLink="/buyer/search">search the products yourself</a>.
+      The assistant can’t help with this question.
+      @if (visitor()) {
+        Please ask it in another way.
+      } @else {
+        Ask it in another way, or <a routerLink="/buyer/search">search the products yourself</a>.
+      }
     </p>
   }
 }
@@ -26,25 +34,37 @@
           <span class="no-photo" aria-hidden="true"></span>
         }
         <div class="what">
-          <a [routerLink]="['/buyer/products', p.id]">{{ p.name }}</a>
+          @if (visitor()) {
+            <span class="name">{{ p.name }}</span>
+          } @else {
+            <a [routerLink]="['/buyer/products', p.id]">{{ p.name }}</a>
+          }
           <p>{{ p.supplierName }}{{ p.supplierCity ? ' · ' + p.supplierCity : '' }}</p>
         </div>
-        <div class="terms">
-          @if (p.fromPrice; as price) {
-            <span
-              >From {{ formatPrice(price.amount, price.currency)
-              }}{{ p.unit ? ' / ' + p.unit : '' }}</span
-            >
-          } @else {
-            <span>Price by quote</span>
-          }
-          <app-status-chip [tone]="p.inStock ? 'success' : 'neutral'">{{
-            p.inStock ? 'In stock' : 'Out of stock'
-          }}</app-status-chip>
-        </div>
+        @if (!visitor()) {
+          <div class="terms">
+            @if (p.fromPrice; as price) {
+              <span
+                >From {{ formatPrice(price.amount, price.currency)
+                }}{{ p.unit ? ' / ' + p.unit : '' }}</span
+              >
+            } @else {
+              <span>Price by quote</span>
+            }
+            <app-status-chip [tone]="p.inStock ? 'success' : 'neutral'">{{
+              p.inStock ? 'In stock' : 'Out of stock'
+            }}</app-status-chip>
+          </div>
+        }
       </li>
     }
   </ul>
+  @if (visitor()) {
+    <p class="gone">
+      <a routerLink="/buyer/login" [queryParams]="{ returnUrl: '/buyer/chat' }">Log in</a> as a
+      buyer to see prices and stock.
+    </p>
+  }
 }
 @if (t.suggested.length > 0) {
   <section class="request" aria-label="Suggested request">
@@ -58,7 +78,10 @@
       }
     </ul>
     <p role="status">
-      @if (added()) {
+      @if (visitor()) {
+        To send this, <a routerLink="/buyer/signup">create a free buyer account</a>. Your chats come
+        along.
+      } @else if (added()) {
         This is in your request. <a routerLink="/buyer/request">Check it and send it</a>
       } @else if (tooMany()) {
         Your request has no room for this. <a routerLink="/buyer/request">Send it first</a>
@@ -66,7 +89,7 @@
         Nothing is sent yet.
       }
     </p>
-    @if (!added() && !tooMany()) {
+    @if (!visitor() && !added() && !tooMany()) {
       <button mat-flat-button type="button" (click)="add()">Add to your request</button>
     }
   </section>

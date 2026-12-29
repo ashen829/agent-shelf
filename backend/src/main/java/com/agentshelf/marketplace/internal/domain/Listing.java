@@ -46,6 +46,7 @@ public class Listing {
   private boolean pricesVisible;
   private boolean stockVisible;
   private boolean locationsVisible;
+  private boolean visitorsAllowed;
   private @Nullable Instant submittedAt;
   private @Nullable String staffMessage;
   private Instant createdAt;
@@ -104,6 +105,7 @@ public class Listing {
     pricesVisible = profile.pricesVisible();
     stockVisible = profile.stockVisible();
     locationsVisible = profile.locationsVisible();
+    visitorsAllowed = profile.visitorsAllowed();
   }
 
   /** Asks staff to check a draft. */
@@ -254,7 +256,8 @@ public class Listing {
         contactEmail,
         pricesVisible,
         stockVisible,
-        locationsVisible);
+        locationsVisible,
+        visitorsAllowed);
   }
 
   /** True while changed company details of a checked listing wait for staff. */

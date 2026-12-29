@@ -2,20 +2,52 @@ import { HttpClient, HttpDownloadProgressEvent, HttpEventType } from '@angular/c
 import { inject, Injectable } from '@angular/core';
 import { concatMap, defer, from, Observable } from 'rxjs';
 import { ApiConfiguration } from '../../api/generated/api-configuration';
-import { askChat } from '../../api/generated/functions';
-import { ChatEvent, ChatQuestionRequest } from '../../api/generated/models';
+import { askChat, askVisitorChat } from '../../api/generated/functions';
+import {
+  ChatAllowance,
+  ChatEvent,
+  ChatPage,
+  ChatQuestionRequest,
+  ChatResponse,
+} from '../../api/generated/models';
+import { ChatApi } from '../../api/generated/services';
+
+/** The chats of one kind of owner: a signed-in buyer, or this browser without an account. */
+export interface ChatCalls {
+  list(page: number, size: number): Promise<ChatPage>;
+  get(id: string): Promise<ChatResponse>;
+  delete(id: string): Promise<void>;
+  allowance(): Promise<ChatAllowance>;
+  ask(body: ChatQuestionRequest): Observable<ChatEvent>;
+}
 
 /**
- * Asks a question and passes the answer on while it is written. The generated client can't read
- * server-sent events, so this reads them; the types still come from it.
+ * The chats of buyers and of visitors, which have addresses of their own (ADR 0034). The generated
+ * client can't read server-sent events, so this reads the answers; the types still come from it.
  */
 @Injectable({ providedIn: 'root' })
 export class ChatClient {
   private readonly http = inject(HttpClient);
   private readonly config = inject(ApiConfiguration);
+  private readonly api = inject(ChatApi);
+
+  readonly buyer: ChatCalls = {
+    list: (page, size) => this.api.listChats({ page, size }),
+    get: (id) => this.api.getChat({ id }),
+    delete: (id) => this.api.deleteChat({ id }),
+    allowance: () => this.api.getChatAllowance(),
+    ask: (body) => this.ask(askChat.PATH, body),
+  };
+  readonly visitor: ChatCalls = {
+    list: (page, size) => this.api.listVisitorChats({ page, size }),
+    get: (id) => this.api.getVisitorChat({ id }),
+    delete: (id) => this.api.deleteVisitorChat({ id }),
+    allowance: () => this.api.getVisitorChatAllowance(),
+    ask: (body) => this.ask(askVisitorChat.PATH, body),
+  };
 
   /** Ends without a DONE event when the connection is lost: the server still saves the answer. */
-  ask(body: ChatQuestionRequest): Observable<ChatEvent> {
+  private ask(path: string, body: ChatQuestionRequest): Observable<ChatEvent> {
     return defer(() => {
       let read = 0;
       const next = (text: string): ChatEvent[] => {
@@ -30,7 +62,7 @@ export class ChatClient {
           .map((event) => JSON.parse(event.slice(6)) as ChatEvent);
       };
       return this.http
-        .post(this.config.rootUrl + askChat.PATH, body, {
+        .post(this.config.rootUrl + path, body, {
           headers: { Accept: 'text/event-stream, application/problem+json' },
           observe: 'events',
           reportProgress: true,

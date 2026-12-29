@@ -17,6 +17,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class MarketplaceReader {
 
+  /** Few enough that copying a catalog this way is slow. */
+  public static final int MAX_FOR_VISITORS = 5;
+
   private final WebsiteReadService marketplace;
 
   MarketplaceReader(WebsiteReadService marketplace) {
@@ -30,27 +33,30 @@ public class MarketplaceReader {
   public record Price(int quantity, Amount unitPrice, Amount total) {}
 
   /**
-   * The best matches in the published order (ADR 0027).
+   * The best matches in the published order (ADR 0027). A visitor gets at most {@value
+   * #MAX_FOR_VISITORS}.
    *
    * @throws DomainException if an input is out of range; the message can be shown
    */
-  public Found search(MarketSearch search, int size) {
-    return marketplace.search(search, size);
+  public Found search(MarketAudience audience, MarketSearch search, int size) {
+    return marketplace.search(audience, search, size);
   }
 
   /** The first categories by name. */
-  public List<MarketCategory> categories() {
-    return marketplace.categories();
+  public List<MarketCategory> categories(MarketAudience audience) {
+    return marketplace.categories(audience);
   }
 
   /**
    * @throws NotFoundException if no listed supplier has such an active product
    */
-  public MarketProductDetails product(UUID productId) {
-    return marketplace.product(productId);
+  public MarketProductDetails product(MarketAudience audience, UUID productId) {
+    return marketplace.product(audience, productId);
   }
 
   /**
+   * For buyers only: visitors see no prices.
+   *
    * @throws DomainException if the supplier gives prices by quote only
    * @throws NotFoundException if no listed supplier has such an active product
    */
@@ -58,8 +64,8 @@ public class MarketplaceReader {
     return marketplace.price(productId, quantity);
   }
 
-  /** Those of these products that buyers may see now, in no particular order. */
-  public List<MarketProduct> products(Collection<UUID> productIds) {
-    return marketplace.products(productIds);
+  /** Those of these products that this audience may see now, in no particular order. */
+  public List<MarketProduct> products(MarketAudience audience, Collection<UUID> productIds) {
+    return marketplace.products(audience, productIds);
   }
 }

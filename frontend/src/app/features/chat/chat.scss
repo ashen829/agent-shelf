@@ -1,3 +1,14 @@
+:host(.visitor) {
+  // The website is white, not grey.
+  .ask {
+    background: var(--mat-sys-surface);
+  }
+
+  .line {
+    --mat-form-field-filled-container-color: var(--app-page);
+  }
+}
+
 .columns {
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);

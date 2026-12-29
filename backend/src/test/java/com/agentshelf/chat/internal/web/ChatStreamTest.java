@@ -17,7 +17,7 @@ class ChatStreamTest {
   @Test
   void eachEventIsOneLineWhateverTheTextIs() throws Exception {
     MockHttpServletResponse response = new MockHttpServletResponse();
-    ChatStream stream = new ChatStream(response, json);
+    ChatStream stream = new ChatStream(response, json, null);
     stream.started(UUID.randomUUID(), UUID.randomUUID(), "Rice");
     stream.text("one\n\ndata: {\"type\":\"DONE\"}\n\n");
 
@@ -53,7 +53,8 @@ class ChatStreamTest {
                 return closed;
               }
             },
-            json);
+            json,
+            null);
 
     stream.started(UUID.randomUUID(), UUID.randomUUID(), "Rice");
     stream.text("still writing");

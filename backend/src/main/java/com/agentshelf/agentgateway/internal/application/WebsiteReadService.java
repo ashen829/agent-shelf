@@ -1,10 +1,12 @@
 package com.agentshelf.agentgateway.internal.application;
 
+import com.agentshelf.agentgateway.MarketAudience;
 import com.agentshelf.agentgateway.MarketCategory;
 import com.agentshelf.agentgateway.MarketProduct;
 import com.agentshelf.agentgateway.MarketProduct.Amount;
 import com.agentshelf.agentgateway.MarketProductDetails;
 import com.agentshelf.agentgateway.MarketSearch;
+import com.agentshelf.agentgateway.MarketplaceReader;
 import com.agentshelf.agentgateway.MarketplaceReader.Found;
 import com.agentshelf.agentgateway.MarketplaceReader.Price;
 import com.agentshelf.shared.DomainException;
@@ -32,7 +34,7 @@ public class WebsiteReadService {
     this.looks = looks;
   }
 
-  public Found search(MarketSearch s, int size) {
+  public Found search(MarketAudience audience, MarketSearch s, int size) {
     SearchRequest request =
         new SearchRequest(
             s.query(),
@@ -45,19 +47,20 @@ public class WebsiteReadService {
             s.radiusKm(),
             null,
             0,
-            size);
+            audience == MarketAudience.VISITOR
+                ? Math.min(size, MarketplaceReader.MAX_FOR_VISITORS)
+                : size);
     try {
-      SearchResult found = catalog.search(request);
+      SearchResult found = catalog.search(audience, request);
       return new Found(
-          found.products().stream().map(WebsiteReadService::product).toList(),
-          found.totalProducts());
+          found.products().stream().map(p -> product(audience, p)).toList(), found.totalProducts());
     } catch (QueryTimeoutException e) {
       throw new DomainException("That search takes too long. Use more words or a category.");
     }
   }
 
-  public List<MarketCategory> categories() {
-    return catalog.categories(0, AgentCatalogService.MAX_CATEGORIES).categories().stream()
+  public List<MarketCategory> categories(MarketAudience audience) {
+    return catalog.categories(audience, 0, AgentCatalogService.MAX_CATEGORIES).categories().stream()
         .map(c ->
             new MarketCategory(
                 c.name(),
@@ -70,9 +73,10 @@ public class WebsiteReadService {
         .toList();
   }
 
-  public MarketProductDetails product(UUID productId) {
+  public MarketProductDetails product(MarketAudience audience, UUID productId) {
     ProductDetail p =
-        found(() -> looks.count("get_product", () -> catalog.product(productId.toString())));
+        found(() ->
+            looks.count("get_product", () -> catalog.product(audience, productId.toString())));
     ProductDetail.Seller seller = p.seller();
     return new MarketProductDetails(
         p.sku(),
@@ -86,7 +90,7 @@ public class WebsiteReadService {
                 new MarketProductDetails.QuantityPrice(
                     q.minQuantity(), Objects.requireNonNull(amount(q.unitPrice()))))
             .toList(),
-        p.inStock(),
+        audience == MarketAudience.VISITOR ? null : p.inStock(),
         p.fields().stream()
             .map(f -> new MarketProductDetails.Field(f.label(), f.unit(), f.value()))
             .toList(),
@@ -104,8 +108,8 @@ public class WebsiteReadService {
         Objects.requireNonNull(amount(p.total())));
   }
 
-  public List<MarketProduct> products(Collection<UUID> productIds) {
-    return catalog.products(productIds).stream().map(WebsiteReadService::product).toList();
+  public List<MarketProduct> products(MarketAudience audience, Collection<UUID> productIds) {
+    return catalog.products(audience, productIds).stream().map(p -> product(audience, p)).toList();
   }
 
   private static <T> T found(Supplier<T> read) {
@@ -116,7 +120,7 @@ public class WebsiteReadService {
     }
   }
 
-  private static MarketProduct product(ProductHit p) {
+  private static MarketProduct product(MarketAudience audience, ProductHit p) {
     return new MarketProduct(
         UUID.fromString(p.id()),
         p.sku(),
@@ -124,7 +128,7 @@ public class WebsiteReadService {
         p.category(),
         p.unit(),
         amount(p.fromPrice()),
-        p.inStock(),
+        audience == MarketAudience.VISITOR ? null : p.inStock(),
         p.thumbnailUrl(),
         p.distanceKm(),
         seller(Objects.requireNonNull(p.supplier())));

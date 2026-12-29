@@ -52,17 +52,18 @@ public class ChatStore {
         jdbc.sql(
                 """
                 SELECT id, title, created_at, last_asked_at FROM chat.conversation
-                WHERE buyer_id = :buyer
+                WHERE %s = :owner
                 ORDER BY last_asked_at DESC, id LIMIT :size OFFSET :skip
-                """)
-            .param("buyer", owner.buyerId())
+                """
+                    .formatted(column(owner)))
+            .param("owner", value(owner))
             .param("size", size)
             .param("skip", pageable.getOffset())
             .query(ChatStore::conversation)
             .list();
     long total =
-        jdbc.sql("SELECT count(*) FROM chat.conversation WHERE buyer_id = :buyer")
-            .param("buyer", owner.buyerId())
+        jdbc.sql("SELECT count(*) FROM chat.conversation WHERE " + column(owner) + " = :owner")
+            .param("owner", value(owner))
             .query(Long.class)
             .single();
     return new PageImpl<>(found, pageable, total);
@@ -72,10 +73,11 @@ public class ChatStore {
     return jdbc.sql(
             """
             SELECT id, title, created_at, last_asked_at FROM chat.conversation
-            WHERE id = :id AND buyer_id = :buyer
-            """)
+            WHERE id = :id AND %s = :owner
+            """
+                .formatted(column(owner)))
         .param("id", id)
-        .param("buyer", owner.buyerId())
+        .param("owner", value(owner))
         .query(ChatStore::conversation)
         .optional();
   }
@@ -107,11 +109,12 @@ public class ChatStore {
   public void create(ChatOwner owner, UUID id, String title, Instant now) {
     jdbc.sql(
             """
-            INSERT INTO chat.conversation (id, buyer_id, title, created_at, last_asked_at)
-            VALUES (:id, :buyer, :title, :now, :now)
-            """)
+            INSERT INTO chat.conversation (id, %s, title, created_at, last_asked_at)
+            VALUES (:id, :owner, :title, :now, :now)
+            """
+                .formatted(column(owner)))
         .param("id", id)
-        .param("buyer", owner.buyerId())
+        .param("owner", value(owner))
         .param("title", title)
         .param("now", at(now))
         .update();
@@ -193,11 +196,51 @@ public class ChatStore {
   }
 
   public boolean delete(ChatOwner owner, UUID id) {
-    return jdbc.sql("DELETE FROM chat.conversation WHERE id = :id AND buyer_id = :buyer")
+    return jdbc.sql(
+                "DELETE FROM chat.conversation WHERE id = :id AND " + column(owner) + " = :owner")
             .param("id", id)
-            .param("buyer", owner.buyerId())
+            .param("owner", value(owner))
             .update()
         > 0;
+  }
+
+  /** A visitor signed in: their chats are the buyer's from now on. */
+  public int move(ChatOwner.Visitor from, ChatOwner.Buyer to) {
+    return jdbc.sql(
+            """
+            UPDATE chat.conversation SET buyer_id = :buyer, visitor_hash = NULL
+            WHERE visitor_hash = :visitor
+            """)
+        .param("buyer", to.id())
+        .param("visitor", from.hash())
+        .update();
+  }
+
+  /** Deletes the chats of visitors who asked nothing since then: nobody can open them again. */
+  public int purgeVisitors(Instant askedBefore) {
+    return jdbc.sql(
+            """
+            DELETE FROM chat.conversation c
+            WHERE c.visitor_hash IS NOT NULL AND c.last_asked_at < :before
+              AND NOT EXISTS (SELECT 1 FROM chat.conversation o
+                              WHERE o.visitor_hash = c.visitor_hash AND o.last_asked_at >= :before)
+            """)
+        .param("before", at(askedBefore))
+        .update();
+  }
+
+  private static String column(ChatOwner owner) {
+    return switch (owner) {
+      case ChatOwner.Buyer b -> "buyer_id";
+      case ChatOwner.Visitor v -> "visitor_hash";
+    };
+  }
+
+  private static Object value(ChatOwner owner) {
+    return switch (owner) {
+      case ChatOwner.Buyer b -> b.id();
+      case ChatOwner.Visitor v -> v.hash();
+    };
   }
 
   private static Conversation conversation(ResultSet rs, int row) throws SQLException {

@@ -1,5 +1,6 @@
 package com.agentshelf.chat.internal.application;
 
+import com.agentshelf.agentgateway.MarketAudience;
 import com.agentshelf.agentgateway.MarketCategory;
 import com.agentshelf.agentgateway.MarketProduct;
 import com.agentshelf.agentgateway.MarketProductDetails;
@@ -54,7 +55,7 @@ class ChatTools {
   private static final Map<String, Object> QUANTITY =
       Map.of("type", "integer", "minimum", 1, "maximum", PriceCalculator.MAX_QUANTITY);
 
-  static final List<ToolSpec> SPECS =
+  private static final List<ToolSpec> FOR_BUYERS =
       List.of(
           new ToolSpec(
               SEARCH,
@@ -122,6 +123,13 @@ class ChatTools {
                           List.of("product", "quantity")))),
               List.of("items")));
 
+  /** Without anything about prices, which visitors don't see. */
+  private static final List<ToolSpec> FOR_VISITORS =
+      FOR_BUYERS.stream()
+          .filter(tool -> !tool.name().equals(PRICE))
+          .map(tool -> tool.name().equals(SEARCH) ? withoutPrice(tool) : tool)
+          .toList();
+
   private final MarketplaceReader marketplace;
   private final JsonMapper json;
 
@@ -130,16 +138,28 @@ class ChatTools {
     this.json = json;
   }
 
+  static List<ToolSpec> specs(MarketAudience audience) {
+    return switch (audience) {
+      case BUYER -> FOR_BUYERS;
+      case VISITOR -> FOR_VISITORS;
+    };
+  }
+
+  private static ToolSpec withoutPrice(ToolSpec tool) {
+    Map<String, Object> properties = new LinkedHashMap<>(tool.properties());
+    properties.keySet().removeAll(List.of("maxPrice", "currency"));
+    return new ToolSpec(tool.name(), tool.description(), properties, tool.required());
+  }
+
   /** Runs one tool. A refused input becomes a failed result that tells the model why. */
-  ToolResult run(ToolCall call, FoundProducts found) {
+  ToolResult run(ToolCall call, FoundProducts found, MarketAudience audience) {
     try {
       Object answer =
           switch (call.tool()) {
-            case SEARCH -> search(call.input(), found);
-            case CATEGORIES -> categories();
-            case PRODUCT -> product(found.id(text(call.input(), "product")));
-            case PRICE ->
-                marketplace.price(found.id(text(call.input(), "product")), quantity(call.input()));
+            case SEARCH -> search(call.input(), found, audience);
+            case CATEGORIES -> categories(audience);
+            case PRODUCT -> product(found.id(text(call.input(), "product")), audience);
+            case PRICE -> price(call.input(), found, audience);
             case SUGGEST -> suggest(call.input(), found);
             default -> throw new DomainException("There is no tool with this name.");
           };
@@ -153,9 +173,19 @@ class ChatTools {
     }
   }
 
-  private Object search(Map<String, @Nullable Object> input, FoundProducts found) {
+  private Object price(
+      Map<String, @Nullable Object> input, FoundProducts found, MarketAudience audience) {
+    if (audience == MarketAudience.VISITOR) {
+      throw new DomainException("Prices are shown after signing in.");
+    }
+    return marketplace.price(found.id(text(input, "product")), quantity(input));
+  }
+
+  private Object search(
+      Map<String, @Nullable Object> input, FoundProducts found, MarketAudience audience) {
     MarketplaceReader.Found result =
         marketplace.search(
+            audience,
             new MarketSearch(
                 text(input, "query"),
                 text(input, "category"),
@@ -170,11 +200,11 @@ class ChatTools {
         "total",
         result.total(),
         "products",
-        result.products().stream().map(p -> described(p, found.number(p.id()))).toList());
+        result.products().stream().map(p -> described(p, found.number(p.id()), audience)).toList());
   }
 
   /** A product as the model reads it in a search and in earlier answers. */
-  static Map<String, Object> described(MarketProduct p, int number) {
+  static Map<String, Object> described(MarketProduct p, int number, MarketAudience audience) {
     Map<String, Object> described = new LinkedHashMap<>();
     described.put("product", "p" + number);
     described.put("name", p.name());
@@ -182,16 +212,20 @@ class ChatTools {
     put(described, "unit", p.unit());
     MarketProduct.Amount price = p.fromPrice();
     described.put(
-        "fromPrice", price == null ? "by quote only" : price.amount() + " " + price.currency());
-    described.put("inStock", p.inStock());
+        "fromPrice", price == null ? noPrice(audience) : price.amount() + " " + price.currency());
+    put(described, "inStock", p.inStock());
     put(described, "distanceKm", p.distanceKm());
     described.put("supplier", p.seller().name());
     put(described, "city", p.seller().city());
     return described;
   }
 
-  private Object categories() {
-    return marketplace.categories().stream()
+  private static String noPrice(MarketAudience audience) {
+    return audience == MarketAudience.VISITOR ? "after signing in" : "by quote only";
+  }
+
+  private Object categories(MarketAudience audience) {
+    return marketplace.categories(audience).stream()
         .map(c ->
             Map.of(
                 "name",
@@ -215,17 +249,17 @@ class ChatTools {
     return field;
   }
 
-  private Object product(UUID id) {
-    MarketProductDetails p = marketplace.product(id);
+  private Object product(UUID id, MarketAudience audience) {
+    MarketProductDetails p = marketplace.product(audience, id);
     Map<String, Object> described = new LinkedHashMap<>();
     described.put("name", p.name());
     described.put("sku", p.sku());
     put(described, "description", cut(p.description(), MAX_DESCRIPTION));
     put(described, "category", p.category());
     put(described, "unit", p.unit());
-    described.put("basePrice", p.basePrice() == null ? "by quote only" : p.basePrice());
+    described.put("basePrice", p.basePrice() == null ? noPrice(audience) : p.basePrice());
     described.put("quantityPrices", p.quantityPrices());
-    described.put("inStock", p.inStock());
+    put(described, "inStock", p.inStock());
     described.put(
         "fields",
         p.fields().stream()

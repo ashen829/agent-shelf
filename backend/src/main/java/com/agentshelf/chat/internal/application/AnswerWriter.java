@@ -1,5 +1,6 @@
 package com.agentshelf.chat.internal.application;
 
+import com.agentshelf.agentgateway.MarketAudience;
 import com.agentshelf.chat.internal.domain.ProductMarks;
 import com.agentshelf.chat.internal.domain.QuestionStatus;
 import com.agentshelf.chat.internal.domain.TokenUsage;
@@ -49,7 +50,12 @@ class AnswerWriter {
       TokenUsage usage,
       int unknownCalls) {}
 
-  Written write(Answering model, FoundProducts found, Duration time, ChatListener listener) {
+  Written write(
+      Answering model,
+      FoundProducts found,
+      MarketAudience audience,
+      Duration time,
+      ChatListener listener) {
     long end = System.nanoTime() + time.toNanos();
     Text text = new Text(found, listener);
     TokenUsage usage = TokenUsage.NONE;
@@ -85,7 +91,7 @@ class AnswerWriter {
               new ToolResult(call.id(), "Too many lookups. Answer with what you know.", true));
         } else {
           listener.working(call.tool());
-          results.add(tools.run(call, found));
+          results.add(tools.run(call, found, audience));
         }
       }
     }

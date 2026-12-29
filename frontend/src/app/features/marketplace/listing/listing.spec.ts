@@ -25,6 +25,7 @@ const DRAFT: ListingResponse = {
   pricesVisible: false,
   stockVisible: false,
   locationsVisible: false,
+  visitorsAllowed: false,
   changesInReview: false,
   submittedAt: null,
   verifiedAt: null,

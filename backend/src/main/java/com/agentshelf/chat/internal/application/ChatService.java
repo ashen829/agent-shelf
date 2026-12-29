@@ -1,5 +1,6 @@
 package com.agentshelf.chat.internal.application;
 
+import com.agentshelf.agentgateway.MarketAudience;
 import com.agentshelf.agentgateway.MarketProduct;
 import com.agentshelf.agentgateway.MarketplaceReader;
 import com.agentshelf.chat.internal.application.AnswerWriter.Written;
@@ -55,7 +56,11 @@ import tools.jackson.databind.json.JsonMapper;
 public class ChatService {
 
   static final String BUYER = "BUYER";
+  static final String VISITOR = "VISITOR";
+  static final String ADDRESS = "ADDRESS";
   static final String MONTH = "MONTH";
+  static final String VISITORS_MONTH = "VISITORS_MONTH";
+  static final String VISITORS_DAY = "VISITORS_DAY";
 
   /**
    * Tokens one call reads at most, for setting money aside. History, tools and results are bounded
@@ -75,6 +80,7 @@ public class ChatService {
   private final AnswerCost prices;
   private final BigDecimal highestStepCost;
   private final Semaphore free;
+  private final Semaphore freeForVisitors;
   private final TransactionTemplate transactions;
   private final JsonMapper json;
 
@@ -108,22 +114,43 @@ public class ChatService {
     this.highestStepCost =
         prices.of(new TokenUsage(0, ClaudeChatModel.MAX_TOKENS, 0, MAX_INPUT_TOKENS));
     this.free = new Semaphore(settings.answersAtOnce());
+    this.freeForVisitors = new Semaphore(Math.max(1, settings.answersAtOnce() / 2));
     this.transactions = new TransactionTemplate(transactionManager);
     this.json = json;
   }
 
-  /** How many questions the owner has left today. */
+  /**
+   * Who asks.
+   *
+   * @param network the hashed network address of a visitor; null for buyers, who are not counted by
+   *     address
+   */
+  public record Asker(ChatOwner owner, @Nullable String network) {}
+
+  /** One counter of questions that has to have room. */
+  private record Quota(String kind, String key, int perDay) {}
+
+  /** One window of money that has to have room. */
+  private record Purse(String kind, LocalDate window, BigDecimal limit) {}
+
+  /** How many questions someone has left today. */
   public record Allowance(int left, int perDay) {}
 
   public record Answered(ChatView.Turn turn, int questionsLeft, boolean full) {}
 
-  public Allowance allowance(ChatOwner owner) {
-    open();
-    return new Allowance(left(owner, today(Instant.now())), settings.buyerQuestionsPerDay());
+  public Allowance allowance(Asker asker) {
+    open(asker.owner());
+    return new Allowance(left(asker, today(Instant.now())), quotas(asker).getFirst().perDay());
+  }
+
+  /** Someone who chatted without an account signed in: the chats come along. */
+  public void move(ChatOwner.Visitor from, ChatOwner.Buyer to) {
+    open(to);
+    chats.move(from, to);
   }
 
   public Page<Conversation> chats(ChatOwner owner, int page, int size) {
-    open();
+    open(owner);
     return chats.conversations(owner, page, size);
   }
 
@@ -131,10 +158,10 @@ public class ChatService {
    * @throws NotFoundException if the owner has no such chat
    */
   public ChatView chat(ChatOwner owner, UUID id) {
-    open();
+    open(owner);
     Conversation chat = chats.conversation(owner, id).orElseThrow(ChatService::noChat);
     List<Question> questions = chats.questions(id);
-    Map<UUID, MarketProduct> products = products(questions);
+    Map<UUID, MarketProduct> products = products(audience(owner), questions);
     List<ChatView.Turn> turns = new ArrayList<>();
     List<UUID> known = new ArrayList<>();
     Instant overdue = overdue(Instant.now());
@@ -151,7 +178,7 @@ public class ChatService {
   }
 
   public void delete(ChatOwner owner, UUID id) {
-    open();
+    open(owner);
     if (!chats.delete(owner, id)) {
       throw noChat();
     }
@@ -166,14 +193,23 @@ public class ChatService {
    * @throws ConflictException if the chat's last answer is still being written
    * @throws TooManyRequestsException if a limit is reached
    */
-  public Answered ask(ChatOwner owner, @Nullable UUID chatId, String text, ChatListener listener) {
-    ChatModel ai = open();
+  public Answered ask(Asker asker, @Nullable UUID chatId, String text, ChatListener listener) {
+    ChatModel ai = open(asker.owner());
+    MarketAudience audience = audience(asker.owner());
     QuestionText question = new QuestionText(text);
+    // Visitors take half of the places at most, so buyers always find one.
+    boolean visitor = audience == MarketAudience.VISITOR;
+    if (visitor && !freeForVisitors.tryAcquire()) {
+      throw busy();
+    }
     if (!free.tryAcquire()) {
-      throw new TooManyRequestsException("Many people are chatting. Try again in a moment.", 10);
+      if (visitor) {
+        freeForVisitors.release();
+      }
+      throw busy();
     }
     try {
-      Accepted accepted = accept(owner, chatId, question, ai.modelName());
+      Accepted accepted = accept(asker, chatId, question, ai.modelName());
       listener.started(accepted.chatId(), accepted.questionId(), accepted.title());
       List<Question> earlier = accepted.earlier();
       FoundProducts found =
@@ -183,12 +219,16 @@ public class ChatService {
         written =
             writer.write(
                 ai.start(
-                    ChatInstructions.TEXT, ChatTools.SPECS, history(earlier), question.value()),
+                    ChatInstructions.text(audience),
+                    ChatTools.specs(audience),
+                    history(audience, earlier),
+                    question.value()),
                 found,
+                audience,
                 settings.answerTime(),
                 listener);
       } finally {
-        finish(owner, accepted, written, found);
+        finish(asker, accepted, written, found);
       }
       Question saved =
           new Question(
@@ -205,11 +245,14 @@ public class ChatService {
       earlier.forEach(q -> known.addAll(q.found()));
       known.addAll(saved.found());
       ChatView.Turn turn =
-          turn(saved, known, live(mentioned(saved, known)), overdue(Instant.now()));
+          turn(saved, known, live(audience, mentioned(saved, known)), overdue(Instant.now()));
       return new Answered(
-          turn, left(owner, accepted.day()), earlier.size() + 1 >= settings.questionsPerChat());
+          turn, left(asker, accepted.day()), earlier.size() + 1 >= settings.questionsPerChat());
     } finally {
       free.release();
+      if (visitor) {
+        freeForVisitors.release();
+      }
     }
   }
 
@@ -220,16 +263,12 @@ public class ChatService {
       List<Question> earlier,
       Instant at,
       LocalDate day,
-      BigDecimal reserved) {
-
-    LocalDate month() {
-      return day.withDayOfMonth(1);
-    }
-  }
+      BigDecimal reserved) {}
 
   /** All or nothing: a refused question costs neither a question nor money. */
   private Accepted accept(
-      ChatOwner owner, @Nullable UUID chatId, QuestionText question, String modelName) {
+      Asker asker, @Nullable UUID chatId, QuestionText question, String modelName) {
+    ChatOwner owner = asker.owner();
     Instant now = Instant.now();
     LocalDate day = today(now);
     BigDecimal reserved = highestStepCost.multiply(BigDecimal.valueOf(AnswerWriter.MAX_STEPS));
@@ -251,18 +290,22 @@ public class ChatService {
             }
             UUID questionId = Ids.newId();
             chats.ask(id, questionId, earlier.size(), question.value(), modelName, now);
-            if (!limits.takeQuestion(
-                BUYER, owner.buyerId().toString(), day, settings.buyerQuestionsPerDay())) {
-              throw new TooManyRequestsException(
-                  "You have asked all your questions for today. You can go on tomorrow, or use the"
-                      + " search page.",
-                  secondsUntil(now, day.plusDays(1)));
+            for (Quota q : quotas(asker)) {
+              if (!limits.takeQuestion(q.kind(), q.key(), day, q.perDay())) {
+                throw new TooManyRequestsException(
+                    noQuestions(owner), secondsUntil(now, day.plusDays(1)));
+              }
             }
-            LocalDate month = day.withDayOfMonth(1);
-            if (!limits.reserve(MONTH, month, reserved, settings.monthlyBudgetUsd())) {
-              throw new TooManyRequestsException(
-                  "The chat is taking a break. The search page works as always.",
-                  secondsUntil(now, month.plusMonths(1)));
+            for (Purse p : purses(owner, day)) {
+              if (!limits.reserve(p.kind(), p.window(), reserved, p.limit())) {
+                throw new TooManyRequestsException(
+                    noMoney(owner),
+                    secondsUntil(
+                        now,
+                        p.kind().equals(VISITORS_DAY)
+                            ? day.plusDays(1)
+                            : p.window().plusMonths(1)));
+              }
             }
             return new Accepted(id, questionId, title, earlier, now, day, reserved);
           }));
@@ -271,9 +314,67 @@ public class ChatService {
     }
   }
 
+  /** Always in the same order, so that two questions never wait for each other. */
+  private List<Quota> quotas(Asker asker) {
+    return switch (asker.owner()) {
+      case ChatOwner.Buyer b -> List.of(new Quota(BUYER, b.key(), settings.buyerQuestionsPerDay()));
+      case ChatOwner.Visitor v ->
+          List.of(
+              new Quota(VISITOR, v.key(), settings.visitorQuestionsPerDay()),
+              new Quota(
+                  ADDRESS,
+                  Objects.requireNonNull(asker.network()),
+                  settings.networkQuestionsPerDay()));
+    };
+  }
+
+  private List<Purse> purses(ChatOwner owner, LocalDate day) {
+    LocalDate month = day.withDayOfMonth(1);
+    Purse all = new Purse(MONTH, month, settings.monthlyBudgetUsd());
+    return switch (owner) {
+      case ChatOwner.Buyer b -> List.of(all);
+      case ChatOwner.Visitor v ->
+          List.of(
+              all,
+              new Purse(VISITORS_MONTH, month, settings.visitorsMonthlyBudgetUsd()),
+              new Purse(VISITORS_DAY, day, settings.visitorsDailyBudgetUsd()));
+    };
+  }
+
+  private static String noQuestions(ChatOwner owner) {
+    return switch (owner) {
+      case ChatOwner.Buyer b ->
+          "You have asked all your questions for today. You can go on tomorrow, or use the search"
+              + " page.";
+      case ChatOwner.Visitor v ->
+          "The free questions for today are used up. Create a free buyer account to go on, or come"
+              + " back tomorrow.";
+    };
+  }
+
+  private static String noMoney(ChatOwner owner) {
+    return switch (owner) {
+      case ChatOwner.Buyer b -> "The chat is taking a break. The search page works as always.";
+      case ChatOwner.Visitor v ->
+          "The chat is taking a break for visitors. With a free buyer account you can search all"
+              + " products.";
+    };
+  }
+
+  private static TooManyRequestsException busy() {
+    return new TooManyRequestsException("Many people are chatting. Try again in a moment.", 10);
+  }
+
+  private static MarketAudience audience(ChatOwner owner) {
+    return switch (owner) {
+      case ChatOwner.Buyer b -> MarketAudience.BUYER;
+      case ChatOwner.Visitor v -> MarketAudience.VISITOR;
+    };
+  }
+
   /** {@code written} is null when something unexpected broke: then the highest cost stays. */
   private void finish(
-      ChatOwner owner, Accepted accepted, @Nullable Written written, FoundProducts found) {
+      Asker asker, Accepted accepted, @Nullable Written written, FoundProducts found) {
     Instant now = Instant.now();
     transactions.executeWithoutResult(status -> {
       BigDecimal cost =
@@ -292,16 +393,20 @@ public class ChatService {
           written == null ? TokenUsage.NONE : written.usage(),
           cost,
           now);
-      limits.settle(MONTH, accepted.month(), accepted.reserved(), cost);
+      for (Purse p : purses(asker.owner(), accepted.day())) {
+        limits.settle(p.kind(), p.window(), accepted.reserved(), cost);
+      }
       if (written == null || written.status() == QuestionStatus.FAILED) {
-        limits.returnQuestion(BUYER, owner.buyerId().toString(), accepted.day());
+        for (Quota q : quotas(asker)) {
+          limits.returnQuestion(q.kind(), q.key(), accepted.day());
+        }
       }
     });
   }
 
   /** Earlier answers as the model reads them, with the products they showed as they are today. */
-  private List<Exchange> history(List<Question> earlier) {
-    Map<UUID, MarketProduct> products = products(earlier);
+  private List<Exchange> history(MarketAudience audience, List<Question> earlier) {
+    Map<UUID, MarketProduct> products = products(audience, earlier);
     List<Exchange> history = new ArrayList<>();
     List<UUID> known = new ArrayList<>();
     for (Question q : earlier) {
@@ -313,7 +418,7 @@ public class ChatService {
       for (int number : q.shown()) {
         MarketProduct product = products.get(known.get(number - 1));
         if (product != null) {
-          shown.add(ChatTools.described(product, number));
+          shown.add(ChatTools.described(product, number, audience));
         }
       }
       StringBuilder answer = new StringBuilder(q.answer());
@@ -333,20 +438,20 @@ public class ChatService {
     return history;
   }
 
-  private Map<UUID, MarketProduct> products(List<Question> questions) {
+  private Map<UUID, MarketProduct> products(MarketAudience audience, List<Question> questions) {
     List<UUID> known = new ArrayList<>();
     List<UUID> shown = new ArrayList<>();
     for (Question q : questions) {
       known.addAll(q.found());
       shown.addAll(mentioned(q, known));
     }
-    return live(shown);
+    return live(audience, shown);
   }
 
-  private Map<UUID, MarketProduct> live(Collection<UUID> ids) {
+  private Map<UUID, MarketProduct> live(MarketAudience audience, Collection<UUID> ids) {
     return ids.isEmpty()
         ? Map.of()
-        : marketplace.products(ids).stream()
+        : marketplace.products(audience, ids).stream()
             .collect(Collectors.toMap(MarketProduct::id, Function.identity()));
   }
 
@@ -385,18 +490,19 @@ public class ChatService {
         q.askedAt());
   }
 
-  private int left(ChatOwner owner, LocalDate day) {
-    return Math.max(
-        0,
-        settings.buyerQuestionsPerDay() - limits.questions(BUYER, owner.buyerId().toString(), day));
+  private int left(Asker asker, LocalDate day) {
+    return quotas(asker).stream()
+        .mapToInt(q -> Math.max(0, q.perDay() - limits.questions(q.kind(), q.key(), day)))
+        .min()
+        .orElse(0);
   }
 
   private Instant overdue(Instant now) {
     return now.minus(settings.answerTime()).minus(GRACE);
   }
 
-  private ChatModel open() {
-    if (model == null) {
+  private ChatModel open(ChatOwner owner) {
+    if (model == null || (owner instanceof ChatOwner.Visitor && !settings.visitorsEnabled())) {
       throw new NotFoundException("The chat is not open.");
     }
     return model;

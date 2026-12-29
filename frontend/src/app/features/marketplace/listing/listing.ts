@@ -104,6 +104,7 @@ export class Listing {
     pricesVisible: new FormControl(false, { nonNullable: true }),
     stockVisible: new FormControl(false, { nonNullable: true }),
     locationsVisible: new FormControl(false, { nonNullable: true }),
+    visitorsAllowed: new FormControl(false, { nonNullable: true }),
   });
 
   constructor() {
@@ -147,6 +148,7 @@ export class Listing {
             pricesVisible: v.pricesVisible,
             stockVisible: v.stockVisible,
             locationsVisible: v.locationsVisible,
+            visitorsAllowed: v.visitorsAllowed,
             version,
           },
         }),
@@ -220,6 +222,7 @@ export class Listing {
       pricesVisible: l.pricesVisible,
       stockVisible: l.stockVisible,
       locationsVisible: l.locationsVisible,
+      visitorsAllowed: l.visitorsAllowed,
     });
     if (l.status === 'IN_REVIEW' || l.status === 'SUSPENDED') {
       this.form.disable();

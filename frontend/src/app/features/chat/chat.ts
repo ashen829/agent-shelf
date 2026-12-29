@@ -9,6 +9,7 @@ import {
   inject,
   input,
   signal,
+  OnInit,
   untracked,
   viewChild,
 } from '@angular/core';
@@ -20,7 +21,6 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom, Subscription } from 'rxjs';
 import { ChatAllowance, ChatEvent, ChatSummary, ChatTurn } from '../../api/generated/models';
-import { ChatApi } from '../../api/generated/services';
 import { ChatClient } from '../../core/chat/chat-client';
 import { toProblem } from '../../core/errors/problem';
 import { SiteInfo } from '../../core/site/site-info';
@@ -67,19 +67,26 @@ interface Live {
   ],
   templateUrl: './chat.html',
   styleUrl: './chat.scss',
+  host: { '[class.visitor]': 'visitor()' },
 })
-export class Chat {
+export class Chat implements OnInit {
   /** The open chat, from the URL. */
   readonly chat = input<string>();
+  /** Someone without an account, on the public website. */
+  readonly visitor = input(false);
 
-  private readonly api = inject(ChatApi);
   private readonly client = inject(ChatClient);
+  private readonly info = inject(SiteInfo);
+  private readonly calls = computed(() =>
+    this.visitor() ? this.client.visitor : this.client.buyer,
+  );
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
   private readonly page = inject(DOCUMENT).documentElement;
+  private readonly talk = viewChild.required<ElementRef<HTMLElement>>('talk');
   private readonly box = viewChild<ElementRef<HTMLTextAreaElement>>('box');
 
-  protected readonly site = inject(SiteInfo).site;
+  protected readonly site = this.info.site;
   protected readonly max = MAX_QUESTION;
   protected readonly examples = [
     'Waterproof cement in 50 kg bags',
@@ -117,9 +124,6 @@ export class Chat {
   private timer?: ReturnType<typeof setTimeout>;
 
   constructor() {
-    void inject(SiteInfo).load();
-    void this.loadChats();
-    void this.loadAllowance();
     effect(() => {
       const wanted = this.chat() ?? null;
       untracked(() => {
@@ -129,6 +133,12 @@ export class Chat {
       });
     });
     inject(DestroyRef).onDestroy(() => this.leave());
+  }
+
+  ngOnInit(): void {
+    void this.info.load();
+    void this.loadChats();
+    void this.loadAllowance();
   }
 
   protected async retry(): Promise<void> {
@@ -161,30 +171,32 @@ export class Chat {
     this.follow(true);
     let started = false;
     let done = false;
-    this.stream = this.client.ask({ chatId: this.id(), text }).subscribe({
-      next: (event) => {
-        const atEnd = this.atEnd();
-        started ||= event.type === 'STARTED';
-        done ||= event.type === 'DONE';
-        this.receive(event);
-        this.follow(atEnd);
-      },
-      error: (error: unknown) => {
-        if (started) {
-          void this.recover();
-          return;
-        }
-        this.live.set(null);
-        this.question.set(text);
-        this.sendError.set(toProblem(error).detail);
-        void this.loadAllowance();
-      },
-      complete: () => {
-        if (!done) {
-          void this.recover();
-        }
-      },
-    });
+    this.stream = this.calls()
+      .ask({ chatId: this.id(), text })
+      .subscribe({
+        next: (event) => {
+          const atEnd = this.atEnd();
+          started ||= event.type === 'STARTED';
+          done ||= event.type === 'DONE';
+          this.receive(event);
+          this.follow(atEnd);
+        },
+        error: (error: unknown) => {
+          if (started) {
+            void this.recover();
+            return;
+          }
+          this.live.set(null);
+          this.question.set(text);
+          this.sendError.set(toProblem(error).detail);
+          void this.loadAllowance();
+        },
+        complete: () => {
+          if (!done) {
+            void this.recover();
+          }
+        },
+      });
   }
 
   protected async more(): Promise<void> {
@@ -208,7 +220,7 @@ export class Chat {
       return;
     }
     try {
-      await this.api.deleteChat({ id });
+      await this.calls().delete(id);
       this.chats.update((all) => all.filter((c) => c.id !== id));
       this.totalChats.update((n) => n - 1);
       await this.go(null);
@@ -294,7 +306,7 @@ export class Chat {
 
   private async read(id: string): Promise<void> {
     try {
-      const chat = await this.api.getChat({ id });
+      const chat = await this.calls().get(id);
       if (this.id() !== id || this.live()) {
         return;
       }
@@ -327,7 +339,7 @@ export class Chat {
 
   private async loadChats(page = 0): Promise<void> {
     try {
-      const found = await this.api.listChats({ page, size: PAGE });
+      const found = await this.calls().list(page, PAGE);
       this.chatsError.set(false);
       this.totalChats.set(found.totalItems);
       this.chats.update((all) => {
@@ -341,7 +353,7 @@ export class Chat {
 
   private async loadAllowance(): Promise<void> {
     try {
-      this.allowance.set(await this.api.getChatAllowance());
+      this.allowance.set(await this.calls().allowance());
     } catch {
       // Only a hint: the server counts, and says so when no question is left.
     }
@@ -351,14 +363,20 @@ export class Chat {
     return this.router.navigate([], { queryParams: { chat }, replaceUrl: true });
   }
 
+  /** How far the page has to be scrolled to show the end of the conversation. */
+  private end(): number {
+    const { bottom } = this.talk().nativeElement.getBoundingClientRect();
+    return this.page.scrollTop + bottom - this.page.clientHeight;
+  }
+
   private atEnd(): boolean {
-    return this.page.scrollTop + this.page.clientHeight >= this.page.scrollHeight - 120;
+    return this.page.scrollTop >= this.end() - 120;
   }
 
   /** Keeps the newest text in view, unless the reader scrolled up. */
   private follow(yes: boolean): void {
     if (yes) {
-      setTimeout(() => (this.page.scrollTop = this.page.scrollHeight));
+      setTimeout(() => (this.page.scrollTop = Math.max(this.page.scrollTop, this.end())));
     }
   }
 }

@@ -22,6 +22,7 @@ record ListingResponse(
     boolean pricesVisible,
     boolean stockVisible,
     boolean locationsVisible,
+    boolean visitorsAllowed,
     @Schema(
             description =
                 "A checked listing whose new company name, website or registration number waits for"
@@ -57,6 +58,7 @@ record ListingResponse(
         p.pricesVisible(),
         p.stockVisible(),
         p.locationsVisible(),
+        p.visitorsAllowed(),
         view.changesInReview(),
         view.submittedAt(),
         view.verifiedAt(),

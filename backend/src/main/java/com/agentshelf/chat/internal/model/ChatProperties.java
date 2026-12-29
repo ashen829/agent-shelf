@@ -14,6 +14,11 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param baseUrl only for tests against a fake API; empty means the real API
  * @param monthlyBudgetUsd the chat pauses when a month's answers cost this much
  * @param buyerQuestionsPerDay questions one buyer may ask in a UTC day
+ * @param visitorsEnabled people without an account may chat too, with the limits below
+ * @param visitorQuestionsPerDay questions one browser without an account may ask in a UTC day
+ * @param networkQuestionsPerDay questions all visitors of one network address may ask in a UTC day
+ * @param visitorsDailyBudgetUsd the chat pauses for visitors when their day cost this much; in a
+ *     month they can use half of the budget
  * @param questionsPerChat then a new chat is needed: the whole chat is sent again each time
  * @param answerTime longest time for one answer
  * @param answersAtOnce answers one instance writes at the same time
@@ -26,6 +31,10 @@ public record ChatProperties(
     @Nullable String baseUrl,
     @DefaultValue("20") BigDecimal monthlyBudgetUsd,
     @DefaultValue("50") int buyerQuestionsPerDay,
+    @DefaultValue("false") boolean visitorsEnabled,
+    @DefaultValue("5") int visitorQuestionsPerDay,
+    @DefaultValue("20") int networkQuestionsPerDay,
+    @DefaultValue("1") BigDecimal visitorsDailyBudgetUsd,
     @DefaultValue("20") int questionsPerChat,
     @DefaultValue("60s") Duration answerTime,
     @DefaultValue("40") int answersAtOnce,
@@ -33,12 +42,20 @@ public record ChatProperties(
 
   public ChatProperties {
     if (monthlyBudgetUsd.signum() < 0
+        || visitorsDailyBudgetUsd.signum() < 0
         || buyerQuestionsPerDay < 1
+        || visitorQuestionsPerDay < 1
+        || networkQuestionsPerDay < 1
         || questionsPerChat < 1
         || answersAtOnce < 1
         || !answerTime.isPositive()) {
       throw new IllegalArgumentException("agentshelf.chat limits must be positive.");
     }
+  }
+
+  /** Visitors can never use up the month for buyers. */
+  public BigDecimal visitorsMonthlyBudgetUsd() {
+    return monthlyBudgetUsd.divide(BigDecimal.TWO);
   }
 
   /**

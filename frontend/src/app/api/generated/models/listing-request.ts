@@ -40,5 +40,10 @@ export interface ListingRequest {
    * The version you loaded, to detect lost updates; null if never saved
    */
   version?: (number | null);
+
+  /**
+   * True: people without an account find your products, without prices
+   */
+  visitorsAllowed: boolean;
   website?: (string | null);
 }

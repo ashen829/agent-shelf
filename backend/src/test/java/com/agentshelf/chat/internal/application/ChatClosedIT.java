@@ -20,9 +20,10 @@ class ChatClosedIT {
 
   @Test
   void nothingIsAnswered() {
-    ChatOwner owner = new ChatOwner(UUID.randomUUID());
+    ChatOwner owner = new ChatOwner.Buyer(UUID.randomUUID());
 
     assertThatThrownBy(() -> chats.chats(owner, 0, 20)).isInstanceOf(NotFoundException.class);
-    assertThatThrownBy(() -> chats.allowance(owner)).isInstanceOf(NotFoundException.class);
+    assertThatThrownBy(() -> chats.allowance(new ChatService.Asker(owner, null)))
+        .isInstanceOf(NotFoundException.class);
   }
 }

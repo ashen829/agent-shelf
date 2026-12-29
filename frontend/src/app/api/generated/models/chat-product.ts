@@ -5,11 +5,15 @@ import { ChatMoney } from '../models/chat-money';
 export interface ChatProduct {
 
   /**
-   * The lowest unit price; null: by quote only
+   * The lowest unit price; null: by quote only, or not signed in
    */
   fromPrice?: ChatMoney;
   id: string;
-  inStock: boolean;
+
+  /**
+   * Null: only signed-in buyers are told
+   */
+  inStock?: (boolean | null);
   name: string;
   sku: string;
   supplierCity?: (string | null);

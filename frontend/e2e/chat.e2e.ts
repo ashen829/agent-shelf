@@ -41,3 +41,39 @@ test('a buyer chats, comes back to the chat later and deletes it', async ({ page
   await page.reload();
   await expect(page.getByText('This chat does not exist.')).toBeVisible();
 });
+
+test('a visitor chats without an account and finds the chat after signing up', async ({ page }) => {
+  test.setTimeout(60_000);
+  const word = 'nothing' + randomUUID().slice(0, 8);
+  await page.goto('/');
+  await page
+    .getByRole('navigation', { name: 'Website' })
+    .getByRole('link', { name: 'Chat' })
+    .click();
+  await expect(page.getByRole('heading', { name: 'What are you looking for?' })).toBeVisible();
+  await expectNoViolations(page);
+  await page.getByLabel('Your question').fill(`Please find ${word}`);
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.getByText('I found nothing like that.').first()).toBeVisible();
+  await expect(page.getByText('4 of 5 questions left today.')).toBeVisible();
+  await expectNoViolations(page);
+
+  // The same browser finds it again.
+  await page.goto('/chat');
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.getByRole('button', { name: 'Past chats' }).click();
+  await page.getByRole('link', { name: `Please find ${word}` }).click();
+  await expect(page.getByText('I found nothing like that.')).toBeVisible();
+  await expectNoViolations(page);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+
+  await signUpBuyer(page);
+  await page.goto('/chat');
+  await expect(page).toHaveURL(/\/buyer\/chat/);
+  await page.getByRole('button', { name: 'Past chats' }).click();
+  await page.getByRole('link', { name: `Please find ${word}` }).click();
+  await expect(page.getByText('I found nothing like that.')).toBeVisible();
+});

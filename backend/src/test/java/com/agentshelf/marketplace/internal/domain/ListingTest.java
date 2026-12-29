@@ -28,6 +28,7 @@ class ListingTest {
         contactEmail,
         true,
         false,
+        false,
         false);
   }
 

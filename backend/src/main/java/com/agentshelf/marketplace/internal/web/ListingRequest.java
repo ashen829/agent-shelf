@@ -34,6 +34,9 @@ record ListingRequest(
         Boolean stockVisible,
     @Schema(description = "False: buyers don't see where a product is") @NotNull
         Boolean locationsVisible,
+    @Schema(description = "True: people without an account find your products, without prices")
+        @NotNull
+        Boolean visitorsAllowed,
     @Schema(
             nullable = true,
             description = "The version you loaded, to detect lost updates; null if never saved")
@@ -50,6 +53,7 @@ record ListingRequest(
         contactEmail,
         pricesVisible,
         stockVisible,
-        locationsVisible);
+        locationsVisible,
+        visitorsAllowed);
   }
 }

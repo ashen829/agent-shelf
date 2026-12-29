@@ -1,6 +1,7 @@
 package com.agentshelf.chat.internal.web;
 
 import com.agentshelf.agentgateway.MarketProduct;
+import com.agentshelf.chat.internal.application.ChatService;
 import com.agentshelf.chat.internal.application.ChatView;
 import com.agentshelf.chat.internal.domain.QuestionStatus;
 import com.agentshelf.chat.internal.domain.QuestionText;
@@ -29,7 +30,11 @@ final class ChatDtos {
 
   record ChatAllowance(
       @Schema(description = "Questions left today") int left,
-      @Schema(description = "Questions a day") int perDay) {}
+      @Schema(description = "Questions a day") int perDay) {
+    static ChatAllowance of(ChatService.Allowance a) {
+      return new ChatAllowance(a.left(), a.perDay());
+    }
+  }
 
   record ChatSummary(UUID id, String title, Instant lastAskedAt) {
     static ChatSummary of(Conversation c) {
@@ -59,9 +64,12 @@ final class ChatDtos {
       String sku,
       String name,
       @Schema(nullable = true) @Nullable String unit,
-      @Schema(nullable = true, description = "The lowest unit price; null: by quote only")
+      @Schema(
+              nullable = true,
+              description = "The lowest unit price; null: by quote only, or not signed in")
           @Nullable Money fromPrice,
-      boolean inStock,
+      @Schema(nullable = true, description = "Null: only signed-in buyers are told")
+          @Nullable Boolean inStock,
       @Schema(nullable = true) @Nullable String thumbnailUrl,
       UUID supplierId,
       String supplierName,

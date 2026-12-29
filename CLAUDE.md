@@ -164,7 +164,8 @@ Fill these in during M0 and keep them current.
   assistants may connect. Hosted assistants need a public HTTPS address, so they can't reach localhost.
 - Chat on the website (M11, ADR 0034, off by default): start the backend with the marketplace on,
   `AGENTSHELF_CHAT_ENABLED=true` and `AGENTSHELF_CLAUDE_KEY`; every question costs money, up to
-  `AGENTSHELF_CHAT_MONTHLY_BUDGET_USD` (default 20). The `e2e` profile answers with a fake model for free.
+  `AGENTSHELF_CHAT_MONTHLY_BUDGET_USD` (default 20). `AGENTSHELF_CHAT_VISITORS_ENABLED=true` opens it to people
+  without an account at `/chat`. The `e2e` profile answers with a fake model for free.
 - Staff console (M9, ADR 0029): start the backend with `AGENTSHELF_ADMIN_EMAIL=<address>` and Mailpit, open
   the invitation at http://localhost:8025, choose a password, then log in at http://localhost:4200/admin.
   Only the first admin is invited this way; admins invite the others.

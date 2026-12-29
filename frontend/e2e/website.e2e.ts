@@ -18,6 +18,8 @@ test.describe('without JavaScript', () => {
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
       await expect(page.locator('meta[name=description]')).toHaveAttribute('content', /.{50}/);
     }
+    await page.goto('/chat');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Chat');
   });
 });
 

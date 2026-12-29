@@ -36,6 +36,7 @@ export const SITE: SiteResponse = {
   privacyUrl: 'https://example.com/privacy',
   marketplaceOpen: true,
   chatOpen: true,
+  chatForVisitors: true,
 };
 
 /** A Spring problem detail body as the backend sends it. */

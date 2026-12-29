@@ -1,13 +1,18 @@
 package com.agentshelf.chat.internal.web;
 
 import com.agentshelf.chat.internal.application.ChatListener;
+import com.agentshelf.chat.internal.application.ChatService;
 import com.agentshelf.chat.internal.web.ChatDtos.ChatEvent;
+import com.agentshelf.chat.internal.web.ChatDtos.ChatTurn;
 import com.agentshelf.chat.internal.web.ChatDtos.Lookup;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseCookie;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -18,9 +23,14 @@ class ChatStream implements ChatListener {
 
   private final HttpServletResponse response;
   private final JsonMapper json;
+  private final @Nullable ResponseCookie cookie;
   private boolean gone;
 
-  ChatStream(HttpServletResponse response, JsonMapper json) {
+  /**
+   * @param cookie goes along when the question is accepted, so a refused one leaves no trace
+   */
+  ChatStream(HttpServletResponse response, JsonMapper json, @Nullable ResponseCookie cookie) {
+    this.cookie = cookie;
     this.response = response;
     this.json = json;
   }
@@ -32,6 +42,9 @@ class ChatStream implements ChatListener {
     response.setHeader("Cache-Control", "no-store");
     // Tells nginx to pass each event on at once.
     response.setHeader("X-Accel-Buffering", "no");
+    if (cookie != null) {
+      response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+    }
     send(ChatEvent.started(chatId, questionId, title));
   }
 
@@ -51,6 +64,10 @@ class ChatStream implements ChatListener {
   @Override
   public void text(String piece) {
     send(ChatEvent.text(piece));
+  }
+
+  void done(ChatService.Answered a) {
+    send(ChatEvent.done(ChatTurn.of(a.turn()), a.questionsLeft(), a.full()));
   }
 
   void send(ChatEvent event) {

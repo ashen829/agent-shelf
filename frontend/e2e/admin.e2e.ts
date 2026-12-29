@@ -153,6 +153,7 @@ test('staff check a supplier, suspend it, and invite and disable an admin', asyn
       pricesVisible: false,
       stockVisible: false,
       locationsVisible: false,
+      visitorsAllowed: true,
       version: null,
     },
   });
@@ -219,6 +220,18 @@ test('staff check a supplier, suspend it, and invite and disable an admin', asyn
 
   // The same buyer does it on the website, without an assistant.
   await askOnTheWebsite(buyer, me.supplier.id, owner, sku);
+
+  // The supplier allows visitors: they find the product, but no price or stock.
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto('/chat');
+  await visitor.getByLabel('Your question').fill(`Please find ${sku}`);
+  await visitor.getByRole('button', { name: 'Send' }).click();
+  await expect(visitor.getByRole('list', { name: 'Products' })).toContainText('PVC pipe 20 mm');
+  await expect(visitor.getByText('to see prices and stock')).toBeVisible();
+  await visitor.getByLabel('Your question').fill(`Please ask for 5 ${sku}`);
+  await visitor.getByRole('button', { name: 'Send' }).click();
+  await expect(visitor.getByText('To send this, create a free buyer account')).toBeVisible();
+  await expectNoViolations(visitor);
 
   await page.getByRole('button', { name: 'Suspend listing' }).click();
   await page.getByLabel('Reason').fill('Reported by buyers.');

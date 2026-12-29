@@ -16,7 +16,7 @@ visitors can't be identified reliably, and product texts from suppliers go into 
 - New module `chat`: conversations, limits, spending, and the port `ChatModel`. It reaches the marketplace through a
   small public API of `agentgateway`, on the same services as the MCP tools and the search page, so hidden
   prices, stock, locations and fields stay hidden. MCP tools still never call an AI model.
-- Off by default: `AGENTSHELF_CHAT_ENABLED`, and `AGENTSHELF_CHAT_GUESTS_ENABLED` for visitors.
+- Off by default: `AGENTSHELF_CHAT_ENABLED`, and `AGENTSHELF_CHAT_VISITORS_ENABLED` for visitors.
 
 **The model**
 - Claude Haiku 5.5 at low effort, through the Messages API and the Java SDK we already use. Our server runs the
@@ -46,6 +46,7 @@ visitors can't be identified reliably, and product texts from suppliers go into 
 
 - **Suppliers choose** whether visitors without an account may find their products. Off by default, like the
   other choices in ADR 0027. This changes ADR 0032, where only signed-in buyers search.
+- An IPv6 network counts as one address (its first 64 bits).
 - A visitor is known by a random value in a cookie of its own, set with the first question and kept for 400 days, the
   longest browsers allow. We store only its hash. After logging in within the same browser, the visitor's chats move
   to the buyer's account.

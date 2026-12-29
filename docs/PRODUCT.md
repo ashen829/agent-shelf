@@ -101,6 +101,10 @@
     show today's prices, and nothing a supplier hid or took down since. 50 questions a day, 20 in one chat.
     When the buyer names quantities, the answer suggests a request. One click puts it into the buyer's own request,
     which the buyer checks and sends.
+    **Visitors** without an account can use it at `/chat` when `AGENTSHELF_CHAT_VISITORS_ENABLED` is on: 5 questions a day,
+    only suppliers who allow visitors on their Marketplace page (off by default), 5 products per search, no prices or
+    stock. The same browser finds its past chats again for up to 400 days after the last question. After signing in there,
+    they belong to the buyer's account.
 
 Planned after M6 (see `ROADMAP.md`, M7–M10): suppliers from any industry with custom fields,
 photos, videos and locations; one marketplace connector for every listed supplier, with OAuth
@@ -160,7 +164,7 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
 **marketplace**
 - `listing` (one per supplier): status (`DRAFT`, `IN_REVIEW`, `LISTED`, `UNLISTED`, `SUSPENDED`), name,
   website and registration_number (as written, and as last verified by staff), summary, city, country,
-  contact_email, prices_visible, stock_visible, locations_visible, submitted_at, staff_message
+  contact_email, prices_visible, stock_visible, locations_visible, visitors_allowed, submitted_at, staff_message
 - `report`: listing_id, supplier_id and name, product_id and name (empty: about the supplier), buyer_id,
   company and email, reason, details, closed_at
 
@@ -214,10 +218,11 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
 - `upload_window`: supplier_id, window_start, uploads (the per-minute upload limit)
 
 **chat** (M11)
-- `conversation`: buyer_id, title, last_asked_at
+- `conversation`: buyer_id or visitor_hash (the hash of a secret in the visitor's cookie), title, last_asked_at
 - `question`: conversation_id, place, text, status (`ANSWERING`, `ANSWERED`, `DECLINED`, `FAILED`), answer, found (product
   IDs, numbered over the whole conversation), shown (numbers of the products in the answer), suggested and suggested_quantity (the request it suggests), model, tokens, cost_usd
-- `daily_questions`: who, day, count. `spending`: window, amount_usd
+- `daily_questions`: kind (buyer, visitor or network address), key (an ID or a hash), day, count; deleted after a day.
+  `spending`: kind (month, visitors' month, visitors' day), window_start, amount_usd
 
 **insights**
 - `agent_event`: supplier_id, buyer_agent_id, agent_name, tool, query, category, filters

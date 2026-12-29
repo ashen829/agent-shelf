@@ -18,6 +18,8 @@ import { StatusChip } from '../../shared/status-chip/status-chip';
 })
 export class ChatAnswer {
   readonly turn = input.required<ChatTurn>();
+  /** Without an account: no prices, no stock, and nothing to send. */
+  readonly visitor = input(false);
 
   private readonly basket = inject(Basket);
   protected readonly formatPrice = formatPrice;

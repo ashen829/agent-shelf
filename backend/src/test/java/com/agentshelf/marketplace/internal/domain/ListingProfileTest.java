@@ -15,7 +15,17 @@ class ListingProfileTest {
   private static ListingProfile profile(
       String name, @Nullable String website, @Nullable String email, @Nullable String country) {
     return new ListingProfile(
-        name, website, "PV 1", "We sell pipes.", "Colombo", country, email, false, false, false);
+        name,
+        website,
+        "PV 1",
+        "We sell pipes.",
+        "Colombo",
+        country,
+        email,
+        false,
+        false,
+        false,
+        false);
   }
 
   private static ListingProfile withWebsite(String website) {
@@ -35,7 +45,8 @@ class ListingProfileTest {
             "Sales@Example.com",
             true,
             false,
-            true);
+            true,
+            false);
 
     assertThat(p.name()).isEqualTo("Lanka Pipes");
     assertThat(p.website()).isNull();
@@ -110,6 +121,7 @@ class ListingProfileTest {
 
     assertThat(p.name()).isEqualTo("Odd Name");
     assertThat(p.contactEmail()).isNull();
-    assertThat(p.pricesVisible() || p.stockVisible() || p.locationsVisible()).isFalse();
+    assertThat(p.pricesVisible() || p.stockVisible() || p.locationsVisible() || p.visitorsAllowed())
+        .isFalse();
   }
 }

@@ -41,7 +41,7 @@ Dependency direction (no cycles):
   logo.
 - Every module may use `identity` for tenant context and `shared`.
 - Each kind of account reaches only its own endpoints: `/api/v1/admin/**` is for platform admins,
-  `/api/v1/buyer/**` and `/api/v1/chats/**` for buyers, the rest of `/api/**` for suppliers' users. Only code that is given a `CurrentAdmin` works across suppliers.
+  `/api/v1/buyer/**` and `/api/v1/chats/**` for buyers, `/api/v1/visitor/chats/**` for anyone while visitors may chat, the rest of `/api/**` for suppliers' users. Only code that is given a `CurrentAdmin` works across suppliers.
 
 ## Inside a module
 ```text
@@ -150,6 +150,11 @@ catalog/
 - `POST /api/v1/chats/questions` answers with server-sent events on the request's own virtual thread. No database
   connection is held meanwhile. If the reader goes away, the answer is still finished and saved.
 - Past chats are kept until their owner deletes them. Message text is never logged.
+- Visitors have addresses of their own, `/api/v1/visitor/chats`, so a buyer whose session is over is told to log in and
+  never becomes a visitor without noticing. A random secret in an HttpOnly cookie names the visitor; we store only its
+  hash. What they may see is decided in `agentgateway` (`MarketAudience.VISITOR`), not in the chat.
+- Visitors count per browser and per network address, and draw on a day's and a month's budget of their own inside the
+  whole one. They take half of an instance's answers at once at most.
 - Off unless `AGENTSHELF_CHAT_ENABLED=true`, the marketplace and `AGENTSHELF_CLAUDE_KEY` are set. Tests use fake models.
 
 ## Security

@@ -46,6 +46,12 @@ public final class MarketplaceTestSupport {
     return id;
   }
 
+  /** The supplier lets people without an account find its products. */
+  public static void allowVisitors(JdbcTemplate jdbc, UUID supplierId) {
+    jdbc.update(
+        "UPDATE marketplace.listing SET visitors_allowed = true WHERE supplier_id = ?", supplierId);
+  }
+
   public static void status(JdbcTemplate jdbc, UUID supplierId, String status) {
     jdbc.update(
         "UPDATE marketplace.listing SET status = ? WHERE supplier_id = ?", status, supplierId);

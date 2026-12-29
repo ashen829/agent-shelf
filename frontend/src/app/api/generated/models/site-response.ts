@@ -4,6 +4,11 @@
 import { TermsResponse } from '../models/terms-response';
 export interface SiteResponse {
   buyerTerms?: TermsResponse;
+
+  /**
+   * Whether visitors without an account may chat
+   */
+  chatForVisitors: boolean;
   chatOpen: boolean;
   company?: (string | null);
   contactEmail?: (string | null);

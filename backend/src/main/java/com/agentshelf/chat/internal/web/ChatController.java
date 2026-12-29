@@ -1,13 +1,13 @@
 package com.agentshelf.chat.internal.web;
 
 import com.agentshelf.chat.internal.application.ChatService;
+import com.agentshelf.chat.internal.application.ChatService.Asker;
 import com.agentshelf.chat.internal.domain.ChatOwner;
 import com.agentshelf.chat.internal.web.ChatDtos.ChatAllowance;
 import com.agentshelf.chat.internal.web.ChatDtos.ChatEvent;
 import com.agentshelf.chat.internal.web.ChatDtos.ChatPage;
 import com.agentshelf.chat.internal.web.ChatDtos.ChatQuestionRequest;
 import com.agentshelf.chat.internal.web.ChatDtos.ChatResponse;
-import com.agentshelf.chat.internal.web.ChatDtos.ChatTurn;
 import com.agentshelf.identity.IdentityApi;
 import com.agentshelf.shared.ProblemResponses;
 import io.swagger.v3.oas.annotations.Operation;
@@ -15,11 +15,13 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.UUID;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -67,9 +69,8 @@ class ChatController {
   @Operation(operationId = "getChatAllowance", summary = "How many questions are left today")
   @ApiResponse(responseCode = "200", description = "The questions left")
   @GetMapping(path = "/allowance", produces = MediaType.APPLICATION_JSON_VALUE)
-  ChatAllowance allowance() {
-    ChatService.Allowance allowance = chats.allowance(owner());
-    return new ChatAllowance(allowance.left(), allowance.perDay());
+  ChatAllowance allowance(HttpServletRequest request, HttpServletResponse response) {
+    return ChatAllowance.of(chats.allowance(new Asker(buyer(request, response), null)));
   }
 
   @Operation(operationId = "listChats", summary = "Past chats, the last used first")
@@ -77,23 +78,26 @@ class ChatController {
   @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
   ChatPage list(
       @RequestParam(defaultValue = "0") @Min(0) int page,
-      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-    return ChatPage.of(chats.chats(owner(), page, size));
+      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
+      HttpServletRequest request,
+      HttpServletResponse response) {
+    return ChatPage.of(chats.chats(buyer(request, response), page, size));
   }
 
   @Operation(operationId = "getChat", summary = "One chat with all its questions and answers")
   @ApiResponse(responseCode = "200", description = "The chat")
   @GetMapping(path = "/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
-  ChatResponse chat(@PathVariable UUID id) {
-    return ChatResponse.of(chats.chat(owner(), id));
+  ChatResponse chat(
+      @PathVariable UUID id, HttpServletRequest request, HttpServletResponse response) {
+    return ChatResponse.of(chats.chat(buyer(request, response), id));
   }
 
   @Operation(operationId = "deleteChat", summary = "Delete a chat for good")
   @ApiResponse(responseCode = "204", description = "Deleted")
   @DeleteMapping("/{id}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
-  void delete(@PathVariable UUID id) {
-    chats.delete(owner(), id);
+  void delete(@PathVariable UUID id, HttpServletRequest request, HttpServletResponse response) {
+    chats.delete(buyer(request, response), id);
   }
 
   /**
@@ -132,14 +136,23 @@ class ChatController {
               mediaType = ProblemResponses.MEDIA_TYPE,
               schema = @Schema(implementation = ProblemDetail.class)))
   @PostMapping("/questions")
-  void ask(@Valid @RequestBody ChatQuestionRequest body, HttpServletResponse response) {
-    ChatStream stream = new ChatStream(response, json);
-    ChatService.Answered answered = chats.ask(owner(), body.chatId(), body.text(), stream);
-    stream.send(
-        ChatEvent.done(ChatTurn.of(answered.turn()), answered.questionsLeft(), answered.full()));
+  void ask(
+      @Valid @RequestBody ChatQuestionRequest body,
+      HttpServletRequest request,
+      HttpServletResponse response) {
+    ChatOwner.Buyer buyer = buyer(request, response);
+    ChatStream stream = new ChatStream(response, json, null);
+    stream.done(chats.ask(new Asker(buyer, null), body.chatId(), body.text(), stream));
   }
 
-  private ChatOwner owner() {
-    return new ChatOwner(identity.currentBuyer().buyerId());
+  /** The buyer, with the chats this browser had before signing in. */
+  private ChatOwner.Buyer buyer(HttpServletRequest request, HttpServletResponse response) {
+    ChatOwner.Buyer buyer = new ChatOwner.Buyer(identity.currentBuyer().buyerId());
+    VisitorCookie.read(request)
+        .ifPresent(secret -> {
+          chats.move(secret.owner(), buyer);
+          response.addHeader(HttpHeaders.SET_COOKIE, VisitorCookie.clear(request).toString());
+        });
+    return buyer;
   }
 }

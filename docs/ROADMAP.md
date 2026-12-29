@@ -268,7 +268,7 @@ Slices:
   spending.~~ Done, off by default.
 - ~~11c: the chat page with streamed answers, product cards and past chats.~~ Done.
 - ~~11d: a suggested request from the chat goes into the buyer's request.~~ Done.
-- 11e: visitors: the suppliers' choice, the visitors' limits, and going on after signing up.
+- ~~11e: visitors: the suppliers' choice, the visitors' limits, and going on after signing up.~~ Done, off by default.
 - 11f: tests against the real Claude (needs the owner's OK, about $1), security review, load test with a
   fake model, and the changes to the legal drafts.
 

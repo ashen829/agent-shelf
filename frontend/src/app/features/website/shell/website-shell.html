@@ -10,6 +10,9 @@
           page.label
         }}</a>
       }
+      @if (site()?.chatForVisitors) {
+        <a routerLink="/chat" routerLinkActive="active" ariaCurrentWhenActive="page">Chat</a>
+      }
     </nav>
     <a mat-stroked-button class="login" routerLink="/login">Supplier log in</a>
   </div>
@@ -32,6 +35,9 @@
     <nav aria-label="Buyers">
       <h2>Buyers</h2>
       <a routerLink="/for-buyers">Connect your assistant</a>
+      @if (site()?.chatForVisitors) {
+        <a routerLink="/chat">Chat without an account</a>
+      }
       @if (site()?.marketplaceOpen !== false) {
         <a routerLink="/buyer/signup">Create a buyer account</a>
         <a routerLink="/buyer/login">Log in</a>

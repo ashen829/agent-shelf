@@ -40,6 +40,7 @@ class SiteIT {
     assertThat(site.path("contactEmail").isNull()).isTrue();
     assertThat(site.path("marketplaceOpen").asBoolean()).isFalse();
     assertThat(site.path("chatOpen").asBoolean(true)).isFalse();
+    assertThat(site.path("chatForVisitors").asBoolean(true)).isFalse();
     assertThat(BrowserClient.open(port).post("/api/v1/site", "{}").statusCode()).isEqualTo(401);
   }
 

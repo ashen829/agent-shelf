@@ -27,7 +27,9 @@ class SiteController {
       @Schema(nullable = true) @Nullable TermsResponse supplierAgreement,
       @Schema(nullable = true) @Nullable String privacyUrl,
       boolean marketplaceOpen,
-      boolean chatOpen) {}
+      boolean chatOpen,
+      @Schema(description = "Whether visitors without an account may chat")
+          boolean chatForVisitors) {}
 
   private final SiteResponse site;
 
@@ -37,7 +39,8 @@ class SiteController {
       @Value("${agentshelf.site.contact-email:}") String contactEmail,
       @Value("${agentshelf.site.privacy-url:}") String privacy,
       @Value("${agentshelf.marketplace.enabled:false}") boolean marketplace,
-      @Value("${agentshelf.chat.enabled:false}") boolean chat) {
+      @Value("${agentshelf.chat.enabled:false}") boolean chat,
+      @Value("${agentshelf.chat.visitors-enabled:false}") boolean visitors) {
     this.site =
         new SiteResponse(
             blankToNull(company),
@@ -46,7 +49,8 @@ class SiteController {
             TermsResponse.from(terms.current(AccountKind.SUPPLIER)),
             Terms.link("privacy-url", privacy),
             marketplace,
-            chat);
+            chat,
+            chat && visitors);
   }
 
   @Operation(operationId = "getSite", summary = "Facts for the public website")

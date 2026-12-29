@@ -24,7 +24,13 @@
       <p class="quiet" role="alert">Your past chats could not be loaded.</p>
       <button mat-button type="button" (click)="more()">Try again</button>
     } @else if (chats().length === 0) {
-      <p class="quiet">Your chats are kept here until you delete them.</p>
+      <p class="quiet">
+        {{
+          visitor()
+            ? 'Your chats are kept for this browser until you delete them.'
+            : 'Your chats are kept here until you delete them.'
+        }}
+      </p>
     }
     <ul>
       @for (c of chats(); track c.id) {
@@ -45,7 +51,7 @@
     }
   </nav>
 
-  <section class="talk" aria-label="Conversation">
+  <section #talk class="talk" aria-label="Conversation">
     @if (loading()) {
       <mat-progress-bar mode="indeterminate" aria-label="Loading the chat" />
     }
@@ -79,7 +85,7 @@
           @if (t.status === 'ANSWERING') {
             <p class="doing">Still writing the answer…</p>
           } @else {
-            <app-chat-answer [turn]="t" />
+            <app-chat-answer [turn]="t" [visitor]="visitor()" />
           }
         </li>
       }
@@ -100,7 +106,12 @@
     <form class="ask" (submit)="$event.preventDefault(); send()">
       @if (sendError(); as message) {
         <p class="app-alert" role="alert">
-          {{ message }} <a routerLink="/buyer/search">Search products</a>
+          {{ message }}
+          @if (visitor()) {
+            <a routerLink="/buyer/signup">Create a buyer account</a>
+          } @else {
+            <a routerLink="/buyer/search">Search products</a>
+          }
         </p>
       }
       @if (full()) {
@@ -135,6 +146,9 @@
         Don’t write anything secret.
         @if (site()?.privacyUrl; as url) {
           <a [href]="url" target="_blank" rel="noopener">Privacy notice</a>.
+        }
+        @if (visitor()) {
+          On a shared computer, delete your chats when you leave.
         }
         @if (allowance(); as a) {
           {{ a.left }} of {{ a.perDay }} questions left today.

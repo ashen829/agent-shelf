@@ -67,6 +67,7 @@ A server, database, buckets and keys of its own. Copy nothing but the images. In
 | `SITE_SECURITY_EMAIL` | Empty | An address somebody reads every day |
 | `MARKETPLACE_ENABLED` | `true` | `true` once the legal texts are set |
 | `CHAT_ENABLED` | `true`, with a small `CHAT_MONTHLY_BUDGET_USD` | `true` once the legal texts cover the chat |
+| `CHAT_VISITORS_ENABLED` | `true` | `true` once suppliers allow visitors; start with buyers only |
 | Demo data | Allowed | Never |
 
 The first time: deploy to production, sign up as a supplier and as a buyer, send one quote from start to end, restore

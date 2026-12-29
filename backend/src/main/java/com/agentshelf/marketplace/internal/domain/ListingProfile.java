@@ -15,6 +15,7 @@ import org.jspecify.annotations.Nullable;
  * @param pricesVisible false: buyers ask for a quote to learn a price
  * @param stockVisible false: buyers only see whether a product is in stock
  * @param locationsVisible false: buyers don't see where a product is
+ * @param visitorsAllowed true: people without an account find the products too, never the prices
  */
 public record ListingProfile(
     String name,
@@ -26,7 +27,8 @@ public record ListingProfile(
     @Nullable String contactEmail,
     boolean pricesVisible,
     boolean stockVisible,
-    boolean locationsVisible) {
+    boolean locationsVisible,
+    boolean visitorsAllowed) {
 
   public static final int MAX_NAME = 100;
   public static final int MAX_WEBSITE = 200;
@@ -73,6 +75,7 @@ public record ListingProfile(
         null,
         null,
         email != null && EMAIL.matcher(email).matches() ? email : null,
+        false,
         false,
         false,
         false);

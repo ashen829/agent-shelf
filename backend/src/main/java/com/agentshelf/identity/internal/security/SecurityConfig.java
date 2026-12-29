@@ -63,6 +63,9 @@ class SecurityConfig {
                     "/.well-known/security.txt",
                     "/.well-known/openai-apps-challenge")
                 .permitAll()
+                // Only while visitors may chat (ADR 0034): known by a cookie, not by a login.
+                .requestMatchers("/api/v1/visitor/chats", "/api/v1/visitor/chats/**")
+                .permitAll()
                 .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info")
                 .permitAll()
                 .requestMatchers("/v3/api-docs", "/v3/api-docs/**")

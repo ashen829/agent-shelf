@@ -335,6 +335,19 @@ class ChatIT {
   }
 
   @Test
+  void visitorsAreTurnedAwayUnlessTheyAreAllowed() {
+    BrowserClient visitor = BrowserClient.open(port);
+
+    assertThat(visitor.get(API).statusCode()).isEqualTo(401);
+    assertThat(visitor.get("/api/v1/visitor/chats").statusCode()).isEqualTo(404);
+    assertThat(visitor.get("/api/v1/visitor/chats/allowance").statusCode()).isEqualTo(404);
+    assertThat(
+            visitor.post("/api/v1/visitor/chats/questions", "{\"text\": \"Hello\"}").statusCode())
+        .isEqualTo(404);
+    assertThat(model.started).isEmpty();
+  }
+
+  @Test
   void aModelThatNeverStopsIsStopped() {
     for (int i = 0; i < 5; i++) {
       model.uses("list_categories", Map.of(), "Looking.");

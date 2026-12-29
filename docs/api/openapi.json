@@ -7126,6 +7126,222 @@
         "summary" : "Facts for the public website",
         "tags" : [ "Site" ]
       }
+    },
+    "/api/v1/visitor/chats" : {
+      "get" : {
+        "operationId" : "listVisitorChats",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChatPage"
+                }
+              }
+            },
+            "description" : "A page of chats"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such chat, or the chat is not open for visitors"
+          }
+        },
+        "summary" : "Past chats, the last used first",
+        "tags" : [ "Chat" ]
+      }
+    },
+    "/api/v1/visitor/chats/allowance" : {
+      "get" : {
+        "operationId" : "getVisitorChatAllowance",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChatAllowance"
+                }
+              }
+            },
+            "description" : "The questions left"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such chat, or the chat is not open for visitors"
+          }
+        },
+        "summary" : "How many questions are left today",
+        "tags" : [ "Chat" ]
+      }
+    },
+    "/api/v1/visitor/chats/questions" : {
+      "post" : {
+        "operationId" : "askVisitorChat",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChatQuestionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "text/event-stream" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChatEvent"
+                }
+              }
+            },
+            "description" : "Events; the data of each one is a ChatEvent"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such chat, or the chat is not open for visitors"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The chat's last answer is still being written"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not a question, or the chat is full; the detail says why"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "A limit is reached; the detail says which, see also Retry-After"
+          }
+        },
+        "summary" : "Ask a question. The answer arrives as server-sent events",
+        "tags" : [ "Chat" ]
+      }
+    },
+    "/api/v1/visitor/chats/{id}" : {
+      "delete" : {
+        "operationId" : "deleteVisitorChat",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Deleted"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such chat, or the chat is not open for visitors"
+          }
+        },
+        "summary" : "Delete a chat for good",
+        "tags" : [ "Chat" ]
+      },
+      "get" : {
+        "operationId" : "getVisitorChat",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChatResponse"
+                }
+              }
+            },
+            "description" : "The chat"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No such chat, or the chat is not open for visitors"
+          }
+        },
+        "summary" : "One chat with all its questions and answers",
+        "tags" : [ "Chat" ]
+      }
     }
   },
   "components" : {
@@ -8560,14 +8776,15 @@
           "fromPrice" : {
             "type" : "null",
             "$ref" : "#/components/schemas/ChatMoney",
-            "description" : "The lowest unit price; null: by quote only"
+            "description" : "The lowest unit price; null: by quote only, or not signed in"
           },
           "id" : {
             "type" : "string",
             "format" : "uuid"
           },
           "inStock" : {
-            "type" : "boolean"
+            "type" : [ "boolean", "null" ],
+            "description" : "Null: only signed-in buyers are told"
           },
           "name" : {
             "type" : "string"
@@ -8592,7 +8809,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "id", "inStock", "name", "sku", "supplierId", "supplierName" ]
+        "required" : [ "id", "name", "sku", "supplierId", "supplierName" ]
       },
       "ChatQuestionRequest" : {
         "type" : "object",
@@ -9608,6 +9825,10 @@
             "format" : "int64",
             "description" : "The version you loaded, to detect lost updates; null if never saved"
           },
+          "visitorsAllowed" : {
+            "type" : "boolean",
+            "description" : "True: people without an account find your products, without prices"
+          },
           "website" : {
             "type" : [ "string", "null" ],
             "example" : "https://www.example.com",
@@ -9615,7 +9836,7 @@
             "minLength" : 0
           }
         },
-        "required" : [ "locationsVisible", "name", "pricesVisible", "stockVisible" ]
+        "required" : [ "locationsVisible", "name", "pricesVisible", "stockVisible", "visitorsAllowed" ]
       },
       "ListingResponse" : {
         "type" : "object",
@@ -9705,11 +9926,14 @@
             "format" : "int64",
             "description" : "Custom fields that buyers see"
           },
+          "visitorsAllowed" : {
+            "type" : "boolean"
+          },
           "website" : {
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "changesInReview", "deliveryAreas", "enabled", "hasProducts", "hiddenFields", "locationsVisible", "logo", "logosEnabled", "name", "pricesVisible", "status", "stockVisible", "visibleFields" ]
+        "required" : [ "changesInReview", "deliveryAreas", "enabled", "hasProducts", "hiddenFields", "locationsVisible", "logo", "logosEnabled", "name", "pricesVisible", "status", "stockVisible", "visibleFields", "visitorsAllowed" ]
       },
       "ListingVersionRequest" : {
         "type" : "object",
@@ -11075,6 +11299,10 @@
             "type" : "null",
             "$ref" : "#/components/schemas/TermsResponse"
           },
+          "chatForVisitors" : {
+            "type" : "boolean",
+            "description" : "Whether visitors without an account may chat"
+          },
           "chatOpen" : {
             "type" : "boolean"
           },
@@ -11095,7 +11323,7 @@
             "$ref" : "#/components/schemas/TermsResponse"
           }
         },
-        "required" : [ "chatOpen", "marketplaceOpen" ]
+        "required" : [ "chatForVisitors", "chatOpen", "marketplaceOpen" ]
       },
       "SkuPhotoResponse" : {
         "type" : "object",

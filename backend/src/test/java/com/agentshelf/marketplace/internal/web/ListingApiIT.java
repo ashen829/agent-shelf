@@ -45,7 +45,7 @@ class ListingApiIT {
     {"name": "%s", "website": %s, "registrationNumber": "PV 00123",
      "summary": "Pipes and fittings for builders.", "city": "Colombo", "country": "LK",
      "contactEmail": "sales@example.com", "pricesVisible": true, "stockVisible": false,
-     "locationsVisible": false, "version": %s}
+     "locationsVisible": false, "visitorsAllowed": false, "version": %s}
     """
         .formatted(name, website, version);
   }
