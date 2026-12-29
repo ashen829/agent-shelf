@@ -43,6 +43,13 @@ class QuestionTextTest {
   }
 
   @Test
+  void otherScriptsTakeMoreTokens() {
+    assertThat(TextSize.tokens("")).isZero();
+    assertThat(TextSize.tokens("red rice")).isEqualTo(3);
+    assertThat(TextSize.tokens("රතු")).isEqualTo(6);
+  }
+
+  @Test
   void costsWhatTheTokensCost() {
     AnswerCost prices =
         new AnswerCost(

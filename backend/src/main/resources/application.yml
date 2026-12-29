@@ -138,11 +138,14 @@ agentshelf:
     claude-key: ${AGENTSHELF_CLAUDE_KEY:}
     monthly-budget-usd: ${AGENTSHELF_CHAT_MONTHLY_BUDGET_USD:20}
     buyer-questions-per-day: ${AGENTSHELF_CHAT_BUYER_QUESTIONS_PER_DAY:50}
+    buyers-daily-budget-usd: ${AGENTSHELF_CHAT_BUYERS_DAILY_BUDGET_USD:2}
     # People without an account, with limits. Together they can use half of the monthly budget.
     visitors-enabled: ${AGENTSHELF_CHAT_VISITORS_ENABLED:false}
     visitor-questions-per-day: ${AGENTSHELF_CHAT_VISITOR_QUESTIONS_PER_DAY:5}
     network-questions-per-day: ${AGENTSHELF_CHAT_NETWORK_QUESTIONS_PER_DAY:20}
     visitors-daily-budget-usd: ${AGENTSHELF_CHAT_VISITORS_DAILY_BUDGET_USD:1}
+    # Answers one instance writes at the same time for all visitors of one network address.
+    answers-per-network: ${AGENTSHELF_CHAT_ANSWERS_PER_NETWORK:5}
 
 springdoc:
   api-docs:

@@ -3,6 +3,7 @@ package com.agentshelf.chat.internal.application;
 import com.agentshelf.agentgateway.MarketAudience;
 import com.agentshelf.chat.internal.domain.ProductMarks;
 import com.agentshelf.chat.internal.domain.QuestionStatus;
+import com.agentshelf.chat.internal.domain.TextSize;
 import com.agentshelf.chat.internal.domain.TokenUsage;
 import com.agentshelf.chat.internal.model.ChatModel.Answering;
 import com.agentshelf.chat.internal.model.ChatModel.End;
@@ -28,6 +29,21 @@ class AnswerWriter {
   static final int MAX_STEPS = 5;
 
   static final int MAX_TOOL_CALLS = 10;
+
+  /**
+   * What one answer may read with all its tools, in tokens. Everything read is sent again in the
+   * next call, so this limits what an answer can cost.
+   */
+  static final int MAX_READ = 20_000;
+
+  /**
+   * After a call that read this much, there is no other: prompts over 100,000 tokens cost five
+   * times as much. The limits above keep an answer far below.
+   */
+  static final int MAX_PROMPT = 70_000;
+
+  /** A call that failed at once is tried a second time after this. */
+  private static final Duration PAUSE = Duration.ofMillis(500);
 
   /** The model's own text is limited by tokens; this is what we keep at most. */
   static final int MAX_ANSWER = 12_000;
@@ -61,41 +77,71 @@ class AnswerWriter {
     TokenUsage usage = TokenUsage.NONE;
     List<ToolResult> results = List.of();
     int calls = 0;
+    int read = 0;
+    int lost = 0;
     for (int step = 1; step <= MAX_STEPS; step++) {
       Duration left = Duration.ofNanos(end - System.nanoTime());
       if (!left.isPositive()) {
         log.warn("A chat answer ran out of time after {} steps", step - 1);
-        return text.written(QuestionStatus.FAILED, usage, 0);
+        return text.written(QuestionStatus.FAILED, usage, lost);
       }
       Step answer;
+      int before = text.length();
       try {
-        boolean mayUseTools = step < MAX_STEPS && calls < MAX_TOOL_CALLS;
+        boolean mayUseTools = step < MAX_STEPS && calls < MAX_TOOL_CALLS && read < MAX_READ;
         answer = model.next(results, mayUseTools, left, text::add);
       } catch (ChatModelException e) {
         // The cause names the provider's error, never what was asked.
         log.warn("The chat model failed in step {}: {}", step, String.valueOf(e.getCause()));
-        return text.written(QuestionStatus.FAILED, usage, 1);
+        lost++;
+        if (lost > 1 || text.length() > before || !pause()) {
+          return text.written(QuestionStatus.FAILED, usage, lost);
+        }
+        // The same step again: the results were already handed over.
+        results = List.of();
+        step--;
+        continue;
       }
       usage = usage.plus(answer.usage());
       if (answer.end() == End.DECLINED) {
-        return text.written(QuestionStatus.DECLINED, usage, 0);
+        return text.written(QuestionStatus.DECLINED, usage, lost);
       }
       if (answer.end() != End.TOOLS) {
-        return text.written(QuestionStatus.ANSWERED, usage, 0);
+        return text.written(QuestionStatus.ANSWERED, usage, lost);
+      }
+      TokenUsage last = answer.usage();
+      if (last.input() + last.cacheRead() + last.cacheWrite() > MAX_PROMPT) {
+        log.warn("A chat answer read too much in step {}", step);
+        return text.written(QuestionStatus.ANSWERED, usage, lost);
       }
       text.pause();
       results = new ArrayList<>();
       for (ToolCall call : answer.calls()) {
-        if (++calls > MAX_TOOL_CALLS) {
-          results.add(
-              new ToolResult(call.id(), "Too many lookups. Answer with what you know.", true));
-        } else {
-          listener.working(call.tool());
-          results.add(tools.run(call, found, audience));
+        if (++calls > MAX_TOOL_CALLS || read >= MAX_READ) {
+          results.add(tooMuch(call));
+          continue;
         }
+        listener.working(call.tool());
+        ToolResult result = tools.run(call, found, audience);
+        read += TextSize.tokens(result.content());
+        results.add(read > MAX_READ ? tooMuch(call) : result);
       }
     }
-    return text.written(QuestionStatus.ANSWERED, usage, 0);
+    return text.written(QuestionStatus.ANSWERED, usage, lost);
+  }
+
+  private static ToolResult tooMuch(ToolCall call) {
+    return new ToolResult(call.id(), "Too many lookups. Answer with what you know.", true);
+  }
+
+  private static boolean pause() {
+    try {
+      Thread.sleep(PAUSE);
+      return true;
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      return false;
+    }
   }
 
   /** The text so far, passed on without the product marks. */
@@ -114,6 +160,10 @@ class AnswerWriter {
 
     void add(String piece) {
       emit(marks.add(piece, found.count()));
+    }
+
+    int length() {
+      return all.length();
     }
 
     /** What comes after a look-up starts a new paragraph. */
@@ -139,7 +189,10 @@ class AnswerWriter {
       emit(marks.rest());
       String answer = all.toString().strip();
       return new Written(
-          status == QuestionStatus.ANSWERED && answer.isEmpty() ? QuestionStatus.FAILED : status,
+          // Products without a word are an answer too.
+          status == QuestionStatus.ANSWERED && answer.isEmpty() && marks.shown().isEmpty()
+              ? QuestionStatus.FAILED
+              : status,
           answer,
           marks.shown(),
           usage,

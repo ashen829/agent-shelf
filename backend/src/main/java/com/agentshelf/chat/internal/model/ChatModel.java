@@ -45,7 +45,8 @@ public interface ChatModel {
      * @param results of every tool the previous step asked for; empty for the first step
      * @param mayUseTools false: it has to answer with what it knows by now
      * @param onText gets the text piece by piece while it is written
-     * @throws ChatModelException if the provider fails or takes longer than {@code limit}
+     * @throws ChatModelException if the provider fails or takes longer than {@code limit}. To try
+     *     again, call it without results: it has them already
      */
     Step next(
         List<ToolResult> results, boolean mayUseTools, Duration limit, Consumer<String> onText);

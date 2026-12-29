@@ -9,6 +9,7 @@ import com.agentshelf.chat.internal.domain.ChatOwner;
 import com.agentshelf.chat.internal.domain.QuestionStatus;
 import com.agentshelf.chat.internal.domain.QuestionText;
 import com.agentshelf.chat.internal.domain.SuggestedItem;
+import com.agentshelf.chat.internal.domain.TextSize;
 import com.agentshelf.chat.internal.domain.TokenUsage;
 import com.agentshelf.chat.internal.model.ChatModel;
 import com.agentshelf.chat.internal.model.ChatModel.Exchange;
@@ -34,7 +35,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
-import java.util.concurrent.Semaphore;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -59,14 +59,21 @@ public class ChatService {
   static final String VISITOR = "VISITOR";
   static final String ADDRESS = "ADDRESS";
   static final String MONTH = "MONTH";
+  static final String BUYERS_DAY = "BUYERS_DAY";
   static final String VISITORS_MONTH = "VISITORS_MONTH";
   static final String VISITORS_DAY = "VISITORS_DAY";
 
   /**
-   * Tokens one call reads at most, for setting money aside. History, tools and results are bounded
-   * by characters, so this is an estimate; the real cost replaces it afterwards.
+   * Tokens one call reads at most, for setting money aside: the history, the question, what the
+   * tools gave ({@link AnswerWriter#MAX_READ}), the instructions and what the model wrote before.
    */
-  private static final int MAX_INPUT_TOKENS = 30_000;
+  private static final int MAX_INPUT_TOKENS = 60_000;
+
+  /**
+   * How much of a chat the model reads again with each question, in tokens. The oldest answers are
+   * left out first; people still see all of them.
+   */
+  static final int MAX_HISTORY = 15_000;
 
   /** An answer still "being written" after this long belongs to an instance that died. */
   private static final Duration GRACE = Duration.ofSeconds(30);
@@ -79,8 +86,7 @@ public class ChatService {
   private final @Nullable ChatModel model;
   private final AnswerCost prices;
   private final BigDecimal highestStepCost;
-  private final Semaphore free;
-  private final Semaphore freeForVisitors;
+  private final AnswerPlaces places;
   private final TransactionTemplate transactions;
   private final JsonMapper json;
 
@@ -113,8 +119,7 @@ public class ChatService {
             p.cacheWriteMultiplier());
     this.highestStepCost =
         prices.of(new TokenUsage(0, ClaudeChatModel.MAX_TOKENS, 0, MAX_INPUT_TOKENS));
-    this.free = new Semaphore(settings.answersAtOnce());
-    this.freeForVisitors = new Semaphore(Math.max(1, settings.answersAtOnce() / 2));
+    this.places = new AnswerPlaces(settings);
     this.transactions = new TransactionTemplate(transactionManager);
     this.json = json;
   }
@@ -197,15 +202,7 @@ public class ChatService {
     ChatModel ai = open(asker.owner());
     MarketAudience audience = audience(asker.owner());
     QuestionText question = new QuestionText(text);
-    // Visitors take half of the places at most, so buyers always find one.
-    boolean visitor = audience == MarketAudience.VISITOR;
-    if (visitor && !freeForVisitors.tryAcquire()) {
-      throw busy();
-    }
-    if (!free.tryAcquire()) {
-      if (visitor) {
-        freeForVisitors.release();
-      }
+    if (!places.take(asker)) {
       throw busy();
     }
     try {
@@ -249,10 +246,7 @@ public class ChatService {
       return new Answered(
           turn, left(asker, accepted.day()), earlier.size() + 1 >= settings.questionsPerChat());
     } finally {
-      free.release();
-      if (visitor) {
-        freeForVisitors.release();
-      }
+      places.free(asker);
     }
   }
 
@@ -302,9 +296,7 @@ public class ChatService {
                     noMoney(owner),
                     secondsUntil(
                         now,
-                        p.kind().equals(VISITORS_DAY)
-                            ? day.plusDays(1)
-                            : p.window().plusMonths(1)));
+                        p.kind().endsWith("_DAY") ? day.plusDays(1) : p.window().plusMonths(1)));
               }
             }
             return new Accepted(id, questionId, title, earlier, now, day, reserved);
@@ -332,7 +324,8 @@ public class ChatService {
     LocalDate month = day.withDayOfMonth(1);
     Purse all = new Purse(MONTH, month, settings.monthlyBudgetUsd());
     return switch (owner) {
-      case ChatOwner.Buyer b -> List.of(all);
+      case ChatOwner.Buyer b ->
+          List.of(all, new Purse(BUYERS_DAY, day, settings.buyersDailyBudgetUsd()));
       case ChatOwner.Visitor v ->
           List.of(
               all,
@@ -393,15 +386,27 @@ public class ChatService {
           written == null ? TokenUsage.NONE : written.usage(),
           cost,
           now);
-      for (Purse p : purses(asker.owner(), accepted.day())) {
-        limits.settle(p.kind(), p.window(), accepted.reserved(), cost);
-      }
-      if (written == null || written.status() == QuestionStatus.FAILED) {
+      // The counters first and then the money, as in accept: two questions never wait for each
+      // other.
+      if (cameToNothing(written)) {
         for (Quota q : quotas(asker)) {
           limits.returnQuestion(q.kind(), q.key(), accepted.day());
         }
       }
+      for (Purse p : purses(asker.owner(), accepted.day())) {
+        limits.settle(p.kind(), p.window(), accepted.reserved(), cost);
+      }
     });
+  }
+
+  /**
+   * The provider never answered, so the question is given back. Once it did, the question counts,
+   * whatever became of it: otherwise people could ask without end by making answers fail.
+   */
+  private static boolean cameToNothing(@Nullable Written written) {
+    return written != null
+        && written.status() == QuestionStatus.FAILED
+        && written.usage().equals(TokenUsage.NONE);
   }
 
   /** Earlier answers as the model reads them, with the products they showed as they are today. */
@@ -435,7 +440,21 @@ public class ChatService {
       }
       history.add(new Exchange(q.text(), answer.toString()));
     }
-    return history;
+    return newest(history);
+  }
+
+  private static List<Exchange> newest(List<Exchange> history) {
+    int from = history.size();
+    int tokens = 0;
+    while (from > 0) {
+      Exchange e = history.get(from - 1);
+      tokens += TextSize.tokens(e.question()) + TextSize.tokens(e.answer());
+      if (tokens > MAX_HISTORY) {
+        break;
+      }
+      from--;
+    }
+    return List.copyOf(history.subList(from, history.size()));
   }
 
   private Map<UUID, MarketProduct> products(MarketAudience audience, List<Question> questions) {

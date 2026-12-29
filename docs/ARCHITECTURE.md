@@ -143,6 +143,7 @@ catalog/
 ### The chat (ADR 0034)
 - `chat` has its own port (`ChatModel`): one call to the model at a time, streamed. The Claude adapter uses the
   Messages API. `AnswerWriter` runs the loop: at most 5 calls, 10 lookups and 60 seconds for one answer.
+  It tries once more when a call fails before a word was written; the SDK's own retries are off.
 - The tools only read. The model names products by a number the server gave out (`[p3]`); the server takes these marks
   out of the text and draws the cards from the database, so a made-up product or price can't become a card.
 - Limits are counted in PostgreSQL in one statement each. Before a question is answered, the highest cost it can have
@@ -154,7 +155,8 @@ catalog/
   never becomes a visitor without noticing. A random secret in an HttpOnly cookie names the visitor; we store only its
   hash. What they may see is decided in `agentgateway` (`MarketAudience.VISITOR`), not in the chat.
 - Visitors count per browser and per network address, and draw on a day's and a month's budget of their own inside the
-  whole one. They take half of an instance's answers at once at most.
+  whole one. They take half of an instance's answers at once at most, and nobody more than a few (`AnswerPlaces`, in
+  memory because it protects that instance).
 - Off unless `AGENTSHELF_CHAT_ENABLED=true`, the marketplace and `AGENTSHELF_CLAUDE_KEY` are set. Tests use fake models.
 
 ## Security

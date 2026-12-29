@@ -88,7 +88,10 @@ public class MarketplaceSearch {
     String order =
         near != null && !matches.hasWords()
             ? "distance, tie, id"
-            : "in_name DESC, in_stock DESC, turn, tie, id";
+            : scope.stockShown()
+                ? "in_name DESC, in_stock DESC, turn, tie, id"
+                : "in_name DESC, turn, tie, id";
+    String group = scope.stockShown() ? "supplier_id, in_name, in_stock" : "supplier_id, in_name";
     record Row(MarketplaceProduct product, long total) {}
     List<Row> rows =
         jdbc.sql(
@@ -96,7 +99,7 @@ public class MarketplaceSearch {
                     + """
                     , ranked AS (
                         SELECT m.*, row_number() OVER (
-                            PARTITION BY supplier_id, in_name, in_stock ORDER BY tie, id) AS turn
+                            PARTITION BY %2$s ORDER BY tie, id) AS turn
                         FROM matches m
                     ), chosen AS (
                         SELECT r.*, row_number() OVER (ORDER BY %1$s) AS place, count(*) OVER () AS total
@@ -109,7 +112,7 @@ public class MarketplaceSearch {
                     FROM chosen c JOIN catalog.product p ON p.id = c.id
                     ORDER BY c.place
                     """
-                        .formatted(order))
+                        .formatted(order, group))
             .params(matches.params())
             .param("size", size)
             .param("skip", pageable.getOffset())

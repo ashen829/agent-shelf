@@ -49,15 +49,20 @@ visitors can't be identified reliably, and product texts from suppliers go into 
 - An IPv6 network counts as one address (its first 64 bits).
 - A visitor is known by a random value in a cookie of its own, set with the first question and kept for 400 days, the
   longest browsers allow. We store only its hash. After logging in within the same browser, the visitor's chats move
-  to the buyer's account.
+  to the buyer's account. On a shared computer that can be somebody else, so the page tells visitors to delete their
+  chats when they leave.
 
 **Money**
-- A monthly limit for the whole chat (default $20), of which visitors can use half, and at most $1 a day.
+- A monthly limit for the whole chat (default $20), of which visitors can use half. In one day buyers together can
+  use $2 and visitors $1, so that one bad day can't use up the month.
 - Before each question the server reserves its highest possible cost in PostgreSQL, then replaces it with the
   real cost from the token counts. So many questions at once can't pass the limit. When it is reached, the chat
   pauses and the search page goes on working.
 - A question is limited to 1,000 characters and a conversation to 20 questions, because history is sent again
-  each time.
+  each time. The model reads about 15,000 tokens of it and 20,000 tokens of product data for one answer at most, and
+  never goes on after a call of 70,000: over 100,000 tokens the price is five times as high.
+- A question is given back only if the provider never answered. Otherwise people could ask without end by making
+  answers fail.
 - The owner also sets a spending limit in the Claude Console, in case ours has a bug.
 
 **Data**
@@ -66,7 +71,8 @@ visitors can't be identified reliably, and product texts from suppliers go into 
 - **Past chats are kept** (owner's decision). A buyer opens them on any device until deleting them. A visitor
   opens them in the same browser; once the cookie is over nobody can, and a job deletes them.
 - We store which products an answer showed, not their prices. A past chat shows today's products and prices, and
-  nothing a supplier has hidden or taken down since.
+  nothing a supplier has hidden or taken down since. **The sentences of an old answer stay as they were written**, like
+  an email already received; they can name a price that is hidden today.
 - We don't add the buyer's name, email or company to the prompt. We never log the text of messages.
 - Tokens and cost are stored per question, without the text.
 
@@ -77,12 +83,13 @@ visitors can't be identified reliably, and product texts from suppliers go into 
 - **Many addresses, one abuser:** limits per browser and address can be avoided. The daily limit for
   visitors is what holds. An abuser can use it up and pause the chat for other visitors, not for buyers.
 - **Copying catalogs:** 5 products per search, no prices, and the supplier's choice.
-- **Slow answers filling the server:** a time limit, and a maximum number of answers at once per instance.
+- **Slow answers filling the server:** a time limit, and a maximum number of answers at once per instance: 40, of
+  them 20 for visitors, 3 for one person and 5 for one network address.
 
 ## Cost (estimate, to be measured)
 At $0.10 per million input and $0.50 per million output tokens, a usual question (3 model calls, about 20,000 input
 and 800 output tokens) costs about $0.0024. $20 pays for about 8,000 questions a month. The highest possible cost of
-one question is about $0.02.
+one question is $0.045; that much is set aside while it is answered.
 
 ## Options considered
 - **Only signed-in buyers:** safer and cheaper, but visitors can't try it. The owner chose visitors with limits;
@@ -93,7 +100,6 @@ one question is about $0.02.
   build the cards ourselves.
 - **A larger model:** better answers, at 20 times the price or more. Only if the tests show that Haiku isn't enough.
 - **A CAPTCHA:** an outside service and one more hurdle. Added only if abuse shows up.
-
 - **Deleting chats after 24 hours:** less personal data, but people expect to find past chats, as in ChatGPT and Claude.
 
 ## Consequences

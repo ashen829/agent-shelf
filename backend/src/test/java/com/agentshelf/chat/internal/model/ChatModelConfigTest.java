@@ -19,6 +19,7 @@ class ChatModelConfigTest {
         null,
         new BigDecimal("20"),
         perDay,
+        BigDecimal.TWO,
         false,
         5,
         20,
@@ -26,6 +27,8 @@ class ChatModelConfigTest {
         20,
         Duration.ofSeconds(60),
         40,
+        3,
+        5,
         new Pricing(BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE));
   }
 

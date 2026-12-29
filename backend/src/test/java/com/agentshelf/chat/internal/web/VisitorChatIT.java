@@ -23,6 +23,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.regex.MatchResult;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -239,8 +241,34 @@ class VisitorChatIT {
   }
 
   @Test
+  void theOrderDoesNotTellWhatIsInStock() {
+    for (int i = 1; i <= 4; i++) {
+      add(open, product("PIPE" + i, word));
+    }
+    String odd = "UPDATE catalog.product SET stock_qty = %s WHERE name LIKE '%%' || ?";
+    jdbc.update(odd.formatted("CASE WHEN sku IN ('PIPE1', 'PIPE3') THEN 1 ELSE 0 END"), word);
+    List<String> before = order();
+    jdbc.update(odd.formatted("1 - stock_qty"), word);
+
+    assertThat(before).hasSize(5);
+    assertThat(order()).isEqualTo(before);
+  }
+
+  /** The SKUs a search gives a visitor, in order. */
+  private List<String> order() {
+    model.results.clear();
+    model.uses("search_products", Map.of("query", word)).says("These.");
+    done(post(visitor, "", "Pipes?"));
+    return Pattern.compile("PIPE\\d?(?= )")
+        .matcher(model.results.getLast().getFirst().content())
+        .results()
+        .map(MatchResult::group)
+        .toList();
+  }
+
+  @Test
   void aFailureCostsNoQuestion() {
-    model.fails();
+    model.fails().fails();
 
     JsonNode done = done(post(visitor, "", "Pipes?"));
 

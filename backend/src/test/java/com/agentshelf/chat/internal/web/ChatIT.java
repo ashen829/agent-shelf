@@ -348,6 +348,24 @@ class ChatIT {
   }
 
   @Test
+  void aLongChatIsNotSentInFullEveryTime() {
+    String chat = chat("First?");
+    model.says("Second.");
+    ask(chat, "Second?");
+    jdbc.update(
+        "UPDATE chat.question SET answer = repeat('x', 45000) WHERE conversation_id = ?::uuid"
+            + " AND place = 0",
+        chat);
+    model.says("Third.");
+    ask(chat, "Third?");
+
+    assertThat(model.started.get(1).history()).hasSize(1);
+    assertThat(model.started.get(2).history().stream().map(Exchange::question))
+        .containsExactly("Second?");
+    assertThat(ok(buyer.get(API + "/" + chat)).path("turns")).hasSize(3);
+  }
+
+  @Test
   void aModelThatNeverStopsIsStopped() {
     for (int i = 0; i < 5; i++) {
       model.uses("list_categories", Map.of(), "Looking.");
@@ -370,6 +388,16 @@ class ChatIT {
     assertThat(done.path("questionsLeft").asInt()).isEqualTo(5);
     // Nobody knows what it cost, so the most it can have cost is counted.
     assertThat(cost(done.at("/turn/id").asString())).isPositive();
+  }
+
+  @Test
+  void anAnswerThatWasPaidForCountsAlsoIfNothingCameOfIt() {
+    model.says("");
+
+    JsonNode done = ask("", "Search, then say nothing").getLast();
+
+    assertThat(done.at("/turn/status").asString()).isEqualTo("FAILED");
+    assertThat(done.path("questionsLeft").asInt()).isEqualTo(4);
   }
 
   @Test

@@ -21,9 +21,9 @@ WHERE NOT EXISTS (SELECT 1 FROM identity.supplier s WHERE s.id = l.supplier_id)
 INSERT INTO marketplace.listing (id, supplier_id, status, name, verified_name, verified_at, city,
                                  country, contact_email, verified_contact_email,
                                  prices_visible, stock_visible,
-                                 locations_visible, created_at, updated_at, version)
+                                 locations_visible, visitors_allowed, created_at, updated_at, version)
 SELECT gen_random_uuid(), id, 'LISTED', name, name, now(), 'Colombo', 'LK',
-       slug || '@loadtest.invalid', slug || '@loadtest.invalid', n % 5 <> 0, true, n % 7 <> 0, now(), now(), 0
+       slug || '@loadtest.invalid', slug || '@loadtest.invalid', n % 5 <> 0, true, n % 7 <> 0, true, now(), now(), 0
 FROM (SELECT s.*, row_number() OVER (ORDER BY slug) AS n
       FROM identity.supplier s WHERE slug LIKE 'loadtest-%') AS s;
 

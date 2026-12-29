@@ -98,7 +98,7 @@
 19. **Chat** (M11, ADR 0034; off by default) at `/buyer/chat`: a buyer describes what they need, and an AI finds it with
     the listed suppliers. The answer appears while it is written, with cards of the products it is about: price, stock
     and supplier come from the server. Past chats are kept until the buyer deletes them and open on every device. They
-    show today's prices, and nothing a supplier hid or took down since. 50 questions a day, 20 in one chat.
+    show today's products and prices on the cards; the sentences stay as they were written. 50 questions a day, 20 in one chat.
     When the buyer names quantities, the answer suggests a request. One click puts it into the buyer's own request,
     which the buyer checks and sends.
     **Visitors** without an account can use it at `/chat` when `AGENTSHELF_CHAT_VISITORS_ENABLED` is on: 5 questions a day,
@@ -222,7 +222,7 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
 - `question`: conversation_id, place, text, status (`ANSWERING`, `ANSWERED`, `DECLINED`, `FAILED`), answer, found (product
   IDs, numbered over the whole conversation), shown (numbers of the products in the answer), suggested and suggested_quantity (the request it suggests), model, tokens, cost_usd
 - `daily_questions`: kind (buyer, visitor or network address), key (an ID or a hash), day, count; deleted after a day.
-  `spending`: kind (month, visitors' month, visitors' day), window_start, amount_usd
+  `spending`: kind (month, buyers' day, visitors' month, visitors' day), window_start, amount_usd
 
 **insights**
 - `agent_event`: supplier_id, buyer_agent_id, agent_name, tool, query, category, filters

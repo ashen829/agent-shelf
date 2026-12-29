@@ -20,9 +20,9 @@ class ChatModelConfig {
     if (key == null || key.isBlank()) {
       throw new IllegalStateException("The chat is enabled but AGENTSHELF_CLAUDE_KEY is not set.");
     }
-    // Somebody is waiting: one more try, not two.
+    // AnswerWriter tries again itself: it knows how much time is left and counts what it may cost.
     AnthropicOkHttpClient.Builder client =
-        AnthropicOkHttpClient.builder().apiKey(key).maxRetries(1);
+        AnthropicOkHttpClient.builder().apiKey(key).maxRetries(0);
     String baseUrl = properties.baseUrl();
     if (baseUrl != null && !baseUrl.isBlank()) {
       client.baseUrl(baseUrl);

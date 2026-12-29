@@ -14,6 +14,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param baseUrl only for tests against a fake API; empty means the real API
  * @param monthlyBudgetUsd the chat pauses when a month's answers cost this much
  * @param buyerQuestionsPerDay questions one buyer may ask in a UTC day
+ * @param buyersDailyBudgetUsd the chat pauses for buyers when their day cost this much
  * @param visitorsEnabled people without an account may chat too, with the limits below
  * @param visitorQuestionsPerDay questions one browser without an account may ask in a UTC day
  * @param networkQuestionsPerDay questions all visitors of one network address may ask in a UTC day
@@ -22,6 +23,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param questionsPerChat then a new chat is needed: the whole chat is sent again each time
  * @param answerTime longest time for one answer
  * @param answersAtOnce answers one instance writes at the same time
+ * @param answersPerPerson of those, for one buyer or visitor
+ * @param answersPerNetwork of those, for all visitors of one network address
  */
 @ConfigurationProperties("agentshelf.chat")
 public record ChatProperties(
@@ -31,6 +34,7 @@ public record ChatProperties(
     @Nullable String baseUrl,
     @DefaultValue("20") BigDecimal monthlyBudgetUsd,
     @DefaultValue("50") int buyerQuestionsPerDay,
+    @DefaultValue("2") BigDecimal buyersDailyBudgetUsd,
     @DefaultValue("false") boolean visitorsEnabled,
     @DefaultValue("5") int visitorQuestionsPerDay,
     @DefaultValue("20") int networkQuestionsPerDay,
@@ -38,16 +42,21 @@ public record ChatProperties(
     @DefaultValue("20") int questionsPerChat,
     @DefaultValue("60s") Duration answerTime,
     @DefaultValue("40") int answersAtOnce,
+    @DefaultValue("3") int answersPerPerson,
+    @DefaultValue("5") int answersPerNetwork,
     @DefaultValue Pricing pricing) {
 
   public ChatProperties {
     if (monthlyBudgetUsd.signum() < 0
+        || buyersDailyBudgetUsd.signum() < 0
         || visitorsDailyBudgetUsd.signum() < 0
         || buyerQuestionsPerDay < 1
         || visitorQuestionsPerDay < 1
         || networkQuestionsPerDay < 1
         || questionsPerChat < 1
         || answersAtOnce < 1
+        || answersPerPerson < 1
+        || answersPerNetwork < 1
         || !answerTime.isPositive()) {
       throw new IllegalArgumentException("agentshelf.chat limits must be positive.");
     }

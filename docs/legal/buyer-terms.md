@@ -20,6 +20,10 @@ connect. **We are not the seller.** We don't take orders or payments, hold stock
 - **What a connected assistant does, it does for you.** If it asks for a quote, you asked for it. Check what it
   found before you rely on it: assistants make mistakes.
 - Your assistant's provider has terms of its own. We don't control what it does with the results.
+- **The chat on our website is an AI too, not a person.** It can misunderstand you or be wrong. The prices and stock on
+  the product cards come from the suppliers' data; its sentences don't bind us or a supplier. It sends nothing
+  for you: you check a request and send it yourself.
+- Without an account you can ask a few questions a day and see less. These terms apply then too.
 
 ## 5. Quotes
 - A request for a quote isn't an order.
@@ -36,9 +40,10 @@ matters to you before you buy.
 You may not:
 - ask for quotes you have no interest in, or send advertising or abuse to suppliers;
 - copy catalogs in bulk, get around limits, or try to find out what a supplier has chosen to hide;
+- try to make the chat ignore its rules, or use it for something else than finding products here;
 - pretend to be someone else, break the law, or disturb the service.
 
-We limit how many searches, quotes and reports an account can make.
+We limit how many searches, questions, quotes and reports an account can make, and can pause the chat.
 
 ## 8. Reports and suspension
 You can report a listing. We look at every report and don't tell the supplier who sent it. We may suspend an

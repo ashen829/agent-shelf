@@ -1,11 +1,13 @@
 package com.agentshelf.chat.internal.model;
 
 import com.agentshelf.chat.internal.domain.TokenUsage;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
@@ -22,6 +24,15 @@ class E2eChatModel implements ChatModel {
   private static final Pattern WANTED = Pattern.compile("(?i)(?:find|ask for (\\d{1,6})) (.+)");
   private static final Pattern PRODUCT = Pattern.compile("\"product\":\"(p\\d+)\"");
   private static final TokenUsage USAGE = new TokenUsage(500, 60, 2_000, 0);
+
+  private final Duration stepTime;
+
+  /**
+   * @param stepTime how long each call takes; the load test sets what Claude usually needs
+   */
+  E2eChatModel(@Value("${agentshelf.chat.e2e-step-time:0s}") Duration stepTime) {
+    this.stepTime = stepTime;
+  }
 
   @Override
   public String modelName() {
@@ -41,6 +52,7 @@ class E2eChatModel implements ChatModel {
     String quantity = wanted.group(1);
     int[] step = {0};
     return (results, mayUseTools, limit, onText) -> {
+      think();
       if (step[0]++ == 0) {
         onText.accept("Let me look.");
         return uses("search_products", Map.of("query", wanted.group(2)));
@@ -58,6 +70,14 @@ class E2eChatModel implements ChatModel {
       }
       return new Step(End.DONE, List.of(), USAGE);
     };
+  }
+
+  private void think() {
+    try {
+      Thread.sleep(stepTime);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+    }
   }
 
   private static Step uses(String tool, Map<String, Object> input) {

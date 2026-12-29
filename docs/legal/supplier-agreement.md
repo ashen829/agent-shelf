@@ -23,6 +23,9 @@ and for who gets your agent keys. Revoke a key at once if it may be in the wrong
 - **What you make public can be copied.** You choose which prices, stock quantities, locations and fields
   buyers see. Results are sent to the buyer's AI assistant, and we don't control what happens to them there.
 - AI cleanup sends product texts to our AI provider and suggests changes. Nothing changes without your approval.
+- The chat on our website sends our AI provider what the person asking may see of your products, and the AI writes
+  about them in its own words. It can be wrong. The product cards next to it show your own data.
+  An answer somebody got stays in their past chats, also after you hide a price or leave the marketplace.
 
 ## 5. The marketplace
 - **Checks.** We check that the registration number, website and contact email belong to your company and that
@@ -33,6 +36,8 @@ and for who gets your agent keys. Revoke a key at once if it may be in the wrong
 - **Products that aren't allowed:** anything illegal where you sell; weapons, ammunition and explosives; drugs
   and medicines that need a prescription; tobacco; live animals and protected species; adult content; stolen,
   counterfeit or recalled goods; [to complete].
+- **People without an account** see your products in the chat only if you allow it (off at first), and never prices,
+  stock or your contact address.
 - **Taking down.** You can leave the marketplace at any time, and it works at once. Results already sent to
   assistants can't be called back.
 

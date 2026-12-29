@@ -80,7 +80,8 @@ public class MarketplaceCatalogService {
         AgentInputs.size(
             request.size(), AgentCatalogService.DEFAULT_SIZE, AgentCatalogService.MAX_SIZE);
     Map<UUID, ListedSupplier> listed = listed(audience, request.supplierId());
-    Page<MarketplaceProduct> found = catalog.search(scope(listed), query, currency, page, size);
+    Page<MarketplaceProduct> found =
+        catalog.search(scope(audience, listed), query, currency, page, size);
 
     List<ProductHit> hits = hits(listed, found.getContent());
     return new SearchResult(
@@ -91,7 +92,7 @@ public class MarketplaceCatalogService {
   @Transactional(readOnly = true)
   List<ProductHit> products(MarketAudience audience, Collection<UUID> ids) {
     Map<UUID, ListedSupplier> listed = listed(audience, null);
-    return hits(listed, catalog.products(scope(listed), ids));
+    return hits(listed, catalog.products(scope(audience, listed), ids));
   }
 
   private List<ProductHit> hits(
@@ -142,7 +143,7 @@ public class MarketplaceCatalogService {
     return CategoryList.of(
         catalog
             .categories(
-                scope(listed(audience, null)),
+                scope(audience, listed(audience, null)),
                 AgentInputs.page(page, AgentCatalogService.MAX_PAGE),
                 AgentInputs.size(
                     size, AgentCatalogService.MAX_CATEGORIES, AgentCatalogService.MAX_CATEGORIES))
@@ -248,11 +249,12 @@ public class MarketplaceCatalogService {
     };
   }
 
-  private static MarketplaceScope scope(Map<UUID, ListedSupplier> listed) {
+  private static MarketplaceScope scope(MarketAudience audience, Map<UUID, ListedSupplier> listed) {
     return new MarketplaceScope(
         listed.keySet(),
         idsWhere(listed, ListedSupplier::pricesVisible),
-        idsWhere(listed, ListedSupplier::locationsVisible));
+        idsWhere(listed, ListedSupplier::locationsVisible),
+        audience == MarketAudience.BUYER);
   }
 
   private static Set<UUID> idsWhere(

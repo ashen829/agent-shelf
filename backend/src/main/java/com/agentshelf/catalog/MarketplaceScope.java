@@ -6,9 +6,12 @@ import java.util.UUID;
 /**
  * Which suppliers a marketplace search may touch, and which of them show their prices and locations
  * (ADR 0027). What a supplier hides must not be guessable either, so the search needs to know.
+ *
+ * @param stockShown false: the reader isn't told what is in stock, so the order must not tell
+ *     either
  */
 public record MarketplaceScope(
-    Set<UUID> suppliers, Set<UUID> pricesShown, Set<UUID> locationsShown) {
+    Set<UUID> suppliers, Set<UUID> pricesShown, Set<UUID> locationsShown, boolean stockShown) {
 
   public MarketplaceScope {
     suppliers = Set.copyOf(suppliers);
