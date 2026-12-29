@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
@@ -38,6 +39,12 @@ public class ProductSearch {
 
   public static final int MAX_TEXT_LENGTH = 100;
   public static final int MAX_WORDS = 8;
+
+  /** Words people write in a sentence, which product names rarely hold. */
+  private static final Set<String> FILLERS =
+      Set.of(
+          "a", "an", "and", "at", "by", "for", "from", "in", "near", "of", "on", "or", "the", "to",
+          "with");
 
   private final ProductRepository products;
   private final CategoryRepository categories;
@@ -113,7 +120,10 @@ public class ProductSearch {
     return products.categories(supplierId, PageRequest.of(page, size));
   }
 
-  /** Lower-cased words, each escaped for LIKE so % _ and \ only match themselves. */
+  /**
+   * Lower-cased words, each escaped for LIKE so % _ and \ only match themselves. Every word has to
+   * match, so small filler words are left out, unless there is nothing else.
+   */
   static List<String> words(String text) {
     String trimmed = text.strip();
     if (trimmed.length() > MAX_TEXT_LENGTH) {
@@ -124,6 +134,10 @@ public class ProductSearch {
             .filter(w -> !w.isEmpty())
             .distinct()
             .toList();
+    List<String> telling = words.stream().filter(w -> !FILLERS.contains(w)).toList();
+    if (!telling.isEmpty()) {
+      words = telling;
+    }
     if (words.size() > MAX_WORDS) {
       throw new DomainException("Search with at most 8 words.");
     }

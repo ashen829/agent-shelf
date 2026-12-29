@@ -101,6 +101,7 @@ public class MarketplaceApi {
                 company.contactEmail(),
                 profile.pricesVisible(),
                 profile.stockVisible(),
-                profile.locationsVisible()));
+                profile.locationsVisible(),
+                profile.visitorsAllowed()));
   }
 }

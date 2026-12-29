@@ -87,7 +87,7 @@ class ProductSearchIT {
   @Test
   void rejectsSearchTextThatIsTooLongOrHasTooManyWords() {
     assertThat(supplier.get("/api/v1/products?q=" + "x".repeat(101)).statusCode()).isEqualTo(400);
-    assertThat(supplier.get("/api/v1/products?q=" + encode("a b c d e f g h i")).statusCode())
+    assertThat(supplier.get("/api/v1/products?q=" + encode("b c d e f g h i j")).statusCode())
         .isEqualTo(422);
     assertThat(supplier.get("/api/v1/products?stock=SOMETIMES").statusCode()).isEqualTo(400);
   }

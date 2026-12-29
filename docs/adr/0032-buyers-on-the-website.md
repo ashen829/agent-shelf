@@ -16,7 +16,7 @@ must not become a way around those rules.
   most 10 pages, as for assistants.
 - **For suppliers it looks the same.** The quote names "AgentShelf website" as the agent. Opening a product or
   a price counts in insights as "Marketplace buyers", without a name.
-- **Only signed-in buyers search.** The public pages show no products. Copying catalogs needs an account with a
+- **Only signed-in buyers search** (changed by ADR 0034: visitors can chat, and find suppliers who allow it). The public pages show no products. Copying catalogs needs an account with a
   checked email address, and that account can be suspended.
 - **The request (basket) stays in the browser tab,** in `sessionStorage`, tied to the buyer and cleared at
   logout. It holds no prices. The server checks every product, quantity and rule when the request is sent.

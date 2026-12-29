@@ -16,6 +16,8 @@ import com.agentshelf.catalog.internal.persistence.ProductRepository;
 import com.agentshelf.shared.CurrencyCode;
 import com.agentshelf.shared.DomainException;
 import com.agentshelf.shared.Money;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -86,7 +88,10 @@ public class MarketplaceSearch {
     String order =
         near != null && !matches.hasWords()
             ? "distance, tie, id"
-            : "in_name DESC, in_stock DESC, turn, tie, id";
+            : scope.stockShown()
+                ? "in_name DESC, in_stock DESC, turn, tie, id"
+                : "in_name DESC, turn, tie, id";
+    String group = scope.stockShown() ? "supplier_id, in_name, in_stock" : "supplier_id, in_name";
     record Row(MarketplaceProduct product, long total) {}
     List<Row> rows =
         jdbc.sql(
@@ -94,7 +99,7 @@ public class MarketplaceSearch {
                     + """
                     , ranked AS (
                         SELECT m.*, row_number() OVER (
-                            PARTITION BY supplier_id, in_name, in_stock ORDER BY tie, id) AS turn
+                            PARTITION BY %2$s ORDER BY tie, id) AS turn
                         FROM matches m
                     ), chosen AS (
                         SELECT r.*, row_number() OVER (ORDER BY %1$s) AS place, count(*) OVER () AS total
@@ -107,29 +112,14 @@ public class MarketplaceSearch {
                     FROM chosen c JOIN catalog.product p ON p.id = c.id
                     ORDER BY c.place
                     """
-                        .formatted(order))
+                        .formatted(order, group))
             .params(matches.params())
             .param("size", size)
             .param("skip", pageable.getOffset())
             .query((rs, i) -> {
-              UUID supplierId = rs.getObject("supplier_id", UUID.class);
               Double metres = rs.getObject("distance", Double.class);
               return new Row(
-                  new MarketplaceProduct(
-                      supplierId,
-                      rs.getObject("id", UUID.class),
-                      rs.getString("sku"),
-                      rs.getString("name"),
-                      rs.getString("category"),
-                      rs.getString("unit"),
-                      scope.pricesShown().contains(supplierId)
-                          ? new Money(
-                              rs.getBigDecimal("price_amount"),
-                              new CurrencyCode(rs.getString("price_currency")))
-                          : null,
-                      rs.getBoolean("in_stock"),
-                      metres == null ? null : metres / 1000),
-                  rs.getLong("total"));
+                  shown(scope, rs, metres == null ? null : metres / 1000), rs.getLong("total"));
             })
             .list();
     long total =
@@ -142,6 +132,42 @@ public class MarketplaceSearch {
                     .query(Long.class)
                     .single();
     return new PageImpl<>(rows.stream().map(Row::product).toList(), pageable, total);
+  }
+
+  public List<MarketplaceProduct> products(MarketplaceScope scope, Collection<UUID> ids) {
+    if (scope.suppliers().isEmpty() || ids.isEmpty()) {
+      return List.of();
+    }
+    return jdbc.sql(
+            """
+            SELECT supplier_id, id, sku, name, category, unit, price_amount, price_currency,
+                   stock_qty > 0 AS in_stock
+            FROM catalog.product
+            WHERE id = ANY(:ids) AND supplier_id = ANY(:suppliers) AND status = 'ACTIVE'
+            """)
+        .param("ids", uuids(ids))
+        .param("suppliers", uuids(scope.suppliers()))
+        .query((rs, i) -> shown(scope, rs, null))
+        .list();
+  }
+
+  /** The product in this row, without its price if the supplier hides prices. */
+  private static MarketplaceProduct shown(
+      MarketplaceScope scope, ResultSet rs, @Nullable Double distanceKm) throws SQLException {
+    UUID supplierId = rs.getObject("supplier_id", UUID.class);
+    return new MarketplaceProduct(
+        supplierId,
+        rs.getObject("id", UUID.class),
+        rs.getString("sku"),
+        rs.getString("name"),
+        rs.getString("category"),
+        rs.getString("unit"),
+        scope.pricesShown().contains(supplierId)
+            ? new Money(
+                rs.getBigDecimal("price_amount"), new CurrencyCode(rs.getString("price_currency")))
+            : null,
+        rs.getBoolean("in_stock"),
+        distanceKm);
   }
 
   /** The matching products as a common table expression called {@code matches}. */

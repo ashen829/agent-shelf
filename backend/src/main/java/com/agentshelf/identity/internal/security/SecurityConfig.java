@@ -63,6 +63,9 @@ class SecurityConfig {
                     "/.well-known/security.txt",
                     "/.well-known/openai-apps-challenge")
                 .permitAll()
+                // Only while visitors may chat (ADR 0034): known by a cookie, not by a login.
+                .requestMatchers("/api/v1/visitor/chats", "/api/v1/visitor/chats/**")
+                .permitAll()
                 .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info")
                 .permitAll()
                 .requestMatchers("/v3/api-docs", "/v3/api-docs/**")
@@ -72,7 +75,7 @@ class SecurityConfig {
                 // Each kind of account reaches its own endpoints and nothing else (ADR 0029).
                 .requestMatchers("/api/v1/admin/**")
                 .hasRole(AdminSessionUser.ROLE)
-                .requestMatchers("/api/v1/buyer/**")
+                .requestMatchers("/api/v1/buyer/**", "/api/v1/chats", "/api/v1/chats/**")
                 .hasRole(BuyerSessionUser.ROLE)
                 .requestMatchers("/api/**")
                 .hasAnyRole(Role.OWNER.name(), Role.STAFF.name())

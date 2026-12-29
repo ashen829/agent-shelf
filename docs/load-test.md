@@ -23,6 +23,9 @@ Only Docker is needed. From the repository root:
    `... run --rm k6 run marketplace.js`. 100 buyers' assistants search all 20 suppliers at once: 85%
    `search_products`, 10% `get_product`, 5% `list_categories`. The tokens in `buyers.txt` last a day.
 
+6. The chat (M11): start the stack with a made-up AI that takes 2 seconds per call and costs nothing, by adding
+   `-f infra/loadtest/chat.yml` to the command of step 1. Then `... run --rm k6 run chat.js` (1.5 minutes).
+
 Settings: `RATE` (calls per second), `DURATION`, `WARMUP`, and `LOADTEST_BACKEND_CPUS` /
 `LOADTEST_BACKEND_MEMORY` for the backend's size. Add `--summary-export /results/<name>.json` to
 keep the numbers in `infra/loadtest/results/` (ignored by git).
@@ -62,6 +65,20 @@ Half of the last two kinds have no words, so they match many more products, and 
 distance. The summary shows each kind apart.
 
 ## Results
+
+### The chat next to the marketplace search (M11 slice 11f)
+2026-12-29, same laptop and backend size as below (2 CPUs, 1 GB). 18 visitors get answers all the time while
+buyers' assistants search at 50 calls per second; then 60 visitors ask at once. 2,230 requests, no errors.
+
+| `chat.js` | p95 | Goal |
+|---|---|---|
+| Marketplace search meanwhile | 190 ms (median 20 ms) | 300 ms |
+| First sign of an answer | 141 ms | 300 ms |
+| Whole answer (2 calls of 2 seconds) | 4.7 s | 6 s |
+| "Many people are chatting" when all places are taken | 45 ms | 500 ms |
+
+**The goals are met.** The backend had just started, which explains most of the difference to the search alone
+(50 ms). Answers wait for the AI on virtual threads and hold no database connection.
 
 ### The marketplace: 100 buyers across 20 suppliers (M9 slice 9i)
 2026-12-29, same laptop and backend size as below. A short run: 40 seconds measured after a 15-second

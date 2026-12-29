@@ -29,7 +29,7 @@ class ListingSwitchedOffIT {
                     "/api/v1/listing",
                     """
                     {"name": "Lanka Pipes", "pricesVisible": false, "stockVisible": false,
-                     "locationsVisible": false, "version": null}
+                     "locationsVisible": false, "visitorsAllowed": false, "version": null}
                     """)
                 .statusCode())
         .isEqualTo(422);

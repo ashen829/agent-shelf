@@ -34,5 +34,5 @@ function loginPage(url: string): string {
   if (url.includes('/api/v1/admin/')) {
     return '/admin/login';
   }
-  return url.includes('/api/v1/buyer/') ? '/buyer/login' : '/login';
+  return /\/api\/v1\/(buyer|chats)(\/|$)/.test(url) ? '/buyer/login' : '/login';
 }

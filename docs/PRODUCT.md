@@ -91,10 +91,21 @@
     supplier shows prices, collects up to 50 products and asks each supplier for a quote in one go. What a
     supplier can't take stays in the request with the reason. "Quotes" lists what the buyer asked for here and
     through assistants. A product can be reported to staff. Searching by place and by custom fields works
-    only through an assistant.
+    only through an assistant or the chat. Every word has to match, but small filler words such as "with" and "near" are
+    ignored. When nothing matches, the page offers to ask the chat with the same words.
 18. **Accepting the terms** (M10, ADR 0033; off until the texts are set): suppliers accept the supplier agreement
     and buyers the buyer terms when they choose their password. We store the version and the time. A new version
     shows a notice until it is accepted. The privacy notice is linked where we ask for personal data.
+19. **Chat** (M11, ADR 0034; off by default) at `/buyer/chat`: a buyer describes what they need, and an AI finds it with
+    the listed suppliers. The answer appears while it is written, with cards of the products it is about: price, stock
+    and supplier come from the server. Past chats are kept until the buyer deletes them and open on every device. They
+    show today's products and prices on the cards; the sentences stay as they were written. 50 questions a day, 20 in one chat.
+    When the buyer names quantities, the answer suggests a request. One click puts it into the buyer's own request,
+    which the buyer checks and sends.
+    **Visitors** without an account can use it at `/chat` when `AGENTSHELF_CHAT_VISITORS_ENABLED` is on: 5 questions a day,
+    only suppliers who allow visitors on their Marketplace page (off by default), 5 products per search, no prices or
+    stock. The same browser finds its past chats again for up to 400 days after the last question. After signing in there,
+    they belong to the buyer's account.
 
 Planned after M6 (see `ROADMAP.md`, M7–M10): suppliers from any industry with custom fields,
 photos, videos and locations; one marketplace connector for every listed supplier, with OAuth
@@ -154,7 +165,7 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
 **marketplace**
 - `listing` (one per supplier): status (`DRAFT`, `IN_REVIEW`, `LISTED`, `UNLISTED`, `SUSPENDED`), name,
   website and registration_number (as written, and as last verified by staff), summary, city, country,
-  contact_email, prices_visible, stock_visible, locations_visible, submitted_at, staff_message
+  contact_email, prices_visible, stock_visible, locations_visible, visitors_allowed, submitted_at, staff_message
 - `report`: listing_id, supplier_id and name, product_id and name (empty: about the supplier), buyer_id,
   company and email, reason, details, closed_at
 
@@ -206,6 +217,13 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
   ID. The original is kept privately until processed; deleted and rejected rows are cleaned up by
   a job.
 - `upload_window`: supplier_id, window_start, uploads (the per-minute upload limit)
+
+**chat** (M11)
+- `conversation`: buyer_id or visitor_hash (the hash of a secret in the visitor's cookie), title, last_asked_at
+- `question`: conversation_id, place, text, status (`ANSWERING`, `ANSWERED`, `DECLINED`, `FAILED`), answer, found (product
+  IDs, numbered over the whole conversation), shown (numbers of the products in the answer), suggested and suggested_quantity (the request it suggests), model, tokens, cost_usd
+- `daily_questions`: kind (buyer, visitor or network address), key (an ID or a hash), day, count; deleted after a day.
+  `spending`: kind (month, buyers' day, visitors' month, visitors' day), window_start, amount_usd
 
 **insights**
 - `agent_event`: supplier_id, buyer_agent_id, agent_name, tool, query, category, filters

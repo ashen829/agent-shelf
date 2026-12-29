@@ -65,5 +65,6 @@ export interface ListingResponse {
    * Custom fields that buyers see
    */
   visibleFields: number;
+  visitorsAllowed: boolean;
   website?: (string | null);
 }

@@ -1,7 +1,5 @@
 package com.agentshelf.agentgateway.internal.application;
 
-import com.agentshelf.agentgateway.AgentToolCalled;
-import com.agentshelf.agentgateway.AgentToolCalled.Outcome;
 import com.agentshelf.agentgateway.internal.security.AgentPrincipal.BuyerAssistant;
 import com.agentshelf.identity.CurrentBuyer;
 import com.agentshelf.shared.DomainException;
@@ -9,12 +7,10 @@ import com.agentshelf.shared.NotFoundException;
 import com.agentshelf.shared.TooManyRequestsException;
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.QueryTimeoutException;
 import org.springframework.stereotype.Service;
 
@@ -33,7 +29,7 @@ public class BuyerWebsiteService {
   private final MarketplaceQuoteService quotes;
   private final MarketplaceReportService reports;
   private final AgentCallGate gate;
-  private final ApplicationEventPublisher events;
+  private final MarketplaceLooks looks;
   private final boolean open;
 
   BuyerWebsiteService(
@@ -41,13 +37,13 @@ public class BuyerWebsiteService {
       MarketplaceQuoteService quotes,
       MarketplaceReportService reports,
       AgentCallGate gate,
-      ApplicationEventPublisher events,
+      MarketplaceLooks looks,
       @Value("${agentshelf.marketplace.enabled:false}") boolean open) {
     this.catalog = catalog;
     this.quotes = quotes;
     this.reports = reports;
     this.gate = gate;
-    this.events = events;
+    this.looks = looks;
     this.open = open;
   }
 
@@ -69,11 +65,11 @@ public class BuyerWebsiteService {
   }
 
   public ProductDetail product(CurrentBuyer buyer, String productId) {
-    return call(buyer, me -> looked("get_product", () -> catalog.product(productId)));
+    return call(buyer, me -> looks.count("get_product", () -> catalog.product(productId)));
   }
 
   public PriceResult price(CurrentBuyer buyer, String productId, int quantity) {
-    return call(buyer, me -> looked("get_price", () -> catalog.price(productId, quantity)));
+    return call(buyer, me -> looks.count("get_price", () -> catalog.price(productId, quantity)));
   }
 
   public BasketResult requestQuotes(
@@ -101,31 +97,6 @@ public class BuyerWebsiteService {
       String reason,
       @Nullable String details) {
     call(buyer, me -> reports.report(me, supplierId, productId, reason, details));
-  }
-
-  private interface Read<T> {
-    OfSupplier<T> read();
-  }
-
-  /** The supplier's insights count this like a look by an assistant, without who it was. */
-  private <T> T looked(String tool, Read<T> read) {
-    long started = System.nanoTime();
-    OfSupplier<T> answer = read.read();
-    events.publishEvent(
-        new AgentToolCalled(
-            answer.supplierId(),
-            AgentToolCalled.MARKETPLACE,
-            "Marketplace buyers",
-            tool,
-            null,
-            null,
-            Map.of(),
-            false,
-            null,
-            Outcome.OK,
-            (System.nanoTime() - started) / 1_000_000,
-            Instant.now()));
-    return answer.body();
   }
 
   private <T> T call(CurrentBuyer buyer, Function<BuyerAssistant, T> work) {

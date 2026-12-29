@@ -14,7 +14,9 @@ filled in later. Never put a secret in this file or anywhere else in the reposit
 | An OpenTelemetry provider, for example a Grafana Cloud account | Metrics, traces, logs, alerts | `TELEMETRY_*`, `docs/deployment.md`, step 5 |
 | A heartbeat check, for example healthchecks.io | A warning when backups stop | `BACKUP_HEARTBEAT_URL` |
 | GitHub environments `staging` and `production` | Deploys from CI | `docs/deployment.md`, step 4 |
-| Claude API key | AI cleanup | `AGENTSHELF_CLAUDE_KEY` |
+| Claude API key | AI cleanup, chat | `AGENTSHELF_CLAUDE_KEY` |
+| A spending limit for that key's workspace in the Claude Console, a little above the chat's budget | Chat (M11): the last safety net | Claude Console |
+| The decision to open the chat, first to buyers, then to visitors | Chat (M11) | `CHAT_ENABLED`, `CHAT_VISITORS_ENABLED` |
 | 3–5 pilot suppliers | M8 "Done when" | – |
 | The email address of the first platform admin, one who can invite others | Staff console (M9) | `ADMIN_EMAIL` |
 | Which AI assistants buyers may connect (default: Claude and ChatGPT) | Marketplace (M9) | `OAUTH_CLIENT_HOSTS` |

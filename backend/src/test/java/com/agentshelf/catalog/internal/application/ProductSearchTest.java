@@ -14,6 +14,13 @@ class ProductSearchTest {
   }
 
   @Test
+  void leavesOutFillerWordsUnlessThereIsNothingElse() {
+    assertThat(ProductSearch.words("Rooms with a sea view near Galle"))
+        .containsExactly("%rooms%", "%sea%", "%view%", "%galle%");
+    assertThat(ProductSearch.words("with the")).containsExactly("%with%", "%the%");
+  }
+
+  @Test
   void escapesLikeWildcardsSoTheyMatchThemselves() {
     assertThat(ProductSearch.words("50% a_b c\\d"))
         .containsExactly("%50\\%%", "%a\\_b%", "%c\\\\d%");
@@ -23,9 +30,9 @@ class ProductSearchTest {
   void limitsLengthAndWordCount() {
     assertThatThrownBy(() -> ProductSearch.words("x".repeat(101)))
         .isInstanceOf(DomainException.class);
-    assertThatThrownBy(() -> ProductSearch.words("a b c d e f g h i"))
+    assertThatThrownBy(() -> ProductSearch.words("b c d e f g h i j"))
         .isInstanceOf(DomainException.class)
         .hasMessageContaining("8 words");
-    assertThat(ProductSearch.words("a b c d e f g h")).hasSize(8);
+    assertThat(ProductSearch.words("b c d e f g h i")).hasSize(8);
   }
 }

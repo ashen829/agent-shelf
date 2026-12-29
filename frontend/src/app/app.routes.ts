@@ -24,6 +24,11 @@ const website: Routes = [
     loadComponent: () => import('./features/website/buyers/buyers').then((m) => m.Buyers),
   },
   {
+    path: 'chat',
+    title: 'Find products by chat · AgentShelf',
+    loadComponent: () => import('./features/website/chat/visitor-chat').then((m) => m.VisitorChat),
+  },
+  {
     path: 'how-results-work',
     title: 'How results work · AgentShelf',
     loadComponent: () => import('./features/website/results/results').then((m) => m.Results),
@@ -177,6 +182,11 @@ const app: Routes = [
         title: 'Find products · AgentShelf',
         loadComponent: () =>
           import('./features/buyer/market-search/market-search').then((m) => m.MarketSearch),
+      },
+      {
+        path: 'chat',
+        title: 'Chat · AgentShelf',
+        loadComponent: () => import('./features/chat/chat').then((m) => m.Chat),
       },
       {
         path: 'products/:id',

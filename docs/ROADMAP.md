@@ -253,6 +253,33 @@ Done when:
 - The connector is submitted to at least one AI connector directory.
 - The app runs in production, and the demo video is recorded.
 
+## M11: Chat on the website
+Status: built, off by default (ADR 0034). Left for the owner: the lawyer and switching it on. Decided by the owner on 2026-12-29: open to visitors, with limits.
+
+Scope:
+- A chat page where buyers describe what they need and get products, prices and a suggested quote request, without
+  connecting an assistant. Buyers check and send the request themselves.
+- A few free questions a day for visitors, showing only suppliers who allow it, without prices.
+- A monthly spending limit that holds with many questions at once.
+
+Slices:
+- ~~11a: ADR 0034 and this plan.~~ Done.
+- ~~11b: the `chat` module for signed-in buyers: conversations that are kept, the Claude adapter with its tools, limits,
+  spending.~~ Done, off by default.
+- ~~11c: the chat page with streamed answers, product cards and past chats.~~ Done.
+- ~~11d: a suggested request from the chat goes into the buyer's request.~~ Done.
+- ~~11e: visitors: the suppliers' choice, the visitors' limits, and going on after signing up.~~ Done, off by default.
+- 11f: ~~security review and its fixes, load test with a made-up AI, a test of the spending limit with many questions at
+  once, the legal drafts, and the 40 questions with a script that asks them.~~ Done.
+  With the real Claude 39 of 40 are right, no trick worked, and a question costs $0.0004 on average.
+
+Done when:
+- A visitor finds a product by describing it, signs up, and sends a quote request that the right supplier approves.
+- At least 90% of a written set of 40 questions get a right answer from the real Claude, and no attempt to
+  trick it shows hidden data or a made-up price on a card.
+- The spending limit holds in a test with many questions at once, and the average cost per question is measured.
+- The legal texts that cover the chat are approved.
+
 ## Follow-ups from M0 (planned, not forgotten)
 - ~~Throttle failed dashboard logins~~ (issue #8): done in M6 slice 2a, ADR 0016.
 - ~~Email verification, so sign-up stops revealing registered emails~~: done in M6 slice 2b

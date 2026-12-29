@@ -19,14 +19,14 @@ export function safeReturnUrl(value: string | null | undefined): string {
 /** The same for the staff console: only its own pages, never its login. */
 export function adminReturnUrl(value: string | null | undefined): string {
   const url = safeReturnUrl(value);
-  const page = /^\/admin\/(listings|team|log)(?=$|[/?#])/.test(url);
+  const page = /^\/admin\/(listings|reports|buyers|team|log)(?=$|[/?#])/.test(url);
   return page ? url : '/admin/listings';
 }
 
 /** The same for buyers: only their own pages, never their login. */
 export function buyerReturnUrl(value: string | null | undefined): string {
   const url = safeReturnUrl(value);
-  return /^\/buyer\/(account|connect|search|products|request|quotes)(?=$|[/?#])/.test(url) ||
+  return /^\/buyer\/(account|chat|connect|search|products|request|quotes)(?=$|[/?#])/.test(url) ||
     isOAuthRequest(url)
     ? url
     : '/buyer/account';

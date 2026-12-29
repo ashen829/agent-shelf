@@ -29,6 +29,11 @@ fi
 export AGENTSHELF_ENRICHMENT_ENABLED=true
 export AGENTSHELF_MCP_ENABLED=true
 export AGENTSHELF_MARKETPLACE_ENABLED=true
+# The chat answers with a built-in fake model (E2eChatModel).
+export AGENTSHELF_CHAT_ENABLED=true
+export AGENTSHELF_CHAT_VISITORS_ENABLED=true
+# All tests come from one address, and may be repeated all day.
+export AGENTSHELF_CHAT_NETWORK_QUESTIONS_PER_DAY=1000
 export AGENTSHELF_SITE_COMPANY='Example Company'
 export AGENTSHELF_SITE_CONTACT_EMAIL=help@agentshelf.test
 export AGENTSHELF_SITE_PRIVACY_URL=https://legal.example/privacy

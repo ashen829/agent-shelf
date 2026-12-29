@@ -2,6 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { Basket } from '../../../core/buyer/basket';
 import { BuyerStore } from '../../../core/buyer/buyer-store';
+import { SiteInfo } from '../../../core/site/site-info';
 import { TermsNotice } from '../../../shared/terms-notice/terms-notice';
 import { TopBar } from '../../../shared/top-bar/top-bar';
 
@@ -27,8 +28,10 @@ export class BuyerShell {
 
   protected readonly buyer = this.store.buyer;
   private readonly basket = inject(Basket);
+  private readonly site = inject(SiteInfo).site;
   protected readonly pages = computed(() => [
     { path: '/buyer/search', label: 'Search' },
+    ...(this.site()?.chatOpen ? [{ path: '/buyer/chat', label: 'Chat' }] : []),
     {
       path: '/buyer/request',
       label: this.basket.count() ? `Request (${this.basket.count()})` : 'Request',
@@ -36,6 +39,10 @@ export class BuyerShell {
     { path: '/buyer/quotes', label: 'Quotes' },
     { path: '/buyer/account', label: 'Account' },
   ]);
+
+  constructor() {
+    void inject(SiteInfo).load();
+  }
 
   protected readonly acceptTerms = (version: string) => this.store.acceptTerms(version);
 

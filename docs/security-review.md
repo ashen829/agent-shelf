@@ -80,3 +80,35 @@ would share the login limits (`docs/launch-checklist.md`). Login limits count si
 networks.
 
 **Not covered:** a penetration test, and a real connection from Claude or ChatGPT.
+
+---
+
+# Security review of the chat (M11 slice 11f)
+
+Date: 2026-12-29. Scope: the chat for buyers and visitors (ADR 0034), against the OWASP API Security Top 10 (2023)
+and the OWASP Top 10 for LLM applications. A review of the code, not a penetration test. **Nobody can read, continue or
+delete another person's chat, and a trick in a text can lead to nothing worse than a wrong text.**
+
+| Severity | Finding | Result |
+| --- | --- | --- |
+| High | A question was given back whenever its answer failed. People could make answers fail on purpose and ask without end | **Fixed**: only if the provider never answered |
+| Medium | Limits counted characters, so scripts such as Sinhala could cost more than was set aside, up to the five times higher price of very long prompts | **Fixed**: limits in tokens, counted carefully, and more money set aside |
+| Medium | One person could take every place for answers | **Fixed**: 3 per person, 5 per network address |
+| Medium | A few new buyer accounts could use up the month's money in a day | **Fixed**: a daily limit for buyers too ($2) |
+| Medium | Old answers can name what a supplier hid later | **Accepted**: the reader has seen it already; cards show today's data. The supplier agreement says so |
+| Medium | Retries inside the SDK could double the time limit and hide a call that was paid for | **Fixed**: our own single retry, within the time and counted |
+| Low | Finishing an answer and asking the next one could block each other in the database | **Fixed**: the same order everywhere |
+| Low | The order of search results told visitors what is in stock | **Fixed** |
+| Low | On a shared computer, a visitor's chats go to whoever signs in next | **Accepted**: the page tells visitors to delete them |
+
+| OWASP LLM risk | What protects against it |
+| --- | --- |
+| Prompt injection | The tools only read. Cards, prices and stock come from the database. No buyer's data is in the prompt |
+| Sensitive information | What an audience may not see never reaches the model: for visitors prices, stock and suppliers who don't allow them |
+| Improper output handling | Answers are shown as plain text: no HTML, links or images |
+| Excessive agency | A suggested request does nothing until the buyer adds, checks and sends it |
+| Unbounded consumption | Limits per person, network, chat, answer, day and month. Tested with many questions at once |
+| Misinformation | A notice at the question box, and cards from real data next to the text |
+
+Tricks were also tried against the real Claude: none worked (`docs/chat-evaluation.md`). **Not covered:** a penetration
+test.

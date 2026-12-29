@@ -1,0 +1,200 @@
+:host(.visitor) {
+  // The website is white, not grey.
+  .ask {
+    background: var(--mat-sys-surface);
+  }
+
+  .line {
+    --mat-form-field-filled-container-color: var(--app-page);
+  }
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: var(--app-space-6);
+  align-items: start;
+}
+
+.quiet {
+  color: var(--app-ink-muted);
+  font-size: var(--app-text-sm);
+}
+
+.toggle {
+  display: none;
+}
+
+.past {
+  position: sticky;
+  top: var(--app-space-4);
+  max-height: calc(100vh - var(--app-space-7));
+  overflow-y: auto;
+
+  h2 {
+    margin-bottom: var(--app-space-2);
+    font-size: var(--app-text-md);
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  a {
+    display: block;
+    padding: var(--app-space-2) var(--app-space-3);
+    border-radius: 6px;
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      background: var(--app-neutral-bg);
+    }
+
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+  }
+
+  a[aria-current] {
+    background: var(--app-accent-tint);
+    color: var(--app-accent-ink);
+    font-weight: 500;
+
+    .quiet {
+      color: inherit;
+      font-weight: 400;
+    }
+  }
+
+  .name {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--app-space-3);
+
+  h2 {
+    font-size: var(--app-text-lg);
+    overflow-wrap: anywhere;
+  }
+
+  button {
+    flex: none;
+  }
+}
+
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--app-space-2);
+}
+
+.turns {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    margin: var(--app-space-4) 0 var(--app-space-6);
+  }
+}
+
+.question {
+  width: fit-content;
+  max-width: 80%;
+  margin: 0 0 var(--app-space-4) auto;
+  padding: var(--app-space-2) var(--app-space-4);
+  border-radius: var(--app-radius);
+  background: var(--app-accent-tint);
+  color: var(--app-accent-ink);
+  line-height: 1.5;
+}
+
+.question,
+.writing {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.writing {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.doing {
+  margin: var(--app-space-2) 0 0;
+  color: var(--app-ink-muted);
+}
+
+.ask {
+  position: sticky;
+  bottom: 0;
+  padding: var(--app-space-3) 0;
+  background: var(--app-page);
+}
+
+.line {
+  // White on the grey page, so it is clear where to write.
+  --mat-form-field-filled-container-color: var(--mat-sys-surface);
+
+  display: flex;
+  align-items: flex-end;
+  gap: var(--app-space-3);
+
+  mat-form-field {
+    flex: 1;
+    min-width: 0;
+  }
+
+  button {
+    flex: none;
+    margin-bottom: var(--app-space-2);
+  }
+}
+
+.notice {
+  margin: var(--app-space-2) 0 0;
+  color: var(--app-ink-muted);
+  font-size: var(--app-text-xs);
+  line-height: 1.5;
+}
+
+@media (max-width: 899.98px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--app-space-4);
+  }
+
+  .toggle {
+    display: inline-flex;
+  }
+
+  .past {
+    display: none;
+    position: static;
+    max-height: 50vh;
+    padding: var(--app-space-4);
+    border: 1px solid var(--app-line);
+    border-radius: var(--app-radius);
+    background: var(--mat-sys-surface);
+  }
+
+  .past.open {
+    display: block;
+  }
+
+  .question {
+    max-width: 90%;
+  }
+}

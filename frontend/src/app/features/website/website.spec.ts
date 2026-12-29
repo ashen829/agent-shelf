@@ -43,6 +43,7 @@ describe('Website', () => {
     ['/for-buyers', 'Ask your assistant to find suppliers'],
     ['/how-results-work', 'How results work'],
     ['/contact', 'Contact'],
+    ['/chat', 'Chat'],
   ])('shows %s with one heading, a title and a description', async (path, heading) => {
     const { page } = await open(path);
 
@@ -108,6 +109,15 @@ describe('Website', () => {
 
     expect(page.querySelector('main')?.textContent).toContain('Buyer accounts aren’t open yet');
     expect(page.querySelectorAll('a[href="/buyer/signup"]')).toHaveLength(0);
+  });
+
+  it('leads to the chat only while visitors may use it', async () => {
+    const { page, update } = await open('/for-buyers');
+    expect(page.querySelectorAll('a[href="/chat"]')).toHaveLength(0);
+    await answer(SITE);
+    update();
+
+    expect(page.querySelectorAll('a[href="/chat"]')).toHaveLength(3);
   });
 
   it('tells about an unknown address', async () => {

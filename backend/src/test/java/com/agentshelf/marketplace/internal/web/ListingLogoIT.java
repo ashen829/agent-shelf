@@ -174,7 +174,7 @@ class ListingLogoIT {
             {"name": "Lanka Pipes", "website": "example.com", "registrationNumber": "PV 1",
              "summary": "Pipes.", "city": "Colombo", "country": "LK",
              "contactEmail": "sales@example.com", "pricesVisible": false, "stockVisible": false,
-             "locationsVisible": false, "version": null}
+             "locationsVisible": false, "visitorsAllowed": false, "version": null}
             """);
     long version = json(saved).path("version").asLong();
     assertThat(

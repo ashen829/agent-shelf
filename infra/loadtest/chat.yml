@@ -1,0 +1,14 @@
+# Add-on for the load test of the chat (see docs/load-test.md): a made-up AI that needs 2 seconds per
+# call and costs nothing, and room for many visitors from one address. Local use only.
+services:
+  backend:
+    environment:
+      SPRING_PROFILES_ACTIVE: prod,e2e
+      AGENTSHELF_MARKETPLACE_ENABLED: "true"
+      AGENTSHELF_CHAT_ENABLED: "true"
+      AGENTSHELF_CHAT_VISITORS_ENABLED: "true"
+      AGENTSHELF_CHAT_E2E_STEP_TIME: 2s
+      AGENTSHELF_CHAT_NETWORK_QUESTIONS_PER_DAY: "1000000"
+      AGENTSHELF_CHAT_ANSWERS_PER_NETWORK: "1000"
+      AGENTSHELF_CHAT_VISITORS_DAILY_BUDGET_USD: "1000"
+      AGENTSHELF_CHAT_MONTHLY_BUDGET_USD: "10000"

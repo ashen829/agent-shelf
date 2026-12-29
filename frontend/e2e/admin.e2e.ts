@@ -66,7 +66,12 @@ async function csrf(page: Page): Promise<string> {
 }
 
 /** Search, product, request and quotes on the buyer's pages, on a phone too. */
-async function askOnTheWebsite(buyer: Page, supplierId: string, owner: string): Promise<void> {
+async function askOnTheWebsite(
+  buyer: Page,
+  supplierId: string,
+  owner: string,
+  sku: string,
+): Promise<void> {
   const heading = (name: string) => buyer.getByRole('heading', { name, level: 1 });
   await buyer.goto(`/buyer/search?supplier=${supplierId}`);
   await expect(heading('Find products')).toBeVisible();
@@ -83,12 +88,21 @@ async function askOnTheWebsite(buyer: Page, supplierId: string, owner: string): 
   await buyer.getByRole('button', { name: 'Add to request' }).click();
   await expectNoViolations(buyer);
 
+  // The chat finds it too, and changes the quantity in the request.
+  await buyer.getByRole('link', { name: 'Chat', exact: true }).click();
+  await buyer.getByLabel('Your question').fill(`Please ask for 30 ${sku}`);
+  await buyer.getByRole('button', { name: 'Send' }).click();
+  await expect(buyer.getByRole('heading', { name: 'Suggested request' })).toBeVisible();
+  await expectNoViolations(buyer);
+  await buyer.getByRole('button', { name: 'Add to your request' }).click();
+  await expect(buyer.getByText('This is in your request.')).toBeVisible();
+
   // The request survives a reload.
   await buyer.getByRole('link', { name: 'Request (1)' }).click();
   await expect(heading('Your request')).toBeVisible();
   await buyer.setViewportSize({ width: 360, height: 780 });
   await buyer.reload();
-  await expect(buyer.getByLabel('Quantity of PVC pipe 20 mm')).toHaveValue('20');
+  await expect(buyer.getByLabel('Quantity of PVC pipe 20 mm')).toHaveValue('30');
   await expectNoViolations(buyer);
   await buyer.getByLabel('Your reference').fill('WEB-1');
   await buyer.getByRole('button', { name: 'Ask for quotes' }).click();
@@ -116,10 +130,11 @@ test('staff check a supplier, suspend it, and invite and disable an admin', asyn
   test.setTimeout(180_000);
   const company = `Lanka Pipes ${crypto.randomUUID().slice(0, 8)}`;
   const owner = uniqueEmail();
+  const sku = `PVC-${crypto.randomUUID().slice(0, 8)}`;
   const supplier = await (await browser.newContext()).newPage();
   await signUp(supplier, company, owner);
   await createProduct(supplier, {
-    sku: 'PVC-20',
+    sku,
     name: 'PVC pipe 20 mm',
     price: '185.50',
     stockQty: 10,
@@ -138,6 +153,7 @@ test('staff check a supplier, suspend it, and invite and disable an admin', asyn
       pricesVisible: false,
       stockVisible: false,
       locationsVisible: false,
+      visitorsAllowed: true,
       version: null,
     },
   });
@@ -203,7 +219,19 @@ test('staff check a supplier, suspend it, and invite and disable an admin', asyn
   expect(answered.structuredContent.seller.contactEmail).toBe(owner);
 
   // The same buyer does it on the website, without an assistant.
-  await askOnTheWebsite(buyer, me.supplier.id, owner);
+  await askOnTheWebsite(buyer, me.supplier.id, owner, sku);
+
+  // The supplier allows visitors: they find the product, but no price or stock.
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto('/chat');
+  await visitor.getByLabel('Your question').fill(`Please find ${sku}`);
+  await visitor.getByRole('button', { name: 'Send' }).click();
+  await expect(visitor.getByRole('list', { name: 'Products' })).toContainText('PVC pipe 20 mm');
+  await expect(visitor.getByText('to see prices and stock')).toBeVisible();
+  await visitor.getByLabel('Your question').fill(`Please ask for 5 ${sku}`);
+  await visitor.getByRole('button', { name: 'Send' }).click();
+  await expect(visitor.getByText('To send this, create a free buyer account')).toBeVisible();
+  await expectNoViolations(visitor);
 
   await page.getByRole('button', { name: 'Suspend listing' }).click();
   await page.getByLabel('Reason').fill('Reported by buyers.');

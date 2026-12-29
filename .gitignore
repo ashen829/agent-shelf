@@ -22,3 +22,6 @@ infra/loadtest/keys.txt.tmp
 infra/loadtest/buyers.txt
 infra/loadtest/buyers.txt.tmp
 infra/loadtest/results/
+
+# Answers of the chat evaluation
+infra/chat-eval/results/

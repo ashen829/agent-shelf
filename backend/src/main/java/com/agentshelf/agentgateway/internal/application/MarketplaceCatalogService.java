@@ -1,5 +1,6 @@
 package com.agentshelf.agentgateway.internal.application;
 
+import com.agentshelf.agentgateway.MarketAudience;
 import com.agentshelf.catalog.CatalogSearch;
 import com.agentshelf.catalog.MarketplaceCatalog;
 import com.agentshelf.catalog.MarketplaceProduct;
@@ -13,12 +14,14 @@ import com.agentshelf.rules.PriceCalculator;
 import com.agentshelf.shared.CurrencyCode;
 import com.agentshelf.shared.DomainException;
 import com.agentshelf.shared.Money;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -65,17 +68,37 @@ public class MarketplaceCatalogService {
    */
   @Transactional(readOnly = true)
   public SearchResult search(SearchRequest request) {
+    return search(MarketAudience.BUYER, request);
+  }
+
+  @Transactional(readOnly = true)
+  SearchResult search(MarketAudience audience, SearchRequest request) {
     CatalogSearch query = AgentInputs.search(request);
     String currency = currency(request);
     int page = AgentInputs.page(request.page(), MAX_PAGE);
     int size =
         AgentInputs.size(
             request.size(), AgentCatalogService.DEFAULT_SIZE, AgentCatalogService.MAX_SIZE);
-    Map<UUID, ListedSupplier> listed = listed(request.supplierId());
-    Page<MarketplaceProduct> found = catalog.search(scope(listed), query, currency, page, size);
+    Map<UUID, ListedSupplier> listed = listed(audience, request.supplierId());
+    Page<MarketplaceProduct> found =
+        catalog.search(scope(audience, listed), query, currency, page, size);
 
+    List<ProductHit> hits = hits(listed, found.getContent());
+    return new SearchResult(
+        hits, found.getNumber(), found.getSize(), found.getTotalElements(), found.getTotalPages());
+  }
+
+  /** These products as a search would show them; what the audience may not see is left out. */
+  @Transactional(readOnly = true)
+  List<ProductHit> products(MarketAudience audience, Collection<UUID> ids) {
+    Map<UUID, ListedSupplier> listed = listed(audience, null);
+    return hits(listed, catalog.products(scope(audience, listed), ids));
+  }
+
+  private List<ProductHit> hits(
+      Map<UUID, ListedSupplier> listed, List<MarketplaceProduct> products) {
     Map<UUID, Map<UUID, Money>> bases = new HashMap<>();
-    for (MarketplaceProduct p : found) {
+    for (MarketplaceProduct p : products) {
       Money price = p.price();
       if (price != null) {
         bases.computeIfAbsent(p.supplierId(), s -> new HashMap<>()).put(p.id(), price);
@@ -84,41 +107,43 @@ public class MarketplaceCatalogService {
     Map<UUID, Map<UUID, Money>> from = calculator.fromPricesOfSeveral(bases);
     Map<UUID, String> thumbnails =
         media.thumbnails(
-            found.stream().map(MarketplaceProduct::supplierId).collect(Collectors.toSet()),
-            found.stream().map(MarketplaceProduct::id).toList());
-    List<ProductHit> hits =
-        found.stream()
-            .map(p -> {
-              Money base = p.price();
-              return new ProductHit(
-                  p.id().toString(),
-                  p.sku(),
-                  p.name(),
-                  p.category(),
-                  p.unit(),
-                  base == null ? null : PriceText.of(base),
-                  base == null
-                      ? null
-                      : PriceText.of(
-                          from.getOrDefault(p.supplierId(), Map.of()).getOrDefault(p.id(), base)),
-                  base == null,
-                  p.inStock(),
-                  thumbnails.get(p.id()),
-                  AgentInputs.rounded(p.distanceKm()),
-                  SupplierInfo.of(Objects.requireNonNull(listed.get(p.supplierId()))));
-            })
-            .toList();
-    return new SearchResult(
-        hits, found.getNumber(), found.getSize(), found.getTotalElements(), found.getTotalPages());
+            products.stream().map(MarketplaceProduct::supplierId).collect(Collectors.toSet()),
+            products.stream().map(MarketplaceProduct::id).toList());
+    return products.stream()
+        .map(p -> {
+          Money base = p.price();
+          return new ProductHit(
+              p.id().toString(),
+              p.sku(),
+              p.name(),
+              p.category(),
+              p.unit(),
+              base == null ? null : PriceText.of(base),
+              base == null
+                  ? null
+                  : PriceText.of(
+                      from.getOrDefault(p.supplierId(), Map.of()).getOrDefault(p.id(), base)),
+              base == null,
+              p.inStock(),
+              thumbnails.get(p.id()),
+              AgentInputs.rounded(p.distanceKm()),
+              SupplierInfo.of(Objects.requireNonNull(listed.get(p.supplierId()))));
+        })
+        .toList();
   }
 
   /** The categories of all listed suppliers by name, with the fields an agent can filter by. */
   @Transactional(readOnly = true)
   public CategoryList categories(@Nullable Integer page, @Nullable Integer size) {
+    return categories(MarketAudience.BUYER, page, size);
+  }
+
+  @Transactional(readOnly = true)
+  CategoryList categories(MarketAudience audience, @Nullable Integer page, @Nullable Integer size) {
     return CategoryList.of(
         catalog
             .categories(
-                scope(listed(null)),
+                scope(audience, listed(audience, null)),
                 AgentInputs.page(page, AgentCatalogService.MAX_PAGE),
                 AgentInputs.size(
                     size, AgentCatalogService.MAX_CATEGORIES, AgentCatalogService.MAX_CATEGORIES))
@@ -132,7 +157,12 @@ public class MarketplaceCatalogService {
    */
   @Transactional(readOnly = true)
   public OfSupplier<ProductDetail> product(String productId) {
-    Found found = found(productId);
+    return product(MarketAudience.BUYER, productId);
+  }
+
+  @Transactional(readOnly = true)
+  OfSupplier<ProductDetail> product(MarketAudience audience, String productId) {
+    Found found = found(audience, productId);
     ListedSupplier s = found.supplier();
     return found.answer(
         answers.detail(
@@ -155,7 +185,7 @@ public class MarketplaceCatalogService {
   @Transactional(readOnly = true)
   public OfSupplier<PriceResult> price(String productId, @Nullable Integer quantity) {
     int asked = AgentInputs.quantity(quantity);
-    Found found = found(productId);
+    Found found = found(MarketAudience.BUYER, productId);
     if (!found.supplier().pricesVisible()) {
       throw new DomainException(
           "This supplier gives prices by quote only. Ask for one with request_quote.");
@@ -168,7 +198,7 @@ public class MarketplaceCatalogService {
   @Transactional(readOnly = true)
   public OfSupplier<StockResult> stock(String productId, @Nullable Integer quantity) {
     int asked = AgentInputs.quantity(quantity);
-    Found found = found(productId);
+    Found found = found(MarketAudience.BUYER, productId);
     ProductDetails p = found.product().details();
     return found.answer(StockResult.of(p, asked, found.supplier().stockVisible()));
   }
@@ -179,17 +209,18 @@ public class MarketplaceCatalogService {
     }
   }
 
-  private Found found(String productId) {
+  private Found found(MarketAudience audience, String productId) {
     UUID id = AgentInputs.productId(productId);
     return catalog
         .supplierOf(id)
         .flatMap(marketplace::listed)
+        .flatMap(s -> shownTo(audience, s))
         .flatMap(s -> catalog.product(s.supplierId(), id).map(p -> new Found(s, p)))
         .orElseThrow(ProductNotFoundException::new);
   }
 
   /** The listed suppliers, or only the one asked for. */
-  private Map<UUID, ListedSupplier> listed(@Nullable String supplierId) {
+  private Map<UUID, ListedSupplier> listed(MarketAudience audience, @Nullable String supplierId) {
     List<ListedSupplier> suppliers;
     if (supplierId == null || supplierId.isBlank()) {
       suppliers = marketplace.listed();
@@ -204,15 +235,26 @@ public class MarketplaceCatalogService {
       }
     }
     Map<UUID, ListedSupplier> byId = new LinkedHashMap<>();
-    suppliers.forEach(s -> byId.put(s.supplierId(), s));
+    suppliers.stream()
+        .flatMap(s -> shownTo(audience, s).stream())
+        .forEach(s -> byId.put(s.supplierId(), s));
     return byId;
   }
 
-  private static MarketplaceScope scope(Map<UUID, ListedSupplier> listed) {
+  /** The supplier as this audience sees it, or nothing. */
+  private static Optional<ListedSupplier> shownTo(MarketAudience audience, ListedSupplier s) {
+    return switch (audience) {
+      case BUYER -> Optional.of(s);
+      case VISITOR -> s.visitorsAllowed() ? Optional.of(s.forVisitors()) : Optional.empty();
+    };
+  }
+
+  private static MarketplaceScope scope(MarketAudience audience, Map<UUID, ListedSupplier> listed) {
     return new MarketplaceScope(
         listed.keySet(),
         idsWhere(listed, ListedSupplier::pricesVisible),
-        idsWhere(listed, ListedSupplier::locationsVisible));
+        idsWhere(listed, ListedSupplier::locationsVisible),
+        audience == MarketAudience.BUYER);
   }
 
   private static Set<UUID> idsWhere(

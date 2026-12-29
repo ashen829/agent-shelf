@@ -17,7 +17,8 @@ One deployable backend, split into modules with boundaries enforced by Spring Mo
 | `enrichment` | AI cleanup jobs and suggestions | `SuggestionsReady` event |
 | `rules` | Quantity price tiers, minimum order value, maximum discount, delivery areas, quote validity | `PriceCalculator` |
 | `quotes` | Quote requests and the approval workflow | `QuotesApi` (no events: the digest job polls, ADR 0014) |
-| `agentgateway` | MCP server, buyer agent API keys, rate limits; from M10 also the buyers' website API (ADR 0032) | None (edge module) |
+| `agentgateway` | MCP server, buyer agent API keys, rate limits; from M10 also the buyers' website API (ADR 0032) | `MarketplaceReader` (the marketplace as buyers may see it, for the chat) |
+| `chat` (M11) | The chat on the website: conversations, questions and their cost, limits, the AI that answers (ADR 0034) | None (edge module) |
 | `notifications` | Email to suppliers (quote digest), the `EmailSender` port | `EmailSender` |
 | `insights` | Agent activity and demand gaps | Insight report (listens to events, reads quote counts) |
 | `connect` (M9) | Buyers' AI assistants: OAuth sign-in, consent, tokens (ADR 0028) | Who an access token belongs to |
@@ -27,6 +28,8 @@ One deployable backend, split into modules with boundaries enforced by Spring Mo
 Dependency direction (no cycles):
 - `agentgateway` uses `catalog`, `rules` and `quotes`, from M7 `media` (ADR 0023), and from M9 `connect` and
   `marketplace`: an agent key opens its supplier, a buyer's access token every listed one (ADR 0027).
+- `chat` reads the marketplace only through `agentgateway`'s `MarketplaceReader`, so the chat, the search page and the
+  MCP tools hide the same things.
 - `media` uses `catalog` to check that a product belongs to the supplier. `catalog` never uses
   `media`.
 - `quotes` uses `catalog` and `rules`.
@@ -38,7 +41,7 @@ Dependency direction (no cycles):
   logo.
 - Every module may use `identity` for tenant context and `shared`.
 - Each kind of account reaches only its own endpoints: `/api/v1/admin/**` is for platform admins,
-  `/api/v1/buyer/**` for buyers, the rest of `/api/**` for suppliers' users. Only code that is given a `CurrentAdmin` works across suppliers.
+  `/api/v1/buyer/**` and `/api/v1/chats/**` for buyers, `/api/v1/visitor/chats/**` for anyone while visitors may chat, the rest of `/api/**` for suppliers' users. Only code that is given a `CurrentAdmin` works across suppliers.
 
 ## Inside a module
 ```text
@@ -136,6 +139,25 @@ catalog/
 - Off unless `AGENTSHELF_ENRICHMENT_ENABLED=true` and `AGENTSHELF_CLAUDE_KEY` are set. Tests use
   a fake model and never call the API. The `e2e` profile (browser tests) uses a built-in fake model
   instead of Claude.
+
+### The chat (ADR 0034)
+- `chat` has its own port (`ChatModel`): one call to the model at a time, streamed. The Claude adapter uses the
+  Messages API. `AnswerWriter` runs the loop: at most 5 calls, 10 lookups and 60 seconds for one answer.
+  It tries once more when a call fails before a word was written; the SDK's own retries are off.
+- The tools only read. The model names products by a number the server gave out (`[p3]`); the server takes these marks
+  out of the text and draws the cards from the database, so a made-up product or price can't become a card.
+- Limits are counted in PostgreSQL in one statement each. Before a question is answered, the highest cost it can have
+  is set aside from the month's budget; the real cost replaces it afterwards.
+- `POST /api/v1/chats/questions` answers with server-sent events on the request's own virtual thread. No database
+  connection is held meanwhile. If the reader goes away, the answer is still finished and saved.
+- Past chats are kept until their owner deletes them. Message text is never logged.
+- Visitors have addresses of their own, `/api/v1/visitor/chats`, so a buyer whose session is over is told to log in and
+  never becomes a visitor without noticing. A random secret in an HttpOnly cookie names the visitor; we store only its
+  hash. What they may see is decided in `agentgateway` (`MarketAudience.VISITOR`), not in the chat.
+- Visitors count per browser and per network address, and draw on a day's and a month's budget of their own inside the
+  whole one. They take half of an instance's answers at once at most, and nobody more than a few (`AnswerPlaces`, in
+  memory because it protects that instance).
+- Off unless `AGENTSHELF_CHAT_ENABLED=true`, the marketplace and `AGENTSHELF_CLAUDE_KEY` are set. Tests use fake models.
 
 ## Security
 - Dashboard login with Spring Security. Use httpOnly, secure session cookies with CSRF

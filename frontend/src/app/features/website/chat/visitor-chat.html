@@ -1,0 +1,36 @@
+<div class="page">
+  @if (state() === 'OPEN') {
+    <app-chat [visitor]="true" [chat]="chat()" />
+  } @else {
+    <app-page-header
+      title="Chat"
+      description="Describe what you need. An AI finds it with our suppliers. Nothing is ordered here."
+    />
+    @switch (state()) {
+      @case ('LOADING') {
+        <p>Opening the chat…</p>
+      }
+      @case ('FAILED') {
+        <p class="app-alert" role="alert">The chat could not be opened. Please reload the page.</p>
+      }
+      @case ('CLOSED') {
+        <p>
+          The chat isn’t open yet. You can
+          <a routerLink="/for-buyers">connect your own assistant</a> instead.
+        </p>
+      }
+      @case ('BUYERS_ONLY') {
+        <p>The chat is open to buyers with an account. The account is free.</p>
+        <div class="site-actions">
+          <a mat-flat-button routerLink="/buyer/signup">Create a buyer account</a>
+          <a
+            mat-stroked-button
+            routerLink="/buyer/login"
+            [queryParams]="{ returnUrl: '/buyer/chat' }"
+            >Log in</a
+          >
+        </div>
+      }
+    }
+  }
+</div>

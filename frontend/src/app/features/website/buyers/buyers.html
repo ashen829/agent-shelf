@@ -88,6 +88,9 @@
     <p>
       You can also search and ask for quotes here.
       <a routerLink="/buyer/search">Find products</a> after you log in.
+      @if (site()?.chatForVisitors) {
+        Or <a routerLink="/chat">describe what you need in our chat</a>, without an account.
+      }
     </p>
 
     <p class="note">
