@@ -9,6 +9,8 @@
 
 .quotes {
   display: grid;
+  // A wide table scrolls inside its quote instead of widening it.
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--app-space-2);
   margin: 0;
   padding: 0;
@@ -225,6 +227,7 @@ p.field-error {
 
     .status {
       grid-row: 2;
+      justify-self: start;
     }
   }
 

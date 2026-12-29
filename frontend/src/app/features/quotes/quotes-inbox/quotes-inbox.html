@@ -44,7 +44,9 @@
             <app-status-chip class="status" [tone]="tone(q.status)">{{
               labels[q.status]
             }}</app-status-chip>
-            <span class="total">{{ formatPrice(q.subtotal.amount, q.subtotal.currency) }}</span>
+            <!-- What you approved or offered, once there is that. -->
+            @let total = q.finalSubtotal ?? q.subtotal;
+            <span class="total">{{ formatPrice(total.amount, total.currency) }}</span>
             <span class="meta">
               {{ q.itemCount }} {{ q.itemCount === 1 ? 'line' : 'lines' }} ·
               {{ formatDate(q.createdAt) }}

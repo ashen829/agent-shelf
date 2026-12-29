@@ -188,6 +188,12 @@ async function bargain(supplier: Page, buyer: Page, sku: string): Promise<void> 
   };
   await offer('Make an offer…', '1', '180');
   await expectNoViolations(supplier);
+  // On a phone the table scrolls inside the quote, and nothing is cut off.
+  await supplier.setViewportSize({ width: 360, height: 780 });
+  const card = await supplier.locator('.quote', { has: supplier.locator('.detail') }).boundingBox();
+  expect(card!.x + card!.width).toBeLessThanOrEqual(360);
+  await expectNoViolations(supplier);
+  await supplier.setViewportSize({ width: 1280, height: 720 });
 
   // The buyer looks at it, but the supplier changes it first: only what was seen can be accepted.
   await buyer.reload();

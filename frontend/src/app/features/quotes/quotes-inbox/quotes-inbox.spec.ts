@@ -611,6 +611,7 @@ describe('QuotesInbox', () => {
     await settle();
     expect(element.querySelector('.status')?.textContent).toContain('Waiting for the buyer');
     expect(element.textContent).toContain('Offered total');
+    expect(element.querySelector('.summary .total')?.textContent).toContain('2,160.00');
     expect(button(element, 'Approve…')).toBeUndefined();
     expect(button(element, 'Withdraw offer…')).toBeTruthy();
 
