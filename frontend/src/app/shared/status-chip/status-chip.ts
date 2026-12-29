@@ -1,12 +1,14 @@
 import { Component, input } from '@angular/core';
+import { QuoteResponse } from '../../api/generated/models';
 
 /** What a status means to the supplier, which decides its colour. */
 export type StatusTone = 'waiting' | 'success' | 'danger' | 'neutral';
 
-/** The tone of a quote's status: waiting for the supplier, approved, rejected or expired. */
-export function quoteTone(status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'EXPIRED'): StatusTone {
+/** The tone of a quote's status. Waiting covers both a request and an offer nobody answered. */
+export function quoteTone(status: QuoteResponse['status']): StatusTone {
   switch (status) {
     case 'PENDING':
+    case 'OFFERED':
       return 'waiting';
     case 'APPROVED':
       return 'success';

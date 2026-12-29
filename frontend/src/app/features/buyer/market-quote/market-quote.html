@@ -36,7 +36,17 @@
             The supplier hasn’t answered yet, and gives the prices with the answer.
           }
         }
+        @case ('OFFERED') {
+          The supplier offers this instead, until {{ date(q.expiresAt) }}. If you accept, these
+          quantities and prices are settled. That is not an order yet, and you pay nothing here.
+        }
+        @case ('DECLINED') {
+          You declined this offer. You can ask again.
+        }
         @case ('APPROVED') {
+          @if (q.answeredAt) {
+            You accepted the supplier’s offer.
+          }
           These quantities and prices are the supplier’s offer until {{ date(q.expiresAt) }}.
           Nothing is ordered yet: to order, write to the supplier.
         }
@@ -44,7 +54,11 @@
           The supplier can’t offer this.
         }
         @case ('EXPIRED') {
-          The supplier didn’t answer in time. You can ask again.
+          {{
+            q.decidedAt
+              ? 'The supplier’s offer ran out. You can ask again.'
+              : 'The supplier didn’t answer in time. You can ask again.'
+          }}
         }
       }
     </p>
@@ -72,7 +86,19 @@
         <dd>{{ q.deliveryArea || 'Not given' }}</dd>
       </div>
     </dl>
-    @if (q.status !== 'PENDING') {
+    @if (answerError(); as message) {
+      <p class="app-alert" role="alert">{{ message }}</p>
+    }
+    @if (q.status === 'OFFERED') {
+      <div class="answer">
+        <button mat-flat-button type="button" [disabled]="busy()" (click)="accept(q)">
+          Accept offer
+        </button>
+        <button mat-stroked-button type="button" [disabled]="busy()" (click)="decline(q)">
+          Decline…
+        </button>
+      </div>
+    } @else if (q.status !== 'PENDING') {
       <button
         class="repeat"
         mat-stroked-button
@@ -106,17 +132,30 @@
                 {{ line.name }}<br /><span class="sku">{{ line.sku }}</span>
                 @if (line.unitPrice; as price) {
                   <span class="sku narrow"
-                    >{{ formatPrice(price.amount, price.currency) }} each</span
-                  >
+                    >{{ formatPrice(price.amount, price.currency) }} each
+                    @if (line.askedUnitPrice; as before) {
+                      (was {{ formatPrice(before.amount, before.currency) }})
+                    }
+                  </span>
                 }
               </th>
-              <td class="number">{{ line.quantity }}</td>
+              <td class="number">
+                {{ line.quantity }}
+                @if (line.askedQuantity; as asked) {
+                  <span class="sku asked">you asked for {{ asked }}</span>
+                }
+              </td>
               <td class="number wide">
                 {{
                   line.unitPrice
                     ? formatPrice(line.unitPrice.amount, line.unitPrice.currency)
                     : 'By quote'
                 }}
+                @if (line.askedUnitPrice; as before) {
+                  <span class="sku asked"
+                    >was {{ formatPrice(before.amount, before.currency) }}</span
+                  >
+                }
               </td>
               <td class="number">
                 {{
@@ -139,5 +178,26 @@
         }
       </table>
     </div>
+    @if (q.leftOut.length > 0) {
+      <div class="left-out">
+        <strong>Not in the {{ q.status === 'APPROVED' ? 'approved quote' : 'offer' }}:</strong>
+        <ul>
+          @for (p of q.leftOut; track p.sku) {
+            <li>
+              {{ p.name }} <span class="sku">{{ p.sku }}</span>, you asked for {{ p.quantity }}
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </app-panel>
+
+  <app-panel heading="Messages" class="lines">
+    <app-conversation
+      [quoteId]="q.id"
+      [source]="conversation"
+      [other]="q.supplier?.name ?? 'the supplier'"
+      [open]="q.messagesOpen"
+    />
   </app-panel>
 }

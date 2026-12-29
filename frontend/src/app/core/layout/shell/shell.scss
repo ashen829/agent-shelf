@@ -121,6 +121,15 @@
   flex: 1;
 }
 
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: var(--app-space-2);
+  border-radius: 50%;
+  background: var(--app-waiting);
+}
+
 .badge {
   min-width: 20px;
   padding: 0 6px;

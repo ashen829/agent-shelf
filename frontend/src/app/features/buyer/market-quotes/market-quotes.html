@@ -30,6 +30,12 @@
               <p>
                 {{ q.itemCount }} {{ q.itemCount === 1 ? 'product' : 'products' }} · asked
                 {{ time(q.createdAt) }}
+                @if (q.unreadMessages) {
+                  ·
+                  <strong class="unread">{{
+                    q.unreadMessages === 1 ? '1 new message' : q.unreadMessages + ' new messages'
+                  }}</strong>
+                }
               </p>
             </div>
             <span class="total">

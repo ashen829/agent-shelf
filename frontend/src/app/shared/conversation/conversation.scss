@@ -1,0 +1,64 @@
+:host {
+  display: block;
+}
+
+.message {
+  max-width: 640px;
+  margin: 0 0 var(--app-space-3);
+  padding: var(--app-space-2) var(--app-space-3);
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius);
+
+  &.mine {
+    background: var(--app-page);
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--app-space-2);
+  font-size: var(--app-text-sm);
+  overflow-wrap: anywhere;
+
+  strong {
+    font-weight: 600;
+  }
+
+  time {
+    color: var(--app-ink-muted);
+  }
+}
+
+.text {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.none {
+  margin: 0 0 var(--app-space-3);
+  color: var(--app-ink-muted);
+}
+
+.field {
+  width: 100%;
+  max-width: 640px;
+}
+
+form button {
+  display: block;
+  margin-top: var(--app-space-2);
+}
+
+.app-alert {
+  margin: var(--app-space-3) 0;
+}
+
+.error {
+  color: var(--app-danger);
+}

@@ -61,7 +61,10 @@ const PRODUCT: BuyerProduct = {
 };
 const QUOTE: BuyerQuote = {
   id: 'q1',
+  version: 3,
   reference: 'PO-1',
+  leftOut: [],
+  messagesOpen: false,
   status: 'PENDING',
   deliveryArea: null,
   createdAt: '2026-12-01T08:00:00Z',
@@ -91,7 +94,16 @@ beforeEach(() => {
   TestBed.configureTestingModule({ providers: appTestProviders() });
   http = TestBed.inject(HttpTestingController);
 });
-afterEach(() => http.verify());
+afterEach(() => {
+  answerConversation();
+  http.verify();
+});
+
+/** The conversation on a quote page has its own tests: here it is empty. */
+function answerConversation(): void {
+  http.match((r) => r.url.endsWith('/messages')).forEach((r) => r.flush({ items: [] }));
+  http.match((r) => r.url.endsWith('/seen')).forEach((r) => r.flush(null));
+}
 
 async function signIn(): Promise<void> {
   const done = TestBed.inject(BuyerStore).refresh();
@@ -123,7 +135,7 @@ async function answer(url: string, body: object): Promise<void> {
 
 const shows = (text: string) =>
   vi.waitFor(async () => {
-    await harness.fixture.whenStable();
+    answerConversation();
     harness.detectChanges();
     expect(page.textContent.replace(/\s+/g, ' ')).toContain(text);
   });
@@ -574,6 +586,7 @@ describe('Quotes of a buyer', () => {
           subtotal: null,
           itemCount: 1,
           supplierName: 'Lanka Pipes',
+          unreadMessages: 1,
           createdAt: QUOTE.createdAt,
           expiresAt: QUOTE.expiresAt,
         },
@@ -586,6 +599,7 @@ describe('Quotes of a buyer', () => {
     await shows('Lanka Pipes: PO-1');
     await shows('Price by quote');
     await shows('Waiting for the supplier');
+    await shows('1 new message');
   });
 
   it('shows an approved quote with the offer and the address to order at', async () => {
@@ -647,10 +661,103 @@ describe('Quotes of a buyer', () => {
   it.each([
     ['PENDING', 'gives the prices with the answer'],
     ['REJECTED', 'can’t offer this'],
+    ['DECLINED', 'You declined this offer'],
     ['EXPIRED', 'You can ask again'],
   ])('explains %s', async (status, text) => {
     await open('/buyer/quotes/q1');
     await answer(`${API}/quotes/q1`, { ...QUOTE, status });
     await shows(text);
+  });
+
+  const OFFER: BuyerQuote = {
+    ...QUOTE,
+    status: 'OFFERED',
+    messagesOpen: true,
+    decidedAt: '2026-12-02T08:00:00Z',
+    subtotal: { amount: '18000.0000', currency: 'USD' },
+    supplierMessage: 'Only 100 left',
+    lines: [
+      {
+        ...QUOTE.lines[0],
+        quantity: 100,
+        askedQuantity: 200,
+        unitPrice: { amount: '180.0000', currency: 'USD' },
+        askedUnitPrice: { amount: '170.0000', currency: 'USD' },
+        lineTotal: { amount: '18000.0000', currency: 'USD' },
+      },
+    ],
+    leftOut: [{ sku: 'ELB-20', name: 'Elbow 20 mm', quantity: 4 }],
+  };
+
+  async function openOffer(): Promise<void> {
+    await open('/buyer/quotes/q1');
+    await answer(`${API}/quotes/q1`, OFFER);
+    await shows('The supplier offers this instead');
+  }
+
+  it('shows what an offer changes, and accepts exactly the version shown', async () => {
+    await openOffer();
+    await shows('you asked for 200');
+    await shows('was $170.00');
+    await shows('Not in the offer: Elbow 20 mm');
+    expect(button('Request again')).toBeUndefined();
+
+    button('Accept offer').click();
+    const sent = await vi.waitFor(() => http.expectOne(`${API}/quotes/q1/accept`));
+    expect(sent.request.body).toEqual({ version: 3 });
+    sent.flush({
+      ...OFFER,
+      status: 'APPROVED',
+      answeredAt: '2026-12-02T09:00:00Z',
+      supplierEmail: 'sales@lanka.example',
+    });
+    await shows('You accepted the supplier’s offer');
+    await shows('sales@lanka.example');
+    expect(button('Accept offer')).toBeUndefined();
+  });
+
+  it('loads the new offer when the supplier changed it in the meantime', async () => {
+    await openOffer();
+    button('Accept offer').click();
+    const { body, options } = problem(409, 'Changed.');
+    (await vi.waitFor(() => http.expectOne(`${API}/quotes/q1/accept`))).flush(body, options);
+    await answer(`${API}/quotes/q1`, {
+      ...OFFER,
+      version: 4,
+      subtotal: { amount: '19000.0000', currency: 'USD' },
+    });
+    await shows('The supplier just changed this quote');
+    await shows('$19,000.00');
+  });
+
+  it('declines an offer with a reason, or not at all when cancelled', async () => {
+    await openOffer();
+    const dialog = () => document.querySelector('mat-dialog-container');
+    const inDialog = (label: string) =>
+      [...(dialog()?.querySelectorAll('button') ?? [])].find(
+        (b) => b.textContent?.trim() === label,
+      )!;
+    button('Decline…').click();
+    await vi.waitFor(() => expect(inDialog('Cancel')).toBeTruthy());
+    inDialog('Cancel').click();
+    await vi.waitFor(() => expect(dialog()).toBeNull());
+    http.expectNone(`${API}/quotes/q1/decline`);
+
+    button('Decline…').click();
+    await vi.waitFor(() => expect(inDialog('Decline offer')).toBeTruthy());
+    const text = dialog()!.querySelector('textarea')!;
+    text.value = 'Too dear';
+    text.dispatchEvent(new Event('input'));
+    inDialog('Decline offer').click();
+    const sent = await vi.waitFor(() => http.expectOne(`${API}/quotes/q1/decline`));
+    expect(sent.request.body).toEqual({ version: 3, reason: 'Too dear' });
+    sent.flush({ ...OFFER, status: 'DECLINED', messagesOpen: false });
+    await shows('You declined this offer');
+  });
+
+  it('says that an offer ran out', async () => {
+    await open('/buyer/quotes/q1');
+    await answer(`${API}/quotes/q1`, { ...OFFER, status: 'EXPIRED' });
+    await shows('The supplier’s offer ran out');
   });
 });

@@ -13,6 +13,9 @@ const PENDING: QuoteResponse = {
   agentName: 'Acme buyer',
   pricesHidden: false,
   belowMinimum: false,
+  canOffer: false,
+  messagesOpen: false,
+  unreadMessages: 0,
   status: 'PENDING',
   deliveryArea: 'Colombo',
   notes: 'Please <b>hurry</b>\nThanks',
@@ -70,18 +73,30 @@ describe('QuotesInbox', () => {
   }) =>
     r.method === 'GET' &&
     r.url === '/api/v1/quotes' &&
-    r.params.get('status') === 'PENDING' &&
+    (r.params.get('status') === 'PENDING' || r.params.get('unread') === 'true') &&
     r.params.get('size') === '1';
 
   afterEach(() => {
     http.match(isCount).forEach((r) => r.flush(quotePage([])));
+    http.match((r) => /\/(messages|seen)$/.test(r.url));
     http.verify();
   });
 
   const expectList = () =>
     http.expectOne((r) => r.method === 'GET' && r.url === '/api/v1/quotes' && !isCount(r));
 
+  /** What the conversation of a marketplace quote answers. */
+  let messages: object[] = [];
+  beforeEach(() => (messages = []));
+
   const settle = async () => {
+    for (let i = 0; i < 3; i++) {
+      fixture.detectChanges();
+      await Promise.resolve();
+      http.match((r) => r.url.endsWith('/messages')).forEach((r) => r.flush({ items: messages }));
+      http.match((r) => r.url.endsWith('/seen')).forEach((r) => r.flush(null));
+      await new Promise((done) => setTimeout(done));
+    }
     await fixture.whenStable();
     fixture.detectChanges();
   };
@@ -430,8 +445,8 @@ describe('QuotesInbox', () => {
     await settle();
 
     expect(element.querySelector('.detail')?.textContent).toContain('Your reason');
-    // The menu's count of waiting quotes is asked for again right away.
-    expect(http.match(isCount).length).toBe(1);
+    // The menu's counts (waiting quotes, new messages) are asked for again right away.
+    expect(http.match(isCount).length).toBe(2);
   });
 
   it('rejects with a reason, and needs one', async () => {
@@ -525,5 +540,135 @@ describe('QuotesInbox', () => {
     expect(
       (fixture.nativeElement as HTMLElement).querySelector('[role=alert]')?.textContent,
     ).toContain('Something went wrong');
+  });
+
+  const FROM_BUYER: QuoteResponse = {
+    ...PENDING,
+    canOffer: true,
+    messagesOpen: true,
+    unreadMessages: 2,
+    buyer: {
+      companyName: 'Hotel Blue',
+      contactName: 'Nadia Perera',
+      country: 'LK',
+      email: 'nadia@hotel.example',
+    },
+  };
+
+  async function openRow(quote: QuoteResponse): Promise<HTMLElement> {
+    const element = await render([{ ...quote, items: [] }]);
+    (element.querySelector('.summary') as HTMLButtonElement).click();
+    await expectSoon(`/api/v1/quotes/${quote.id}`, quote);
+    return element;
+  }
+
+  async function expectSoon(url: string, body: object): Promise<TestRequest> {
+    const request = await vi.waitFor(() => {
+      fixture.detectChanges();
+      return http.expectOne((r) => r.url === url);
+    });
+    request.flush(body);
+    await settle();
+    return request;
+  }
+
+  it('sends the buyer an offer with the changed lines', async () => {
+    const element = await openRow(FROM_BUYER);
+    button(element, 'Make an offer…').click();
+    await expectSoon('/api/v1/rules/settings', SETTINGS);
+    expect(element.textContent).toContain('The buyer then accepts or declines it');
+    type(field(element, 'Quantity of PVC-20'), '12');
+    element.querySelector<HTMLInputElement>('[aria-label="Keep ELB-20"]')?.click();
+    await settle();
+
+    button(element, 'Send offer').click();
+
+    const offered: QuoteResponse = {
+      ...FROM_BUYER,
+      version: 1,
+      status: 'OFFERED',
+      decidedAt: '2026-12-05T11:00:00Z',
+      finalSubtotal: money('2160.0000'),
+      supplierMessage: 'Only 12 left',
+      items: [
+        {
+          ...PENDING.items[0],
+          finalQuantity: 12,
+          finalUnitPrice: money('180.0000'),
+          finalLineTotal: money('2160.0000'),
+        },
+        { ...PENDING.items[1], removed: true },
+      ],
+    };
+    const sent = await vi.waitFor(() => http.expectOne(`/api/v1/quotes/${PENDING.id}/offer`));
+    sent.flush(offered);
+    expect(sent.request.body).toEqual({
+      version: 0,
+      lines: [{ productId: PENDING.items[0].productId, quantity: 12, unitPrice: '180' }],
+      message: null,
+    });
+    await vi.waitFor(() => expectList().flush(quotePage([{ ...offered, items: [] }])));
+    await settle();
+    expect(element.querySelector('.status')?.textContent).toContain('Waiting for the buyer');
+    expect(element.textContent).toContain('Offered total');
+    expect(button(element, 'Approve…')).toBeUndefined();
+    expect(button(element, 'Withdraw offer…')).toBeTruthy();
+
+    // A new offer starts from the one it replaces.
+    button(element, 'Change offer…').click();
+    await expectSoon('/api/v1/rules/settings', SETTINGS);
+    expect(field(element, 'Quantity of PVC-20').value).toBe('12');
+    expect(element.querySelector<HTMLInputElement>('[aria-label="Keep ELB-20"]')?.checked).toBe(
+      false,
+    );
+  });
+
+  it('makes no offer on a quote of an agent key, and has no messages there', async () => {
+    const element = await openPending();
+    expect(button(element, 'Make an offer…')).toBeUndefined();
+    expect(element.querySelector('app-conversation')).toBeNull();
+  });
+
+  it('marks new messages in the list until the quote was opened', async () => {
+    messages = [
+      { id: 'm1', author: 'BUYER', text: 'Is it UV proof?', createdAt: PENDING.createdAt },
+    ];
+    const element = await render([{ ...FROM_BUYER, items: [] }]);
+    expect(element.querySelector('.meta')?.textContent).toContain('2 new messages');
+    (element.querySelector('.summary') as HTMLButtonElement).click();
+    await expectSoon(`/api/v1/quotes/${PENDING.id}`, FROM_BUYER);
+
+    expect(element.querySelector('app-conversation')?.textContent).toContain('Is it UV proof?');
+    expect(element.querySelector('.meta')?.textContent).not.toContain('new message');
+  });
+
+  it('filters quotes with new messages', async () => {
+    const element = await render([LISTED]);
+    button(element, 'New messages').click();
+    const request = await vi.waitFor(() => {
+      fixture.detectChanges();
+      return expectList();
+    });
+    expect(request.request.params.get('unread')).toBe('true');
+    expect(request.request.params.has('status')).toBe(false);
+    request.flush(quotePage([]));
+    await settle();
+    expect(element.textContent).toContain('No new messages.');
+  });
+
+  it('shows a linked quote that is not on this page of the list', async () => {
+    fixture = TestBed.createComponent(QuotesInbox);
+    fixture.componentRef.setInput('open', PENDING.id);
+    (
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        return expectList();
+      })
+    ).flush(quotePage([{ ...LISTED, id: 'another' }]));
+    await expectSoon(`/api/v1/quotes/${PENDING.id}`, PENDING);
+
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelectorAll('.quote')).toHaveLength(2);
+    expect(element.querySelector('.quote .detail')).not.toBeNull();
   });
 });

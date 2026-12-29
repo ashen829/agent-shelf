@@ -16,6 +16,7 @@ Version: draft of 2026-12-29. In force from: [date].
 | **Sessions** | To keep you signed in | Until you log out or don't use the site for 8 hours |
 | **Connected assistants:** name, permissions, when last used, tokens (hashes) | To let your AI assistant act for you, and to show you what is connected | Until you end the connection, or 30 days after it was last renewed |
 | **Quotes:** products, amounts, notes, delivery area, the buyer's details | So the supplier can answer | As long as the supplier's account exists |
+| **Messages on quotes:** the text, who wrote it and when, whether it was read | So buyer and supplier can agree on a quote | As long as the quote |
 | **Calls of AI assistants:** tool, search words, result, time | Limits, security, and reports to suppliers about demand. In the marketplace, suppliers see only totals and never who searched | 90 days |
 | **Saved products of buyers:** which ones, their names and when | So you find them again on any device | Until you remove them or your account is deleted |
 | **Chats of buyers:** your questions, the answers, the products they show | To answer, and so you can go back to them on any device | Until you delete the chat or your account is deleted |
@@ -32,7 +33,7 @@ Photos are stored without the data cameras add, such as the place where they wer
 for security and limits.]
 
 ## Who receives data
-- **Suppliers you ask for a quote** get your company, name, country, email address and notes. They are responsible
+- **Suppliers you ask for a quote** get your company, name, country, email address, notes and messages. They are responsible
   for what they do with them.
 - **Buyers** get a supplier's public listing, and with an approved quote its contact address.
 - **Your AI assistant's provider** (for example Anthropic or OpenAI) gets the results your assistant asks for,

@@ -1,0 +1,56 @@
+@if (messages.isLoading() && !messages.hasValue()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading messages" />
+}
+@if (loadError(); as message) {
+  <div class="app-alert" role="alert">
+    <p>{{ message }}</p>
+    <button mat-stroked-button type="button" (click)="messages.reload()">Try again</button>
+  </div>
+} @else if (messages.hasValue()) {
+  <div role="log" aria-label="Messages">
+    @for (m of shown(); track m.id) {
+      <div class="message" [class.mine]="m.author === source().me">
+        <p class="who">
+          <strong>{{ m.author === source().me ? 'You' : other() }}</strong>
+          <time [attr.datetime]="m.createdAt">{{ time(m.createdAt) }}</time>
+        </p>
+        <p class="text">{{ m.text }}</p>
+      </div>
+    } @empty {
+      <p class="none">
+        {{ open() ? 'No messages yet.' : 'There are no messages on this quote.' }}
+      </p>
+    }
+  </div>
+  @if (open()) {
+    <form (submit)="$event.preventDefault(); send()">
+      <mat-form-field class="field">
+        <mat-label>Write to {{ other() }}</mat-label>
+        <textarea
+          matInput
+          rows="2"
+          [value]="text()"
+          [attr.aria-invalid]="tooLong() ? 'true' : null"
+          (input)="text.set($any($event.target).value)"
+        ></textarea>
+        @if (tooLong()) {
+          <mat-hint class="error">Use at most {{ maxLength }} characters.</mat-hint>
+        } @else {
+          <mat-hint>Only the two of you can read this</mat-hint>
+        }
+      </mat-form-field>
+      @if (sendError(); as message) {
+        <p class="app-alert" role="alert">{{ message }}</p>
+      }
+      <button
+        mat-stroked-button
+        type="submit"
+        [disabled]="!text().trim() || tooLong() || sending()"
+      >
+        {{ sending() ? 'Sending…' : 'Send message' }}
+      </button>
+    </form>
+  } @else if (shown().length > 0) {
+    <p class="none">This quote is closed, so nobody can write any more.</p>
+  }
+}
