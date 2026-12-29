@@ -7,6 +7,7 @@ import com.agentshelf.chat.internal.domain.AnswerCost;
 import com.agentshelf.chat.internal.domain.ChatOwner;
 import com.agentshelf.chat.internal.domain.QuestionStatus;
 import com.agentshelf.chat.internal.domain.QuestionText;
+import com.agentshelf.chat.internal.domain.SuggestedItem;
 import com.agentshelf.chat.internal.domain.TokenUsage;
 import com.agentshelf.chat.internal.model.ChatModel;
 import com.agentshelf.chat.internal.model.ChatModel.Exchange;
@@ -35,6 +36,7 @@ import java.util.UUID;
 import java.util.concurrent.Semaphore;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
@@ -197,11 +199,13 @@ public class ChatService {
               written.text(),
               found.added(),
               written.shown(),
+              found.suggested(),
               accepted.at());
       List<UUID> known = new ArrayList<>();
       earlier.forEach(q -> known.addAll(q.found()));
       known.addAll(saved.found());
-      ChatView.Turn turn = turn(saved, known, live(shown(saved, known)), overdue(Instant.now()));
+      ChatView.Turn turn =
+          turn(saved, known, live(mentioned(saved, known)), overdue(Instant.now()));
       return new Answered(
           turn, left(owner, accepted.day()), earlier.size() + 1 >= settings.questionsPerChat());
     } finally {
@@ -284,6 +288,7 @@ public class ChatService {
           written == null ? "" : written.text(),
           found.added(),
           written == null ? List.of() : written.shown(),
+          found.suggested(),
           written == null ? TokenUsage.NONE : written.usage(),
           cost,
           now);
@@ -311,13 +316,19 @@ public class ChatService {
           shown.add(ChatTools.described(product, number));
         }
       }
-      String answer = q.answer();
-      history.add(
-          new Exchange(
-              q.text(),
-              shown.isEmpty()
-                  ? answer
-                  : answer + "\n\nProducts shown (data): " + json.writeValueAsString(shown)));
+      StringBuilder answer = new StringBuilder(q.answer());
+      if (!shown.isEmpty()) {
+        answer.append("\n\nProducts shown (data): ").append(json.writeValueAsString(shown));
+      }
+      if (!q.suggested().isEmpty()) {
+        answer.append("\n\nRequest suggested (data): ");
+        answer.append(
+            json.writeValueAsString(
+                q.suggested().stream()
+                    .map(i -> Map.of("product", "p" + i.product(), "quantity", i.quantity()))
+                    .toList()));
+      }
+      history.add(new Exchange(q.text(), answer.toString()));
     }
     return history;
   }
@@ -327,7 +338,7 @@ public class ChatService {
     List<UUID> shown = new ArrayList<>();
     for (Question q : questions) {
       known.addAll(q.found());
-      shown.addAll(shown(q, known));
+      shown.addAll(mentioned(q, known));
     }
     return live(shown);
   }
@@ -339,14 +350,29 @@ public class ChatService {
             .collect(Collectors.toMap(MarketProduct::id, Function.identity()));
   }
 
-  private static List<UUID> shown(Question q, List<UUID> known) {
-    return q.shown().stream().map(number -> known.get(number - 1)).toList();
+  /** The products the answer shows or suggests, each once. */
+  private static List<UUID> mentioned(Question q, List<UUID> known) {
+    return Stream.concat(q.shown().stream(), q.suggested().stream().map(SuggestedItem::product))
+        .distinct()
+        .map(number -> known.get(number - 1))
+        .toList();
   }
 
   private static ChatView.Turn turn(
       Question q, List<UUID> known, Map<UUID, MarketProduct> products, Instant overdue) {
-    List<UUID> shown = shown(q, known);
-    List<MarketProduct> cards = shown.stream().map(products::get).filter(Objects::nonNull).toList();
+    List<UUID> mentioned = mentioned(q, known);
+    List<MarketProduct> cards =
+        q.shown().stream()
+            .map(number -> products.get(known.get(number - 1)))
+            .filter(Objects::nonNull)
+            .toList();
+    List<ChatView.Suggested> suggested = new ArrayList<>();
+    for (SuggestedItem item : q.suggested()) {
+      MarketProduct product = products.get(known.get(item.product() - 1));
+      if (product != null) {
+        suggested.add(new ChatView.Suggested(product, item.quantity()));
+      }
+    }
     boolean lost = q.status() == QuestionStatus.ANSWERING && q.askedAt().isBefore(overdue);
     return new ChatView.Turn(
         q.id(),
@@ -354,7 +380,8 @@ public class ChatService {
         lost ? QuestionStatus.FAILED : q.status(),
         q.answer(),
         cards,
-        shown.size() - cards.size(),
+        suggested,
+        (int) mentioned.stream().filter(id -> !products.containsKey(id)).count(),
         q.askedAt());
   }
 

@@ -2,6 +2,7 @@ package com.agentshelf.chat.internal.persistence;
 
 import com.agentshelf.chat.internal.domain.ChatOwner;
 import com.agentshelf.chat.internal.domain.QuestionStatus;
+import com.agentshelf.chat.internal.domain.SuggestedItem;
 import com.agentshelf.chat.internal.domain.TokenUsage;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
@@ -14,6 +15,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -35,6 +37,7 @@ public class ChatStore {
       String answer,
       List<UUID> found,
       List<Integer> shown,
+      List<SuggestedItem> suggested,
       Instant askedAt) {}
 
   private final JdbcClient jdbc;
@@ -81,7 +84,9 @@ public class ChatStore {
   public List<Question> questions(UUID conversationId) {
     return jdbc.sql(
             """
-            SELECT id, place, text, status, answer, found, shown, asked_at FROM chat.question
+            SELECT id, place, text, status, answer, found, shown, suggested, suggested_quantity,
+                   asked_at
+            FROM chat.question
             WHERE conversation_id = :id ORDER BY place
             """)
         .param("id", conversationId)
@@ -93,7 +98,8 @@ public class ChatStore {
                 QuestionStatus.valueOf(rs.getString("status")),
                 rs.getString("answer"),
                 Arrays.asList((UUID[]) rs.getArray("found").getArray()),
-                Arrays.asList((Integer[]) rs.getArray("shown").getArray()),
+                integers(rs, "shown"),
+                suggested(integers(rs, "suggested"), integers(rs, "suggested_quantity")),
                 instant(rs, "asked_at")))
         .list();
   }
@@ -141,6 +147,7 @@ public class ChatStore {
       String answer,
       List<UUID> found,
       List<Integer> shown,
+      List<SuggestedItem> suggested,
       TokenUsage usage,
       BigDecimal cost,
       Instant now) {
@@ -148,6 +155,7 @@ public class ChatStore {
             """
             UPDATE chat.question
             SET status = :status, answer = :answer, found = :found, shown = :shown,
+                suggested = :suggested, suggested_quantity = :quantities,
                 input_tokens = :input, output_tokens = :output, cache_read_tokens = :cacheRead,
                 cache_write_tokens = :cacheWrite, cost_usd = :cost, finished_at = :now
             WHERE id = :id AND status = 'ANSWERING'
@@ -157,6 +165,11 @@ public class ChatStore {
         .param("answer", answer)
         .param("found", array("uuid", found))
         .param("shown", array("integer", shown))
+        .param(
+            "suggested", array("integer", suggested.stream().map(SuggestedItem::product).toList()))
+        .param(
+            "quantities",
+            array("integer", suggested.stream().map(SuggestedItem::quantity).toList()))
         .param("input", usage.input())
         .param("output", usage.output())
         .param("cacheRead", usage.cacheRead())
@@ -193,6 +206,16 @@ public class ChatStore {
         rs.getString("title"),
         instant(rs, "created_at"),
         instant(rs, "last_asked_at"));
+  }
+
+  private static List<Integer> integers(ResultSet rs, String column) throws SQLException {
+    return Arrays.asList((Integer[]) rs.getArray(column).getArray());
+  }
+
+  private static List<SuggestedItem> suggested(List<Integer> products, List<Integer> quantities) {
+    return IntStream.range(0, products.size())
+        .mapToObj(i -> new SuggestedItem(products.get(i), quantities.get(i)))
+        .toList();
   }
 
   private static Instant instant(ResultSet rs, String column) throws SQLException {

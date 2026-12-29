@@ -66,6 +66,7 @@ export type { ChatMoney } from './models/chat-money';
 export type { ChatPage } from './models/chat-page';
 export type { ChatProduct } from './models/chat-product';
 export type { ChatQuestionRequest } from './models/chat-question-request';
+export type { ChatRequestItem } from './models/chat-request-item';
 export type { ChatResponse } from './models/chat-response';
 export type { ChatSummary } from './models/chat-summary';
 export type { ChatTurn } from './models/chat-turn';

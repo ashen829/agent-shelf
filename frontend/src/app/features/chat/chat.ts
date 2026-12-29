@@ -40,6 +40,7 @@ const LOOKUPS: Record<NonNullable<ChatEvent['lookup']>, string> = {
   CATEGORIES: 'Looking at the categories…',
   PRODUCT: 'Reading about a product…',
   PRICE: 'Checking a price…',
+  REQUEST: 'Preparing a request…',
 };
 
 interface Live {

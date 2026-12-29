@@ -8484,7 +8484,7 @@
           },
           "lookup" : {
             "type" : [ "string", "null" ],
-            "enum" : [ "PRODUCTS", "CATEGORIES", "PRODUCT", "PRICE" ]
+            "enum" : [ "PRODUCTS", "CATEGORIES", "PRODUCT", "PRICE", "REQUEST" ]
           },
           "questionId" : {
             "type" : [ "string", "null" ],
@@ -8572,6 +8572,9 @@
           "name" : {
             "type" : "string"
           },
+          "sku" : {
+            "type" : "string"
+          },
           "supplierCity" : {
             "type" : [ "string", "null" ]
           },
@@ -8589,7 +8592,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "id", "inStock", "name", "supplierId", "supplierName" ]
+        "required" : [ "id", "inStock", "name", "sku", "supplierId", "supplierName" ]
       },
       "ChatQuestionRequest" : {
         "type" : "object",
@@ -8606,6 +8609,20 @@
           }
         },
         "required" : [ "text" ]
+      },
+      "ChatRequestItem" : {
+        "type" : "object",
+        "description" : "A line of the request the answer suggests. Nothing is sent",
+        "properties" : {
+          "product" : {
+            "$ref" : "#/components/schemas/ChatProduct"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "product", "quantity" ]
       },
       "ChatResponse" : {
         "type" : "object",
@@ -8680,9 +8697,16 @@
           "status" : {
             "type" : "string",
             "enum" : [ "ANSWERING", "ANSWERED", "DECLINED", "FAILED" ]
+          },
+          "suggested" : {
+            "type" : "array",
+            "description" : "A request for quotes to check and send, or empty",
+            "items" : {
+              "$ref" : "#/components/schemas/ChatRequestItem"
+            }
           }
         },
-        "required" : [ "answer", "askedAt", "goneProducts", "id", "products", "question", "status" ]
+        "required" : [ "answer", "askedAt", "goneProducts", "id", "products", "question", "status", "suggested" ]
       },
       "CheckedCompanyResponse" : {
         "type" : "object",

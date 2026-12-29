@@ -46,6 +46,31 @@
     }
   </ul>
 }
+@if (t.suggested.length > 0) {
+  <section class="request" aria-label="Suggested request">
+    <h3>Suggested request</h3>
+    <ul>
+      @for (s of t.suggested; track s.product.id) {
+        <li>
+          <span>{{ s.quantity }}{{ s.product.unit ? ' ' + s.product.unit : ' ×' }}</span>
+          <span>{{ s.product.name }} · {{ s.product.supplierName }}</span>
+        </li>
+      }
+    </ul>
+    <p role="status">
+      @if (added()) {
+        This is in your request. <a routerLink="/buyer/request">Check it and send it</a>
+      } @else if (tooMany()) {
+        Your request has no room for this. <a routerLink="/buyer/request">Send it first</a>
+      } @else {
+        Nothing is sent yet.
+      }
+    </p>
+    @if (!added() && !tooMany()) {
+      <button mat-flat-button type="button" (click)="add()">Add to your request</button>
+    }
+  </section>
+}
 @if (t.goneProducts > 0) {
   <p class="gone">
     {{ t.goneProducts === 1 ? 'One product' : t.goneProducts + ' products' }} from this answer can’t

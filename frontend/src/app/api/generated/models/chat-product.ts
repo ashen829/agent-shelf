@@ -11,6 +11,7 @@ export interface ChatProduct {
   id: string;
   inStock: boolean;
   name: string;
+  sku: string;
   supplierCity?: (string | null);
   supplierId: string;
   supplierName: string;

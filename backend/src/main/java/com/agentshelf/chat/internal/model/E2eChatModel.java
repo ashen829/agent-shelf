@@ -11,14 +11,15 @@ import org.springframework.stereotype.Component;
 
 /**
  * Stand-in for Claude in the browser end-to-end tests and the load test: active only in the {@code
- * e2e} profile, never in staging or production. It searches for the words after "find" and then
- * names the first two products, without any network call.
+ * e2e} profile, never in staging or production. It searches for the words after "find" and names
+ * the first two products, or after "ask for 5" and suggests a request for 5 of the first one,
+ * without any network call.
  */
 @Component
 @Profile("e2e")
 class E2eChatModel implements ChatModel {
 
-  private static final Pattern WANTED = Pattern.compile("(?i)find (.+)");
+  private static final Pattern WANTED = Pattern.compile("(?i)(?:find|ask for (\\d{1,6})) (.+)");
   private static final Pattern PRODUCT = Pattern.compile("\"product\":\"(p\\d+)\"");
   private static final TokenUsage USAGE = new TokenUsage(500, 60, 2_000, 0);
 
@@ -30,22 +31,37 @@ class E2eChatModel implements ChatModel {
   @Override
   public Answering start(
       String instructions, List<ToolSpec> tools, List<Exchange> history, String question) {
+    Matcher wanted = WANTED.matcher(question);
+    if (!wanted.find()) {
+      return (results, mayUseTools, limit, onText) -> {
+        onText.accept("Tell me what to find, for example: find rice.");
+        return new Step(End.DONE, List.of(), USAGE);
+      };
+    }
+    String quantity = wanted.group(1);
+    int[] step = {0};
     return (results, mayUseTools, limit, onText) -> {
-      Matcher wanted = WANTED.matcher(question);
-      if (results.isEmpty()) {
-        if (!wanted.find()) {
-          onText.accept("Tell me what to find, for example: find rice.");
-          return new Step(End.DONE, List.of(), USAGE);
-        }
+      if (step[0]++ == 0) {
         onText.accept("Let me look.");
-        return new Step(
-            End.TOOLS,
-            List.of(new ToolCall("call-1", "search_products", Map.of("query", wanted.group(1)))),
-            USAGE);
+        return uses("search_products", Map.of("query", wanted.group(2)));
       }
-      answer(results.getFirst(), onText);
+      if (step[0] == 2 && quantity != null && results.getFirst().content().contains("\"p1\"")) {
+        return uses(
+            "suggest_request",
+            Map.of(
+                "items", List.of(Map.of("product", "p1", "quantity", Integer.valueOf(quantity)))));
+      }
+      if (step[0] == 3) {
+        onText.accept("Check the request below and send it yourself.");
+      } else {
+        answer(results.getFirst(), onText);
+      }
       return new Step(End.DONE, List.of(), USAGE);
     };
+  }
+
+  private static Step uses(String tool, Map<String, Object> input) {
+    return new Step(End.TOOLS, List.of(new ToolCall("call-1", tool, Map.copyOf(input))), USAGE);
   }
 
   private static void answer(ToolResult result, Consumer<String> onText) {

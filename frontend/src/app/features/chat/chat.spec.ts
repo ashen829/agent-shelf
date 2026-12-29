@@ -6,6 +6,7 @@ import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { of } from 'rxjs';
 import { BuyerResponse, ChatEvent, ChatResponse, ChatTurn } from '../../api/generated/models';
+import { Basket } from '../../core/buyer/basket';
 import { appTestProviders, problem, SITE } from '../../testing/test-setup';
 
 const API = '/api/v1/chats';
@@ -25,6 +26,7 @@ const TURN: ChatTurn = {
   products: [
     {
       id: 'p1',
+      sku: 'PVC-20',
       name: 'PVC pipe 20 mm',
       unit: 'm',
       fromPrice: { amount: '170.0000', currency: 'USD' },
@@ -35,6 +37,7 @@ const TURN: ChatTurn = {
       supplierCity: 'Galle',
     },
   ],
+  suggested: [],
   goneProducts: 1,
   askedAt: '2026-12-01T08:00:00Z',
 };
@@ -45,6 +48,7 @@ let harness: RouterTestingHarness;
 let page: HTMLElement;
 
 beforeEach(() => {
+  sessionStorage.clear();
   TestBed.configureTestingModule({ providers: appTestProviders() });
   http = TestBed.inject(HttpTestingController);
 });
@@ -213,6 +217,33 @@ describe('Chat', () => {
     await vi.waitFor(() => http.expectOne(`${API}/c1`).flush(CHAT), { timeout: 4000 });
     await answer(`${API}/allowance`, { left: 49, perDay: 50 });
     await shows('<b>This one</b> fits.');
+  });
+
+  it('puts a suggested request into the buyer’s own request, without sending it', async () => {
+    await open('/buyer/chat?chat=c1');
+    await answer(`${API}/c1`, {
+      ...CHAT,
+      turns: [{ ...TURN, suggested: [{ product: TURN.products[0], quantity: 200 }] }],
+    });
+    await shows('200 m');
+    expect(text()).toContain('PVC pipe 20 mm · Lanka Pipes');
+    await shows('Nothing is sent yet.');
+
+    button('Add to your request').click();
+    await shows('This is in your request.');
+
+    expect(button('Add to your request')).toBeUndefined();
+    expect(TestBed.inject(Basket).items()).toEqual([
+      {
+        productId: 'p1',
+        name: 'PVC pipe 20 mm',
+        sku: 'PVC-20',
+        unit: 'm',
+        supplierId: 's1',
+        supplierName: 'Lanka Pipes',
+        quantity: 200,
+      },
+    ]);
   });
 
   it('says why there is no answer, and when a chat is full', async () => {

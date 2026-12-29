@@ -5,6 +5,7 @@ import com.agentshelf.agentgateway.MarketProduct;
 import com.agentshelf.agentgateway.MarketProductDetails;
 import com.agentshelf.agentgateway.MarketSearch;
 import com.agentshelf.agentgateway.MarketplaceReader;
+import com.agentshelf.chat.internal.domain.SuggestedItem;
 import com.agentshelf.chat.internal.model.ChatModel.ToolCall;
 import com.agentshelf.chat.internal.model.ChatModel.ToolResult;
 import com.agentshelf.chat.internal.model.ChatModel.ToolSpec;
@@ -12,6 +13,7 @@ import com.agentshelf.rules.PriceCalculator;
 import com.agentshelf.shared.DomainException;
 import com.agentshelf.shared.NotFoundException;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,9 +23,10 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The tools the model may ask for. All of them only read the marketplace. Their input is written by
- * the model, so every value is checked here or by the marketplace; what a product may show is
- * decided there. Products are named by a number, so the model can't make one up.
+ * The tools the model may ask for. They read the marketplace; one shows a suggested request under
+ * the answer, which changes nothing and asks nobody. Their input is written by the model, so every
+ * value is checked here or by the marketplace; what a product may show is decided there. Products
+ * are named by a number, so the model can't make one up.
  */
 @Component
 class ChatTools {
@@ -32,6 +35,7 @@ class ChatTools {
   static final String CATEGORIES = "list_categories";
   static final String PRODUCT = "get_product";
   static final String PRICE = "get_price";
+  static final String SUGGEST = "suggest_request";
 
   /** Products of one search: enough to choose from, and cheap to read. */
   static final int SEARCH_SIZE = 8;
@@ -46,6 +50,9 @@ class ChatTools {
 
   private static final Map<String, Object> PRODUCT_NUMBER =
       Map.of("type", "string", "description", "The product's number, like p3");
+
+  private static final Map<String, Object> QUANTITY =
+      Map.of("type", "integer", "minimum", 1, "maximum", PriceCalculator.MAX_QUANTITY);
 
   static final List<ToolSpec> SPECS =
       List.of(
@@ -92,12 +99,28 @@ class ChatTools {
           new ToolSpec(
               PRICE,
               "What a quantity of one product costs.",
-              ordered(
-                  "product",
-                  PRODUCT_NUMBER,
-                  "quantity",
-                  Map.of("type", "integer", "minimum", 1, "maximum", PriceCalculator.MAX_QUANTITY)),
-              List.of("product", "quantity")));
+              ordered("product", PRODUCT_NUMBER, "quantity", QUANTITY),
+              List.of("product", "quantity")),
+          new ToolSpec(
+              SUGGEST,
+              "Show the buyer a request for quotes under your answer. Nothing is sent: the buyer"
+                  + " checks it and sends it themselves. Calling it again replaces it.",
+              Map.of(
+                  "items",
+                  Map.of(
+                      "type",
+                      "array",
+                      "maxItems",
+                      SuggestedItem.MAX_ITEMS,
+                      "items",
+                      Map.of(
+                          "type",
+                          "object",
+                          "properties",
+                          ordered("product", PRODUCT_NUMBER, "quantity", QUANTITY),
+                          "required",
+                          List.of("product", "quantity")))),
+              List.of("items")));
 
   private final MarketplaceReader marketplace;
   private final JsonMapper json;
@@ -117,6 +140,7 @@ class ChatTools {
             case PRODUCT -> product(found.id(text(call.input(), "product")));
             case PRICE ->
                 marketplace.price(found.id(text(call.input(), "product")), quantity(call.input()));
+            case SUGGEST -> suggest(call.input(), found);
             default -> throw new DomainException("There is no tool with this name.");
           };
       String content = json.writeValueAsString(answer);
@@ -219,6 +243,23 @@ class ChatTools {
     put(described, "supplier", seller == null ? null : seller.name());
     described.put("deliveryAreas", p.deliveryAreas().isEmpty() ? "not limited" : p.deliveryAreas());
     return described;
+  }
+
+  private static Object suggest(Map<String, @Nullable Object> input, FoundProducts found) {
+    if (!(input.get("items") instanceof List<?> given)) {
+      throw new DomainException("items must be a list of products and quantities.");
+    }
+    List<SuggestedItem> items = new ArrayList<>();
+    for (Object entry : given) {
+      if (!(entry instanceof Map<?, ?> raw)) {
+        throw new DomainException("Each item needs a product and a quantity.");
+      }
+      Map<String, @Nullable Object> item = new LinkedHashMap<>();
+      raw.forEach((key, value) -> item.put(String.valueOf(key), value));
+      items.add(new SuggestedItem(found.known(text(item, "product")), quantity(item)));
+    }
+    found.suggest(items);
+    return Map.of("shown", true, "sent", false);
   }
 
   private static void put(Map<String, Object> target, String key, @Nullable Object value) {

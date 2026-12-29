@@ -56,6 +56,7 @@ final class ChatDtos {
 
   record ChatProduct(
       UUID id,
+      String sku,
       String name,
       @Schema(nullable = true) @Nullable String unit,
       @Schema(nullable = true, description = "The lowest unit price; null: by quote only")
@@ -70,6 +71,7 @@ final class ChatDtos {
       MarketProduct.Amount price = p.fromPrice();
       return new ChatProduct(
           p.id(),
+          p.sku(),
           p.name(),
           p.unit(),
           price == null ? null : new Money(price.amount(), price.currency()),
@@ -81,6 +83,9 @@ final class ChatDtos {
     }
   }
 
+  @Schema(description = "A line of the request the answer suggests. Nothing is sent")
+  record ChatRequestItem(ChatProduct product, int quantity) {}
+
   @Schema(description = "A question and its answer")
   record ChatTurn(
       UUID id,
@@ -89,6 +94,8 @@ final class ChatDtos {
       String answer,
       @Schema(description = "The products the answer is about, as they are today")
           List<ChatProduct> products,
+      @Schema(description = "A request for quotes to check and send, or empty")
+          List<ChatRequestItem> suggested,
       @Schema(description = "Products the answer was about that can't be seen any more")
           int goneProducts,
       Instant askedAt) {
@@ -100,6 +107,9 @@ final class ChatDtos {
           t.status(),
           t.answer(),
           t.products().stream().map(ChatProduct::of).toList(),
+          t.suggested().stream()
+              .map(s -> new ChatRequestItem(ChatProduct.of(s.product()), s.quantity()))
+              .toList(),
           t.goneProducts(),
           t.askedAt());
     }
@@ -132,7 +142,8 @@ final class ChatDtos {
     PRODUCTS,
     CATEGORIES,
     PRODUCT,
-    PRICE
+    PRICE,
+    REQUEST
   }
 
   @Schema(description = "One event while an answer is written. Its type says which fields are set")

@@ -42,6 +42,7 @@ class ChatStream implements ChatListener {
           case "list_categories" -> Lookup.CATEGORIES;
           case "get_product" -> Lookup.PRODUCT;
           case "get_price" -> Lookup.PRICE;
+          case "suggest_request" -> Lookup.REQUEST;
           default -> Lookup.PRODUCTS;
         };
     send(ChatEvent.working(lookup));

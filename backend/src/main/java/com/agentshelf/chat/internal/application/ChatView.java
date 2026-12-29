@@ -12,12 +12,16 @@ import java.util.UUID;
  */
 public record ChatView(UUID id, String title, Instant createdAt, List<Turn> turns, boolean full) {
 
+  /** A line of the request the answer suggests. */
+  public record Suggested(MarketProduct product, int quantity) {}
+
   public record Turn(
       UUID id,
       String question,
       QuestionStatus status,
       String answer,
       List<MarketProduct> products,
+      List<Suggested> suggested,
       int goneProducts,
       Instant askedAt) {}
 }

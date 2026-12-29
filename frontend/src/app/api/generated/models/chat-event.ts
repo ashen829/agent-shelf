@@ -9,7 +9,7 @@ import { ChatTurn } from '../models/chat-turn';
 export interface ChatEvent {
   chatId?: (string | null);
   full?: (boolean | null);
-  lookup?: ('PRODUCTS' | 'CATEGORIES' | 'PRODUCT' | 'PRICE' | null);
+  lookup?: ('PRODUCTS' | 'CATEGORIES' | 'PRODUCT' | 'PRICE' | 'REQUEST' | null);
   questionId?: (string | null);
   questionsLeft?: (number | null);
   text?: (string | null);

@@ -99,6 +99,8 @@
     the listed suppliers. The answer appears while it is written, with cards of the products it is about: price, stock
     and supplier come from the server. Past chats are kept until the buyer deletes them and open on every device. They
     show today's prices, and nothing a supplier hid or took down since. 50 questions a day, 20 in one chat.
+    When the buyer names quantities, the answer suggests a request. One click puts it into the buyer's own request,
+    which the buyer checks and sends.
 
 Planned after M6 (see `ROADMAP.md`, M7–M10): suppliers from any industry with custom fields,
 photos, videos and locations; one marketplace connector for every listed supplier, with OAuth
@@ -214,7 +216,7 @@ Every table also has `id` (UUID), `created_at`, `updated_at` and `version`.
 **chat** (M11)
 - `conversation`: buyer_id, title, last_asked_at
 - `question`: conversation_id, place, text, status (`ANSWERING`, `ANSWERED`, `DECLINED`, `FAILED`), answer, found (product
-  IDs, numbered over the whole conversation), shown (numbers of the products in the answer), model, tokens, cost_usd
+  IDs, numbered over the whole conversation), shown (numbers of the products in the answer), suggested and suggested_quantity (the request it suggests), model, tokens, cost_usd
 - `daily_questions`: who, day, count. `spending`: window, amount_usd
 
 **insights**

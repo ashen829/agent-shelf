@@ -285,6 +285,56 @@ class ChatIT {
   }
 
   @Test
+  void suggestsARequestThatTheBuyerSends() {
+    searches(word + " pipe")
+        .uses("suggest_request", request("p1", 200))
+        .says("Check the request below.");
+
+    List<JsonNode> events = ask("", "I need 200 m of pipe");
+
+    JsonNode turn = events.getLast().path("turn");
+    assertThat(turn.at("/suggested/0/product/id").asString()).isEqualTo(pipe);
+    assertThat(turn.at("/suggested/0/product/sku").asString()).isEqualTo("PIPE");
+    assertThat(turn.at("/suggested/0/quantity").asInt()).isEqualTo(200);
+    assertThat(model.results.getLast().getFirst().content()).contains("\"sent\":false");
+    // Nobody was asked for anything.
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT count(*) FROM quotes.quote WHERE supplier_id = ?", Integer.class, openId))
+        .isZero();
+
+    String chat = events.getFirst().path("chatId").asString();
+    model.says("Done.");
+    ask(chat, "Make it 300");
+    assertThat(model.started.get(1).history().getFirst().answer())
+        .contains("Request suggested (data): ", "\"quantity\":200");
+    status(jdbc, openId, "SUSPENDED");
+    JsonNode later = ok(buyer.get(API + "/" + chat)).at("/turns/0");
+    assertThat(later.path("suggested")).isEmpty();
+    assertThat(later.path("goneProducts").asInt()).isEqualTo(1);
+  }
+
+  @Test
+  void aSuggestedRequestIsChecked() {
+    searches(word)
+        .uses("suggest_request", Map.of("items", "p1"))
+        .uses("suggest_request", request("p7", 5))
+        .uses("suggest_request", request("p1", 0))
+        .says("I could not.");
+
+    JsonNode turn = ask("", "Ask everybody for everything").getLast().path("turn");
+
+    assertThat(turn.path("suggested")).isEmpty();
+    assertThat(model.results.stream().skip(2).flatMap(List::stream))
+        .hasSize(3)
+        .allMatch(ToolResult::failed);
+  }
+
+  private static Map<String, Object> request(String product, int quantity) {
+    return Map.of("items", List.of(Map.of("product", product, "quantity", quantity)));
+  }
+
+  @Test
   void aModelThatNeverStopsIsStopped() {
     for (int i = 0; i < 5; i++) {
       model.uses("list_categories", Map.of(), "Looking.");
