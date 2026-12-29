@@ -14,7 +14,7 @@ class ColumnMappingTest {
       @Nullable Integer lat,
       @Nullable Integer lng,
       @Nullable Integer coordinates) {
-    return new ColumnMapping(0, 1, null, null, null, 2, null, name, lat, lng, coordinates);
+    return new ColumnMapping(0, 1, null, null, null, 2, null, null, name, lat, lng, coordinates);
   }
 
   @Test
@@ -41,5 +41,12 @@ class ColumnMappingTest {
         .hasMessageContaining("doesn't exist");
     assertThatThrownBy(() -> withLocation(3, 3, 4, null).validate(6))
         .hasMessageContaining("only be used for one field");
+  }
+
+  @Test
+  void theMinimumOrderColumnIsCheckedLikeTheOthers() {
+    ColumnMapping shared =
+        new ColumnMapping(0, 1, null, null, null, 2, null, 2, null, null, null, null);
+    assertThatThrownBy(() -> shared.validate(6)).hasMessageContaining("only be used for one field");
   }
 }

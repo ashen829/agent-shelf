@@ -76,8 +76,11 @@ async function askOnTheWebsite(
   await buyer.goto(`/buyer/search?supplier=${supplierId}`);
   await expect(heading('Find products')).toBeVisible();
   await expectNoViolations(buyer);
-  await buyer.getByLabel('What do you need?').fill('pvc');
-  await buyer.getByRole('button', { name: 'Search', exact: true }).click();
+  await buyer.getByLabel('What do you need?').pressSequentially('pvc pipe 20 m');
+  await expect(buyer.getByRole('option', { name: 'PVC pipe 20 mm' })).toBeVisible();
+  await expectNoViolations(buyer);
+  await buyer.getByLabel('What do you need?').press('Enter');
+  await expect(buyer.getByRole('option')).toHaveCount(0);
   await expect(buyer.getByText('Price by quote')).toBeVisible();
   await expectNoViolations(buyer);
   await buyer.getByRole('link', { name: 'PVC pipe 20 mm' }).click();
@@ -93,6 +96,12 @@ async function askOnTheWebsite(
   await expect(buyer.getByText('Price by quote')).toBeVisible();
   await expectNoViolations(buyer);
   await buyer.getByRole('link', { name: 'PVC pipe 20 mm' }).click();
+  // Less than the supplier sells at a time can't be asked for.
+  await expect(buyer.getByText('Minimum order: 10')).toBeVisible();
+  await expect(buyer.getByLabel('Quantity')).toHaveValue('10');
+  await buyer.getByLabel('Quantity').fill('9');
+  await buyer.getByRole('button', { name: 'Add to request' }).click();
+  await expect(buyer.getByText('Enter a whole number from 10')).toBeVisible();
   await buyer.getByLabel('Quantity').fill('20');
   await buyer.getByRole('button', { name: 'Add to request' }).click();
   await expectNoViolations(buyer);
@@ -158,13 +167,24 @@ async function lookAround(
   sku: string,
 ): Promise<string> {
   await visitor.goto('/');
-  await visitor.getByRole('searchbox', { name: 'Search products' }).fill(`${company} ${sku}`);
+  await visitor.getByRole('combobox', { name: 'Search products' }).fill(`${company} ${sku}`);
   await visitor.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(visitor).toHaveURL(/\/shop\?q=/);
   await expect(visitor.getByRole('heading', { name: 'No products match' })).toBeVisible();
   await expectNoViolations(visitor);
 
-  await visitor.getByRole('searchbox', { name: 'Search products' }).fill(sku);
+  // Names are offered while typing, and the keyboard can choose one.
+  const box = visitor.getByRole('combobox', { name: 'Search products' });
+  await box.fill('');
+  await box.pressSequentially('pvc pipe 20 m');
+  await expect(visitor.getByRole('option', { name: 'PVC pipe 20 mm' })).toBeVisible();
+  await expectNoViolations(visitor);
+  await box.press('ArrowDown');
+  await box.press('Enter');
+  await expect(visitor).toHaveURL(/\/shop\?(q|category)=/);
+  await expect(visitor.getByRole('option')).toHaveCount(0);
+
+  await box.fill(sku);
   await visitor.keyboard.press('Enter');
   await expect(visitor.getByText('1 product', { exact: true })).toBeVisible();
   await expect(visitor.getByText('Price by quote')).toBeVisible();
@@ -223,6 +243,7 @@ test('staff check a supplier, suspend it, and invite and disable an admin', asyn
     name: 'PVC pipe 20 mm',
     price: '185.50',
     stockQty: 10,
+    minOrderQty: 10,
   });
   const headers = { 'X-XSRF-TOKEN': await csrf(supplier) };
   const saved = await supplier.request.put('/api/v1/listing', {

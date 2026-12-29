@@ -14,6 +14,11 @@ export interface ChatProduct {
    * Null: only signed-in buyers are told
    */
   inStock?: (boolean | null);
+
+  /**
+   * The smallest quantity sold; null: no minimum
+   */
+  minOrderQty?: (number | null);
   name: string;
   sku: string;
   supplierCity?: (string | null);

@@ -196,6 +196,13 @@
           </dd>
           <dt>Order total</dt>
           <dd>{{ formatPrice(r.subtotal.amount, r.subtotal.currency) }}</dd>
+          @if (line.minimumQuantity) {
+            <dt>Minimum quantity</dt>
+            <dd [class.problem]="!line.meetsMinimumQuantity">
+              {{ line.meetsMinimumQuantity ? 'Met' : 'Below' }} the product’s minimum of
+              {{ line.minimumQuantity }}
+            </dd>
+          }
           <dt>Minimum order</dt>
           <dd [class.problem]="!r.meetsMinimum">
             @if (r.minimumOrder) {

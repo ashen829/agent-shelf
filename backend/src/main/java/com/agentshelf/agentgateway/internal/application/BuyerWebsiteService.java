@@ -1,6 +1,8 @@
 package com.agentshelf.agentgateway.internal.application;
 
+import com.agentshelf.agentgateway.MarketAudience;
 import com.agentshelf.agentgateway.internal.security.AgentPrincipal.BuyerAssistant;
+import com.agentshelf.catalog.SearchSuggestions;
 import com.agentshelf.identity.CurrentBuyer;
 import com.agentshelf.shared.DomainException;
 import com.agentshelf.shared.NotFoundException;
@@ -61,6 +63,22 @@ public class BuyerWebsiteService {
           } catch (QueryTimeoutException e) {
             throw new DomainException(
                 "That search takes too long. Use more words, a category or one supplier.");
+          }
+        });
+  }
+
+  /** Names that continue what the buyer is typing. */
+  public SearchSuggestions suggest(
+      CurrentBuyer buyer, @Nullable String typed, @Nullable String supplierId) {
+    return call(
+        buyer,
+        me -> gate.admitSuggestion(buyer.buyerId().toString(), Instant.now()),
+        me -> {
+          try {
+            return catalog.suggest(MarketAudience.BUYER, typed, supplierId);
+          } catch (QueryTimeoutException e) {
+            // Only a help while typing: the search itself still works.
+            return SearchSuggestions.NONE;
           }
         });
   }
@@ -139,11 +157,18 @@ public class BuyerWebsiteService {
   }
 
   private <T> T call(CurrentBuyer buyer, Function<BuyerAssistant, T> work) {
+    return call(buyer, me -> gate.admit(me, Instant.now()), work);
+  }
+
+  private <T> T call(
+      CurrentBuyer buyer,
+      Function<BuyerAssistant, AgentCallGate.Decision> admission,
+      Function<BuyerAssistant, T> work) {
     if (!open) {
       throw new NotFoundException("The marketplace is not open yet.");
     }
     BuyerAssistant me = new BuyerAssistant(buyer.buyerId(), NAME, buyer, Set.of());
-    AgentCallGate.Decision decision = gate.admit(me, Instant.now());
+    AgentCallGate.Decision decision = admission.apply(me);
     if (!decision.allowed()) {
       throw new TooManyRequestsException(
           "That was a lot at once. Wait a moment, then try again.", decision.retryAfterSeconds());

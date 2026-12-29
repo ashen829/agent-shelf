@@ -91,6 +91,7 @@ public class WebsiteReadService {
                     q.minQuantity(), Objects.requireNonNull(amount(q.unitPrice()))))
             .toList(),
         audience == MarketAudience.VISITOR ? null : p.inStock(),
+        p.minOrderQty(),
         p.fields().stream()
             .map(f -> new MarketProductDetails.Field(f.label(), f.unit(), f.value()))
             .toList(),
@@ -129,6 +130,7 @@ public class WebsiteReadService {
         p.unit(),
         amount(p.fromPrice()),
         audience == MarketAudience.VISITOR ? null : p.inStock(),
+        p.minOrderQty(),
         p.thumbnailUrl(),
         p.distanceKm(),
         seller(Objects.requireNonNull(p.supplier())));

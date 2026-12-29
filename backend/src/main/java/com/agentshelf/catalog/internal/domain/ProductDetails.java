@@ -15,10 +15,14 @@ public record ProductDetails(
     @Nullable String category,
     @Nullable String unit,
     Money price,
-    int stockQty) {
+    int stockQty,
+    @Nullable Integer minOrderQty) {
 
   /** Letters and digits, then also . _ / - ; no spaces. Compared ignoring case. */
   public static final Pattern SKU = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._/-]{0,63}");
+
+  /** As much as one order line can ask for, so a product with a minimum can always be ordered. */
+  public static final int MAX_MIN_ORDER_QTY = 10_000_000;
 
   public ProductDetails {
     sku = sku.strip();
@@ -39,11 +43,18 @@ public record ProductDetails(
         "Category must be at most 100 characters.");
     require(unit == null || unit.length() <= 30, "unit", "Unit must be at most 30 characters.");
     require(stockQty >= 0, "stockQty", "Stock can't be negative.");
+    require(
+        minOrderQty == null || (minOrderQty >= 1 && minOrderQty <= MAX_MIN_ORDER_QTY),
+        "minOrderQty",
+        "The minimum order must be a whole number between 1 and " + MAX_MIN_ORDER_QTY + ".");
+    // Everything can be ordered from 1, so that is no minimum.
+    minOrderQty = minOrderQty != null && minOrderQty == 1 ? null : minOrderQty;
   }
 
   /** The same details in the category the server resolved, written with its stored name. */
   public ProductDetails withCategory(@Nullable String categoryName) {
-    return new ProductDetails(sku, name, description, categoryName, unit, price, stockQty);
+    return new ProductDetails(
+        sku, name, description, categoryName, unit, price, stockQty, minOrderQty);
   }
 
   private static @Nullable String blankToNull(@Nullable String value) {

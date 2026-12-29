@@ -80,6 +80,9 @@
             </tbody>
           </table>
         }
+        @if (p.minOrderQty) {
+          <p>Minimum order: {{ p.minOrderQty }}{{ p.unit ? ' ' + p.unit : '' }}</p>
+        }
         @if (p.inStock === true) {
           <app-status-chip tone="success">In stock</app-status-chip>
         } @else if (p.inStock === false) {

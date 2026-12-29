@@ -88,6 +88,10 @@ agentshelf:
     enabled: ${AGENTSHELF_STOREFRONT_ENABLED:false}
     limit-per-minute: ${AGENTSHELF_STOREFRONT_LIMIT_PER_MINUTE:240}
     limit-per-day: ${AGENTSHELF_STOREFRONT_LIMIT_PER_DAY:10000}
+  suggestions:
+    # Suggestions while someone types a search, per network address or signed-in buyer (ADR 0037).
+    limit-per-minute: ${AGENTSHELF_SUGGESTIONS_LIMIT_PER_MINUTE:300}
+    limit-per-day: ${AGENTSHELF_SUGGESTIONS_LIMIT_PER_DAY:10000}
   connect:
     # Hosts whose assistants buyers may connect (ADR 0028). An assistant is described by a document
     # at an address on one of these hosts; no other address is ever fetched.

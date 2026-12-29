@@ -340,6 +340,19 @@ public class QuoteService {
   private void refuseIfNotAcceptable(
       UUID supplierId, OrderQuote priced, @Nullable String area, boolean pricesHidden) {
     List<String> reasons = new java.util.ArrayList<>();
+    for (OrderLineQuote line : priced.lines()) {
+      if (!line.meetsMinimum()) {
+        // The SKU and not the name: assistants read this, and a name can hold any text.
+        reasons.add(
+            "The minimum order of "
+                + line.sku()
+                + " is "
+                + line.minimumQuantity()
+                + " (asked for "
+                + line.price().quantity()
+                + ").");
+      }
+    }
     Money minimum = priced.minimumOrder();
     // With hidden prices only the supplier learns it, on the quote: trying quantities until the
     // answer changes would give the price.

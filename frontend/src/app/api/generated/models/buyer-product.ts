@@ -24,6 +24,11 @@ export interface BuyerProduct {
   id: string;
   inStock: boolean;
   location?: (string | null);
+
+  /**
+   * The smallest quantity sold; null: no minimum
+   */
+  minOrderQty?: (number | null);
   name: string;
   photos: Array<BuyerPhoto>;
   quantityPrices: Array<BuyerQuantityPrice>;

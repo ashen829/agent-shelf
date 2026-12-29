@@ -28,7 +28,8 @@ class FlagRulesTest {
         sku,
         category,
         unit,
-        new Money(new BigDecimal(amount), new CurrencyCode("LKR")));
+        new Money(new BigDecimal(amount), new CurrencyCode("LKR")),
+        null);
   }
 
   private static List<ProductPrice> group(

@@ -21,6 +21,7 @@ import com.agentshelf.marketplace.SavedProducts;
 import com.agentshelf.rules.PriceCalculator;
 import com.agentshelf.shared.ProblemResponses;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -115,6 +116,19 @@ class BuyerMarketplaceController {
                 supplierId == null ? null : supplierId.toString(),
                 page,
                 null)));
+  }
+
+  @Operation(
+      operationId = "suggestInMarketplace",
+      summary = "Names that continue what the buyer types; none before the second letter")
+  @ApiResponse(responseCode = "200", description = "A few categories and product names, or none")
+  @GetMapping("/suggestions")
+  SuggestionsResponse suggest(
+      @RequestParam(required = false) @Nullable String q,
+      @Parameter(description = "Only names of this supplier") @RequestParam(required = false)
+          @Nullable UUID supplierId) {
+    return SuggestionsResponse.of(
+        marketplace.suggest(buyer(), q, supplierId == null ? null : supplierId.toString()));
   }
 
   @Operation(operationId = "listMarketplaceCategories", summary = "Categories to search in")

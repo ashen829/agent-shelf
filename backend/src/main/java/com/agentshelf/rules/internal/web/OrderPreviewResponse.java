@@ -30,7 +30,10 @@ record OrderPreviewResponse(
       MoneyResponse unitPrice,
       MoneyResponse total,
       @Schema(nullable = true) @Nullable Integer tierMinQuantity,
-      boolean limitedByMaxDiscount) {}
+      boolean limitedByMaxDiscount,
+      @Schema(nullable = true, description = "The smallest quantity sold; null: no minimum")
+          @Nullable Integer minimumQuantity,
+      boolean meetsMinimumQuantity) {}
 
   static OrderPreviewResponse from(OrderQuote quote) {
     return new OrderPreviewResponse(
@@ -52,6 +55,8 @@ record OrderPreviewResponse(
         MoneyResponse.from(line.price().unitPrice()),
         MoneyResponse.from(line.price().total()),
         line.price().tierMinQuantity(),
-        line.price().limitedByMaxDiscount());
+        line.price().limitedByMaxDiscount(),
+        line.minimumQuantity(),
+        line.meetsMinimum());
   }
 }

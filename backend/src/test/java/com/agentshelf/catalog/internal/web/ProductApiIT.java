@@ -150,4 +150,32 @@ class ProductApiIT {
     assertThat(anonymous.get("/api/v1/products").statusCode()).isEqualTo(401);
     assertThat(anonymous.post("/api/v1/products", product("X", "1")).statusCode()).isEqualTo(401);
   }
+
+  private static String withMinimum(String minimum, String version) {
+    return """
+    {"sku": "PVC-20", "name": "PVC pipe", "price": "4.50", "stockQty": 5, "minOrderQty": %s,
+     "version": %s}
+    """
+        .formatted(minimum, version);
+  }
+
+  @Test
+  void aProductCanHaveAMinimumOrderAndLoseItAgain() {
+    JsonNode created = json(supplier.post("/api/v1/products", withMinimum("50", "null")));
+    String path = "/api/v1/products/" + created.path("id").asString();
+
+    assertThat(created.path("minOrderQty").asInt()).isEqualTo(50);
+    assertThat(json(supplier.get(path)).path("minOrderQty").asInt()).isEqualTo(50);
+    HttpResponse<String> cleared =
+        supplier.put(path, withMinimum("null", created.path("version").asString()));
+    assertThat(cleared.statusCode()).as(cleared.body()).isEqualTo(200);
+    assertThat(json(cleared).path("minOrderQty").isNull()).isTrue();
+
+    for (String wrong : new String[] {"0", "-1", "10000001"}) {
+      HttpResponse<String> refused = supplier.post("/api/v1/products", withMinimum(wrong, "null"));
+      assertThat(refused.statusCode()).as(wrong).isEqualTo(400);
+      assertThat(json(refused).path("errors").get(0).path("field").asString())
+          .isEqualTo("minOrderQty");
+    }
+  }
 }

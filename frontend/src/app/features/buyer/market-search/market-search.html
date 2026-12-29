@@ -12,7 +12,22 @@
   >
     <mat-form-field class="words" subscriptSizing="dynamic">
       <mat-label>What do you need?</mat-label>
-      <input #box matInput type="search" autocomplete="off" maxlength="200" [value]="q()" />
+      <input
+        #box
+        matInput
+        type="search"
+        autocomplete="off"
+        maxlength="100"
+        [value]="q()"
+        [matAutocomplete]="suggestions.panel()"
+        (input)="suggestions.typed(box.value)"
+      />
+      <app-search-suggestions
+        #suggestions
+        [load]="suggest"
+        (words)="find($event)"
+        (category)="look($event)"
+      />
       <mat-hint>For example: PVC pipe 20 mm</mat-hint>
     </mat-form-field>
     <mat-form-field subscriptSizing="dynamic">

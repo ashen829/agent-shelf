@@ -111,6 +111,8 @@ export type { SaveProduct$Params as SaveProduct$Params } from './fn/buyer-market
 export { saveProduct as saveProduct } from './fn/buyer-marketplace/save-product';
 export type { RemoveSavedProduct$Params as RemoveSavedProduct$Params } from './fn/buyer-marketplace/remove-saved-product';
 export { removeSavedProduct as removeSavedProduct } from './fn/buyer-marketplace/remove-saved-product';
+export type { SuggestInMarketplace$Params as SuggestInMarketplace$Params } from './fn/buyer-marketplace/suggest-in-marketplace';
+export { suggestInMarketplace as suggestInMarketplace } from './fn/buyer-marketplace/suggest-in-marketplace';
 export type { ListCategories$Params as ListCategories$Params } from './fn/categories/list-categories';
 export { listCategories as listCategories } from './fn/categories/list-categories';
 export type { CreateCategory$Params as CreateCategory$Params } from './fn/categories/create-category';
@@ -261,6 +263,8 @@ export type { GetShopProduct$Params as GetShopProduct$Params } from './fn/shop/g
 export { getShopProduct as getShopProduct } from './fn/shop/get-shop-product';
 export type { ListSimilarShopProducts$Params as ListSimilarShopProducts$Params } from './fn/shop/list-similar-shop-products';
 export { listSimilarShopProducts as listSimilarShopProducts } from './fn/shop/list-similar-shop-products';
+export type { SuggestInShop$Params as SuggestInShop$Params } from './fn/shop/suggest-in-shop';
+export { suggestInShop as suggestInShop } from './fn/shop/suggest-in-shop';
 export type { ListShopSuppliers$Params as ListShopSuppliers$Params } from './fn/shop/list-shop-suppliers';
 export { listShopSuppliers as listShopSuppliers } from './fn/shop/list-shop-suppliers';
 export type { GetShopSupplier$Params as GetShopSupplier$Params } from './fn/shop/get-shop-supplier';

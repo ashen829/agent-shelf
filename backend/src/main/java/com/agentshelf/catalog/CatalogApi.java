@@ -197,9 +197,7 @@ public class CatalogApi {
    */
   @Transactional(readOnly = true)
   public Optional<ProductPrice> productPrice(UUID supplierId, UUID productId) {
-    return products
-        .findByIdAndSupplierId(productId, supplierId)
-        .map(p -> new ProductPrice(p.id(), p.sku(), p.category(), p.unit(), p.price()));
+    return products.findByIdAndSupplierId(productId, supplierId).map(CatalogApi::price);
   }
 
   /** One of the supplier's active products with its price; empty if archived or not theirs. */
@@ -208,7 +206,7 @@ public class CatalogApi {
     return products
         .findByIdAndSupplierId(productId, supplierId)
         .filter(Product::isActive)
-        .map(p -> new ProductPrice(p.id(), p.sku(), p.category(), p.unit(), p.price()));
+        .map(CatalogApi::price);
   }
 
   /** One of the supplier's active products in full; empty if archived or not theirs. */
@@ -253,7 +251,7 @@ public class CatalogApi {
     return products
         .findBySupplierIdAndStatusOrderBySkuAsc(supplierId, ProductStatus.ACTIVE, Limit.of(limit))
         .stream()
-        .map(p -> new ProductPrice(p.id(), p.sku(), p.category(), p.unit(), p.price()))
+        .map(CatalogApi::price)
         .toList();
   }
 
@@ -307,7 +305,12 @@ public class CatalogApi {
         p.category(),
         p.unit(),
         p.price(),
-        p.stockQty());
+        p.stockQty(),
+        p.minOrderQty());
+  }
+
+  private static ProductPrice price(Product p) {
+    return new ProductPrice(p.id(), p.sku(), p.category(), p.unit(), p.price(), p.minOrderQty());
   }
 
   private Map<UUID, List<FieldDefinition>> templates(UUID supplierId, List<Product> found) {
@@ -348,6 +351,14 @@ public class CatalogApi {
 
   private static ProductSummary summary(Product p, @Nullable Double distanceKm) {
     return new ProductSummary(
-        p.id(), p.sku(), p.name(), p.category(), p.unit(), p.price(), p.stockQty() > 0, distanceKm);
+        p.id(),
+        p.sku(),
+        p.name(),
+        p.category(),
+        p.unit(),
+        p.price(),
+        p.stockQty() > 0,
+        p.minOrderQty(),
+        distanceKm);
   }
 }

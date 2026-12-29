@@ -10,7 +10,7 @@ import { of } from 'rxjs';
 import { MatButtonHarness } from '@angular/material/button/testing';
 import { MatInputHarness } from '@angular/material/input/testing';
 import { Router } from '@angular/router';
-import { CategoryResponse, ProductResponse } from '../../../api/generated/models';
+import { CategoryResponse, ProductRequest, ProductResponse } from '../../../api/generated/models';
 import { appTestProviders, problem } from '../../../testing/test-setup';
 import { ProductForm } from './product-form';
 
@@ -116,6 +116,7 @@ describe('ProductForm', () => {
     await (await input('name')).setValue(' PVC pipe 20 mm ');
     await (await input('price')).setValue('0.0125');
     await (await input('stockQty')).setValue('120');
+    await (await input('minOrderQty')).setValue('40');
     await (await loader.getHarness(MatButtonHarness.with({ text: 'Add product' }))).click();
 
     const request = http.expectOne('/api/v1/products');
@@ -128,9 +129,31 @@ describe('ProductForm', () => {
       unit: null,
       price: '0.0125',
       stockQty: 120,
+      minOrderQty: 40,
       attributes: {},
     });
     request.flush(SAVED, { status: 201, statusText: 'Created' });
+    await vi.waitFor(() => expect(navigateByUrl).toHaveBeenCalledWith('/catalog'));
+  });
+
+  it('keeps a product’s minimum order, and lets it be cleared but not be 0', async () => {
+    const { loader, input, element, fixture } = await render(SAVED.id);
+    http.expectOne(`/api/v1/products/${SAVED.id}`).flush({ ...SAVED, minOrderQty: 40 });
+    await answerTemplate(fixture);
+    const minimum = await input('minOrderQty');
+    expect(await minimum.getValue()).toBe('40');
+
+    await minimum.setValue('0');
+    const save = await loader.getHarness(MatButtonHarness.with({ text: 'Save changes' }));
+    await save.click();
+    http.expectNone(`/api/v1/products/${SAVED.id}`);
+    expect(element.textContent).toContain('from 1 to 10,000,000, or nothing');
+
+    await minimum.setValue('');
+    await save.click();
+    const request = http.expectOne(`/api/v1/products/${SAVED.id}`);
+    expect((request.request.body as ProductRequest).minOrderQty).toBeNull();
+    request.flush(SAVED);
     await vi.waitFor(() => expect(navigateByUrl).toHaveBeenCalledWith('/catalog'));
   });
 

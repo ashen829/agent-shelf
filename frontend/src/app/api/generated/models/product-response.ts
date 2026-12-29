@@ -16,6 +16,11 @@ export interface ProductResponse {
   description?: (string | null);
   id: string;
   location?: ProductLocation;
+
+  /**
+   * The smallest quantity sold; null: no minimum
+   */
+  minOrderQty?: (number | null);
   name: string;
   price: MoneyResponse;
   sku: string;

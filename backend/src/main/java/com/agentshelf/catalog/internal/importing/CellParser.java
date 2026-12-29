@@ -1,8 +1,10 @@
 package com.agentshelf.catalog.internal.importing;
 
+import com.agentshelf.catalog.internal.domain.ProductDetails;
 import com.agentshelf.catalog.internal.domain.ProductRuleViolation;
 import java.math.BigDecimal;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 
 /** Turns price and stock cells into numbers, with the decimal separator the supplier chose. */
 public final class CellParser {
@@ -42,6 +44,22 @@ public final class CellParser {
           "stockQty", "Stock \"" + shorten(raw) + "\" is not a whole number of 0 or more.");
     }
     return Integer.parseInt(value);
+  }
+
+  /** The smallest quantity sold. An empty cell, 0 and 1 mean no minimum. */
+  public static @Nullable Integer minOrderQty(String raw, char decimalSeparator) {
+    String value = normalize(raw, decimalSeparator);
+    if (value.isEmpty()) {
+      return null;
+    }
+    if (!WHOLE.matcher(value).matches()
+        || Long.parseLong(value) > ProductDetails.MAX_MIN_ORDER_QTY) {
+      throw new ProductRuleViolation(
+          "minOrderQty",
+          "Minimum order \"" + shorten(raw) + "\" is not a whole number up to 10,000,000.");
+    }
+    int minimum = Integer.parseInt(value);
+    return minimum <= 1 ? null : minimum;
   }
 
   /**

@@ -146,6 +146,14 @@
             <mat-error>Enter a whole number, 0 or more.</mat-error>
           }
         </mat-form-field>
+        <mat-form-field>
+          <mat-label>Minimum order quantity</mat-label>
+          <input matInput type="number" min="1" step="1" formControlName="minOrderQty" />
+          <mat-hint>Optional. The smallest quantity you sell at a time</mat-hint>
+          @if (form.controls.minOrderQty.invalid) {
+            <mat-error>Enter a whole number from 1 to 10,000,000, or nothing.</mat-error>
+          }
+        </mat-form-field>
       </div>
     </app-panel>
 

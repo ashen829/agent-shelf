@@ -128,7 +128,8 @@ public class ProductService {
               field == ProductTextField.CATEGORY ? newValue : product.category(),
               field == ProductTextField.UNIT ? newValue : product.unit(),
               product.price(),
-              product.stockQty());
+              product.stockQty(),
+              product.minOrderQty());
     } catch (ProductRuleViolation e) {
       return SuggestedChangeResult.OUTDATED;
     }

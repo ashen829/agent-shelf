@@ -17,4 +17,5 @@ public record MarketplaceProduct(
     @Nullable String unit,
     @Nullable Money price,
     boolean inStock,
+    @Nullable Integer minOrderQty,
     @Nullable Double distanceKm) {}

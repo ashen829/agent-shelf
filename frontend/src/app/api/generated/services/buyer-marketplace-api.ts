@@ -42,6 +42,9 @@ import { saveProduct } from '../fn/buyer-marketplace/save-product';
 import { SaveProduct$Params } from '../fn/buyer-marketplace/save-product';
 import { searchMarketplace } from '../fn/buyer-marketplace/search-marketplace';
 import { SearchMarketplace$Params } from '../fn/buyer-marketplace/search-marketplace';
+import { SearchSuggestions } from '../models/search-suggestions';
+import { suggestInMarketplace } from '../fn/buyer-marketplace/suggest-in-marketplace';
+import { SuggestInMarketplace$Params } from '../fn/buyer-marketplace/suggest-in-marketplace';
 
 
 /**
@@ -447,6 +450,39 @@ export class BuyerMarketplaceApi extends BaseService {
   removeSavedProduct(params: RemoveSavedProduct$Params, context?: HttpContext): Promise<void> {
     const resp = this.removeSavedProduct$Response(params, context);
     return resp.then((r: StrictHttpResponse<void>): void => r.body);
+  }
+
+  /** Path part for operation `suggestInMarketplace()` */
+  static readonly SuggestInMarketplacePath = '/api/v1/buyer/marketplace/suggestions';
+
+  /**
+   * Names that continue what the buyer types; none before the second letter.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `suggestInMarketplace()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  suggestInMarketplace$Response(params?: SuggestInMarketplace$Params, context?: HttpContext): Promise<StrictHttpResponse<SearchSuggestions>> {
+    const obs = suggestInMarketplace(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Names that continue what the buyer types; none before the second letter.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `suggestInMarketplace$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  suggestInMarketplace(params?: SuggestInMarketplace$Params, context?: HttpContext): Promise<SearchSuggestions> {
+    const resp = this.suggestInMarketplace$Response(params, context);
+    return resp.then((r: StrictHttpResponse<SearchSuggestions>): SearchSuggestions => r.body);
   }
 
 }

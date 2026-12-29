@@ -12,10 +12,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.agentshelf.BrowserClient;
 import com.agentshelf.MarketplaceTestSupport.Shown;
 import com.agentshelf.TestcontainersConfiguration;
+import java.net.URLEncoder;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -61,6 +64,9 @@ class ShopIT {
   /** One shows visitors prices, one shows them to buyers only, and one doesn't want visitors. */
   @BeforeEach
   void threeSuppliers() {
+    // The filter lists 20 categories at most: those of earlier tests must not push this one out.
+    jdbc.update(
+        "UPDATE marketplace.listing SET visitors_allowed = false, visitors_see_prices = false");
     word = "w" + UUID.randomUUID().toString().substring(0, 8);
     BrowserClient first = signedInSupplier(port, "LKR");
     BrowserClient second = signedInSupplier(port, "LKR");
@@ -258,5 +264,95 @@ class ShopIT {
     List<String> once = found("");
     assertThat(found("")).isEqualTo(once);
     assertThat(Collections.frequency(once, cheap)).isEqualTo(1);
+  }
+
+  private List<String> suggested(String typed, String kind) {
+    return ok("/suggestions?q=" + URLEncoder.encode(typed, StandardCharsets.UTF_8))
+        .path(kind)
+        .valueStream()
+        .map(JsonNode::asString)
+        .toList();
+  }
+
+  @Test
+  void suggestionsNameOnlyWhatVisitorsCanFind() {
+    String start = word.substring(0, 6);
+
+    assertThat(suggested(start, "products"))
+        .containsExactlyInAnyOrder(
+            word + " CHEAP", word + " DEAR", word + " SOLDOUT", word + " HIDDEN");
+    assertThat(suggested(start.toUpperCase(Locale.ROOT), "categories"))
+        .containsExactly("Cat " + word);
+    assertThat(suggested(word + " forb", "products")).isEmpty();
+    status(jdbc, priced, "SUSPENDED");
+    assertThat(suggested(start, "products")).containsExactly(word + " HIDDEN");
+    status(jdbc, quiet, "SUSPENDED");
+    assertThat(suggested(start, "categories")).isEmpty();
+  }
+
+  @Test
+  void suggestionsMatchTheStartOfAWordAndTakeSignsLiterally() {
+    assertThat(suggested(word.substring(1), "products")).isEmpty();
+    assertThat(suggested(word + " che", "products")).containsExactly(word + " CHEAP");
+    assertThat(suggested(word + " heap", "products")).isEmpty();
+    // A small word is left out, as in a search.
+    assertThat(suggested(word + " cheap for", "products")).containsExactly(word + " CHEAP");
+    for (String signs : List.of(word + ".*", word + " %", word + " _", word + "\\", "((", "[a")) {
+      assertThat(suggested(signs, "products")).as(signs).isEmpty();
+    }
+  }
+
+  @Test
+  void suggestionsNeedTwoLettersAndAreLimitedInLength() {
+    assertThat(suggested("", "products")).isEmpty();
+    assertThat(suggested("w", "products")).isEmpty();
+    assertThat(visitor.get(SHOP + "/suggestions").statusCode()).isEqualTo(200);
+    assertThat(visitor.get(SHOP + "/suggestions?q=" + "x".repeat(101)).statusCode()).isEqualTo(422);
+    assertThat(visitor.get(SHOP + "/suggestions?q=a%00b").statusCode()).isEqualTo(422);
+  }
+
+  @Test
+  void namesOfSeveralSuppliersAreSuggestedOnceAndUnsearchableOnesNever() {
+    BrowserClient fourth = signedInSupplier(port, "LKR");
+    allowVisitors(jdbc, list(jdbc, fourth, "Fourth Pipes", Shown.ALL));
+    add(fourth, product("CHEAP", "9", 1));
+    add(
+        fourth,
+        """
+        {"sku": "LONG", "name": "%s a1 a2 a3 a4 a5 a6 a7 a8", "price": "1", "stockQty": 1}
+        """
+            .formatted(word));
+
+    List<String> names = suggested(word, "products");
+    assertThat(names).hasSize(4).first().isEqualTo(word + " CHEAP");
+    for (String name : names) {
+      String search = "/products?q=" + URLEncoder.encode(name, StandardCharsets.UTF_8);
+      assertThat(ok(search).path("totalItems").asInt()).as(name).isPositive();
+    }
+  }
+
+  @Test
+  void extraSpacesInANameDoNotMakeAnotherSuggestion() {
+    BrowserClient fourth = signedInSupplier(port, "LKR");
+    allowVisitors(jdbc, list(jdbc, fourth, "Fourth Pipes", Shown.ALL));
+    add(
+        fourth,
+        """
+        {"sku": "SPACED", "name": "%s   cheap", "price": "1", "stockQty": 1}
+        """
+            .formatted(word));
+
+    List<String> names = suggested(word + "  che", "products");
+    assertThat(names).singleElement().asString().isEqualToIgnoringCase(word + " cheap");
+  }
+
+  @Test
+  void theMinimumOrderIsShown() {
+    jdbc.update("UPDATE catalog.product SET min_order_qty = 25 WHERE id = ?::uuid", hidden);
+
+    assertThat(ok("/products/" + hidden).path("minOrderQty").asInt()).isEqualTo(25);
+    assertThat(ok("/products/" + cheap).path("minOrderQty").isNull()).isTrue();
+    assertThat(ok("/products?q=" + word + "%20HIDDEN").at("/items/0/minOrderQty").asInt())
+        .isEqualTo(25);
   }
 }

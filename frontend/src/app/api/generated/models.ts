@@ -145,6 +145,7 @@ export type { ReviewResponse } from './models/review-response';
 export type { SaveTiersRequest } from './models/save-tiers-request';
 export type { SearchFilterResponse } from './models/search-filter-response';
 export type { SearchStatResponse } from './models/search-stat-response';
+export type { SearchSuggestions } from './models/search-suggestions';
 export type { SearchTermsResponse } from './models/search-terms-response';
 export type { SettingsRequest } from './models/settings-request';
 export type { SettingsResponse } from './models/settings-response';

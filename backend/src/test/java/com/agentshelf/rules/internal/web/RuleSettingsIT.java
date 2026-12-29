@@ -289,4 +289,21 @@ class RuleSettingsIT {
         .isInstanceOf(DomainException.class)
         .hasMessageContaining("At most 100");
   }
+
+  @Test
+  void anOrderBelowAProductsMinimumIsNotAcceptable() {
+    supplier.post(
+        "/api/v1/products",
+        """
+        {"sku": "BULK-1", "name": "Bulk", "price": "5", "stockQty": 1, "minOrderQty": 40}
+        """);
+    String bulk = json(supplier.get("/api/v1/products?q=BULK-1")).at("/items/0/id").asString();
+
+    JsonNode small = json(previewOrder("[" + line(bulk, 39) + "]", "null"));
+    assertThat(small.at("/lines/0/minimumQuantity").asInt()).isEqualTo(40);
+    assertThat(small.at("/lines/0/meetsMinimumQuantity").asBoolean()).isFalse();
+    assertThat(small.path("acceptable").asBoolean()).isFalse();
+    JsonNode enough = json(previewOrder("[" + line(bulk, 40) + "]", "null"));
+    assertThat(enough.path("acceptable").asBoolean()).isTrue();
+  }
 }

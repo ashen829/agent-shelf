@@ -13,7 +13,9 @@ import com.agentshelf.Eventually;
 import com.agentshelf.MarketplaceTestSupport.Shown;
 import com.agentshelf.TestcontainersConfiguration;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -330,7 +332,8 @@ class BuyerMarketplaceIT {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"/products?q=item", "/categories", "/quotes", "/saved"})
+  @ValueSource(
+      strings = {"/products?q=item", "/categories", "/quotes", "/saved", "/suggestions?q=it"})
   void onlyBuyersGetIn(String path) {
     assertThat(BrowserClient.open(port).get(API + path).statusCode()).isEqualTo(401);
     assertThat(open.get(API + path).statusCode()).isIn(401, 403);
@@ -363,5 +366,74 @@ class BuyerMarketplaceIT {
     HttpResponse<String> refused = buyer.get(API + "/categories");
     assertThat(refused.statusCode()).isEqualTo(429);
     assertThat(refused.headers().firstValue("Retry-After")).isPresent();
+  }
+
+  @Test
+  void aProductsMinimumIsShownAndHeld() {
+    jdbc.update(
+        "UPDATE catalog.product SET min_order_qty = 11 WHERE id IN (?::uuid, ?::uuid)",
+        pipe,
+        cable);
+
+    assertThat(ok(buyer.get(API + "/products/" + pipe)).path("minOrderQty").asInt()).isEqualTo(11);
+    JsonNode hits = ok(buyer.get(API + "/products?q=item&supplierId=" + closedId)).path("items");
+    assertThat(hits.get(0).path("minOrderQty").asInt()).isEqualTo(11);
+
+    JsonNode made = ok(buyer.post(API + "/quotes", basket("SMALL", pipe, cable)));
+    assertThat(made.path("quotes").size()).isZero();
+    assertThat(made.path("refused").valueStream().map(r -> r.path("reason").asString()))
+        .containsExactlyInAnyOrder(
+            "The minimum order of PIPE is 11 (asked for 10).",
+            "The minimum order of CABLE is 11 (asked for 10).");
+  }
+
+  private static List<String> texts(JsonNode list) {
+    return list.valueStream().map(JsonNode::asString).toList();
+  }
+
+  @Test
+  void suggestionsContinueWhatABuyerTypes() {
+    String word = "z" + UUID.randomUUID().toString().substring(0, 8);
+    add(
+        closed,
+        """
+        {"sku": "Z-1", "name": "Copper %s", "category": "Cat %s", "price": "1", "stockQty": 1}
+        """
+            .formatted(word, word));
+
+    JsonNode found = ok(buyer.get(API + "/suggestions?q=copper%20" + word.substring(0, 6)));
+    assertThat(texts(found.path("products"))).containsExactly("Copper " + word);
+    JsonNode category = ok(buyer.get(API + "/suggestions?q=" + word.substring(0, 7)));
+    assertThat(texts(category.path("categories"))).containsExactly("Cat " + word);
+
+    // Only one supplier is searched: names of others would lead to nothing.
+    String only = API + "/suggestions?q=" + word + "&supplierId=";
+    assertThat(texts(ok(buyer.get(only + closedId)).path("products"))).hasSize(1);
+    assertThat(buyer.get(only + UUID.randomUUID()).statusCode()).isEqualTo(404);
+    assertThat(buyer.get(only + "x").statusCode()).isEqualTo(400);
+
+    status(jdbc, closedId, "SUSPENDED");
+    JsonNode gone = ok(buyer.get(API + "/suggestions?q=" + word));
+    assertThat(texts(gone.path("products"))).isEmpty();
+    assertThat(texts(gone.path("categories"))).isEmpty();
+  }
+
+  @Test
+  void suggestionsUseUpNothingElseAndHaveTheirOwnLimit() {
+    for (int i = 0; i < 3; i++) {
+      ok(buyer.get(API + "/suggestions?q=it"));
+    }
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT count(*) FROM agentgateway.agent_rate_window WHERE agent_id = ?",
+                Integer.class,
+                buyerId()))
+        .isZero();
+    jdbc.update(
+        "UPDATE agentgateway.agent_rate_window SET call_count = 10000 WHERE agent_id = ?",
+        UUID.nameUUIDFromBytes(("suggest:" + buyerId()).getBytes(StandardCharsets.UTF_8)));
+
+    assertThat(buyer.get(API + "/suggestions?q=it").statusCode()).isEqualTo(429);
+    ok(buyer.get(API + "/products?q=item"));
   }
 }

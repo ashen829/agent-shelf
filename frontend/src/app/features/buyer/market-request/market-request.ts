@@ -6,7 +6,7 @@ import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
 import { BuyerBasketResult } from '../../../api/generated/models';
 import { BuyerMarketplaceApi } from '../../../api/generated/services';
-import { Basket, BasketItem, MAX_QUANTITY } from '../../../core/buyer/basket';
+import { Basket, BasketItem, belowMinimum, MAX_QUANTITY } from '../../../core/buyer/basket';
 import { BuyerStore } from '../../../core/buyer/buyer-store';
 import { toProblem } from '../../../core/errors/problem';
 import { countryName } from '../../../shared/countries';
@@ -61,6 +61,8 @@ export class MarketRequest {
   protected readonly error = signal<string | null>(null);
   protected readonly result = signal<BuyerBasketResult | null>(null);
   protected readonly max = MAX_QUANTITY;
+  protected readonly belowMinimum = belowMinimum;
+  protected readonly tooFew = computed(() => this.basket.items().some(belowMinimum));
   protected readonly countryName = countryName;
 
   protected change(item: BasketItem, input: HTMLInputElement): void {
@@ -73,7 +75,7 @@ export class MarketRequest {
   }
 
   protected async send(): Promise<void> {
-    if (this.form.invalid || this.sending()) {
+    if (this.form.invalid || this.sending() || this.tooFew()) {
       this.form.markAllAsTouched();
       return;
     }

@@ -249,6 +249,7 @@ describe('Chat', () => {
         supplierId: 's1',
         supplierName: 'Lanka Pipes',
         quantity: 200,
+        minimum: null,
       },
     ]);
   });

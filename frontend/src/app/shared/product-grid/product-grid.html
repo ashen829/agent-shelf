@@ -20,6 +20,9 @@
         } @else {
           <p class="price"><strong>Price by quote</strong></p>
         }
+        @if (p.minOrderQty) {
+          <p class="quiet">Minimum order: {{ p.minOrderQty }}{{ p.unit ? ' ' + p.unit : '' }}</p>
+        }
         @if (p.supplier; as s) {
           <p class="quiet supplier">{{ s.name }}{{ placeName(s) ? ' · ' + placeName(s) : '' }}</p>
         }

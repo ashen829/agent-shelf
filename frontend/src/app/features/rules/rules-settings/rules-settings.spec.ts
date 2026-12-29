@@ -58,6 +58,8 @@ const REFUSED: OrderPreviewResponse = {
       total: money('4000.0000'),
       tierMinQuantity: null,
       limitedByMaxDiscount: false,
+      minimumQuantity: 25,
+      meetsMinimumQuantity: false,
     },
   ],
   subtotal: money('4000.0000'),

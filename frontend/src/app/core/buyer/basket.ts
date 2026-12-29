@@ -9,6 +9,13 @@ export interface BasketItem {
   supplierId: string;
   supplierName: string;
   quantity: number;
+  /** The smallest quantity sold when it was added; the server decides again. */
+  minimum?: number | null;
+}
+
+/** The supplier sells more than this at a time. */
+export function belowMinimum(item: BasketItem): boolean {
+  return item.quantity < (item.minimum ?? 1);
 }
 
 const KEY = 'agentshelf.basket';

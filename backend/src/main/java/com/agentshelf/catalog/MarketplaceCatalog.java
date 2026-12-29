@@ -49,6 +49,17 @@ public class MarketplaceCatalog {
     return search.newest(scope, perSupplier);
   }
 
+  /**
+   * Names of categories and active products in the scope that continue what someone is typing. They
+   * name no supplier, so none can be put first.
+   *
+   * @throws com.agentshelf.shared.DomainException if the text is too long
+   */
+  @Transactional(readOnly = true)
+  public SearchSuggestions suggest(MarketplaceScope scope, String typed) {
+    return search.suggest(scope, typed);
+  }
+
   /** The currencies of the prices that are shown. */
   @Transactional(readOnly = true)
   public List<String> currencies(MarketplaceScope scope) {

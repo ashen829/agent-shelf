@@ -106,6 +106,23 @@ class ShopController {
                 q, category, supplierId, city, minPrice, maxPrice, currency, inStock, sort, page)));
   }
 
+  @Operation(
+      operationId = "suggestInShop",
+      summary = "Names that continue what a visitor types; none before the second letter")
+  @ApiResponse(responseCode = "200", description = "A few categories and product names, or none")
+  @ApiResponse(
+      responseCode = "422",
+      description = "Too long, or not text",
+      content =
+          @Content(
+              mediaType = ProblemResponses.MEDIA_TYPE,
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @GetMapping("/suggestions")
+  SuggestionsResponse suggest(
+      @RequestParam(required = false) @Nullable String q, HttpServletRequest request) {
+    return SuggestionsResponse.of(shop.suggest(request.getRemoteAddr(), q));
+  }
+
   @Operation(operationId = "getShopProduct", summary = "One product, as visitors may see it")
   @ApiResponse(responseCode = "200", description = "The product")
   @GetMapping("/products/{id}")

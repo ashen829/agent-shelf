@@ -145,3 +145,12 @@ Date: 2026-12-29. Scope: `/api/v1/buyer/marketplace/saved` and `/quotes/{id}/rep
 - Prices, stock and suppliers follow today's choices, so an old list shows nothing that was hidden since (tests).
 - Only products buyers can find can be saved, at most 500 each, and calls count against the buyer's limits.
 - Changes need the CSRF header. Nothing is sent to a supplier by saving or repeating.
+
+## Minimum order quantity and search suggestions (M12, ADR 0037)
+Date: 2026-12-29. Scope: `min_order_qty`, `GET /api/v1/shop/suggestions` and `GET /api/v1/buyer/marketplace/suggestions`.
+
+- The minimum is checked on the server for every quote; the pages' own check is only a help (tests).
+- Suggestions use the same scope as the search: no hidden, suspended or visitor-closed supplier's names appear (tests).
+- Typed text is a parameter, and signs with a meaning in patterns are escaped. 2 to 100 characters, 2 seconds at most.
+- Own limits per buyer or network address. What people type is not stored.
+- Suppliers write the names: shown as text only.

@@ -32,6 +32,8 @@ final class ShopDtos {
       @Schema(nullable = true, description = "The lowest unit price, for larger quantities")
           @Nullable BuyerMoney fromPrice,
       @Schema(nullable = true) @Nullable Boolean inStock,
+      @Schema(nullable = true, description = "The smallest quantity sold; null: no minimum")
+          @Nullable Integer minOrderQty,
       @Schema(nullable = true) @Nullable String thumbnailUrl,
       BuyerSupplier supplier) {
 
@@ -44,6 +46,7 @@ final class ShopDtos {
           BuyerMoney.of(p.basePrice()),
           BuyerMoney.of(p.fromPrice()),
           p.priceByQuoteOnly() ? null : p.inStock(),
+          p.minOrderQty(),
           p.thumbnailUrl(),
           Objects.requireNonNull(BuyerSupplier.of(p.supplier())));
     }
@@ -145,6 +148,8 @@ final class ShopDtos {
       @Schema(nullable = true) @Nullable BuyerMoney price,
       List<BuyerQuantityPrice> quantityPrices,
       @Schema(nullable = true) @Nullable Boolean inStock,
+      @Schema(nullable = true, description = "The smallest quantity sold; null: no minimum")
+          @Nullable Integer minOrderQty,
       List<BuyerFieldValue> fields,
       List<ShopPhoto> photos,
       List<BuyerVideo> videos,
@@ -171,6 +176,7 @@ final class ShopDtos {
                       new BuyerMoney(q.unitPrice().amount(), q.unitPrice().currency())))
               .toList(),
           p.priceByQuoteOnly() ? null : p.inStock(),
+          p.minOrderQty(),
           p.fields().stream().map(BuyerFieldValue::of).toList(),
           p.photos().stream()
               .map(f -> new ShopPhoto(f.url(), f.thumbnailUrl(), f.altText()))

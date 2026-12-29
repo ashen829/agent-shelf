@@ -313,3 +313,22 @@ dd {
     transition-duration: 0.01ms !important;
   }
 }
+
+// Search suggestions (ADR 0037): all of them fit without scrolling on most screens. The list is
+// drawn outside its component, so it is styled here.
+.mat-mdc-autocomplete-panel.app-suggestions {
+  max-height: min(70vh, 480px);
+  background: var(--mat-sys-surface);
+
+  .mat-mdc-option {
+    min-height: 40px;
+    padding-inline: var(--app-space-4);
+    font-size: var(--app-text-md);
+  }
+
+  .mat-mdc-optgroup-label {
+    min-height: 32px;
+    color: var(--app-ink-muted);
+    font-size: var(--app-text-sm);
+  }
+}

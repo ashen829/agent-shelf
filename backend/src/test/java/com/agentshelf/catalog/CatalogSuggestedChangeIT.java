@@ -122,4 +122,14 @@ class CatalogSuggestedChangeIT {
     assertThat(column("name")).isEqualTo("ALPHA");
     assertThat(catalog.products(other, List.of(productId))).isEmpty();
   }
+
+  @Test
+  void keepsTheMinimumOrder() {
+    jdbc.update("update catalog.product set min_order_qty = 25 where id = ?", productId);
+
+    catalog.applySuggestedChange(supplierId, productId, ProductTextField.NAME, "ALPHA", "Alpha");
+
+    assertThat(column("name")).isEqualTo("Alpha");
+    assertThat(column("min_order_qty")).isEqualTo("25");
+  }
 }

@@ -381,4 +381,31 @@ class ImportApiIT {
   private static String id(JsonNode upload) {
     return upload.path("importJob").path("id").asString();
   }
+
+  private JsonNode imported(String csv, String mapping) {
+    return startAndWait(id(upload("p.csv", csv)), mapping, ".", false);
+  }
+
+  private JsonNode minimumOf(String sku) {
+    return json(supplier.get("/api/v1/products?q=" + sku)).path("items").get(0).path("minOrderQty");
+  }
+
+  @Test
+  void aColumnSetsTheMinimumOrderAndAFileWithoutItKeepsIt() {
+    JsonNode uploaded =
+        upload("p.csv", "sku,name,price,moq\nM-1,Pipe,5,100\nM-2,Tape,5,\nM-3,Glue,5,some\n");
+    assertThat(uploaded.at("/preview/suggestedMapping/minOrderQty").asInt()).isEqualTo(3);
+    String withMinimum = "{\"sku\": 0, \"name\": 1, \"price\": 2, \"minOrderQty\": 3}";
+    JsonNode first = startAndWait(id(uploaded), withMinimum, ".", false);
+
+    assertThat(first.path("rowsCreated").asInt()).isEqualTo(2);
+    assertThat(first.path("rowsFailed").asInt()).isEqualTo(1);
+    assertThat(minimumOf("M-1").asInt()).isEqualTo(100);
+    assertThat(minimumOf("M-2").isNull()).isTrue();
+
+    imported("sku,name,price\nM-1,Pipe,6\n", mapping(0, 1, 2));
+    assertThat(minimumOf("M-1").asInt()).isEqualTo(100);
+    imported("sku,name,price,moq\nM-1,Pipe,6,\n", withMinimum);
+    assertThat(minimumOf("M-1").isNull()).isTrue();
+  }
 }

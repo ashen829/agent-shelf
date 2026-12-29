@@ -46,16 +46,26 @@ public class AgentCallGate {
   private final BuyerAgentRepository agents;
   private final int perMinute;
   private final int perDay;
+  private final int suggestionsPerMinute;
+  private final int suggestionsPerDay;
 
   AgentCallGate(
       JdbcClient jdbc,
       BuyerAgentRepository agents,
       @Value("${agentshelf.agentgateway.limit-per-minute:60}") int perMinute,
-      @Value("${agentshelf.agentgateway.limit-per-day:5000}") int perDay) {
+      @Value("${agentshelf.agentgateway.limit-per-day:5000}") int perDay,
+      @Value("${agentshelf.suggestions.limit-per-minute:300}") int suggestionsPerMinute,
+      @Value("${agentshelf.suggestions.limit-per-day:10000}") int suggestionsPerDay) {
     if (perMinute < 1 || perDay < perMinute) {
       throw new IllegalArgumentException(
           "agentshelf.agentgateway limits need 1 <= limit-per-minute <= limit-per-day");
     }
+    if (suggestionsPerMinute < 1 || suggestionsPerDay < suggestionsPerMinute) {
+      throw new IllegalArgumentException(
+          "agentshelf.suggestions limits need 1 <= limit-per-minute <= limit-per-day");
+    }
+    this.suggestionsPerMinute = suggestionsPerMinute;
+    this.suggestionsPerDay = suggestionsPerDay;
     this.jdbc = jdbc;
     this.agents = agents;
     this.perMinute = perMinute;
@@ -84,7 +94,22 @@ public class AgentCallGate {
    */
   @Transactional
   public Decision admitNetwork(String network, int perMinute, int perDay, Instant now) {
-    UUID name = UUID.nameUUIDFromBytes(("shop:" + network).getBytes(StandardCharsets.UTF_8));
+    return admitCounted("shop:" + network, perMinute, perDay, now);
+  }
+
+  /**
+   * Counts one request for suggestions. People type many letters, so these have a counter of their
+   * own and use up nothing else.
+   *
+   * @param who a hash of a network or the ID of a buyer, never an address
+   */
+  @Transactional
+  public Decision admitSuggestion(String who, Instant now) {
+    return admitCounted("suggest:" + who, suggestionsPerMinute, suggestionsPerDay, now);
+  }
+
+  private Decision admitCounted(String counter, int perMinute, int perDay, Instant now) {
+    UUID name = UUID.nameUUIDFromBytes(counter.getBytes(StandardCharsets.UTF_8));
     Instant minute = now.truncatedTo(ChronoUnit.MINUTES);
     Instant day = now.truncatedTo(ChronoUnit.DAYS);
     return decide(

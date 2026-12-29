@@ -12,6 +12,11 @@ export interface BuyerProductHit {
   fromPrice?: BuyerMoney;
   id: string;
   inStock: boolean;
+
+  /**
+   * The smallest quantity sold; null: no minimum
+   */
+  minOrderQty?: (number | null);
   name: string;
   sku: string;
   supplier?: BuyerSupplier;

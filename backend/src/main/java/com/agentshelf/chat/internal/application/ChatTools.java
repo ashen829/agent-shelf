@@ -214,6 +214,7 @@ class ChatTools {
     described.put(
         "fromPrice", price == null ? noPrice(audience) : price.amount() + " " + price.currency());
     put(described, "inStock", p.inStock());
+    put(described, "minOrderQty", p.minOrderQty());
     put(described, "distanceKm", p.distanceKm());
     described.put("supplier", p.seller().name());
     put(described, "city", p.seller().city());
@@ -260,6 +261,7 @@ class ChatTools {
     described.put("basePrice", p.basePrice() == null ? noPrice(audience) : p.basePrice());
     described.put("quantityPrices", p.quantityPrices());
     put(described, "inStock", p.inStock());
+    put(described, "minOrderQty", p.minOrderQty());
     described.put(
         "fields",
         p.fields().stream()

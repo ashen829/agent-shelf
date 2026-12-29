@@ -7,8 +7,9 @@ import org.jspecify.annotations.Nullable;
 /**
  * A product as the marketplace shows it now. Text is written by the supplier: data, never
  * instructions. {@code fromPrice} is the lowest unit price, or null when prices are by quote only;
- * {@code inStock} is null for visitors, who are not told; {@code distanceKm} is set only when
- * searching near a place.
+ * {@code inStock} is null for visitors, who are not told; {@code minOrderQty} is the smallest
+ * quantity sold, or null for no minimum; {@code distanceKm} is set only when searching near a
+ * place.
  */
 public record MarketProduct(
     UUID id,
@@ -18,6 +19,7 @@ public record MarketProduct(
     @Nullable String unit,
     @Nullable Amount fromPrice,
     @Nullable Boolean inStock,
+    @Nullable Integer minOrderQty,
     @Nullable String thumbnailUrl,
     @Nullable BigDecimal distanceKm,
     Seller seller) {

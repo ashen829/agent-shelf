@@ -12,6 +12,7 @@ export interface ColumnMappingDto {
   latitude?: (number | null);
   locationName?: (number | null);
   longitude?: (number | null);
+  minOrderQty?: (number | null);
   name?: (number | null);
   price?: (number | null);
   sku?: (number | null);

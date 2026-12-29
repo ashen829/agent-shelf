@@ -16,6 +16,11 @@ export interface ShopProduct {
   fromPrice?: BuyerMoney;
   id: string;
   inStock?: (boolean | null);
+
+  /**
+   * The smallest quantity sold; null: no minimum
+   */
+  minOrderQty?: (number | null);
   name: string;
 
   /**

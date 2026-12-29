@@ -17,7 +17,8 @@ import org.springframework.context.annotation.Import;
     properties = {
       "agentshelf.marketplace.enabled=true",
       "agentshelf.storefront.enabled=true",
-      "agentshelf.storefront.limit-per-minute=3"
+      "agentshelf.storefront.limit-per-minute=3",
+      "agentshelf.suggestions.limit-per-minute=5"
     })
 @Import(TestcontainersConfiguration.class)
 class ShopLimitsIT {
@@ -34,5 +35,17 @@ class ShopLimitsIT {
     HttpResponse<String> refused = BrowserClient.open(port).get("/api/v1/shop/suppliers");
     assertThat(refused.statusCode()).isEqualTo(429);
     assertThat(refused.headers().firstValueAsLong("Retry-After").orElse(0)).isBetween(1L, 60L);
+  }
+
+  @Test
+  void suggestionsAreCountedOnTheirOwn() {
+    CountingWindow.withRoomFor(Duration.ofSeconds(15), Duration.ofMinutes(1));
+    BrowserClient visitor = BrowserClient.open(port);
+    for (int i = 0; i < 5; i++) {
+      assertThat(visitor.get("/api/v1/shop/suggestions?q=pi").statusCode()).isEqualTo(200);
+    }
+    HttpResponse<String> refused = visitor.get("/api/v1/shop/suggestions?q=pi");
+    assertThat(refused.statusCode()).isEqualTo(429);
+    assertThat(refused.headers().firstValue("Retry-After")).isPresent();
   }
 }

@@ -120,19 +120,25 @@
       <app-status-chip [tone]="p.inStock ? 'success' : 'neutral'">{{
         p.inStock ? 'In stock' : 'Out of stock'
       }}</app-status-chip>
+      @if (p.minOrderQty) {
+        <p>Minimum order: {{ p.minOrderQty }}{{ p.unit ? ' ' + p.unit : '' }}</p>
+      }
       <form (submit)="$event.preventDefault(); add(p)">
         <mat-form-field>
           <mat-label>Quantity{{ p.unit ? ' (' + p.unit + ')' : '' }}</mat-label>
           <input
             matInput
             type="number"
-            min="1"
+            [min]="minimum()"
             step="1"
             [formControl]="quantity"
             (input)="price.set(null)"
           />
           @if (quantity.invalid) {
-            <mat-error>Enter a whole number from 1 to 10,000,000.</mat-error>
+            <mat-error
+              >Enter a whole number from {{ minimum().toLocaleString('en') }} to
+              10,000,000.</mat-error
+            >
           }
         </mat-form-field>
         <p class="total" role="status">

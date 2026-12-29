@@ -45,14 +45,22 @@
             <div class="what">
               <a [routerLink]="['/buyer/products', item.productId]">{{ item.name }}</a>
               <p>{{ item.sku }}</p>
+              @if (item.minimum) {
+                <p [id]="'minimum-' + item.productId" [class.problem]="belowMinimum(item)">
+                  {{ belowMinimum(item) ? 'Below the minimum order of' : 'Minimum order:' }}
+                  {{ item.minimum }}{{ item.unit ? ' ' + item.unit : '' }}
+                </p>
+              }
             </div>
             <label>
               <span>Quantity{{ item.unit ? ' (' + item.unit + ')' : '' }}</span>
               <input
                 #box
                 type="number"
-                min="1"
+                [min]="item.minimum ?? 1"
                 step="1"
+                [attr.aria-invalid]="belowMinimum(item) ? true : null"
+                [attr.aria-describedby]="item.minimum ? 'minimum-' + item.productId : null"
                 [max]="max"
                 [value]="item.quantity"
                 [attr.aria-label]="'Quantity of ' + item.name"
@@ -100,7 +108,12 @@
           {{ b.contactName }}, {{ b.email }}. <a routerLink="/buyer/account">Change this</a>
         </p>
       }
-      <button mat-flat-button type="submit" [disabled]="sending()">
+      @if (tooFew()) {
+        <p class="problem" role="status">
+          A quantity above is below the minimum order. Change it, or remove the product.
+        </p>
+      }
+      <button mat-flat-button type="submit" [disabled]="sending() || tooFew()">
         {{ sending() ? 'Sending…' : 'Ask for quotes' }}
       </button>
     </form>

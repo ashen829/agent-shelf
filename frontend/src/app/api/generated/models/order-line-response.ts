@@ -4,6 +4,12 @@
 import { MoneyResponse } from '../models/money-response';
 export interface OrderLineResponse {
   limitedByMaxDiscount: boolean;
+  meetsMinimumQuantity: boolean;
+
+  /**
+   * The smallest quantity sold; null: no minimum
+   */
+  minimumQuantity?: (number | null);
   productId: string;
   quantity: number;
   sku: string;

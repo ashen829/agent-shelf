@@ -289,6 +289,7 @@ Scope:
   to everyone.
 - Suppliers choose whether visitors see their prices.
 - Buyers save products and request an earlier quote again (ADR 0036).
+- Products can have a minimum order quantity, and the search box suggests categories and names (ADR 0037).
 
 Later, each its own decision: messages and reviews; then orders and payments.
 
