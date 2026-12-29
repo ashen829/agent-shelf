@@ -18,7 +18,10 @@ interface Choice {
     @for (row of rows(); track row.label) {
       <div role="group" [attr.aria-label]="row.label">
         <p>
-          {{ row.label }}<strong>{{ row.value ? ': ' + row.value : '' }}</strong>
+          {{ row.label }}
+          @if (row.value) {
+            <strong>{{ row.value }}</strong>
+          }
         </p>
         <ul>
           @for (c of row.choices; track c.text) {
@@ -54,8 +57,9 @@ export class VariantPicker {
     if (!open || fields.length === 0 || kinds.size < items.length) {
       return [{ label: 'Variants', value: '', choices: items.map((i) => byName(i, open)) }];
     }
-    return fields.map((label, at) => ({
-      label,
+    const told = fields.map((_, at) => at).filter((at) => !toldBefore(items, at));
+    return told.map((at) => ({
+      label: fields[at],
       value: open.values[at],
       choices: [...new Set(items.map((i) => i.values[at]))].filter(Boolean).map((text): Choice => {
         const target = closest(
@@ -66,11 +70,20 @@ export class VariantPicker {
           text,
           id: target.id,
           current: text === open.values[at],
-          exact: target.values.every((v, i) => i === at || v === open.values[i]),
+          exact: told.every((i) => i === at || target.values[i] === open.values[i]),
         };
       }),
     }));
   });
+}
+
+/** "454 g" and "0.454 kg" always change together: one choice for both is enough. */
+function toldBefore(items: BuyerVariant[], at: number): boolean {
+  const kinds = (...of: number[]) =>
+    new Set(items.map((i) => JSON.stringify(of.map((f) => i.values[f])))).size;
+  return items[0].values.some(
+    (_, before) => before < at && kinds(before) === kinds(at) && kinds(before, at) === kinds(at),
+  );
 }
 
 function byName(i: BuyerVariant, open?: BuyerVariant): Choice {

@@ -37,6 +37,13 @@ describe('VariantPicker', () => {
     ]);
   });
 
+  it('offers one choice for details that always change together', () => {
+    const items = [variant('a', '227 g', '0.227 kg'), variant('b', '454 g', '0.454 kg')];
+    expect(render({ fields: ['Pack size', 'Net weight'], items }, 'a')).toEqual([
+      { label: 'Pack size', links: ['227 g a current', '454 g b'] },
+    ]);
+  });
+
   it('lists names when values don’t tell the variants apart', () => {
     const expected = [{ label: 'Variants', links: ['Pipe a a current', 'Pipe b b'] }];
     const items = [variant('a'), variant('b')];

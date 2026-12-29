@@ -9,6 +9,10 @@ p {
   margin: 0 0 var(--app-space-2);
 }
 
+strong {
+  margin-left: var(--app-space-1);
+}
+
 ul {
   display: flex;
   flex-wrap: wrap;
